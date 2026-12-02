@@ -4,7 +4,7 @@
 [![License](https://img.shields.io/github/license/MichelKerkmeester/meeting-transcription-agent-cli-skill?style=for-the-badge&color=7bd88f&labelColor=222222)](LICENSE)
 [![Last Commit](https://img.shields.io/github/last-commit/MichelKerkmeester/meeting-transcription-agent-cli-skill?style=for-the-badge&color=5ad4e6&labelColor=222222)](https://github.com/MichelKerkmeester/meeting-transcription-agent-cli-skill/commits/main)
 
-<a href="https://www.buymeacoffee.com/michelkerkmeester"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=&slug=michelkerkmeester&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" /></a>
+<a href="https://www.buymeacoffee.com/michelkerkmeester"><img src="https://raw.githubusercontent.com/MichelKerkmeester/skilled-agent-harness_spec-driven-loops/main/.github/buy-me-a-coffee.png" alt="Buy me a coffee" width="184" /></a>
 
 &nbsp;
 
@@ -371,3 +371,35 @@ The item sits in your written notes, which `update-notes` cannot reach. Tick it 
 - **[→ Muesli Repository](https://github.com/Muesli-HQ/muesli)** - the app, its releases and its issues
 - **[→ Muesli CLI Reference](https://muesli.works/docs/cli/)** - every `muesli-cli` command, flag and output format
 - **[→ Muesli Agent Guide](https://muesli.works/docs/agents/)** - how coding agents use the CLI
+
+&nbsp;
+
+---
+
+From the [Muesli project README](https://github.com/Muesli-HQ/muesli):
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Muesli-HQ/muesli/main/assets/muesli-readme-og.jpg" alt="Muesli - Speech that is free, Speech that is yours" width="900" />
+</p>
+
+<h1 align="center">Muesli</h1>
+
+<p align="center">
+<a href="https://trendshift.io/repositories/25442?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-25442" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/25442" alt="Muesli-HQ%2Fmuesli | Trendshift" width="250" height="55"/></a>
+</p>
+
+<p align="center">
+  <strong>Local-by-default dictation & meeting transcription for macOS</strong><br>
+  On-device speech-to-text by default · Optional OpenAI or OpenRouter dictation · Privacy by default
+</p>
+
+<p align="center">
+  <a href="https://github.com/Muesli-HQ/muesli/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License" /></a>
+  <a href="https://buymeacoffee.com/phequals7"><img src="https://img.shields.io/badge/Buy%20Me%20A%20Coffee-support-yellow?logo=buymeacoffee&logoColor=white" alt="Buy Me A Coffee" /></a>
+  <img src="https://img.shields.io/badge/platform-macOS%2014.2%2B-lightgrey?logo=apple" alt="macOS 14.2+" />
+  <img src="https://img.shields.io/badge/Apple%20Silicon-optimized-green" alt="Apple Silicon" />
+</p>
+
+<p align="center">
+  <a href="https://chatgpt.com/plugins/plugins_6abe2bb24af081919ea718e221cfdafa">Get the muesli plugin for ChatGPT and Codex</a> · <a href="https://muesli.works/blog/muesli-chatgpt-codex-plugin/">Setup guide</a>
+</p>
