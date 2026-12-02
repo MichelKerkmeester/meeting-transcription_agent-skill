@@ -57,6 +57,11 @@ LOCAL_SETTINGS = Path(__file__).resolve().parent.parent / "local-settings.json"
 
 
 def load_strategy_person() -> str:
+    """Read the strategy person's name from the environment or local settings.
+
+    Returns:
+        The name in lower case, or an empty string when rule 2 is off.
+    """
     name = os.environ.get("MUESLI_STRATEGY_PERSON", "")
     if not name and LOCAL_SETTINGS.is_file():
         try:
@@ -70,7 +75,16 @@ STRATEGY_PERSON = load_strategy_person()
 
 
 class Meeting:
-    def __init__(self, meeting_id: int, title: str, folder_id: Optional[int], people: List[str]):
+    """One meeting as the filing rules see it."""
+    def __init__(self, meeting_id: int, title: str, folder_id: Optional[int], people: List[str]) -> None:
+        """Hold one meeting's fields and its normalized title.
+
+        Args:
+            meeting_id: The meeting's id.
+            title: The meeting's title.
+            folder_id: The current folder, or None when unfiled.
+            people: Normalized participant lines.
+        """
         self.id = meeting_id
         self.title = title
         self.folder_id = folder_id
@@ -79,6 +93,14 @@ class Meeting:
 
 
 def normalize(text: str) -> str:
+    """Lower-case text, plain its quotes and dashes and collapse whitespace.
+
+    Args:
+        text: A title or a participant line.
+
+    Returns:
+        The text in the form the rules compare against.
+    """
     text = text.lower().strip()
     for fancy, plain in (("’", "'"), ("–", "-"), ("—", "-")):
         text = text.replace(fancy, plain)
@@ -86,14 +108,38 @@ def normalize(text: str) -> str:
 
 
 def starts(*prefixes: str) -> Callable[[Meeting], bool]:
+    """Build a rule that matches titles starting with any prefix.
+
+    Args:
+        *prefixes: Normalized title prefixes.
+
+    Returns:
+        A predicate over a Meeting.
+    """
     return lambda m: m.key.startswith(prefixes)
 
 
 def contains(*parts: str) -> Callable[[Meeting], bool]:
+    """Build a rule that matches titles containing any part.
+
+    Args:
+        *parts: Normalized title fragments.
+
+    Returns:
+        A predicate over a Meeting.
+    """
     return lambda m: any(part in m.key for part in parts)
 
 
 def strategy_person_took_part(m: Meeting) -> bool:
+    """Report whether the strategy person is on the participant list.
+
+    Args:
+        m: The meeting to check.
+
+    Returns:
+        True when rule 2 is on and a participant line names that person.
+    """
     return bool(STRATEGY_PERSON) and any(STRATEGY_PERSON in person for person in m.people)
 
 
@@ -124,6 +170,17 @@ class HookError(Exception):
 
 
 def read_event(raw: str) -> int:
+    """Validate Muesli's hook event and return its meeting id.
+
+    Args:
+        raw: The text Muesli wrote to stdin.
+
+    Returns:
+        The positive meeting id.
+
+    Raises:
+        ValueError: When the event is not one this script understands.
+    """
     try:
         event = json.loads(raw)
     except json.JSONDecodeError as exc:
@@ -131,7 +188,9 @@ def read_event(raw: str) -> int:
     if not isinstance(event, dict):
         raise ValueError("event is not a JSON object")
     if event.get("schemaVersion") != 1 or event.get("event") != "meeting.completed" or event.get("kind") != "meeting":
-        raise ValueError(f"unsupported event: schemaVersion={event.get('schemaVersion')!r} event={event.get('event')!r}")
+        raise ValueError(
+            f"unsupported event: schemaVersion={event.get('schemaVersion')!r} event={event.get('event')!r}"
+        )
     meeting_id = event.get("id")
     if not isinstance(meeting_id, int) or isinstance(meeting_id, bool) or meeting_id <= 0:
         raise ValueError(f"event id is not a positive integer: {meeting_id!r}")
@@ -139,6 +198,14 @@ def read_event(raw: str) -> int:
 
 
 def check_schema(db: sqlite3.Connection) -> None:
+    """Stop when a column this hook reads or writes is missing.
+
+    Args:
+        db: An open connection to a Muesli library.
+
+    Raises:
+        HookError: When a required column is missing.
+    """
     for table, needed in REQUIRED_COLUMNS.items():
         have = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
         missing = needed - have
@@ -147,6 +214,14 @@ def check_schema(db: sqlite3.Connection) -> None:
 
 
 def folder_paths(db: sqlite3.Connection) -> Dict[int, str]:
+    """Map folder id to its display path, such as 'Daily / Product'.
+
+    Args:
+        db: An open connection to a Muesli library.
+
+    Returns:
+        The full 'Parent / Child' path for every folder id.
+    """
     rows = db.execute("SELECT id, name, parent_id FROM meeting_folders").fetchall()
     by_id = {fid: (name, parent) for fid, name, parent in rows}
     paths: Dict[int, str] = {}
@@ -162,6 +237,18 @@ def folder_paths(db: sqlite3.Connection) -> Dict[int, str]:
 
 def resolve_leaf(paths: Dict[int, str], leaf: str) -> int:
     # By leaf name, so renaming a parent folder in the app does not break filing.
+    """Find the one folder with a given leaf name.
+
+    Args:
+        paths: Folder id to display path, from folder_paths().
+        leaf: The folder's own name, any case.
+
+    Returns:
+        The id of the matching folder.
+
+    Raises:
+        HookError: When no folder or several folders carry the name.
+    """
     matches = [fid for fid, p in paths.items() if p.split(" / ")[-1].lower() == leaf.lower()]
     if len(matches) != 1:
         found = "no folder" if not matches else f"{len(matches)} folders"
@@ -175,6 +262,18 @@ def resolve_leaf(paths: Dict[int, str], leaf: str) -> int:
 
 
 def load_meeting(db: sqlite3.Connection, meeting_id: int) -> Meeting:
+    """Read one meeting and its visible participants.
+
+    Args:
+        db: An open connection to a Muesli library.
+        meeting_id: The id from the hook event.
+
+    Returns:
+        The meeting with its normalized title and participant lines.
+
+    Raises:
+        HookError: When the meeting is missing or deleted.
+    """
     row = db.execute(
         "SELECT id, title, folder_id FROM meetings WHERE id = ? AND deleted_at IS NULL", (meeting_id,)
     ).fetchone()
@@ -208,12 +307,28 @@ def decide(m: Meeting) -> Tuple[str, Optional[int], Optional[str]]:
 
 
 def journal(path: Path, entry: dict) -> None:
+    """Append one timestamped decision to the filing journal.
+
+    Args:
+        path: The journal file beside the library.
+        entry: The decision to record.
+    """
     entry = {"at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), **entry}
     with path.open("a", encoding="utf-8") as handle:
         handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
 def run(meeting_id: int, db_path: Path, dry_run: bool) -> None:
+    """Decide where one meeting belongs and file it when a rule decides.
+
+    Args:
+        meeting_id: The id from the hook event.
+        db_path: The library to change.
+        dry_run: Decide and journal, but write nothing.
+
+    Raises:
+        HookError: When the library or the write does not match expectations.
+    """
     if not db_path.exists():
         raise HookError(f"Muesli database not found at {db_path}")
     journal_path = db_path.parent / JOURNAL_NAME
@@ -248,6 +363,11 @@ def run(meeting_id: int, db_path: Path, dry_run: bool) -> None:
 
 
 def main() -> int:
+    """Read the event from stdin and file its meeting.
+
+    Returns:
+        0 when filed or left unfiled on purpose, 1 on an error, 2 on an unknown event.
+    """
     parser = argparse.ArgumentParser(description="File a finished Muesli meeting by the standing rules.")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--db")

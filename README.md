@@ -1,6 +1,6 @@
 <div align="center">
 
-# Muesli Meetings - Recaps, Filing & Notes
+# Muesli Meeting Transcriptions - Agent Skill
 
 [![GitHub Stars](https://img.shields.io/github/stars/MichelKerkmeester/meeting-transcription-agent-cli-skill?style=for-the-badge&logo=github&color=fce566&labelColor=222222)](https://github.com/MichelKerkmeester/meeting-transcription-agent-cli-skill/stargazers)
 [![License](https://img.shields.io/github/license/MichelKerkmeester/meeting-transcription-agent-cli-skill?style=for-the-badge&color=7bd88f&labelColor=222222)](LICENSE)

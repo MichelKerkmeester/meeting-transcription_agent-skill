@@ -82,6 +82,7 @@ def parse_day(value: Optional[str], name: str) -> Optional[date]:
         print(f"Error: {name} must be YYYY-MM-DD, got {value!r}", file=sys.stderr)
         raise SystemExit(1)
 
+
 # ───────────────────────────────────────────────────────────────
 # 3. COMMANDS
 # ───────────────────────────────────────────────────────────────
@@ -141,7 +142,9 @@ def scan(args: argparse.Namespace) -> int:
             if in_transcript or in_notes:
                 results[term]["transcript"] += in_transcript
                 results[term]["notes"] += in_notes
-                results[term]["meetings"].append({"id": mid, "title": title, "transcript": in_transcript, "notes": in_notes})
+                results[term]["meetings"].append(
+                    {"id": mid, "title": title, "transcript": in_transcript, "notes": in_notes}
+                )
 
     found = {term: data for term, data in results.items() if data["meetings"]}
     if args.format == "json":
@@ -153,8 +156,10 @@ def scan(args: argparse.Namespace) -> int:
         print("|---|---|---|---|---|")
         for term, data in sorted(found.items(), key=lambda item: -item[1]["transcript"]):
             ids = ", ".join(str(m["id"]) for m in data["meetings"])
-            print(f"| {term} | {data['replacement'] or '(candidate)'} | {data['transcript']} | {data['notes']} | {ids} |")
+            shown = data["replacement"] or "(candidate)"
+            print(f"| {term} | {shown} | {data['transcript']} | {data['notes']} | {ids} |")
     return 0
+
 
 # ───────────────────────────────────────────────────────────────
 # 4. ENTRY POINT
@@ -162,6 +167,11 @@ def scan(args: argparse.Namespace) -> int:
 
 
 def main() -> int:
+    """Parse the command line and run the chosen subcommand.
+
+    Returns:
+        The subcommand's exit code.
+    """
     parser = argparse.ArgumentParser(description="Read-only helper for Muesli's custom vocabulary.")
     sub = parser.add_subparsers(dest="command", required=True)
 

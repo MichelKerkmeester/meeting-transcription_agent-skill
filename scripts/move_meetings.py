@@ -46,6 +46,11 @@ REQUIRED_COLUMNS = {
 
 
 def fail(message: str) -> None:
+    """Print an error to stderr and exit 1.
+
+    Args:
+        message: What went wrong, shown after 'Error: '.
+    """
     print(f"Error: {message}", file=sys.stderr)
     sys.exit(1)
 
@@ -53,10 +58,20 @@ def fail(message: str) -> None:
 def muesli_running() -> bool:
     # The app keeps meetings in memory and writes them back, so a change made
     # under a running app can be overwritten.
+    """Report whether the Muesli app is running.
+
+    Returns:
+        True when pgrep finds a process named Muesli.
+    """
     return subprocess.run(["pgrep", "-x", "Muesli"], capture_output=True).returncode == 0
 
 
 def check_schema(db: sqlite3.Connection) -> None:
+    """Stop when a column this script reads or writes is missing.
+
+    Args:
+        db: An open connection to a Muesli library.
+    """
     for table, needed in REQUIRED_COLUMNS.items():
         have = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
         missing = needed - have
@@ -65,6 +80,14 @@ def check_schema(db: sqlite3.Connection) -> None:
 
 
 def folder_paths(db: sqlite3.Connection) -> Dict[int, str]:
+    """Map folder id to its display path, such as 'Daily / Product'.
+
+    Args:
+        db: An open connection to a Muesli library.
+
+    Returns:
+        The full 'Parent / Child' path for every folder id.
+    """
     rows = db.execute("SELECT id, name, parent_id FROM meeting_folders").fetchall()
     by_id = {fid: (name, parent) for fid, name, parent in rows}
     paths: Dict[int, str] = {}
@@ -79,6 +102,15 @@ def folder_paths(db: sqlite3.Connection) -> Dict[int, str]:
 
 
 def resolve_folder(paths: Dict[int, str], target: str) -> int:
+    """Find the one folder a --to value names, or exit 1.
+
+    Args:
+        paths: Folder id to display path, from folder_paths().
+        target: A folder name or a 'Parent / Child' path, any case.
+
+    Returns:
+        The id of the matching folder.
+    """
     wanted = target.strip().lower()
     exact = [fid for fid, p in paths.items() if p.lower() == wanted]
     if len(exact) == 1:
@@ -98,6 +130,15 @@ def resolve_folder(paths: Dict[int, str], target: str) -> int:
 
 
 def backup(db: sqlite3.Connection, db_path: Path) -> Path:
+    """Copy the library beside itself before a write.
+
+    Args:
+        db: The open connection to copy from.
+        db_path: The library file, whose folder receives the copy.
+
+    Returns:
+        The path of the dated backup file.
+    """
     stamp = datetime.now().strftime("%Y-%m-%d-%H%M%S")
     target = db_path.parent / f"muesli-backup-{stamp}-before-move.db"
     dest = sqlite3.connect(target)
@@ -108,6 +149,14 @@ def backup(db: sqlite3.Connection, db_path: Path) -> Path:
 
 
 def move(target: str, ids: List[int], dry_run: bool, db_path: Path) -> None:
+    """Move meetings into one folder, then read the change back.
+
+    Args:
+        target: The --to folder name or path.
+        ids: Meeting ids, sorted and without repeats.
+        dry_run: Print the plan and write nothing.
+        db_path: The library to change.
+    """
     if not db_path.exists():
         fail(f"Muesli database not found at {db_path}")
     if not dry_run and db_path.resolve() == DB_PATH.resolve() and muesli_running():
@@ -148,6 +197,11 @@ def move(target: str, ids: List[int], dry_run: bool, db_path: Path) -> None:
 
 
 def main() -> int:
+    """Parse the command line and run the move.
+
+    Returns:
+        0, since every failure exits through fail().
+    """
     parser = argparse.ArgumentParser(description="Move Muesli meetings into a folder, safely.")
     parser.add_argument("--to", required=True, help='Folder name or "Parent / Child" path')
     parser.add_argument("--dry-run", action="store_true")

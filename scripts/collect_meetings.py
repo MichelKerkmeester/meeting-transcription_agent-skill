@@ -107,8 +107,23 @@ def split_sections(notes: str) -> Dict[str, str]:
 
 def open_actions(sections: Dict[str, str], manual: str) -> List[str]:
     # Written notes have no fixed headings, so any unticked box there counts.
-    summary = [l.strip() for l in sections.get("Action Items", "").splitlines() if l.strip().startswith("- [ ]")]
-    written = [f"{l.strip()} (written notes)" for l in (manual or "").splitlines() if l.strip().startswith("- [ ]")]
+    """List the unticked action items of one meeting.
+
+    Args:
+        sections: The summary split by heading, from split_sections().
+        manual: The operator's written notes, or None.
+
+    Returns:
+        The summary's open items, then the written notes' open items.
+    """
+    summary = [
+        line.strip() for line in sections.get("Action Items", "").splitlines()
+        if line.strip().startswith("- [ ]")
+    ]
+    written = [
+        f"{line.strip()} (written notes)" for line in (manual or "").splitlines()
+        if line.strip().startswith("- [ ]")
+    ]
     return summary + written
 
 
@@ -118,6 +133,15 @@ def open_actions(sections: Dict[str, str], manual: str) -> List[str]:
 
 
 def parse_day(value: Optional[str], name: str) -> Optional[date]:
+    """Parse an inclusive local calendar date, or exit on a bad value.
+
+    Args:
+        value: The option value, or None when it was not given.
+        name: The option name without dashes, for the error message.
+
+    Returns:
+        The date, or None when no value was given.
+    """
     if value is None:
         return None
     try:
@@ -127,6 +151,14 @@ def parse_day(value: Optional[str], name: str) -> Optional[date]:
 
 
 def collect(args: argparse.Namespace) -> List[dict]:
+    """Read the meetings that match the filters, newest first.
+
+    Args:
+        args: The parsed command line.
+
+    Returns:
+        One dict per meeting with its folder, people, recap sections and open items.
+    """
     start, end = parse_day(args.date_from, "from"), parse_day(args.date_to, "to")
     if start and end and start > end:
         raise SystemExit("Error: --from is after --to")
@@ -141,7 +173,10 @@ def collect(args: argparse.Namespace) -> List[dict]:
         if not roots:
             raise SystemExit(f"Error: no folder named {args.folder!r}. Folders: {sorted(paths.values())}")
         prefixes = [paths[fid].lower() for fid in roots]
-        folder_ids = {fid for fid, p in paths.items() if any(p.lower() == x or p.lower().startswith(x + " / ") for x in prefixes)}
+        folder_ids = {
+            fid for fid, p in paths.items()
+            if any(p.lower() == x or p.lower().startswith(x + " / ") for x in prefixes)
+        }
 
     meetings = []
     for mid, title, start_time, duration, folder_id, notes, manual in db.execute(
@@ -171,7 +206,10 @@ def collect(args: argparse.Namespace) -> List[dict]:
             "people": names,
             "sections": recap,
             "open_actions": open_actions(sections, manual),
-            "notes": "\n\n".join(p for p in [(notes or "").strip(), (manual or "").strip() and "## Written notes\n\n" + manual.strip()] if p),
+            "notes": "\n\n".join(
+                p for p in [(notes or "").strip(), (manual or "").strip() and "## Written notes\n\n" + manual.strip()]
+                if p
+            ),
         })
     db.close()
     return meetings
@@ -183,6 +221,15 @@ def collect(args: argparse.Namespace) -> List[dict]:
 
 
 def render_markdown(meetings: List[dict], args: argparse.Namespace) -> str:
+    """Format meetings as one Markdown block each.
+
+    Args:
+        meetings: The output of collect().
+        args: The parsed command line, for --open-actions and --full.
+
+    Returns:
+        The text to print, or a line saying nothing matched.
+    """
     if not meetings:
         return "No meetings match."
     out = []
@@ -199,6 +246,11 @@ def render_markdown(meetings: List[dict], args: argparse.Namespace) -> str:
 
 
 def main() -> int:
+    """Parse the command line and print the digest.
+
+    Returns:
+        0, since bad input exits through SystemExit.
+    """
     parser = argparse.ArgumentParser(description="Read-only digest of Muesli meetings.")
     parser.add_argument("--from", dest="date_from")
     parser.add_argument("--to", dest="date_to")
