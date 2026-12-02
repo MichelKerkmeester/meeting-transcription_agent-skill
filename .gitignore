@@ -1,0 +1,28 @@
+# OS-generated files
+.DS_Store
+
+# context/: reference material for the AI stays on this machine. The folder, .gitkeep and README.md are tracked
+/context/*
+!/context/.gitkeep
+!/context/README.md
+
+# local-settings.json: names used by the filing rules stay on this machine
+/local-settings.json
+
+# meeting-notes/: Muesli auto-exports each finished meeting's notes here. Meeting content is never committed
+/meeting-notes/
+
+# Spec folders are tracked; this overrides the global /specs ignore
+!/specs/
+
+# specs/personal/: spec folders about this one setup stay on this machine. The track, .gitkeep and README.md are tracked
+/specs/personal/*
+!/specs/personal/.gitkeep
+!/specs/personal/README.md
+!/specs/personal/z_archive/
+/specs/personal/z_archive/*
+!/specs/personal/z_archive/.gitkeep
+!/specs/personal/z_archive/README.md
+
+# Deep-loop write-containment snapshots copy files from the whole working tree, so they never enter the repository
+specs/**/containment/

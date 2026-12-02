@@ -1,0 +1,89 @@
+---
+title: "Muesli Meetings History and Open Items"
+description: "Dated timeline of every change to the operator's Muesli setup since it replaced Biscotti, the open items that belong to the operator, and the decisions already made."
+trigger_phrases:
+  - "muesli to do list"
+  - "what is still open in muesli"
+  - "what changed in muesli"
+  - "muesli history"
+importance_tier: normal
+contextType: general
+version: 1.0.0.0
+---
+
+# Muesli Meetings History and Open Items
+
+Append to the timeline after every session that changes Muesli. Tick or remove an open item only on evidence or the operator's word.
+
+---
+
+## 1. OVERVIEW
+
+### Purpose
+
+Holds the decisions already made, so they stay made, and the list of what is still the operator's.
+
+### When to Use
+
+Read at the start of a session that will change something. Send the open items when the operator asks for the to-do list.
+
+---
+
+## 2. OPEN ITEMS FOR THE OPERATOR
+
+| # | Item | Then the session does |
+|---|---|---|
+| 1 | Empty the Trash folders `Minutes-remnants-2026-11-28` (4.1 GB) and `Biscotti-remnants-2026-11-28` (13 GB). Muesli now holds its own copy of all 127 recordings | Nothing |
+| 2 | Rename the parent `Daily - Direction Switch` to `Daily` and delete the empty `Daily - Data & ML`, in the app (operator, 2026-12-01). `Daily - Side Quests` and `Daily - Product` were already gone on 2026-12-01 | Update the folder names in `filing.md` §2 and `system-map.md` §4. The filing hook finds folders by their own name, so it needs no change |
+
+---
+
+## 3. SETTLED DECISIONS
+
+| Decision | Date | Reason |
+|---|---|---|
+| Time Turner and Muesli's scheduled recap stay off; recaps come from this skill | 2026-11-28 | No screen capture; the recap only needs meeting data |
+| The system folder is private: git-ignored in AI Systems, local git with no remote | 2026-11-28 | It names the team and their email addresses |
+| Meetings where Sam took part go to `Product Strategy`, except Communities meetings | 2026-11-28 | The operator's rule |
+| Imported transcripts label the operator "Michel", not Muesli's "You" | 2026-11-28 | Matches the names used in the summaries |
+| Imported meetings are `source = 'meeting'`, keeping their `meeting_imports` rows | 2026-11-28 | Native look and duration; re-imports still skip them |
+| Imported transcripts are not re-transcribed | 2026-11-28 | The summaries were written from them |
+| iCloud sync stays as found: off | 2026-11-28 | Not requested |
+| `Sam / Michel / Ravi` (id 87) belongs in `Product Strategy` | 2026-12-01 | The operator's call on a title-only mention |
+| "Yona" in transcripts is Jonne: entry `Yona → Jonne` | 2026-12-01 | The operator's word |
+| The post-meeting hook is on and runs `scripts/file_new_meeting.py` only | 2026-12-01 | The operator's yes; it files by `filing.md` §2 and leaves unclear meetings unfiled |
+| Muesli auto-exports each new meeting's notes as Markdown to `meeting-notes/` in this folder | 2026-12-01 | The operator's choice over Drive or a vault. MEGA does not sync it: `~/MEGA/.megaignore` excludes this whole folder |
+| `alignment pt #2` (id 134) belongs in `Product Strategy` | 2026-12-01 | The operator's call; its namesake sits there |
+| New meetings transcribe with `parakeet-v3` (`fluidaudio`, `FluidInference/parakeet-tdt-0.6b-v3-coreml`). Dictation keeps `parakeet-unified` | 2026-12-02 | The operator's choice. It beat `parakeet-unified` on two of three clips, and the better readers cannot run on meetings ([`improving-meetings.md`](./improving-meetings.md) §4) |
+| `README.md` is written for a future public repository and names nothing private. The folder stays private until its private files are split out | 2026-12-02 | The operator's choice. Packet `specs/personal/muesli/004-external-style-readme` |
+
+---
+
+## 4. TIMELINE
+
+| Date | Change |
+|---|---|
+| 2026-11-28 | Minutes removed with every remnant (to the Trash). Biscotti export converted to a Granola-format CSV; 127 of 130 meetings imported through Muesli's Granola importer (3 were empty) |
+| 2026-11-28 | Imported meetings reshaped: notes onto Muesli's Auto sections plus Biscotti's extras, transcripts into `[HH:mm:ss] Name: text`, 19 people linked, source set to `meeting`, folders created. A word-by-word check found no lost text |
+| 2026-11-28 | The operator renamed and restructured the folders. Sam meetings moved to `Product Strategy` (ids 9 and 75); the Communities one stayed |
+| 2026-11-28 | Biscotti removed with every remnant (to the Trash). Before that, its 127 mic and system recordings were mixed into one `.m4a` each under `meeting-recordings/` and attached; durations now come from the audio |
+| 2026-11-28 | Templates **Barter Meeting** (default) and **Barter Daily** added; 33 custom words added (34 in total) |
+| 2026-11-28 | This system and skill created; spec packet `specs/personal/muesli/001-muesli-meetings-skill` |
+| 2026-11-28 | The skill moved from its own nested folder to this folder's root, and the two READMEs became one. Nothing in Muesli changed |
+| 2026-11-29 | The router gained a status intent and the keywords three playbook prompts were missing (v1.1.1.0) |
+| 2026-11-30 | 67 daily meetings moved into the operator's new subfolders under `Daily - Direction Switch`: 26 to `D. Direction Switch`, 25 to `D. Side Quests`, 15 to `D. Product`, 1 to `D. Data & ML`. The old top-level daily folders are empty. Filing rules 3 to 6 now point at the subfolders. Backups `muesli-backup-2026-11-30-100329-before-move.db` (taken before the Product move; the three same-second runs share one name) and `muesli-backup-2026-11-30-100330-before-move.db` |
+| 2026-12-01 | Summary notes of Brand Integration (id 141) rewritten through `update-notes`: speakers named only where the transcript ties a line to a person (Sam, Arne, Michel), "Arnie" corrected to Arne, owners added to three action items, Bol and Albert Heijn spelled out. Transcript untouched. Original notes kept as `notes-backup-141-2026-12-01.md` in the Muesli folder |
+| 2026-12-01 | Skill upgraded to 1.1.2.0: `cli-capabilities.md`, `improving-meetings.md`, `scripts/vocabulary.py`, the vocabulary and structure reviews, four catalog entries and four playbook scenarios. Measured: custom words do not reach meeting transcripts (28 "Michelle" in meetings 134 to 141; upstream issue #414), while `transcribe --dictionary` corrects them. The system map's folder list now matches the live tree. Nothing in Muesli changed. Packet `specs/personal/muesli/002-skill-upgrade-cli-and-workflows` |
+| 2026-12-01 | Review fixes folded into 1.1.2.0: the router matches whole words and its two keyword lists agree, a missing reference is reported, `AGENTS.md` names the summary call as the one outside-service exception and lists the new references, and `vocabulary.py` guards its export path and date range. Nothing in Muesli changed |
+| 2026-12-01 | Open items settled on the operator's answers. Meeting 87 moved from `Random` to `Product Strategy` (backup `muesli-backup-2026-12-01-232219-before-move.db`). Custom word `Yona → Jonne` added (35 in total). The post-meeting hook turned on with `scripts/file_new_meeting.py`, tested on meeting 139, which it filed into `D. Product`. Auto-export of notes to `meeting-notes/` turned on. Settings backup `config-backup-2026-12-01-232220.json`. Four-clip model comparison run, nothing changed. Packet `specs/personal/muesli/003-library-open-items` |
+| 2026-12-01 | The six meetings left unfiled before the hook moved on the operator's yes: 141, 137 and 134 (`alignment pt #2`, the operator's call) to `Product Strategy`, 140 to `D. Direction Switch`, 138 to `D. Product`, 135 to `D. Side Quests`. Backups `muesli-backup-2026-12-01-235217-before-move.db` to `-235225-`. 0 unfiled. `whisper-large-turbo` tested on the three clips, and the CLI downloaded its model. Nothing in the settings changed |
+| 2026-12-02 | Meeting model switched from `parakeet-unified` to `parakeet-v3` on the operator's choice, with Muesli closed (backup `config-backup-2026-12-02-090008.json`). After relaunch the setting held, dictation kept `parakeet-unified`, and `status.sh` exited 0. Existing meetings are not re-transcribed. Packet `specs/personal/muesli/003-library-open-items` |
+| 2026-12-02 | `README.md` rewritten as a public-style front page that names nothing from this library. Nothing in Muesli changed. Packet `specs/personal/muesli/004-external-style-readme` |
+| 2026-12-02 | The home folder path left `AGENTS.md`. Every spec doc now names no meeting title, meeting id, team member or transcript quote, and the packets' scratch copies of old references moved to the git-ignored `context/spec-scratch/`. Nothing in Muesli changed. Packet `specs/personal/muesli/004-external-style-readme` |
+| 2026-12-02 | The operator renamed this folder to `Muesli Meeting Transcriptions`. The AI Systems `.gitignore` line and the path in `USER-GUIDE.md` now use the new name. `specs/` is tracked by this folder's own repository, with `specs/personal/` git-ignored and an empty `specs/system/` track, as in Media Editor. The hook and export paths in Muesli's settings still name the old folder and wait for Muesli to close. Packet `specs/personal/muesli/004-external-style-readme` |
+| 2026-12-02 | With Muesli closed, the hook and notes export now point at the renamed folder (backup `config-backup-2026-12-02-104021.json`), and the empty `meeting-notes/` folder was created. After relaunch both settings held and every `status.sh` line read `ok`. `README.md` now links the Muesli repository and has an install step taken from it. Packet `specs/personal/muesli/004-external-style-readme` |
+| 2026-12-02 | A fresh writer reworded `README.md`, `USER-GUIDE.md`, `specs/personal/README.md` and `changelog/v1.1.2.0.md` against the Human Voice Rules and the house front pages. Facts, commands and links unchanged. The one hard HVR finding is gone, and every validator still reports 0 issues. Nothing in Muesli changed |
+| 2026-12-02 | The changelogs no longer name a colleague, a misheard name, a meeting id, a folder or the company: `v1.1.2.0.md` and `v1.0.0.0.md` now use generic wording. A scan against every meeting title and participant name in the library, read-only, finds nothing in `changelog/`. Nothing in Muesli changed |
+| 2026-12-02 | The operator created the public repository `meeting-transcription-agent-cli-skill` (only a `LICENSE` pushed) and removed `CLAUDE.md`. The README badges and clone URL now use that name, and the README and playbook point agents at `AGENTS.md`. Nothing in Muesli changed |
+
+Backups from that day, in `~/Library/Application Support/Muesli/`: `muesli-backup-before-biscotti-optimize-2026-11-28.db`, `muesli-backup-before-audio-templates-2026-11-28.db`, `config-backup-2026-11-28.json`.

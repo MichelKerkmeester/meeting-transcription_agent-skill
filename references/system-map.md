@@ -1,0 +1,101 @@
+---
+title: "Muesli Meetings System Map"
+description: "Where Muesli keeps the operator's meetings, what the bundled CLI can and cannot do, and which changes need the app closed. Loads first in every session."
+trigger_phrases:
+  - "muesli system map"
+  - "where does muesli store meetings"
+  - "muesli cli commands"
+importance_tier: important
+contextType: general
+version: 1.0.0.0
+---
+
+# Muesli Meetings System Map
+
+The base model of the operator's Muesli setup. Read it first, then the one routed reference.
+
+---
+
+## 1. OVERVIEW
+
+### Purpose
+
+Gives a session the setup as it is: the app, its data, the library's shape and the safe way to change each part.
+
+### When to Use
+
+Every session. When this file and the live library disagree, trust the library (`scripts/status.sh`, `muesli-cli`) and fix this file.
+
+---
+
+## 2. THE APP
+
+| Item | Value |
+|---|---|
+| App | Muesli 0.8.6, `/Applications/Muesli.app`, open source at `github.com/Muesli-HQ/muesli` |
+| CLI | `/Applications/Muesli.app/Contents/MacOS/muesli-cli` (not on `PATH`) |
+| Data | `~/Library/Application Support/Muesli/` |
+| Summaries | Backend `claude_code` (Claude Code), default template **Barter Meeting** |
+| Transcription | Meetings `parakeet-v3` (since 2026-12-02), dictation `parakeet-unified`, speaker diarization of the microphone on, recordings always saved as `.m4a` |
+| Recording | Auto-record and auto-stop on; meetings come from macOS Calendar through EventKit |
+| Sync | iCloud sync **off**. Nothing leaves the Mac except Muesli's own summary call to the chosen backend, the one exception the boundary in `AGENTS.md` names |
+| Time Turner | **Off**. The operator chose not to have the screen captured (history-and-open-items.md §3) |
+
+The app was installed 2026-11-28, replacing Minutes and Biscotti, both removed.
+
+---
+
+## 3. DATA ON DISK
+
+| Path under `~/Library/Application Support/Muesli/` | What it is |
+|---|---|
+| `muesli.db` (+ `-wal`, `-shm`) | SQLite library: meetings, folders, people, chat, search index. Schema version 1 |
+| `config.json` | Settings, templates, custom words. **Also holds API keys**: read named keys only, never print the file |
+| `meeting-recordings/` | One `.m4a` per meeting; the 127 imported meetings use `<local start>_<title>_<id8>.m4a` |
+| `muesli-backup-*.db`, `config-backup-*.json` | Dated backups taken before each change; keep the newest few |
+| `visual-memory/` | Time Turner data; empty while Time Turner is off |
+
+---
+
+## 4. THE LIBRARY
+
+- **Meetings**: 127 imported from Biscotti (20 Oct to 27 Nov 2026), plus every new recording. `scripts/status.sh` prints the live count and folder tree.
+- **Folders**: the operator's own tree. As of 2026-12-01: `Daily - Direction Switch` with `D. Direction Switch`, `D. Side Quests`, `D. Product` and `D. Data & ML`; the empty old folder `Daily - Data & ML`; `Product Strategy`; `Design Check-in`; `Random`; `Communities`; `Barter`; `Kick-offs`. The operator renames and reshapes folders in the app, so read the tree live before filing.
+- **People**: 19 people linked across meetings by email (`@getbarter.com`) or by name. Michel is the operator.
+- **Imported meetings** carry `source = 'meeting'`, the Barter-style sections, a transcript in Muesli's `[HH:mm:ss] Name: text` form, the original audio and a row in `meeting_imports` (provider `granola`, workspace `Biscotti`) that stops a re-import from duplicating them.
+
+The full data model, for writes the CLI cannot do, is [`data-model.md`](./data-model.md).
+
+---
+
+## 5. WHAT THE CLI DOES
+
+`muesli-cli` in every reference of this skill stands for `/Applications/Muesli.app/Contents/MacOS/muesli-cli`, which is not on `PATH`. The commands keep the short name for reading. To run one, replace `muesli-cli` with the full path, or set `CLI="/Applications/Muesli.app/Contents/MacOS/muesli-cli"` once and replace it with `"$CLI"`. It prints JSON with `ok`, `data` and `meta`. These are the everyday commands; every other command, the 24 transcription models, the dictionary format and what this setup keeps off are in [`cli-capabilities.md`](./cli-capabilities.md). Run `muesli-cli spec` before relying on an option.
+
+| Need | Command |
+|---|---|
+| Paths and schema | `muesli-cli info` |
+| Find meetings | `muesli-cli meetings list --limit N [--folder-id ID]` (no date or text filter) |
+| One meeting | `muesli-cli meetings get ID` |
+| Replace a meeting's summary notes (`formatted_notes`) | `muesli-cli meetings update-notes ID --file notes.md` or `--stdin` |
+| Transcribe a file, such as a saved recording | `muesli-cli transcribe FILE [--format json] [--model NAME] [--dictionary PATH]` (`--save-meeting` and `--summarize` ask first) |
+| Search across sources | `muesli-cli history sample --from ISO --until ISO --sources meetings [--query TOPIC]` |
+| Templates and chat skills | `muesli-cli skills list`, `muesli-cli skills get ID` |
+
+It cannot change the operator's written notes (`manual_notes`), move a meeting between folders, create a folder, change a title, edit participants or change settings.
+
+---
+
+## 6. HOW EACH PART IS CHANGED
+
+| Change | How | App state |
+|---|---|---|
+| Summary notes of one meeting | `muesli-cli meetings update-notes` | Running is fine: the CLI is Muesli's supported write path and retries a busy database. Do not edit a meeting the operator has open in the notes editor |
+| Written notes (`manual_notes`) | A transaction per [`data-model.md`](./data-model.md), after a backup | **Closed** |
+| Folder of a meeting | `scripts/move_meetings.py` | **Closed**; the script refuses otherwise and backs up first |
+| Folder of a new, unfiled meeting | The post-meeting hook, `scripts/file_new_meeting.py` ([`filing.md`](./filing.md) §5) | Running; Muesli starts it |
+| Create, rename, nest a folder | The operator, in the app | Running |
+| Templates, custom words, a setting | Edit `config.json` from a backup, per [`templates-and-vocabulary.md`](./templates-and-vocabulary.md) | **Closed** |
+| Any other database field | A transaction per [`data-model.md`](./data-model.md), after a backup | **Closed** |
+
+Quit with `osascript -e 'tell application "Muesli" to quit'`, check with `pgrep -x Muesli`, relaunch with `open -a Muesli`. After relaunching, read the change back through `muesli-cli`.

@@ -1,0 +1,70 @@
+# Muesli Meetings User Guide
+
+> Ask Claude in this folder and it handles the work. This guide covers the steps you take in Muesli yourself.
+
+---
+
+## 1. OVERVIEW
+
+Everything lives on this Mac. Type each command on one line in the Terminal, from this folder.
+
+| What | Where |
+|---|---|
+| The app | Muesli, in the menu bar and `/Applications` |
+| Your meetings, notes and audio | `~/Library/Application Support/Muesli/` (never edit by hand) |
+| Your templates | Muesli's meeting templates: **Barter Meeting** (default) and **Barter Daily** |
+| Your vocabulary | Muesli's Dictionary tab: 35 names and terms |
+
+---
+
+## 2. THE EASIEST WAY: ASK CLAUDE
+
+Open Claude Code in this folder (`AI Systems/AI Systems/Muesli Meeting Transcriptions`) and say what you want: "daily recap", "weekly recap", "what's open for me", "file my new meetings", "status" or "send the to-do list". To improve things: "label the speakers in today's meeting", "check the notes of <meeting>", "which transcription model is best", "review my vocabulary" or "review my folder structure".
+
+When Claude needs Muesli closed for a change, it quits and relaunches the app itself and tells you. Don't record a meeting during that minute.
+
+---
+
+## 3. YOUR OWN STEPS IN MUESLI
+
+1. **Pick the template for a meeting**: open the meeting, choose a template from the template menu, then summarize. **Barter Daily** suits the dailies, **Barter Meeting** everything else.
+2. **Play the audio**: open a meeting and its recording plays inside the meeting view.
+3. **Re-transcribe**: open the meeting and use Re-transcribe. It replaces the transcript and regenerates the summary from the audio (your written notes are kept), so only do it when the old transcript is poor.
+4. **Folders**: create, rename and nest folders in the sidebar. Tell Claude when you add a folder that needs its own filing rule.
+5. **Add a word Muesli mishears**: Dictionary tab, add the word and, if needed, what it is misheard as. Tell Claude so the snapshot stays current. Muesli applies these words to dictation, not to meeting transcripts yet, so Claude fixes names in a meeting's notes instead.
+
+---
+
+## 4. YOUR FILING RULES
+
+| Meeting | Folder |
+|---|---|
+| Communities | Communities |
+| Sam took part (except Communities). Sam is the name in your `local-settings.json` | Product Strategy |
+| Daily - Direction switch / Side quest team / Product | Daily, in the matching subfolder |
+| Strategy syncs, product priorities, WBR | Product Strategy |
+| Design and brand check-ins | Design Check-in |
+| Company-wide sessions | Barter |
+| Kick-offs | Kick-offs |
+| Everything else | Random |
+
+Say a new rule to Claude ("from now on, X goes to Y") and it is added.
+
+---
+
+## 5. WHAT RUNS BY ITSELF
+
+| When | What |
+|---|---|
+| A calendar meeting starts | Muesli records it (auto-record on) and stops when it ends |
+| A recording ends | Muesli transcribes it and writes notes with Barter Meeting, through Claude Code |
+| Right after that | The filing hook puts the meeting in its folder when a rule clearly decides it. The rest stay unfiled until you say "file my new meetings" |
+| Right after that | Muesli saves the meeting's notes as a Markdown file in `meeting-notes/` in this folder |
+
+Nothing else runs on a schedule: recaps happen when you ask. To see what the hook decided, read the last lines of `meeting-hook-filing.jsonl` in Muesli's data folder.
+
+---
+
+## 6. IF SOMETHING LOOKS WRONG
+
+Run `bash scripts/status.sh` and read the `FAIL` lines, or ask Claude "status". Every change Claude makes leaves a dated backup in Muesli's data folder, so it can be undone.

@@ -1,0 +1,18 @@
+{
+  "snapshot_date": "2026-11-28",
+  "default_meeting_template_id": "7B1E6A52-3C4D-4E8F-9A10-BA57E2000001",
+  "custom_meeting_templates": [
+    {
+      "id": "7B1E6A52-3C4D-4E8F-9A10-BA57E2000001",
+      "name": "Barter Meeting",
+      "icon": "building.2.fill",
+      "prompt": "Use this structure exactly:\n\n## Meeting Summary\nA 2-3 sentence overview of why the meeting happened and what it concluded.\n\n## Key Discussion Points\n- **Topic:** what was discussed, and who drove it\n\n## Decisions Made\n- Each decision reached, with its owner in parentheses\n\n## Action Items\n- [ ] **Owner:** the task, with timing if mentioned\n\n## Notable Quotes\n- \"Exact quote\" (Speaker)\n\n## Meeting Feedback\n**Did well**\n- What worked in how the meeting ran\n**Could improve**\n- What slowed the meeting down or was left open\n\n## Sentiment & Tone\nOne or two sentences on the energy and alignment of the group.\n\n## Notes for Slack\nA short, ready-to-paste team update: 3-5 bullets covering decisions, owners and next steps. Leave out internal-only remarks."
+    },
+    {
+      "id": "7B1E6A52-3C4D-4E8F-9A10-BA57E2000002",
+      "name": "Barter Daily",
+      "icon": "figure.stand",
+      "prompt": "Use this structure exactly:\n\n## Meeting Summary\nOne or two sentences on the focus of today's daily.\n\n## Progress Updates\n- **Person:** what they finished and what they are working on now\n\n## Blockers\n- Risks, delays or dependencies, with who is blocked\n\n## Decisions Made\n- Decisions reached, with their owner in parentheses\n\n## Action Items\n- [ ] **Owner:** the task, with timing if mentioned\n\n## Notes for Slack\nA short, ready-to-paste update for the team channel: 2-4 bullets."
+    }
+  ]
+}

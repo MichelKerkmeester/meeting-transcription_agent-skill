@@ -1,0 +1,88 @@
+{
+  "snapshot_date": "2026-12-01",
+  "custom_words": [
+    {
+      "id": "4DFB9525-03B1-4600-94A8-01608F2D8513",
+      "matching_threshold": 0.85,
+      "replacement": "muesli",
+      "word": "muesli"
+    },
+    {
+      "id": "E3B4D80A-B3D7-4B1A-8732-E80EB0CBD0EF",
+      "matching_threshold": 0.95,
+      "word": "Barter"
+    },
+    {
+      "id": "2DACF804-50D2-42FB-B0C4-ED4273C03ED5",
+      "matching_threshold": 0.9,
+      "word": "Barter Managed"
+    },
+    {
+      "id": "8DE8A3DE-9EB8-4DB5-8157-2FE34D22EDC1",
+      "matching_threshold": 0.95,
+      "replacement": "Barter Managed",
+      "word": "Barton Managed"
+    },
+    {
+      "id": "78E66FB2-3379-44FE-BF1B-6996216B2B43",
+      "matching_threshold": 0.95,
+      "replacement": "Barter Managed",
+      "word": "Bart Managed"
+    },
+    {
+      "id": "9BEFD84D-2FC2-48D4-B6D5-88D3D387CAC8",
+      "matching_threshold": 0.95,
+      "replacement": "Barter",
+      "word": "Barton"
+    },
+    {
+      "id": "A597C479-3036-48D7-A903-B2348C259BCF",
+      "matching_threshold": 0.95,
+      "replacement": "Barter Deals",
+      "word": "Bart Deals"
+    },
+    {
+      "id": "E859B9AE-354B-40A9-8936-230CB9160FCF",
+      "matching_threshold": 0.85,
+      "word": "ZenChef"
+    },
+    {
+      "id": "305CF69B-3FF4-462D-AF20-D8D19CC64194",
+      "matching_threshold": 0.9,
+      "word": "ClickUp"
+    },
+    {
+      "id": "E457E254-0531-4887-9894-317D88C053C3",
+      "matching_threshold": 0.95,
+      "replacement": "ClickUp",
+      "word": "click-up"
+    },
+    {
+      "id": "A4EC99D4-48AC-4577-8303-83542170E273",
+      "matching_threshold": 0.9,
+      "word": "HubSpot"
+    },
+    {
+      "id": "DEA3C54A-D2ED-48F4-91A2-744DE525D8A7",
+      "matching_threshold": 0.95,
+      "word": "TikTok"
+    },
+    {
+      "id": "998DC4BC-2883-4973-83E5-106388F9B130",
+      "matching_threshold": 0.95,
+      "word": "Figma"
+    },
+    {
+      "id": "D212EC22-6476-4B0A-851C-69C41672CA18",
+      "matching_threshold": 0.95,
+      "replacement": "Figma",
+      "word": "Sigma"
+    },
+    {
+      "id": "E4390623-6A99-44E8-B9B3-D6979E7262A3",
+      "matching_threshold": 0.95,
+      "replacement": "Michel",
+      "word": "Michelle"
+    }
+  ]
+}
