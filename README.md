@@ -4,7 +4,7 @@
 [![License](https://img.shields.io/github/license/MichelKerkmeester/meeting-transcription-agent-cli-skill?style=for-the-badge&color=7bd88f&labelColor=222222)](LICENSE)
 [![Last Commit](https://img.shields.io/github/last-commit/MichelKerkmeester/meeting-transcription-agent-cli-skill?style=for-the-badge&color=5ad4e6&labelColor=222222)](https://github.com/MichelKerkmeester/meeting-transcription-agent-cli-skill/commits/main)
 
-> Like it? [Buy me a coffee](https://buymeacoffee.com/michelkerkmeester)
+<a href="https://www.buymeacoffee.com/michelkerkmeester"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=&slug=michelkerkmeester&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" /></a>
 
 &nbsp;
 
