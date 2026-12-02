@@ -1,3 +1,5 @@
+<div align="center">
+
 # Muesli Meetings - Recaps, Filing & Notes
 
 [![GitHub Stars](https://img.shields.io/github/stars/MichelKerkmeester/meeting-transcription-agent-cli-skill?style=for-the-badge&logo=github&color=fce566&labelColor=222222)](https://github.com/MichelKerkmeester/meeting-transcription-agent-cli-skill/stargazers)
@@ -6,11 +8,13 @@
 
 <a href="https://www.buymeacoffee.com/michelkerkmeester"><img src="https://raw.githubusercontent.com/MichelKerkmeester/skilled-agent-harness_spec-driven-loops/main/.github/buy-me-a-coffee.png" alt="Buy me a coffee" width="184" /></a>
 
+**[What you get](#2--what-you-get)** · **[Quick start](#3--quick-start)** · **[Make it yours](#5--make-it-yours)** · **[FAQ](#9--faq)**
+
+</div>
+
 &nbsp;
 
 ## 1. 📝 OVERVIEW
-
-**[What you get](#2--what-you-get)** · **[Quick start](#3--quick-start)** · **[Make it yours](#5--make-it-yours)** · **[FAQ](#9--faq)**
 
 A meeting assistant in a folder: it keeps your Muesli library in order. Ask for a daily recap or your open action items, or say "file my new meetings". An AI agent does it from the meetings on your own Mac.
 
