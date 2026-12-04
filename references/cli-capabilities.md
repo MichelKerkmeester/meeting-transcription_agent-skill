@@ -109,4 +109,4 @@ Measured on 2026-12-01: the same clip read "Michelle" twice without the dictiona
 
 ## 5. WHAT THE CLI CANNOT DO
 
-It cannot change the operator's written notes, a transcript, a title, participants, a folder, a meeting's folder or a setting, and it cannot re-transcribe a stored meeting in place. Those paths are in [`system-map.md`](./system-map.md) §6. Re-transcribing in the app replaces the transcript and regenerates the summary, so it stays the operator's action.
+It cannot change the operator's written notes, a transcript, a title, participants, a folder, a meeting's folder or a setting, and it cannot re-transcribe a stored meeting in place. Those paths are in [`system-map.md`](./system-map.md) §6. Re-transcribing in the app replaces the transcript and regenerates the summary, so it waits for the operator's yes; [`improving-meetings.md`](./improving-meetings.md) §4 has the route a session can drive.

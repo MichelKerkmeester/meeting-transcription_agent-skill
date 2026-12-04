@@ -26,6 +26,7 @@ Each release gets one file named after its version, such as `v1.1.2.0.md`. The f
 | [`v1.1.0.0.md`](./v1.1.0.0.md) | The feature catalog, with a playbook scenario for every feature |
 | [`v1.1.1.0.md`](./v1.1.1.0.md) | The skill moves to the folder root, and status gets its own route |
 | [`v1.1.2.0.md`](./v1.1.2.0.md) | The CLI reference, the improvement workflows, the vocabulary helper and the filing hook |
+| [`v1.1.3.0.md`](./v1.1.3.0.md) | The notes export tree, the export move in the hook and the re-transcribe route |
 
 ---
 

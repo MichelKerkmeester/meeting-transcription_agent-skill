@@ -22,7 +22,7 @@ New meetings used to wait in no folder until the operator asked to file them. Th
 
 ### Core Behavior
 
-Muesli starts `scripts/file_new_meeting.py` after a recorded or imported meeting and writes `{"schemaVersion":1,"event":"meeting.completed","kind":"meeting","id":N,...}` to its stdin. The script reads the meeting's title and participants and applies the rules of `references/filing.md` §2 in order: Communities by title, Sam by participant list, then the title patterns of rules 3 to 10. It sets the folder only when the meeting has none.
+Muesli starts `scripts/file_new_meeting.py` after a recorded or imported meeting and writes `{"schemaVersion":1,"event":"meeting.completed","kind":"meeting","id":N,...}` to its stdin. The script reads the meeting's title and participants and applies the rules of `references/filing.md` §2 in order: Communities by title, Sam by participant list, then the title patterns of rules 3 to 10. It sets the folder only when the meeting has none. Then it starts `scripts/export_notes.py --wait-for N` in the background, which moves the meeting's notes export into its folder under `meeting-notes/` ([notes-export-tree.md](notes-export-tree.md)).
 
 ### Guards
 
@@ -30,7 +30,7 @@ A meeting already in a folder is left alone. A title that names Sam when Sam is 
 
 ### Rollback
 
-Every decision is a line in `meeting-hook-filing.jsonl` beside the database. A filed meeting had no folder before, so moving it with `move_meetings.py` or in the app undoes it. `--dry-run` decides and journals without writing, and `--db PATH` points the script at a copy.
+Every decision is a line in `meeting-hook-filing.jsonl` beside the database. A filed meeting had no folder before, so moving it with `move_meetings.py` or in the app undoes it. `--dry-run` decides and journals without writing, and `--db PATH` points the script at a copy; the export move it starts then works in a `meeting-notes/` folder beside that copy.
 
 ---
 

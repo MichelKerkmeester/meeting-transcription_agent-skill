@@ -36,7 +36,7 @@ Turns "the transcript is bad" or "who said this?" into a checked, reversible pro
 - `muesli-cli` in this file stands for `/Applications/Muesli.app/Contents/MacOS/muesli-cli`, which is not on `PATH`. Type the full path or set `CLI="/Applications/Muesli.app/Contents/MacOS/muesli-cli"` and use `"$CLI"`.
 - Before `update-notes`, save the current summary to `"$HOME/Library/Application Support/Muesli/notes-backup-ID-YYYY-MM-DD.md"`. After it, read the meeting back and compare.
 - A name goes on a line only with evidence from §5. When evidence is missing, the line stays unnamed and the summary says so.
-- Re-transcribing or re-summarizing in the app replaces the transcript or the summary. It is the operator's action, and imported meetings are never re-transcribed (settled 2026-11-28).
+- Re-transcribing or re-summarizing in the app replaces the transcript or the summary. It waits for the operator's yes, and imported meetings are never re-transcribed (settled 2026-11-28). With the yes, a session can drive it (§4).
 - Every change gets a dated line in [`history-and-open-items.md`](./history-and-open-items.md).
 
 ---
@@ -102,7 +102,17 @@ Changing the meeting model is a setting: the operator picks it in Muesli's setti
 
 ### Re-transcribe In The App
 
-Only on the operator's yes and never for an imported meeting. It replaces the transcript and regenerates the summary; written notes are kept. Save the summary first as in §2.
+Only on the operator's yes and never for an imported meeting. It replaces the transcript and regenerates the summary; written notes are kept. Save the summary and the transcript first, as in §2, and take a database backup.
+
+The meeting's header has a **Re-transcribe** menu listing the meeting models (Apple Speech, Parakeet Unified, Parakeet v3, Whisper Large Turbo). Picking one asks "Re-transcribe saved recording?" with **Re-transcribe** and **Cancel**. Processing takes about a minute for a half-hour meeting and continues while you navigate, but not after quitting Muesli. `meeting_status` reads `processing` until it is done.
+
+A session can do it without the operator's clicks, through Code Mode's `peekaboo` manual (Peekaboo, macOS accessibility). In one `call_tool_chain`, `see` the Muesli window, click the meeting's "Open meeting" row by its date line, click **Re-transcribe** and then the model's menu item. Peekaboo's background mode will not press a button in a dialog, so confirm the sheet through System Events: `tell application "System Events" to tell process "Muesli" to click (first button of sheet 1 of window 1 whose description is "Re-transcribe")`. Check the open meeting's date line before confirming, then poll the database until the status is back to `completed`.
+
+Measured on 2026-12-03 on the 14 meetings recorded in the app since 2026-11-30, all re-transcribed with `parakeet-v3`:
+
+- A live recording transcribes the microphone and the call audio separately, so a call heard through the laptop's speakers appears twice, under `Local speaker N` and `Speaker N` within seconds. Re-transcribing the saved recording, one mixed file, removes the doubles: word counts fell by a third to a half, evenly across the meeting, with nothing lost at the end.
+- The timestamps change from clock time (`[16:52:03]`) to time into the recording (`[00:03:45]`), and the split between the operator's microphone and the call is lost: many lines read `Multiple speakers`.
+- Re-transcribing writes no new export and does not run the post-meeting hook.
 
 ---
 

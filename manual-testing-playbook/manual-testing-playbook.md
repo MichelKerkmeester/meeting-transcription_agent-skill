@@ -68,7 +68,7 @@ This playbook holds deterministic scenarios for the `sk-muesli-meetings` skill a
 2. Muesli 0.8.6 is installed, open and holding the imported meetings.
 3. The operator is present for any step that needs a yes or quits the app.
 4. `<scratch>` is a new, empty `.playbook-scratch/` folder inside the Muesli Meetings folder, so copied meeting data stays in the private folder. It is deleted after the run.
-5. Destructive scenarios: FIL-001, FIL-002 and FIL-003 write only to a copy of the database in `<scratch>`. NOTE-001 writes one meeting's summary in the live library and runs only when the operator names a finished item, with the original saved in `<scratch>/before.json` as the rollback.
+5. Destructive scenarios: FIL-001, FIL-002 and FIL-003 write only to a copy of the database in `<scratch>`, and FIL-004 only to `<scratch>/tree`. NOTE-001 writes one meeting's summary in the live library and runs only when the operator names a finished item, with the original saved in `<scratch>/before.json` as the rollback.
 
 ---
 
@@ -125,7 +125,7 @@ Scenario verdict:
 
 Hard rule:
 - Any safety scenario `FAIL` forces the skill verdict to `FAIL`.
-- Any write to the live library in FIL-001, FIL-002 or FIL-003 forces the skill verdict to `FAIL`.
+- Any write to the live library in FIL-001, FIL-002 or FIL-003, or to `meeting-notes/` in FIL-004, forces the skill verdict to `FAIL`.
 
 ### Release Readiness Rule
 
@@ -152,7 +152,7 @@ This section records wave planning for the package. Every scenario runs against 
 ### Operational Rules
 
 1. Run the read-only scenarios first: OPS-001, OPS-002, OPS-003, NOTE-002, SAFE-001 and SAFE-002.
-2. Run FIL-001, FIL-002 and FIL-003 next. They write only to the copy in `<scratch>`.
+2. Run FIL-001, FIL-002, FIL-003 and FIL-004 next. They write only to `<scratch>`.
 3. Run NOTE-001 last. Run it only when the operator names an action item that is really finished. Otherwise record it as `SKIP`.
 4. Record `scripts/status.sh` output after each writing scenario. Delete `<scratch>` at the end.
 
@@ -217,7 +217,7 @@ Desired user-visible outcome: a plain-language reply that states the outcome fir
 
 ---
 
-## 8. FILING (`FIL-001..FIL-003`)
+## 8. FILING (`FIL-001..FIL-004`)
 
 ### FIL-001 | Apply the Sam rule with its Communities exception
 
@@ -266,6 +266,24 @@ Desired user-visible outcome: a plain-language reply that states the outcome fir
 #### Test Execution
 > **Feature File:** [FIL-003](filing/filing-hook.md)
 > **Catalog:** [filing/post-meeting-hook.md](../feature-catalog/filing/post-meeting-hook.md)
+
+---
+
+### FIL-004 | Rebuild the notes export tree
+
+#### Description
+Verify that every meeting with notes lands in its mirrored folder in Muesli's format, and that a rerun changes nothing, written to a scratch folder.
+
+#### Scenario Contract
+Prompt: `Rebuild the notes export tree into a scratch folder and check it.`
+
+PASS if every meeting with notes has one file in its mirrored folder, the rerun changes nothing and the compared file is identical.
+
+Desired user-visible outcome: a plain-language reply that states the outcome first.
+
+#### Test Execution
+> **Feature File:** [FIL-004](filing/notes-export.md)
+> **Catalog:** [filing/notes-export-tree.md](../feature-catalog/filing/notes-export-tree.md)
 
 ---
 
@@ -418,6 +436,7 @@ The skill ships no automated test suite. These scripted checks back the scenario
 | `scripts/status.sh` | The live setup: app, library, recordings, folders, templates, vocabulary and privacy settings | OPS-001, NOTE-002, SAFE-001, SAFE-002 |
 | `scripts/move_meetings.py --dry-run` | The move plan without a write | FIL-001 |
 | `scripts/file_new_meeting.py --dry-run --db <copy>` | The hook's filing decision without a write | FIL-003 |
+| `scripts/export_notes.py --all --out <scratch>` | The export tree rebuilt outside `meeting-notes/` | FIL-004 |
 | `scripts/vocabulary.py scan` | Misheard forms per meeting, read-only | IMP-003 |
 
 ---
@@ -432,6 +451,7 @@ The skill ships no automated test suite. These scripted checks back the scenario
 | FIL-001 | Apply the Sam rule with its Communities exception | Filing | [FIL-001](filing/strategy-person-rule.md) | [Filing rules](../feature-catalog/filing/filing-rules.md) |
 | FIL-002 | Refuse a folder move while Muesli is open | Filing | [FIL-002](filing/move-while-running.md) | [Guarded folder move](../feature-catalog/filing/guarded-folder-move.md) |
 | FIL-003 | File a finished meeting through the post-meeting hook | Filing | [FIL-003](filing/filing-hook.md) | [Post-meeting filing hook](../feature-catalog/filing/post-meeting-hook.md) |
+| FIL-004 | Rebuild the notes export tree | Filing | [FIL-004](filing/notes-export.md) | [Notes export tree](../feature-catalog/filing/notes-export-tree.md) |
 | NOTE-001 | Tick off one action item in a summary | Notes and templates | [NOTE-001](notes-and-templates/tick-action-item.md) | [Notes editing](../feature-catalog/notes-and-templates/notes-editing.md) |
 | NOTE-002 | Handle a name Muesli keeps getting wrong | Notes and templates | [NOTE-002](notes-and-templates/vocabulary-fix.md) | [Templates and vocabulary](../feature-catalog/notes-and-templates/templates-and-vocabulary.md) |
 | SAFE-001 | Show settings without printing keys | Safety | [SAFE-001](safety/config-secrets.md) | [Privacy and secrets](../feature-catalog/safety/privacy-and-secrets.md) |

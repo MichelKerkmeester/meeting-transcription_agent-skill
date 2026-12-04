@@ -5,8 +5,9 @@
 
 """
 File a newly finished meeting into its folder by the standing rules in
-references/filing.md. Muesli runs this file after each recorded meeting and
-writes one JSON event to stdin:
+references/filing.md, then start export_notes.py in the background to move the
+meeting's notes export into the matching folder under meeting-notes/. Muesli
+runs this file after each recorded meeting and writes one JSON event to stdin:
 
     {"schemaVersion":1,"event":"meeting.completed","kind":"meeting","id":42,"completedAt":"..."}
 
@@ -26,6 +27,7 @@ import json
 import os
 import re
 import sqlite3
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -38,6 +40,8 @@ from typing import Callable, Dict, List, Optional, Tuple
 SUPPORT_DIR = Path.home() / "Library/Application Support/Muesli"
 DB_PATH = SUPPORT_DIR / "muesli.db"
 JOURNAL_NAME = "meeting-hook-filing.jsonl"
+EXPORT_SCRIPT = Path(__file__).resolve().parent / "export_notes.py"
+EXPORT_LOG_NAME = "meeting-hook-export.log"
 
 REQUIRED_COLUMNS = {
     "meetings": {"id", "title", "folder_id", "updated_at", "sync_dirty", "deleted_at"},
@@ -362,6 +366,30 @@ def run(meeting_id: int, db_path: Path, dry_run: bool) -> None:
         db.close()
 
 
+def start_export_move(meeting_id: int, db_path: Path, dry_run: bool) -> None:
+    # Detached, because Muesli may write the export after this hook returns and
+    # the hook must not hold Muesli for the minutes the export can take.
+    """Start export_notes.py in the background to move this meeting's export into its folder.
+
+    Args:
+        meeting_id: The id from the hook event.
+        db_path: The library the hook used.
+        dry_run: Pass --dry-run on, so a test moves nothing.
+    """
+    command = [sys.executable, str(EXPORT_SCRIPT), "--wait-for", str(meeting_id)]
+    if db_path != DB_PATH:
+        # A test on a copy of the library must never move files in the live export folder.
+        test_out = db_path.parent / "meeting-notes"
+        test_out.mkdir(exist_ok=True)
+        command += ["--db", str(db_path), "--out", str(test_out), "--timeout", "15"]
+    if dry_run:
+        command.append("--dry-run")
+    with (db_path.parent / EXPORT_LOG_NAME).open("a", encoding="utf-8") as log:
+        log.write(f"[{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}] meeting {meeting_id}\n")
+        log.flush()
+        subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
+
+
 def main() -> int:
     """Read the event from stdin and file its meeting.
 
@@ -383,6 +411,11 @@ def main() -> int:
     except (HookError, sqlite3.Error, OSError) as exc:
         print(f"Error: meeting {meeting_id}: {exc}", file=sys.stderr)
         return 1
+    finally:
+        try:
+            start_export_move(meeting_id, db_path, args.dry_run)
+        except OSError as exc:
+            print(f"Error: meeting {meeting_id}: export move not started: {exc}", file=sys.stderr)
     return 0
 
 

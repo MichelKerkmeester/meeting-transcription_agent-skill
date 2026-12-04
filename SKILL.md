@@ -2,10 +2,10 @@
 name: sk-muesli-meetings
 description: "Run the operator's Muesli meeting library: file meetings, write daily and weekly recaps, roll up action items, edit notes safely."
 allowed-tools: [Read, Write, Edit, Bash, Glob, Grep]
-version: 1.1.2.0
+version: 1.1.3.0
 ---
 
-<!-- Keywords: muesli, meetings, meeting notes, transcript, recap, daily recap, weekly recap, action items, to-dos, decisions, file meetings, move meetings, folders, product strategy, daily, sam, barter meeting template, barter daily, custom words, vocabulary, dictionary, muesli-cli, re-transcribe, recordings, biscotti import, transcription model, speaker names, improve transcript, reading copy, folder structure -->
+<!-- Keywords: muesli, meetings, meeting notes, transcript, recap, daily recap, weekly recap, action items, to-dos, decisions, file meetings, move meetings, folders, product strategy, daily, sam, barter meeting template, barter daily, custom words, vocabulary, dictionary, muesli-cli, re-transcribe, recordings, biscotti import, transcription model, speaker names, improve transcript, reading copy, folder structure, export notes, meeting-notes, export tree -->
 
 # Muesli Meetings Operator
 
@@ -118,7 +118,7 @@ The task is complete when:
 
 ### Outputs
 
-- Recaps in the chat, notes written back to Muesli, folder moves with backups, and dated lines in `references/history-and-open-items.md`.
+- Recaps in the chat, notes written back to Muesli, folder moves with backups, notes exports under `meeting-notes/` in Muesli's folder tree, and dated lines in `references/history-and-open-items.md`.
 
 ### Related Workflows
 
@@ -147,7 +147,9 @@ The task is complete when:
 - `scripts/status.sh`: the read-only status check.
 - `scripts/collect_meetings.py`: the read-only meeting digest for recaps and filing.
 - `scripts/move_meetings.py`: the guarded folder move.
-- `scripts/file_new_meeting.py`: the post-meeting hook that files a new meeting by the standing rules.
+- `scripts/file_new_meeting.py`: the post-meeting hook that files a new meeting by the standing rules, then starts the export move.
+- `scripts/export_notes.py`: the notes export into a `meeting-notes/` tree that mirrors Muesli's folders; `--all` rewrites every export after notes edits or moves.
+- `assets/export-footer.txt`: Muesli's export footer, kept so a rewritten export matches Muesli's own byte for byte.
 - `scripts/vocabulary.py`: the key-free dictionary export and the read-only mishearing scan.
 
 ### Catalog and Playbook

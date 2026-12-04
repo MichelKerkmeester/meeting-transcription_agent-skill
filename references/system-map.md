@@ -54,13 +54,15 @@ The app was installed 2026-11-28, replacing Minutes and Biscotti, both removed.
 | `meeting-recordings/` | One `.m4a` per meeting; the 127 imported meetings use `<local start>_<title>_<id8>.m4a` |
 | `muesli-backup-*.db`, `config-backup-*.json` | Dated backups taken before each change; keep the newest few |
 | `visual-memory/` | Time Turner data; empty while Time Turner is off |
+| `meeting-hook-filing.jsonl`, `meeting-hook-export.log` | The filing hook's decisions, and the output of the export move it starts |
+| `notes-backup-ID-YYYY-MM-DD.md`, `transcript-backup-ID-YYYY-MM-DD.txt` | A meeting's summary or transcript as it was before a change |
 
 ---
 
 ## 4. THE LIBRARY
 
 - **Meetings**: 127 imported from Biscotti (20 Oct to 27 Nov 2026), plus every new recording. `scripts/status.sh` prints the live count and folder tree.
-- **Folders**: the operator's own tree. As of 2026-12-01: `Daily - Direction Switch` with `D. Direction Switch`, `D. Side Quests`, `D. Product` and `D. Data & ML`; the empty old folder `Daily - Data & ML`; `Product Strategy`; `Design Check-in`; `Random`; `Communities`; `Barter`; `Kick-offs`. The operator renames and reshapes folders in the app, so read the tree live before filing.
+- **Folders**: the operator's own tree. As of 2026-12-03: `Dailies` with `D. Direction Switch`, `D. Side Quests`, `D. Product` and `D. Data & ML`; `Product Strategy`; `Design Check-in`; `Random`; `Communities`; `Barter`; `Kick-offs`. The operator renames and reshapes folders in the app, so read the tree live before filing.
 - **People**: 19 people linked across meetings by email (`@getbarter.com`) or by name. Michel is the operator.
 - **Imported meetings** carry `source = 'meeting'`, the Barter-style sections, a transcript in Muesli's `[HH:mm:ss] Name: text` form, the original audio and a row in `meeting_imports` (provider `granola`, workspace `Biscotti`) that stops a re-import from duplicating them.
 
@@ -94,6 +96,8 @@ It cannot change the operator's written notes (`manual_notes`), move a meeting b
 | Written notes (`manual_notes`) | A transaction per [`data-model.md`](./data-model.md), after a backup | **Closed** |
 | Folder of a meeting | `scripts/move_meetings.py` | **Closed**; the script refuses otherwise and backs up first |
 | Folder of a new, unfiled meeting | The post-meeting hook, `scripts/file_new_meeting.py` ([`filing.md`](./filing.md) §5) | Running; Muesli starts it |
+| Notes export into the folder tree under `meeting-notes/` | The hook starts `scripts/export_notes.py`; after a notes edit or a move, run it with `--all` ([`filing.md`](./filing.md) §5) | Running; it only reads the database |
+| Re-transcribe a meeting from its saved recording | On the operator's yes only, in the app or through Code Mode ([`improving-meetings.md`](./improving-meetings.md) §4) | Running |
 | Create, rename, nest a folder | The operator, in the app | Running |
 | Templates, custom words, a setting | Edit `config.json` from a backup, per [`templates-and-vocabulary.md`](./templates-and-vocabulary.md) | **Closed** |
 | Any other database field | A transaction per [`data-model.md`](./data-model.md), after a backup | **Closed** |

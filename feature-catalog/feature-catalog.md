@@ -121,6 +121,22 @@ See [`filing/post-meeting-hook.md`](filing/post-meeting-hook.md) for full implem
 
 ---
 
+### Notes export tree
+
+#### Description
+
+Each meeting's notes export sits in a folder under `meeting-notes/` that mirrors its folder in Muesli, in Muesli's own export format.
+
+#### Current Reality
+
+`scripts/export_notes.py --all` writes every meeting's export into its mirrored folder, with unfiled meetings at the top level, and removes older copies. The post-meeting hook starts `--wait-for ID` in the background, which moves Muesli's new flat export into place. A file whose header names no meeting, or several, stays where it is and is reported.
+
+#### Source Files
+
+See [`filing/notes-export-tree.md`](filing/notes-export-tree.md) for full implementation and test file listings.
+
+---
+
 ## 4. NOTES AND TEMPLATES
 
 ### Notes editing

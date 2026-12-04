@@ -30,16 +30,16 @@ Keeps filing consistent with what the operator already decided, and moves meetin
 
 ## 2. STANDING RULES
 
-Apply them in this order; the first that matches wins. The four daily subfolders sit under `Daily - Direction Switch` (operator, 2026-11-30); the old top-level `Daily - Data & ML` folder is empty and no longer a filing target (the operator deleted the other two old daily folders by 2026-12-01).
+Apply them in this order; the first that matches wins. The four daily subfolders sit under `Dailies` (operator, 2026-11-30; the parent was renamed from `Daily - Direction Switch` and the empty old daily folders were deleted by 2026-12-02).
 
 | # | Rule | Folder |
 |---|---|---|
 | 1 | Anything about Communities (title or topic) | `Communities` |
 | 2 | **Sam took part**, unless rule 1 matched (operator, 2026-11-28) | `Product Strategy` |
-| 3 | Title starts `Daily - Direction switch`, or `Retro - Direction switch team` | `Daily - Direction Switch / D. Direction Switch` |
-| 4 | Title starts `Daily - Side quest team`, or `Retro - Side quest team` | `Daily - Direction Switch / D. Side Quests` |
-| 5 | Title starts `Daily - Product` | `Daily - Direction Switch / D. Product` |
-| 6 | Any other daily stand-up, such as `Data & ML daily` | `Daily - Direction Switch / D. Data & ML` |
+| 3 | Title starts `Daily - Direction switch`, or `Retro - Direction switch team` | `Dailies / D. Direction Switch` |
+| 4 | Title starts `Daily - Side quest team`, or `Retro - Side quest team` | `Dailies / D. Side Quests` |
+| 5 | Title starts `Daily - Product` | `Dailies / D. Product` |
+| 6 | Any other daily stand-up, such as `Data & ML daily` | `Dailies / D. Data & ML` |
 | 7 | `Product+Tech Strategy Sync`, `Product prios weekly`, `WBR - Engineering`, product data and metrics sessions | `Product Strategy` |
 | 8 | `Branding + Design — Check-in`, design system, UI QC and brand work | `Design Check-in` |
 | 9 | Company-wide sessions: `[Mandatory]`, monthly wrap-ups and snapshots | `Barter` |
@@ -108,3 +108,14 @@ The hook files a meeting only when it sits in no folder, using the rules in §2 
 Every decision is a line in `meeting-hook-filing.jsonl` beside the database: the id, title, rule, folder and outcome (`filed`, `already-filed`, `ask-operator`, `unmatched`). Muesli writes a folder only through a one-column update, so the hook can write while the app runs. Replayed over the library on 2026-12-01, it agreed with all 101 meetings it would file and left 32 for a reading.
 
 To check it, read the last lines of both logs. To roll a meeting back, move it with `move_meetings.py` or in the app: before the hook it had no folder. To turn it off, untick the post-meeting hook in Muesli's settings and record the change.
+
+### Notes Export Tree
+
+Muesli writes each new meeting's notes flat into `meeting-notes/`. The tree under it mirrors the folders in Muesli: `meeting-notes/Dailies/D. Product/2026-12-02-daily-product-notes.md`, with unfiled meetings at the top level (operator, 2026-12-02).
+
+- After filing, the hook starts `scripts/export_notes.py --wait-for ID` in the background, so Muesli is never held. It waits up to five minutes for the meeting's export, then moves every export whose header names one meeting into that meeting's folder. Its output goes to `meeting-hook-export.log` beside the database.
+- An export is matched to its meeting by the title and the date line of its header. A file no meeting matches, or several do, stays where it is and is reported.
+- Re-transcribing or editing notes does not re-export. After a notes edit, or when you move meetings between folders, run `python3 -I scripts/export_notes.py --all`: it rewrites every export in Muesli's format and moves or removes older copies. `--sweep` only moves files, and `--dry-run` reports without writing.
+- A second meeting with the same file name on the same day gets `-2` before `-notes`.
+
+The format matches Muesli's own export byte for byte: the title, date, duration, word count and template, the notes, and Muesli's footer kept in `assets/export-footer.txt`.

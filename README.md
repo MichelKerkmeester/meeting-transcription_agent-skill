@@ -35,7 +35,7 @@ Runs in Claude Code, Codex, OpenCode, Pi or any agent CLI that reads `AGENTS.md`
 - **Templates and Vocabulary** - snapshots of your meeting templates and custom words for restoring after a reset, plus a scan for names Muesli mishears
 - **Meeting Improvement** - corrected reading copies, model comparisons on short clips, speaker names only where the transcript proves them, and a summary review
 - **One Status Check** - a read-only command that reports the library, recordings, folders, templates, hook and privacy settings in under a second
-- **Checks** - a feature catalog with 13 entries and a manual testing playbook with 14 scenarios
+- **Checks** - a feature catalog with 14 entries and a manual testing playbook with 15 scenarios
 
 &nbsp;
 
@@ -282,12 +282,11 @@ The skill package, catalog, playbook and README validators come from the `sk-doc
 │   ├── file_new_meeting.py    the post-meeting filing hook
 │   └── vocabulary.py          the key-free dictionary export and the mishearing scan
 ├── assets/config-snapshot/    meeting templates and custom words for restoring
-├── feature-catalog/           13 entries in five groups
-├── manual-testing-playbook/   14 scenarios in five groups
+├── feature-catalog/           14 entries in five groups
+├── manual-testing-playbook/   15 scenarios in five groups
 ├── benchmark/                 run reports
 ├── changelog/                 release notes
-├── context/                   your own reference files, only its README is tracked
-└── meeting-notes/             exported notes, git-ignored
+└── meeting-notes/             exported notes and documents written from them, git-ignored
 ```
 
 &nbsp;
