@@ -1,0 +1,13 @@
+diff --git a/README.md b/README.md
+index 463de9038c15e05c5b2bb70f827b2cb8b9a555a2..10f032e1703ef5ecb6083e3dbf5593e4e5802db0 100644
+--- a/README.md
++++ b/README.md
+@@ -121,7 +121,7 @@ All transcription models in the app are also available through `transcribe --mod
+ 
+ Data commands return JSON; file transcription returns plain text unless another format is requested. The `meetings update-notes` command replaces formatted notes while preserving the raw transcript. Use `spec` to check commands supported by your installed version.
+ 
+-See the [CLI quickstart](https://muesli.works/docs/), [coding agent guide](https://muesli.works/docs/agents/), and [full CLI reference](https://muesli.works/docs/cli/) for write-back, dictionaries, output formats, and troubleshooting. The repository's [agent skill](skills/muesli-agent/SKILL.md) provides reusable instructions.
++See the [CLI quickstart](https://muesli.works/docs/), [coding agent guide](https://muesli.works/docs/agents/), and [full CLI reference](https://muesli.works/docs/cli/) for write-back, dictionaries, output formats, and troubleshooting.
+ 
+ ### Custom vocabulary and dictionary
+ 

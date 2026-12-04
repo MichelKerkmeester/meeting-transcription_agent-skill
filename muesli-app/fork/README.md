@@ -31,12 +31,13 @@ Upstream ships under the MIT license, with an Apache-2.0 notice for the vendored
 | File | What it holds |
 | --- | --- |
 | [`UPSTREAM.json`](./UPSTREAM.json) | The pin: `repository`, `tag`, `commit` and `pinned_on`. Today that is `v0.8.6` at commit `ecc2af265409168ea52c1eb10cc46403cd7212f6`, pinned on 2026-12-04. Its `remove` list names the upstream paths a repin drops, today `CLAUDE.md` and `skills`. A path in that list must be relative, carry no `..` and sit outside `fork/`. |
-| [`patches/0001-auto-record-detected-meetings.patch`](./patches/0001-auto-record-detected-meetings.patch) | The one source change. A detected meeting starts recording at once on the platforms the config lists, instead of waiting for a click on the detection prompt. It touches `Models.swift`, `MuesliController.swift` and `ModelsTests.swift`. |
+| [`patches/0001-auto-record-detected-meetings.patch`](./patches/0001-auto-record-detected-meetings.patch) | The behavior change. A detected meeting starts recording at once on the platforms the config lists, instead of waiting for a click on the detection prompt. It touches `Models.swift`, `MuesliController.swift` and `ModelsTests.swift`. |
+| [`patches/0002-drop-link-to-removed-agent-skill.patch`](./patches/0002-drop-link-to-removed-agent-skill.patch) | Drops the sentence in upstream's `README.md` that links to `skills/muesli-agent/SKILL.md`, because the remove list drops that skill. It touches `README.md` only. |
 | [`settings.json`](./settings.json) | The settings the fork needs in Muesli's config, today `{"auto_record_detected_meeting_platforms": ["slack"]}`. `install` adds a key only when the config does not set it yet, and `build` and `install` check that the binary knows every key. |
 
 Each patch is written with `git diff --full-index`, so a three-way apply can merge around upstream's own changes to the same files. A patch survives a repin in one of two ways. It applies cleanly, or the rehearsal stops and names the files that conflict.
 
-Apart from the seven files the remove list drops, the tree in `muesli-app/` matches the fork build it replaced byte for byte. Upstream at `v0.8.6` carries no `.gitattributes` and no symlinks.
+Apart from the seven files the remove list drops and the README line patch 0002 removes, the tree in `muesli-app/` matches the fork build it replaced byte for byte. Upstream at `v0.8.6` carries no `.gitattributes` and no symlinks.
 
 ---
 
@@ -55,7 +56,7 @@ bash scripts/fork.sh install
 **`status`** reads the pin, the newest upstream release tag and the installed app. It writes nothing. On this repo it prints:
 
 ```text
-pin       v0.8.6 (ecc2af265409), 1 patch(es), 2 removed path(s)
+pin       v0.8.6 (ecc2af265409), 2 patch(es), 2 removed path(s)
 upstream  v0.8.6, up to date
 ```
 
@@ -155,7 +156,7 @@ Upstream tracks a few files that this repo's ignore rules skip, today `scripts/d
 
 When upstream adds a file this repo should not carry, add its path to the remove list and repin. A path dropped by hand comes back on the next repin.
 
-If upstream ships the auto-record setting itself (upstream issue 801), drop the patch and go back to the signed upstream app.
+If upstream ships the auto-record setting itself (upstream issue 801), go back to the signed upstream app. Patch 0002 only fixes a link in upstream's README, which is no reason to keep a fork.
 
 Keep `muesli-app/LICENSE` and `muesli-app/NOTICE` in place. They carry upstream's MIT terms and the Apache-2.0 notice for the vendored FluidAudio code.
 
