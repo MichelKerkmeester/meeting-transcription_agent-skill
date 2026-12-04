@@ -23,7 +23,7 @@ trigger_phrases:
 | [`vocabulary.py`](./vocabulary.py) | Exports the custom words without any key, and counts misheard names in meetings | Only the export file you name |
 | [`move_meetings.py`](./move_meetings.py) | Moves meetings into a folder with the app closed, after a backup, and reads the move back | The library |
 | [`file_new_meeting.py`](./file_new_meeting.py) | The hook Muesli runs after each meeting. Files it when a rule decides and journals every decision | The library |
-| [`fork.sh`](./fork.sh) | The forked app in `muesli-app/`: shows the pin, repins it to a newer upstream release, builds and installs it. See [`fork/README.md`](../fork/README.md) | `muesli-app/` and `fork/` on a repin, the app on an install |
+| [`fork.sh`](./fork.sh) | The forked app in `muesli-app/`: shows the pin, repins it to a newer upstream release, builds and installs it. See [`muesli-app/fork/README.md`](../muesli-app/fork/README.md) | `muesli-app/`, its `fork/` layer included, on a repin, the app on an install |
 
 ---
 

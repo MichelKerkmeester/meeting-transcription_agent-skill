@@ -30,9 +30,9 @@ This Context Override supersedes:
 - The live library is the truth. When a reference disagrees with it, trust the library and fix the reference.
 - Check before acting, act with a rollback, verify after acting.
 
-## Folder Privacy
+## Repository and Privacy
 
-This folder names the operator's team and their email addresses. It is git-ignored in the AI Systems repository and must never be committed, pushed or published. It has its own local git repository because the skill tooling reads git's ignore rules. That repository has no remote and no commits: never add a remote, commit or push unless the operator asks.
+This folder is its own public git repository, `github.com/MichelKerkmeester/meeting-transcription-agent-cli-skill`, and it is git-ignored in the AI Systems repository. Meeting content, team names and email addresses never enter it: `meeting-notes/`, `local-settings.json` and `specs/personal/*` stay git-ignored, and a commit that would add any of them stops. Commit and push only on the operator's go-ahead for that change.
 
 ---
 
@@ -151,6 +151,8 @@ AGENTS.md
   +-> scripts/file_new_meeting.py
   +-> scripts/export_notes.py
   +-> scripts/vocabulary.py
+  +-> scripts/fork.sh
+  +-> muesli-app/fork/
   +-> assets/config-snapshot/
 ```
 

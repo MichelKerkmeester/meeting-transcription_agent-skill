@@ -42,7 +42,7 @@ Read at the start of a session that will change something. Send the open items w
 | Decision | Date | Reason |
 |---|---|---|
 | Time Turner and Muesli's scheduled recap stay off; recaps come from this skill | 2026-11-28 | No screen capture; the recap only needs meeting data |
-| The system folder is private: git-ignored in AI Systems, local git with no remote | 2026-11-28 | It names the team and their email addresses |
+| The system folder is its own public repository, git-ignored in AI Systems. Meeting content, names and email addresses stay out of it through its ignore rules | 2026-12-04, replacing the 2026-11-28 rule of a local repository with no remote | The operator chose to publish the skill and the fork. Meeting data still stays on this Mac |
 | Meetings where Sam took part go to `Product Strategy`, except Communities meetings | 2026-11-28 | The operator's rule |
 | Imported transcripts label the operator "Michel", not Muesli's "You" | 2026-11-28 | Matches the names used in the summaries |
 | Imported meetings are `source = 'meeting'`, keeping their `meeting_imports` rows | 2026-11-28 | Native look and duration; re-imports still skip them |
@@ -99,5 +99,7 @@ Read at the start of a session that will change something. Send the open items w
 | 2026-12-03 | On the operator's request, the Brand Passport block on Gamification gained a suggestions list (stamps, pages, milestone rewards, discovery, game feel, brand side, fair play, a test). The Superconverter Label on Value gained the conversion tiers, privileges and warning signs from the older Superconverters page in Product Context. The operator removed `context/`, which held the brainstorm ideas document and the review tooling |
 | 2026-12-04 | Fork build of Muesli 0.8.6 installed (packet `specs/personal/muesli/006-slack-call-auto-record`). Detected Slack calls start recording with no click. Backups: the upstream app at `~/Developer/backups/Muesli-0.8.6-upstream-2026-12-04.app` and `config-backup-2026-12-04.json`. Status before and after: 154 meetings, 3 unfiled, quick_check ok. Live Slack huddle test pending |
 | 2026-12-04 | The fork moved into this repo: upstream source in `muesli-app/`, the pin in `fork/UPSTREAM.json`, the change in `fork/patches/` and `scripts/fork.sh` for `status`, `repin`, `build` and `install` (packet `specs/personal/muesli/007-fork-in-repo-and-repin`). A repin rehearses outside the repo and changes nothing when a patch conflicts |
+| 2026-12-04 | On the operator's request the fork layer moved to `muesli-app/fork/`, and upstream's `CLAUDE.md` and `skills/` left the tree. The pin's remove list drops both again on every repin. What the two native skills knew that this skill lacked went into `references/cli-capabilities.md` and `muesli-app/fork/README.md` |
+| 2026-12-04 | On the operator's yes, `AGENTS.md` §1 now describes this folder as its own public repository, replacing the rule of a local repository with no remote. The settled decision and the privacy catalog entry say the same |
 
 Backups from that day, in `~/Library/Application Support/Muesli/`: `muesli-backup-before-biscotti-optimize-2026-11-28.db`, `muesli-backup-before-audio-templates-2026-11-28.db`, `config-backup-2026-11-28.json`.

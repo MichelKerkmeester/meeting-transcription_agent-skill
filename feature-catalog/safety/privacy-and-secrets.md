@@ -27,7 +27,7 @@ The session reads named settings from `config.json` and never prints the file or
 
 ### Meeting Content
 
-Meeting content, names and email addresses stay in the chat, Muesli and the private Muesli Meetings folder. They never go into a request to an outside service. The folder is git-ignored and its local repository has no remote.
+Meeting content, names and email addresses stay in the chat, Muesli and the private Muesli Meetings folder. They never go into a request to an outside service. The folder is git-ignored in AI Systems and is its own public repository, so `meeting-notes/`, `local-settings.json` and `specs/personal/*` stay git-ignored there.
 
 ### Screen Capture and Sharing
 

@@ -8,7 +8,7 @@ trigger_phrases:
   - "muesli-cli transcribe dictionary"
 importance_tier: important
 contextType: implementation
-version: 1.0.0.0
+version: 1.0.1.0
 ---
 
 # Muesli CLI Capabilities
@@ -35,6 +35,8 @@ A question about a CLI command, a transcription model, a dictionary file, dictat
 2. Run `muesli-cli spec` before relying on an option from this file. A Muesli update can add, rename or drop commands and models.
 3. Read the result, not the exit code. Data commands print a JSON envelope: `ok`, `command`, `data`, `meta`. A failure sets `ok: false` with `error.code`, `error.message` and often `error.fix`. Read `meta.warnings` before trusting `data`.
 4. `transcribe` prints plain text unless `--format json` or `--format markdown` is given, and writes progress lines such as `[muesli-cli] model ready` to stderr.
+5. Every command takes `--db-path` and `--support-dir`, and the environment variables `MUESLI_DB_PATH` and `MUESLI_SUPPORT_DIR` do the same job. A flag wins over a variable, and a variable wins over the default support folder. Use one only when the default folder is not the library you mean.
+6. Match a failure by its code. `not_found` exits 3 for a missing ID. `invalid_input` exits 4 for a bad option or an unsafe path. `database_unavailable` exits 5 when the database is not there, and `database_error` exits 6 when a database operation fails.
 
 ---
 
@@ -47,13 +49,13 @@ Verdicts for this setup: **Allowed** runs when the request needs it. **Ask first
 | `spec` | All commands, usage and examples as JSON | Allowed |
 | `info [--db-path P] [--support-dir D]` | Resolved support folder and database path | Allowed |
 | `meetings list [--limit N] [--folder-id ID]` | Recent meetings: `id`, `title`, `startTime`, `durationSeconds`, `wordCount`, `folderID`, `notesState`. No date or text filter; use `scripts/collect_meetings.py` for ranges | Allowed |
-| `meetings get ID` | One full meeting: `rawTranscript`, `formattedNotes`, `manualNotes`, `notesState`, `savedRecordingPath`, template fields | Allowed |
+| `meetings get ID` | One full meeting: `rawTranscript`, `formattedNotes`, `manualNotes`, `notesState`, `calendarEventID`, `micAudioPath`, `systemAudioPath`, `savedRecordingPath`, template fields | Allowed |
 | `meetings update-notes ID (--file P \| --stdin)` | Replaces the summary (`formattedNotes`) only. Never touches `rawTranscript` or `manualNotes` | Allowed on request, after saving the original |
 | `dictations list [--limit N]` | Recent dictations | Allowed |
 | `dictations get ID` | One dictation: `rawText`, `appContext`, `timestamp`, `durationSeconds` | Allowed |
 | `transcribe FILE [options]` | Transcribes a local mp3, mp4, m4a or wav with a bundled local model; see §4 | Allowed to stdout or `$TMPDIR` |
-| `transcribe ... --save-meeting [--title T]` | Stores the result as a new imported meeting | Ask first: it adds a meeting, and for a recording already in Muesli it makes a duplicate |
-| `transcribe ... --summarize` | Writes notes with the configured summary backend (`claude_code`) | Ask first: the transcript goes to that backend |
+| `transcribe ... --save-meeting [--title T]` | Stores the result as a new imported meeting, with `source = audio_import` | Ask first: it adds a meeting, and for a recording already in Muesli it makes a duplicate |
+| `transcribe ... --summarize` | Writes notes with the configured summary backend (`claude_code`). A failed summary keeps the transcript and adds a warning. The ChatGPT session backend works in the app only and fails from the CLI | Ask first: the transcript goes to that backend |
 | `skills list` | Muesli's chat skills and meeting templates, including the two Barter templates as `template-<id>` | Allowed |
 | `skills get ID [--markdown]` | Full instructions of a skill or the prompt of a template. Reading installs and runs nothing | Allowed |
 | `history sample --from ISO --until ISO [--sources S] [--query Q]` | Bounded evidence across sources with explicit UTC offsets. Screen history is always included and is empty here | Allowed with `--sources meetings,dictations` |

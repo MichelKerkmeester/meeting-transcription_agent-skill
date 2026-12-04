@@ -3,9 +3,11 @@
 # COMPONENT: MUESLI FORK
 # ───────────────────────────────────────────────────────────────
 # Keeps the forked Muesli app in muesli-app/: upstream source at the tag
-# pinned in fork/UPSTREAM.json, with every patch in fork/patches/ applied.
+# pinned in muesli-app/fork/UPSTREAM.json, with every patch in
+# muesli-app/fork/patches/ applied and every path in its "remove" list dropped.
 # Edit a patch, never the tree: a repin rebuilds the tree from upstream plus
-# the patches, so a hand edit inside muesli-app/ would be lost.
+# the patches and carries only muesli-app/fork/ across, so any other hand edit
+# inside muesli-app/ would be lost.
 #
 # Usage:
 #   fork.sh status                        Pin, newest upstream release, installed app
@@ -35,7 +37,8 @@ set -euo pipefail
 SKILL_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 readonly SKILL_ROOT
 readonly APP_SRC="${SKILL_ROOT}/muesli-app"
-readonly FORK_DIR="${SKILL_ROOT}/fork"
+# The fork layer lives inside the app tree; upstream ships no fork/ folder of its own.
+readonly FORK_DIR="${APP_SRC}/fork"
 readonly PIN_FILE="${FORK_DIR}/UPSTREAM.json"
 readonly PATCH_DIR="${FORK_DIR}/patches"
 readonly SETTINGS_FILE="${FORK_DIR}/settings.json"
@@ -81,10 +84,20 @@ patch_files() {
   find "${PATCH_DIR}" -maxdepth 1 -name '*.patch' | sort
 }
 
+remove_paths() {
+  python3 -c '
+import json, sys
+for path in json.load(open(sys.argv[1])).get("remove", []):
+    if path.startswith("/") or ".." in path.split("/") or path.split("/")[0] == "fork":
+        sys.exit("unsafe remove path in UPSTREAM.json: " + path)
+    print(path)
+' "${PIN_FILE}"
+}
+
 sync_build_src() {
   mkdir -p "${BUILD_SRC}"
   # Protect the built LocalVQE runtime: it is not in the tree and takes minutes to rebuild.
-  rsync -a --delete --filter='P native/MuesliNative/LocalVQE/lib/' "${APP_SRC}/" "${BUILD_SRC}/"
+  rsync -a --delete --filter='P native/MuesliNative/LocalVQE/lib/' --exclude=/fork/ "${APP_SRC}/" "${BUILD_SRC}/"
 }
 
 run_tests() {
@@ -126,7 +139,7 @@ cmd_status() {
   url="$(pin_get repository)"
   tag="$(pin_get tag)"
   latest="$(latest_release_tag "${url}")"
-  echo "pin       ${tag} ($(pin_get commit | cut -c1-12)), $(patch_files | wc -l | tr -d ' ') patch(es)"
+  echo "pin       ${tag} ($(pin_get commit | cut -c1-12)), $(patch_files | wc -l | tr -d ' ') patch(es), $(remove_paths | wc -l | tr -d ' ') removed path(s)"
   if [[ -z "${latest}" ]]; then
     echo "upstream  unknown: could not list release tags (offline?)"
   elif [[ "${latest}" == "${tag}" ]]; then
@@ -148,8 +161,8 @@ cmd_status() {
 cmd_repin() {
   local target="${1:-latest}" no_test="${2:-}" url old_tag work src new_commit patch rev
   # A patch may be dirty: resolving a conflict means saving a new patch and rerunning.
-  [[ -z "$(git -C "${SKILL_ROOT}" status --porcelain -- muesli-app fork/UPSTREAM.json)" ]] \
-    || refuse "uncommitted changes under muesli-app/ or in fork/UPSTREAM.json. Commit them first; source changes belong in a patch."
+  [[ -z "$(git -C "${SKILL_ROOT}" status --porcelain -- muesli-app ':!muesli-app/fork/patches')" ]] \
+    || refuse "uncommitted changes under muesli-app/. Commit them first; source changes belong in a patch."
   url="$(pin_get repository)"
   old_tag="$(pin_get tag)"
   [[ "${target}" == "latest" ]] && target="$(latest_release_tag "${url}")"
@@ -183,27 +196,42 @@ cmd_repin() {
     # Refresh the patch against the new tag so its context lines stay current.
     git -C "${src}" diff --full-index "${rev}^" "${rev}" > "${work}/$(basename "${patch}")"
   done < <(patch_files)
+  [[ ! -e "${src}/fork" ]] || die "upstream ${target} ships its own fork/ folder; move the fork layer before repinning"
+  # Upstream files this repo does not carry, dropped again on every repin.
+  local removed=0 path
+  while IFS= read -r path; do
+    [[ -n "${path}" ]] || continue
+    if [[ -e "${src}/${path}" ]]; then
+      git -C "${src}" rm -q -r -- "${path}"
+      removed=$((removed + 1))
+    fi
+  done < <(remove_paths)
+  if (( removed > 0 )); then
+    git -C "${src}" -c user.name=muesli-fork -c user.email=muesli-fork@localhost commit -q -m "remove local paths"
+  fi
   new_commit="$(git -C "${src}" rev-parse "${target}^{commit}")"
 
   echo "== apply: replace muesli-app/ and the pin"
   mkdir -p "${work}/tree"
   git -C "${src}" archive HEAD | tar -x -C "${work}/tree"
-  rm -rf "${APP_SRC}"
-  mv "${work}/tree" "${APP_SRC}"
-  cp "${work}"/*.patch "${PATCH_DIR}/"
-  python3 - "${PIN_FILE}" "${target}" "${new_commit}" <<'PY'
+  # Carry the fork layer into the new tree, then swap the whole tree at once.
+  cp -R "${FORK_DIR}" "${work}/tree/fork"
+  cp "${work}"/*.patch "${work}/tree/fork/patches/"
+  python3 - "${work}/tree/fork/UPSTREAM.json" "${target}" "${new_commit}" <<'PY'
 import datetime, json, sys
 path, tag, commit = sys.argv[1:4]
 pin = json.load(open(path))
 pin.update(tag=tag, commit=commit, pinned_on=datetime.date.today().isoformat())
 open(path, "w").write(json.dumps(pin, indent=2) + "\n")
 PY
+  rm -rf "${APP_SRC}"
+  mv "${work}/tree" "${APP_SRC}"
   echo "Pinned ${old_tag} -> ${target} (${new_commit:0:12})."
 
   if [[ "${no_test}" != "--no-test" ]]; then
     run_tests || die "tests failed on ${target}. The repin is in the working tree: inspect it or discard it with git restore."
   fi
-  echo "Next: fork.sh build, then fork.sh install with Muesli closed, then commit muesli-app/ and fork/."
+  echo "Next: fork.sh build, then fork.sh install with Muesli closed, then commit muesli-app/."
   # Upstream tracks a few files its own .gitignore lists; a plain git add skips them.
   local ignored
   ignored="$(git -C "${src}" ls-files | sed 's#^#muesli-app/#' \

@@ -1,0 +1,175 @@
+---
+title: "Muesli Fork: Pin, Patches and Repin"
+description: "The upstream pin and the source patches behind muesli-app/, plus the commands that repin, build and install the fork."
+trigger_phrases:
+  - "muesli fork readme"
+  - "muesli repin"
+  - "muesli fork patches"
+  - "muesli-app source pin"
+---
+
+# Fork
+
+> The pin and the patches behind `muesli-app/`, plus the commands that show, repin, build and install it.
+
+## 1. OVERVIEW
+
+`muesli-app/fork/` is the fork layer: the only part of `muesli-app/` that upstream does not ship. It holds the pin that names a single release, the patches that describe what this repo changes and the list of upstream paths this repo drops.
+
+The rest of `muesli-app/` holds upstream source at that pin with every patch applied, so the app can be read and built from this repo alone. It carries no upstream history, because the tree is exported with `git archive` at the pinned tag.
+
+That rest is generated. A repin rebuilds it from the upstream tag plus the patches in `fork/patches/`, then carries `fork/` across into the new tree. A hand edit anywhere else in `muesli-app/` is lost on the next repin. Edit a patch, never the tree.
+
+Upstream's own agent files are not kept. `CLAUDE.md` repeats `AGENTS.md`, and the two skills under `skills/` are covered by this system's skill: the CLI contract lives in [`../../references/cli-capabilities.md`](../../references/cli-capabilities.md), and the build rules live in this file. The remove list in the pin drops both paths again on every repin.
+
+Upstream ships under the MIT license, with an Apache-2.0 notice for the vendored FluidAudio code. Both files stay in `muesli-app/`.
+
+---
+
+## 2. KEY FILES
+
+| File | What it holds |
+| --- | --- |
+| [`UPSTREAM.json`](./UPSTREAM.json) | The pin: `repository`, `tag`, `commit` and `pinned_on`. Today that is `v0.8.6` at commit `ecc2af265409168ea52c1eb10cc46403cd7212f6`, pinned on 2026-12-04. Its `remove` list names the upstream paths a repin drops, today `CLAUDE.md` and `skills`. A path in that list must be relative, carry no `..` and sit outside `fork/`. |
+| [`patches/0001-auto-record-detected-meetings.patch`](./patches/0001-auto-record-detected-meetings.patch) | The one source change. A detected meeting starts recording at once on the platforms the config lists, instead of waiting for a click on the detection prompt. It touches `Models.swift`, `MuesliController.swift` and `ModelsTests.swift`. |
+| [`settings.json`](./settings.json) | The settings the fork needs in Muesli's config, today `{"auto_record_detected_meeting_platforms": ["slack"]}`. `install` adds a key only when the config does not set it yet, and `build` and `install` check that the binary knows every key. |
+
+Each patch is written with `git diff --full-index`, so a three-way apply can merge around upstream's own changes to the same files. A patch survives a repin in one of two ways. It applies cleanly, or the rehearsal stops and names the files that conflict.
+
+Apart from the seven files the remove list drops, the tree in `muesli-app/` matches the fork build it replaced byte for byte. Upstream at `v0.8.6` carries no `.gitattributes` and no symlinks.
+
+---
+
+## 3. ENTRYPOINTS
+
+Run every command from the system folder. All four live in one script.
+
+```bash
+bash scripts/fork.sh status
+bash scripts/fork.sh repin latest
+bash scripts/fork.sh repin v0.8.6 --no-test
+bash scripts/fork.sh build
+bash scripts/fork.sh install
+```
+
+**`status`** reads the pin, the newest upstream release tag and the installed app. It writes nothing. On this repo it prints:
+
+```text
+pin       v0.8.6 (ecc2af265409), 1 patch(es), 2 removed path(s)
+upstream  v0.8.6, up to date
+```
+
+An installed app adds an `installed` line with its version, its build kind (fork or upstream) and its team. A staged build adds a `staged` line. A pin that matches the newest release exits 0.
+
+**`repin`** takes `latest` or a tag, plus an optional `--no-test`. `latest` resolves the newest `vX.Y.Z` release tag and skips preprod and alpha tags, because those carry a suffix.
+
+The run rehearses outside the repo first, in `~/Library/Caches/muesli-fork/repin-<tag>/`. It shallow clones the target tag, fetches the old tag so the three-way merge has its blobs, applies each patch with `git apply --3way` and commits it, then refreshes each patch against the new tag. It drops the paths in the remove list and stops if upstream ships a `fork/` folder of its own. Only when every patch applies does it build the new tree, copy `fork/` into it with the refreshed patches and the updated pin, then swap the whole of `muesli-app/` at once. Then it runs `AppConfigTests`, unless `--no-test`.
+
+`repin` refuses with exit 2 while anything under `muesli-app/` holds uncommitted changes, `fork/UPSTREAM.json` included. A dirty patch is allowed, because resolving a conflict means saving a new patch and rerunning. When the pin already matches the target, the run prints `Already pinned` with the tag and exits 0.
+
+**`build`** builds from a copy at `~/Library/Caches/muesli-fork/src`, which leaves out `fork/`. Upstream's scripts write into their own tree, and `muesli-app/` sits in a cloud-synced folder, so the copy keeps this repo clean. It builds the LocalVQE runtime there when it is missing and signs with the first "Apple Development" identity or `MUESLI_SIGN_IDENTITY`. The signed app is staged in `~/Library/Caches/muesli-fork/stage/`.
+
+`build` drives two upstream scripts. It always runs `scripts/build_native_app.sh release`, and it runs `scripts/build_localvqe.sh` when the runtime is missing. Read both before changing build behavior. The build signs with `scripts/MuesliLocalOnly.entitlements`, so the staged app carries no iCloud or APNs entitlement.
+
+The check after a build covers five things: the deep signature, the bundle ID `com.muesli.app`, an empty `SUFeedURL`, a complete LocalVQE runtime and every fork setting known to the binary. No identity is hardcoded, because this repo is public.
+
+**`install`** refuses while Muesli runs, because when to quit is the operator's call. It verifies the staged app, then writes two dated backups:
+
+```text
+~/Library/Application Support/muesli-fork/backups/Muesli-<stamp>.app
+~/Library/Application Support/Muesli/config-backup-<stamp>.json
+```
+
+The stamp is the date and time of the install, to the minute. The install then replaces `/Applications/Muesli.app`, adds the fork settings the config does not set yet, launches the app and prints a one-line undo.
+
+```bash
+rm -rf '/Applications/Muesli.app' && ditto '<app-backup>' '/Applications/Muesli.app' && cp -p '<config-backup>' "$HOME/Library/Application Support/Muesli/config.json"
+```
+
+Three environment variables change where the work lands and who signs it.
+
+| Variable | What it does |
+| --- | --- |
+| `MUESLI_FORK_CACHE` | Build cache, staging and rehearsals. Defaults to `~/Library/Caches/muesli-fork`. |
+| `MUESLI_FORK_BACKUP_DIR` | App backups. Defaults to `~/Library/Application Support/muesli-fork/backups`. |
+| `MUESLI_SIGN_IDENTITY` | The signing identity. Defaults to the first "Apple Development" identity. |
+
+Every command works under that one cache. `src` holds the build copy, `spm/release` and `spm/test` hold SwiftPM output, `stage` holds the signed app and `repin-<tag>` holds a rehearsal. Run one fork command at a time. When you run SwiftPM by hand in the copy, pass `--scratch-path` or set `MUESLI_SWIFTPM_SCRATCH_PATH`, so two builds never share a scratch path.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Done, or already at the requested pin |
+| `1` | A step failed: a patch conflict, a failed test, build or check |
+| `2` | Refused before any change: bad usage, uncommitted work, Muesli running |
+
+### A second app beside the fork
+
+`fork.sh` has no lane option and always builds `com.muesli.app`. To run a second build beside the installed fork, use upstream's `scripts/dev-test.sh` from the build copy. With no flag it builds `MuesliDev` with bundle ID `com.muesli.dev` and installs it to `/Applications/MuesliDev.app`. Its data lives in its own support folder, `~/Library/Application Support/MuesliDev`. `--lane A`, `B` or `C` builds `MuesliDevA`, `MuesliDevB` or `MuesliDevC`, with bundle IDs `com.muesli.dev.a`, `.b` and `.c` and matching support folders.
+
+Prefer a fixed lane to a new bundle ID, because each new bundle ID asks for the macOS permissions again. Dev builds sign local-only by default. Leave `--cloud-entitlements` off, because iCloud sync stays off on this Mac. Do not delete a dev support folder or reset its permissions unless the operator asks.
+
+---
+
+## 4. RESOLVING A REPIN CONFLICT
+
+A conflict stops the run before this repo changes. `repin` names the conflicting files and prints the commands that save a resolved patch. It exits 1. The rehearsal tree stays on disk under `~/Library/Caches/muesli-fork/`, so the conflict markers are still there to open.
+
+Fix the conflict markers in the files it named, save the patch with the command it printed, then rerun the same repin. The two printed commands look like this, with the paths filled in for a run to `v0.8.4`:
+
+```bash
+git -C "$HOME/Library/Caches/muesli-fork/repin-v0.8.4/src" add -A && git -C "$HOME/Library/Caches/muesli-fork/repin-v0.8.4/src" diff --cached --full-index HEAD > "muesli-app/fork/patches/0001-auto-record-detected-meetings.patch"
+bash scripts/fork.sh repin v0.8.4
+```
+
+The first command stages the resolved files and writes the patch from the cache. The patch path it prints is the file in `muesli-app/fork/patches/`, so the saved patch is the one the rerun reads. Each patch that applies is committed during the rehearsal, so the diff against `HEAD` holds the resolved change alone.
+
+The rerun starts from a clean clone of the target tag and applies the saved patch, which is why a saved patch may sit in the working tree. Nothing in this repo changes while the rehearsal fails, so the pin stays where it was.
+
+On success the pin moves to the target commit, `muesli-app/` is rebuilt from it and the refreshed patches replace the ones in `fork/patches/`. The run then ends with the next steps it expects: build, then install with Muesli closed, then commit `muesli-app/`.
+
+---
+
+## 5. VALIDATION
+
+```bash
+bash -n scripts/fork.sh && shellcheck scripts/fork.sh
+```
+
+Expected output: none. Both checks pass on the script.
+
+```bash
+python3 -c "import json; json.load(open('muesli-app/fork/UPSTREAM.json')); json.load(open('muesli-app/fork/settings.json')); print('ok')"
+```
+
+Expected output: `ok`. Both pin files parse as JSON.
+
+Two further checks need no installed app. `status` reads the pin, the newest release tag and the installed app. It exits 0. A rehearsal against an older tag in a copy of this repo reaches the conflict path and leaves this repo untouched.
+
+---
+
+## 6. UPKEEP
+
+When upstream ships a release, run `repin latest`, then `build`, then quit Muesli and `install`, then commit. Start with `muesli-app/` committed, because `repin` refuses on uncommitted changes there.
+
+Upstream tracks a few files that this repo's ignore rules skip, today `scripts/dev-test.sh`. A plain `git add` leaves them out. `repin` prints the ones it finds, so stage those with `git add -f`.
+
+When upstream adds a file this repo should not carry, add its path to the remove list and repin. A path dropped by hand comes back on the next repin.
+
+If upstream ships the auto-record setting itself (upstream issue 801), drop the patch and go back to the signed upstream app.
+
+Keep `muesli-app/LICENSE` and `muesli-app/NOTICE` in place. They carry upstream's MIT terms and the Apache-2.0 notice for the vendored FluidAudio code.
+
+---
+
+## 7. RELATED
+
+| Resource | What it is |
+| --- | --- |
+| [`../../scripts/fork.sh`](../../scripts/fork.sh) | The script behind all four commands, with its usage header and exit codes |
+| [`../../scripts/README.md`](../../scripts/README.md) | The other scripts in this system |
+| [`../../references/system-map.md`](../../references/system-map.md) | Where the fork sits in the system |
+| [`../../references/cli-capabilities.md`](../../references/cli-capabilities.md) | The `muesli-cli` contract, which replaces upstream's agent skill |
+| [`../../SKILL.md`](../../SKILL.md) | When a session repins, builds or installs |
+| [`../LICENSE`](../LICENSE) | Upstream's MIT license |
+| [`../NOTICE`](../NOTICE) | The Apache-2.0 notice for the vendored FluidAudio code |
+| [Muesli upstream](https://github.com/Muesli-HQ/muesli) | The source this fork pins |

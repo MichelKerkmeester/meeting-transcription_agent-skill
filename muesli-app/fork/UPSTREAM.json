@@ -2,5 +2,9 @@
   "repository": "https://github.com/Muesli-HQ/muesli.git",
   "tag": "v0.8.6",
   "commit": "ecc2af265409168ea52c1eb10cc46403cd7212f6",
-  "pinned_on": "2026-12-04"
+  "pinned_on": "2026-12-04",
+  "remove": [
+    "CLAUDE.md",
+    "skills"
+  ]
 }
