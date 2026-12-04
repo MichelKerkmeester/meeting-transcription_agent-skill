@@ -12,6 +12,12 @@
 # meeting-notes/: Muesli auto-exports each finished meeting's notes here. Meeting content is never committed
 /meeting-notes/
 
+# Database copies and a copied config.json hold meeting content or machine settings, so they never enter the repository
+*.db
+*.db-wal
+*.db-shm
+/config.json
+
 # Spec folders are tracked; this overrides the global /specs ignore
 !/specs/
 

@@ -28,7 +28,7 @@ Muesli auto-exports every new meeting's notes flat into one folder, and it never
 
 ### Guards
 
-An existing file belongs to a meeting only when its header's title and date line name exactly one meeting. A file that names none, or several, is left in place and reported, and the run exits 1. `--dry-run` reports and writes nothing. The script reads one named setting from `config.json`, the export folder, and never prints the file.
+An existing file belongs to a meeting only when its header's title and date line name exactly one meeting. A file that names none, or several, is left in place and reported, and the run exits 1. `--dry-run` reports and writes nothing. A folder named `.` or `..` exports as `Untitled`, so no folder name writes outside the export folder. The script reads one named setting from `config.json`, the export folder, and never prints the file.
 
 ### Rollback
 

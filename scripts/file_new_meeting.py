@@ -411,7 +411,8 @@ def main() -> int:
     except (HookError, sqlite3.Error, OSError) as exc:
         print(f"Error: meeting {meeting_id}: {exc}", file=sys.stderr)
         return 1
-    finally:
+    else:
+        # Start the move only after a filing that returned, so a failed filing leaves the export alone.
         try:
             start_export_move(meeting_id, db_path, args.dry_run)
         except OSError as exc:

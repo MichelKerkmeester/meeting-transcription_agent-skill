@@ -175,7 +175,9 @@ def folder_paths(db: sqlite3.Connection) -> Dict[int, str]:
         while current is not None and current in by_id and current not in seen:
             seen.add(current)
             name, current = by_id[current]
-            parts.append(name.replace("/", "-").strip() or "Untitled")
+            part = name.replace("/", "-").strip()
+            # A '.' or '..' part would climb out of the export folder.
+            parts.append(part if part not in ("", ".", "..") else "Untitled")
         paths[fid] = "/".join(reversed(parts))
     return paths
 

@@ -21,7 +21,7 @@ Muesli keeps action items inside each meeting's notes and has no task list of it
 
 ## 2. HOW IT WORKS
 
-`python3 -I scripts/collect_meetings.py --from MON --to D --open-actions` returns only meetings that hold an unticked `- [ ]` line. It reads those lines from the Action Items section of each summary and from anywhere in the operator's written notes. It labels the second kind `(written notes)`. Markdown and JSON output carry the same set of meetings. The session groups the items by owner, the operator first, each with its meeting and date.
+`python3 -I scripts/collect_meetings.py --from MON --to D --open-actions` returns only meetings that hold an unticked `- [ ]` line. It reads those lines from the Action Items section of each summary and from anywhere in the operator's written notes. It labels the second kind `(written notes)`. It reads no other heading. When a summary holds a `Commitments`, `Next Steps` or `Decision and Next Steps` section, the collector prints one warning per meeting and heading on stderr and leaves the output unchanged. Markdown and JSON output carry the same set of meetings. The session groups the items by owner, the operator first, each with its meeting and date.
 
 An item counts as done only when the operator says so. Ticking it follows the notes editing paths: a summary item through `muesli-cli meetings update-notes`, a written-notes item in the app or with Muesli closed.
 

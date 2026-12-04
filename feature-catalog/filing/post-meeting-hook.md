@@ -30,7 +30,7 @@ A meeting already in a folder is left alone. A title that names the strategy per
 
 ### Rollback
 
-Every decision is a line in `meeting-hook-filing.jsonl` beside the database. A filed meeting had no folder before, so moving it with `move_meetings.py` or in the app undoes it. `--dry-run` decides and journals without writing, and `--db PATH` points the script at a copy; the export move it starts then works in a `meeting-notes/` folder beside that copy.
+Every decision is a line in `meeting-hook-filing.jsonl` beside the database. A filed meeting had no folder before, so moving it with `move_meetings.py` or in the app undoes it. `--dry-run` decides and journals without writing, and `--db PATH` points the script at a copy; the export move it starts then works in a `meeting-notes/` folder beside that copy. The export move starts only after the filing returned, so a filing that failed leaves the export folder alone.
 
 ---
 

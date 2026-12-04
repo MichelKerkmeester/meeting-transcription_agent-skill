@@ -45,6 +45,10 @@ RECAP_SECTIONS = [
     "Decisions Made", "Action Items",
 ]
 
+# Headings that hold action items in some templates. --open-actions reads only
+# "Action Items", so the collector warns instead of dropping them silently.
+UNREAD_ACTION_SECTIONS = ("Commitments", "Next Steps", "Decision and Next Steps")
+
 # ───────────────────────────────────────────────────────────────
 # 2. DATA ACCESS
 # ───────────────────────────────────────────────────────────────
@@ -194,6 +198,13 @@ def collect(args: argparse.Namespace) -> List[dict]:
         if args.person and args.person.lower() not in (n.lower() for n in names):
             continue
         sections = split_sections(notes)
+        for heading in UNREAD_ACTION_SECTIONS:
+            if sections.get(heading):
+                print(
+                    f'Warning: meeting {mid} has a "{heading}" section that '
+                    '--open-actions does not read. Only "Action Items" is.',
+                    file=sys.stderr,
+                )
         recap = {k: sections[k] for k in RECAP_SECTIONS if sections.get(k)}
         if (manual or "").strip():
             recap["Written notes"] = manual.strip()
