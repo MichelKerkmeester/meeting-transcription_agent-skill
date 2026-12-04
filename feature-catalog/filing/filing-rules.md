@@ -23,7 +23,7 @@ The rules came from the operator and change when the operator states a new one. 
 
 ### Rule Order
 
-`references/filing.md` lists the rules in the order they apply. The first rule that matches decides the folder. Communities comes first, so a community meeting stays there even when Sam attended. The Sam rule follows: a meeting Sam took part in goes to Product Strategy. The Daily rules split stand-ups into their subfolders. Random takes what nothing else claims.
+`references/filing.md` lists the rules in the order they apply. The first rule that matches decides the folder. Communities comes first, so a community meeting stays there even when the strategy person attended. The strategy person rule follows: a meeting the strategy person took part in goes to Product Strategy. The Daily rules split stand-ups into their subfolders. Random takes what nothing else claims.
 
 ### Reading the Live Tree
 
@@ -48,7 +48,7 @@ A meeting that matches two rules, a person named only in the title and a rule wh
 
 | File | Type | Role |
 |---|---|---|
-| `manual-testing-playbook/filing/strategy-person-rule.md` | Manual playbook | Applies the Sam rule and its Communities exception on a copy |
+| `manual-testing-playbook/filing/strategy-person-rule.md` | Manual playbook | Applies the strategy person rule and its Communities exception on a copy |
 
 ---
 

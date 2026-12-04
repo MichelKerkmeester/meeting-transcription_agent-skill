@@ -63,8 +63,8 @@ Muesli applies `custom_words` to dictation and to `muesli-cli transcribe --dicti
 
 | Rule | Why |
 |---|---|
-| Use 0.95 for names and short words | At looser thresholds "Mia" or "Arne" could swallow ordinary words |
-| Add a replacement only for a mishearing seen in real transcripts | "Michelle" for Michel appeared 80 times; "Yona" waited for the operator's word that it is Jonne (2026-12-01) |
+| Use 0.95 for names and short words | At looser thresholds a short first name could swallow ordinary words |
+| Add a replacement only for a mishearing seen in real transcripts | "Michelle" for Michel appeared 80 times. A misheard colleague name waited for the operator's word before its entry (2026-12-01) |
 | Phrases are fine | `Barton Managed` → `Barter Managed`, `Bart Deals` → `Barter Deals` |
 
 The snapshot in [`../assets/config-snapshot/custom-words.json`](../assets/config-snapshot/custom-words.json) holds the 15 product and brand entries. The 20 entries for colleagues' names stay out of the repository, and the names in this file are stand-ins. Add one the same way as a template change, with a new UUID, then update the snapshot. An entry changes future dictation and CLI output only; it never rewrites a stored transcript.
@@ -79,7 +79,7 @@ Run it weekly or when a name keeps coming out wrong.
 2. Sort each hit:
    - **Covered entry, still in meetings**: expected, because the app skips meetings. Fix the summaries that matter through [`improving-meetings.md`](./improving-meetings.md) §6; add nothing.
    - **New mishearing seen in two or more meetings**: propose an entry with a replacement, 0.95 for names and short words.
-   - **A spelling that may be a real person**: ask the operator before any entry, as was done for "Yona".
+   - **A spelling that may be a real person**: ask the operator before any entry, as was done for a misheard colleague name on 2026-12-01.
 3. Show the operator the proposed entries with their counts. On a yes, add them per §4 with Muesli closed, update `assets/config-snapshot/custom-words.json`, and record the change.
 
 `scan` and `export` never write `config.json`; the export holds `word`, `replacement` and `matching_threshold` only.

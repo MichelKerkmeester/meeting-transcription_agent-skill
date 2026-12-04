@@ -40,7 +40,7 @@ When Claude needs Muesli closed for a change, it quits and relaunches the app it
 | Meeting | Folder |
 |---|---|
 | Communities | Communities |
-| Sam took part (except Communities). Sam is the name in your `local-settings.json` | Product Strategy |
+| The strategy person took part (except Communities). The name is set in your `local-settings.json` | Product Strategy |
 | Daily - Direction switch / Side quest team / Product | Daily, in the matching subfolder |
 | Strategy syncs, product priorities, WBR | Product Strategy |
 | Design and brand check-ins | Design Check-in |

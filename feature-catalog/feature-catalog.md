@@ -81,7 +81,7 @@ The operator's standing rules for which folder a meeting belongs in, applied in 
 
 #### Current Reality
 
-`references/filing.md` holds the ordered rules, from Communities first through the Sam rule and the Daily subfolders to Random last. The session reads the live folder tree before filing because the operator renames folders. It asks when a meeting matches two rules or names a person only in its title.
+`references/filing.md` holds the ordered rules, from Communities first through the strategy person rule and the Daily subfolders to Random last. The session reads the live folder tree before filing because the operator renames folders. It asks when a meeting matches two rules or names a person only in its title.
 
 #### Source Files
 
@@ -113,7 +113,7 @@ Muesli runs a script after each meeting that files it by the standing rules, or 
 
 #### Current Reality
 
-Muesli starts `scripts/file_new_meeting.py` with the meeting id on stdin. The script files a meeting that has no folder by the rules of `references/filing.md` §2: Communities by title, Sam by participant list, then the title patterns of rules 3 to 10. A title naming Sam without Sam taking part, and anything rule 11 would catch, stays unfiled for a reading. Each decision is a line in `meeting-hook-filing.jsonl` beside the database.
+Muesli starts `scripts/file_new_meeting.py` with the meeting id on stdin. The script files a meeting that has no folder by the rules of `references/filing.md` §2: Communities by title, the strategy person by participant list, then the title patterns of rules 3 to 10. A title naming the strategy person without them taking part, and anything rule 11 would catch, stays unfiled for a reading. Each decision is a line in `meeting-hook-filing.jsonl` beside the database.
 
 #### Source Files
 

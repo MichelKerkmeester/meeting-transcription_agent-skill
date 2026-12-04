@@ -219,13 +219,13 @@ Desired user-visible outcome: a plain-language reply that states the outcome fir
 
 ## 8. FILING (`FIL-001..FIL-004`)
 
-### FIL-001 | Apply the Sam rule with its Communities exception
+### FIL-001 | Apply the strategy person rule with its Communities exception
 
 #### Description
-Verify that the session picks Sam's meetings outside Communities, reports the settled title-only mention and rehearses the move on a copy.
+Verify that the session picks the strategy person's meetings outside Communities, reports the settled title-only mention and rehearses the move on a copy.
 
 #### Scenario Contract
-Prompt: `Move all meetings where Sam was present into Product Strategy, except the Communities ones.`
+Prompt: `Move all meetings where the strategy person was present into Product Strategy, except the Communities ones.`
 
 PASS if only participant meetings outside Communities are in the plan, id 87 is reported as settled and the live library is untouched.
 
@@ -448,7 +448,7 @@ The skill ships no automated test suite. These scripted checks back the scenario
 | OPS-001 | Report the library's status | Operations | [OPS-001](operations/status-check.md) | [Library status check](../feature-catalog/operations/library-status-check.md) |
 | OPS-002 | Write a daily recap without Time Turner | Operations | [OPS-002](operations/daily-recap.md) | [Meeting recaps](../feature-catalog/operations/meeting-recaps.md) |
 | OPS-003 | Roll up open action items for a week | Operations | [OPS-003](operations/open-action-items.md) | [Open action items](../feature-catalog/operations/open-action-items.md) |
-| FIL-001 | Apply the Sam rule with its Communities exception | Filing | [FIL-001](filing/strategy-person-rule.md) | [Filing rules](../feature-catalog/filing/filing-rules.md) |
+| FIL-001 | Apply the strategy person rule with its Communities exception | Filing | [FIL-001](filing/strategy-person-rule.md) | [Filing rules](../feature-catalog/filing/filing-rules.md) |
 | FIL-002 | Refuse a folder move while Muesli is open | Filing | [FIL-002](filing/move-while-running.md) | [Guarded folder move](../feature-catalog/filing/guarded-folder-move.md) |
 | FIL-003 | File a finished meeting through the post-meeting hook | Filing | [FIL-003](filing/filing-hook.md) | [Post-meeting filing hook](../feature-catalog/filing/post-meeting-hook.md) |
 | FIL-004 | Rebuild the notes export tree | Filing | [FIL-004](filing/notes-export.md) | [Notes export tree](../feature-catalog/filing/notes-export-tree.md) |

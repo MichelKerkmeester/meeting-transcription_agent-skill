@@ -35,7 +35,7 @@ Apply them in this order; the first that matches wins. The four daily subfolders
 | # | Rule | Folder |
 |---|---|---|
 | 1 | Anything about Communities (title or topic) | `Communities` |
-| 2 | **Sam took part**, unless rule 1 matched (operator, 2026-11-28) | `Product Strategy` |
+| 2 | **The strategy person took part**, unless rule 1 matched (operator, 2026-11-28) | `Product Strategy` |
 | 3 | Title starts `Daily - Direction switch`, or `Retro - Direction switch team` | `Dailies / D. Direction Switch` |
 | 4 | Title starts `Daily - Side quest team`, or `Retro - Side quest team` | `Dailies / D. Side Quests` |
 | 5 | Title starts `Daily - Product` | `Dailies / D. Product` |
@@ -46,9 +46,9 @@ Apply them in this order; the first that matches wins. The four daily subfolders
 | 10 | A project `Kick off` | `Kick-offs` |
 | 11 | Everything else: 1:1s, ad-hoc syncs, one-off topics | `Random` |
 
-Sam stands for the person this rule names. The name is set on your machine, never in the repository: `strategy_person` in the git-ignored `local-settings.json` at the system root, or the `MUESLI_STRATEGY_PERSON` environment variable. With neither set, rule 2 is off.
+The strategy person is the colleague this rule names. The name is set on your machine, never in the repository: `strategy_person` in the git-ignored `local-settings.json` at the system root, or the `MUESLI_STRATEGY_PERSON` environment variable. With neither set, rule 2 is off.
 
-"Took part" means the person is a participant (`collect_meetings.py --person NAME`), not only named in the title. A title that names someone who is not in the transcript is the operator's call: ask. The operator filed the one such meeting so far, `Sam / Michel / Ravi` (id 87), in `Product Strategy` on 2026-12-01.
+"Took part" means the person is a participant (`collect_meetings.py --person NAME`), not only named in the title. A title that names someone who is not in the transcript is the operator's call: ask. The operator filed the one such meeting so far (id 87) in `Product Strategy` on 2026-12-01.
 
 When a folder in this table no longer exists, stop and ask; never create or rename folders yourself.
 
@@ -100,8 +100,8 @@ Muesli runs `scripts/file_new_meeting.py` after each recorded or imported meetin
 
 The hook files a meeting only when it sits in no folder, using the rules in §2 in their order:
 
-- Rule 1 by a title holding "communit", rule 2 by Sam in the participant list, rules 3 to 10 by the title patterns in the table.
-- A title that names Sam when Sam is not a participant stays unfiled: the ask case above.
+- Rule 1 by a title holding "communit", rule 2 by the strategy person in the participant list, rules 3 to 10 by the title patterns in the table.
+- A title that names the strategy person when they are not a participant stays unfiled: the ask case above.
 - Rule 11 is not applied. A one-off topic often belongs in `Product Strategy` or `Design Check-in`, which only reading the meeting decides, so it stays unfiled for "file my new meetings".
 - It finds a folder by its own name, such as `D. Product`, so renaming a parent folder changes nothing. A missing folder stops it with a logged error and leaves the meeting unfiled.
 

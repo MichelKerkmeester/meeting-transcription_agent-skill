@@ -121,11 +121,11 @@ Measured on 2026-12-03 on the 14 meetings recorded in the app since 2026-11-30, 
 Muesli labels voices `Speaker N`, `Local speaker N`, `Multiple speakers` or `You`, and the app cannot rename them (upstream roadmap issue #638). Names go into the summary only.
 
 Evidence that names a line:
-- Direct address answered in the next turn: "Arnie, the problem is retention" names the speaker as not Arnie, and Arnie's earlier point as Arnie's.
-- A reply by name: "replying to what Sam said about making the issues visual" names the line it answers as Sam's.
+- Direct address answered in the next turn: "<name>, the problem is X" names the speaker as someone other than <name>, and the earlier point as that person's.
+- A reply by name: "replying to what <name> said about X" names the line it answers as that person's.
 - Self-identification or a question addressed by name and answered: "back to you, Michel" after "can I finish this this week?".
 
-Never evidence: the label number, the order people first speak, the calendar roster, the same label in another meeting, or a guess at a voice. One label often carries several voices, so name lines, not labels: write "Sam" on the points the evidence ties to him and leave the rest unnamed.
+Never evidence: the label number, the order people first speak, the calendar roster, the same label in another meeting, or a guess at a voice. One label often carries several voices, so name lines, not labels: write the name on the points the evidence ties to that person and leave the rest unnamed.
 
 In the summary, add one sentence under Meeting Summary saying names come from the transcript and unproven lines stay unnamed. The Brand Integration meeting (id 141) on 2026-12-01 is the worked example in the history file.
 

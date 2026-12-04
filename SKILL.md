@@ -28,7 +28,7 @@ Use this skill when the request:
 - asks what `muesli-cli` can do, or to review the vocabulary or the folder structure as a whole,
 - asks for the status of Muesli, its recordings, or the to-do list of the setup.
 
-Representative phrases: "daily recap", "weekly recap", "what's open for me", "file my new meetings", "move all meetings with Sam to Product Strategy", "Muesli keeps writing Michelle", "label the speakers in today's meeting", "which transcription model is best", "review my folder structure".
+Representative phrases: "daily recap", "weekly recap", "what's open for me", "file my new meetings", "move all meetings with the strategy person to Product Strategy", "Muesli keeps writing Michelle", "label the speakers in today's meeting", "which transcription model is best", "review my folder structure".
 
 ### When NOT to Use
 

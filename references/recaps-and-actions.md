@@ -25,7 +25,7 @@ Turns a day or a week of meetings into a short, decision-first recap, and keeps 
 
 ### When to Use
 
-"Daily recap", "recap yesterday", "weekly recap", "what's open for me", "what did Sam and I decide about X", "prepare me for my next meeting with Y".
+"Daily recap", "recap yesterday", "weekly recap", "what's open for me", "what did the strategy person and I decide about X", "prepare me for my next meeting with Y".
 
 ---
 

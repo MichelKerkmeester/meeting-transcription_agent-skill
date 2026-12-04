@@ -22,11 +22,11 @@ New meetings used to wait in no folder until the operator asked to file them. Th
 
 ### Core Behavior
 
-Muesli starts `scripts/file_new_meeting.py` after a recorded or imported meeting and writes `{"schemaVersion":1,"event":"meeting.completed","kind":"meeting","id":N,...}` to its stdin. The script reads the meeting's title and participants and applies the rules of `references/filing.md` §2 in order: Communities by title, Sam by participant list, then the title patterns of rules 3 to 10. It sets the folder only when the meeting has none. Then it starts `scripts/export_notes.py --wait-for N` in the background, which moves the meeting's notes export into its folder under `meeting-notes/` ([notes-export-tree.md](notes-export-tree.md)).
+Muesli starts `scripts/file_new_meeting.py` after a recorded or imported meeting and writes `{"schemaVersion":1,"event":"meeting.completed","kind":"meeting","id":N,...}` to its stdin. The script reads the meeting's title and participants and applies the rules of `references/filing.md` §2 in order: Communities by title, the strategy person by participant list, then the title patterns of rules 3 to 10. It sets the folder only when the meeting has none. Then it starts `scripts/export_notes.py --wait-for N` in the background, which moves the meeting's notes export into its folder under `meeting-notes/` ([notes-export-tree.md](notes-export-tree.md)).
 
 ### Guards
 
-A meeting already in a folder is left alone. A title that names Sam when Sam is not a participant stays unfiled, because that case is the operator's call. Rule 11 is never applied, so a one-off topic waits for "file my new meetings". The script finds folders by their own name, and a missing folder exits 1 with the reason, which Muesli logs to `meeting-hook.log`. An event it does not understand exits 2. Muesli writes a folder only through a one-column update, so the hook's write survives the app running.
+A meeting already in a folder is left alone. A title that names the strategy person when they are not a participant stays unfiled, because that case is the operator's call. Rule 11 is never applied, so a one-off topic waits for "file my new meetings". The script finds folders by their own name, and a missing folder exits 1 with the reason, which Muesli logs to `meeting-hook.log`. An event it does not understand exits 2. Muesli writes a folder only through a one-column update, so the hook's write survives the app running.
 
 ### Rollback
 

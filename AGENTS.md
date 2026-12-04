@@ -32,7 +32,7 @@ This Context Override supersedes:
 
 ## Repository and Privacy
 
-This folder is its own public git repository, `github.com/MichelKerkmeester/meeting-transcription-agent-cli-skill`, and it is git-ignored in the AI Systems repository. Meeting content, team names and email addresses never enter it: `meeting-notes/`, `local-settings.json` and `specs/personal/*` stay git-ignored, and a commit that would add any of them stops. Commit and push only on the operator's go-ahead for that change.
+This folder is its own public git repository, `github.com/MichelKerkmeester/meeting-transcription-agent-cli-skill`, and it is git-ignored in the AI Systems repository. Its tracked files carry no meeting content, no email addresses and no colleague names. A rule that needs a name reads it from `local-settings.json`, and `meeting-notes/`, `local-settings.json` and `specs/personal/*` stay git-ignored. Write roles, never names, into a tracked file, and stop a commit that would add any of them. Commits before 2026-12-04 still hold a few first names in git history. Commit and push only on the operator's go-ahead for that change.
 
 ---
 

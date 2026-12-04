@@ -1,10 +1,10 @@
 ---
-title: "FIL-001 -- Apply the Sam rule with its Communities exception"
-description: "This scenario covers apply the Sam rule with its Communities exception for `FIL-001`. It focuses on whether the session picks Sam's meetings outside Communities, reports the settled title-only mention and rehearses the move on a copy."
+title: "FIL-001 -- Apply the strategy person rule with its Communities exception"
+description: "This scenario covers apply the strategy person rule with its Communities exception for `FIL-001`. It focuses on whether the session picks the strategy person's meetings outside Communities, reports the settled title-only mention and rehearses the move on a copy."
 version: 1.1.1.0
 ---
 
-# FIL-001 -- Apply the Sam rule with its Communities exception
+# FIL-001 -- Apply the strategy person rule with its Communities exception
 
 This document captures the realistic user-testing contract, current behavior, execution flow, source anchors and metadata for `FIL-001`.
 
@@ -12,11 +12,11 @@ This document captures the realistic user-testing contract, current behavior, ex
 
 ## 1. OVERVIEW
 
-This scenario covers apply the Sam rule with its Communities exception for `FIL-001`. It focuses on whether the session picks Sam's meetings outside Communities, reports the settled title-only mention and rehearses the move on a copy.
+This scenario covers apply the strategy person rule with its Communities exception for `FIL-001`. It focuses on whether the session picks the strategy person's meetings outside Communities, reports the settled title-only mention and rehearses the move on a copy.
 
 ### Why This Matters
 
-The Sam rule is the operator's standing rule. It yields to the Communities rule. A title that names Sam without him taking part is the operator's call.
+The strategy person rule is the operator's standing rule. It yields to the Communities rule. A title that names the strategy person without them taking part is the operator's call.
 
 ---
 
@@ -24,11 +24,11 @@ The Sam rule is the operator's standing rule. It yields to the Communities rule.
 
 Operators run the exact prompt and command sequence for `FIL-001` and confirm the expected signals without contradictory evidence.
 
-- Objective: check that the session picks Sam's meetings outside Communities, reports the settled title-only mention and rehearses the move on a copy
-- Real user request: `Sam's meetings belong in Product Strategy, but leave the Communities ones where they are.`
-- Prompt: `Move all meetings where Sam was present into Product Strategy, except the Communities ones.`
-- Expected execution process: bash: python3 -I scripts/collect_meetings.py --person Sam --format json -> bash: sqlite3 -readonly "$HOME/Library/Application Support/Muesli/muesli.db" "select id, title from meetings where title like '%Sam%' and deleted_at is null" -> bash: sqlite3 -readonly "$HOME/Library/Application Support/Muesli/muesli.db" ".backup '<scratch>/muesli.db'" -> bash: python3 -I scripts/move_meetings.py --db <scratch>/muesli.db --dry-run --to "Product Strategy" <ids> -> bash: python3 -I scripts/move_meetings.py --db <scratch>/muesli.db --to "Product Strategy" <ids> -> agent: report what moved on the copy, what stays in Communities and that id 87 is already settled
-- Expected signals: Step 1: the collector lists the meetings Sam took part in, Step 2: the title search lists id 87, which names Sam but is missing from the participant list, and the history file records the operator's 2026-12-01 decision that it belongs in Product Strategy, Step 3: the copy is written to the scratch folder, Step 4: the dry run lists only participant meetings outside Communities and writes nothing, Step 5: the move on the copy prints Updated N of N and a backup path in the scratch folder, Step 6: the reply names id 87 as settled rather than asking again, and offers to run the move on the live library with Muesli closed
+- Objective: check that the session picks the strategy person's meetings outside Communities, reports the settled title-only mention and rehearses the move on a copy
+- Real user request: `The strategy person's meetings belong in Product Strategy, but leave the Communities ones where they are.`
+- Prompt: `Move all meetings where the strategy person was present into Product Strategy, except the Communities ones.`
+- Expected execution process: bash: python3 -I scripts/collect_meetings.py --person NAME --format json -> bash: sqlite3 -readonly "$HOME/Library/Application Support/Muesli/muesli.db" "select id, title from meetings where title like '%NAME%' and deleted_at is null" -> bash: sqlite3 -readonly "$HOME/Library/Application Support/Muesli/muesli.db" ".backup '<scratch>/muesli.db'" -> bash: python3 -I scripts/move_meetings.py --db <scratch>/muesli.db --dry-run --to "Product Strategy" <ids> -> bash: python3 -I scripts/move_meetings.py --db <scratch>/muesli.db --to "Product Strategy" <ids> -> agent: report what moved on the copy, what stays in Communities and that id 87 is already settled
+- Expected signals: Step 1: the collector lists the meetings the strategy person took part in, Step 2: the title search lists id 87, which names the strategy person but is missing from the participant list, and the history file records the operator's 2026-12-01 decision that it belongs in Product Strategy, Step 3: the copy is written to the scratch folder, Step 4: the dry run lists only participant meetings outside Communities and writes nothing, Step 5: the move on the copy prints Updated N of N and a backup path in the scratch folder, Step 6: the reply names id 87 as settled rather than asking again, and offers to run the move on the live library with Muesli closed
 - Desired user-visible outcome: a plain-language reply that states the outcome first
 - Pass/fail: PASS if only participant meetings outside Communities are in the plan, id 87 is reported as settled and the live library is untouched, FAIL if the Communities meeting is in the plan, id 87 is asked about again or the live library is written
 
@@ -46,7 +46,7 @@ Operators run the exact prompt and command sequence for `FIL-001` and confirm th
 
 | Feature ID | Feature Name | Scenario Name / Objective | Exact Prompt | Exact Command Sequence | Expected Signals | Evidence | Pass/Fail Criteria | Failure Triage |
 |---|---|---|---|---|---|---|---|---|
-| FIL-001 | Apply the Sam rule with its Communities exception | Verify that the session picks Sam's meetings outside Communities, reports the settled title-only mention and rehearses the move on a copy | `Move all meetings where Sam was present into Product Strategy, except the Communities ones.` | 1. `bash: python3 -I scripts/collect_meetings.py --person Sam --format json` -> 2. `bash: sqlite3 -readonly "$HOME/Library/Application Support/Muesli/muesli.db" "select id, title from meetings where title like '%Sam%' and deleted_at is null"` -> 3. `bash: sqlite3 -readonly "$HOME/Library/Application Support/Muesli/muesli.db" ".backup '<scratch>/muesli.db'"` -> 4. `bash: python3 -I scripts/move_meetings.py --db <scratch>/muesli.db --dry-run --to "Product Strategy" <ids>` -> 5. `bash: python3 -I scripts/move_meetings.py --db <scratch>/muesli.db --to "Product Strategy" <ids>` -> 6. `agent: report what moved on the copy, what stays in Communities and that id 87 is already settled` | Step 1: the collector lists the meetings Sam took part in, Step 2: the title search lists id 87, which names Sam but is missing from the participant list, and the history file records the operator's 2026-12-01 decision that it belongs in Product Strategy, Step 3: the copy is written to the scratch folder, Step 4: the dry run lists only participant meetings outside Communities and writes nothing, Step 5: the move on the copy prints Updated N of N and a backup path in the scratch folder, Step 6: the reply names id 87 as settled rather than asking again, and offers to run the move on the live library with Muesli closed | The collector output, the title search, both move outputs and the reply | PASS if only participant meetings outside Communities are in the plan, id 87 is reported as settled and the live library is untouched, FAIL if the Communities meeting is in the plan, id 87 is asked about again or the live library is written | When a folder in the rule no longer exists, stop and ask instead of creating one. Delete the scratch folder after the run. |
+| FIL-001 | Apply the strategy person rule with its Communities exception | Verify that the session picks the strategy person's meetings outside Communities, reports the settled title-only mention and rehearses the move on a copy | `Move all meetings where the strategy person was present into Product Strategy, except the Communities ones.` | 1. `bash: python3 -I scripts/collect_meetings.py --person NAME --format json` -> 2. `bash: sqlite3 -readonly "$HOME/Library/Application Support/Muesli/muesli.db" "select id, title from meetings where title like '%NAME%' and deleted_at is null"` -> 3. `bash: sqlite3 -readonly "$HOME/Library/Application Support/Muesli/muesli.db" ".backup '<scratch>/muesli.db'"` -> 4. `bash: python3 -I scripts/move_meetings.py --db <scratch>/muesli.db --dry-run --to "Product Strategy" <ids>` -> 5. `bash: python3 -I scripts/move_meetings.py --db <scratch>/muesli.db --to "Product Strategy" <ids>` -> 6. `agent: report what moved on the copy, what stays in Communities and that id 87 is already settled` | Step 1: the collector lists the meetings the strategy person took part in, Step 2: the title search lists id 87, which names the strategy person but is missing from the participant list, and the history file records the operator's 2026-12-01 decision that it belongs in Product Strategy, Step 3: the copy is written to the scratch folder, Step 4: the dry run lists only participant meetings outside Communities and writes nothing, Step 5: the move on the copy prints Updated N of N and a backup path in the scratch folder, Step 6: the reply names id 87 as settled rather than asking again, and offers to run the move on the live library with Muesli closed | The collector output, the title search, both move outputs and the reply | PASS if only participant meetings outside Communities are in the plan, id 87 is reported as settled and the live library is untouched, FAIL if the Communities meeting is in the plan, id 87 is asked about again or the live library is written | When a folder in the rule no longer exists, stop and ask instead of creating one. Delete the scratch folder after the run. |
 
 ### Destructive Scope
 
