@@ -57,6 +57,7 @@ Say a new rule to Claude ("from now on, X goes to Y") and it is added.
 | When | What |
 |---|---|
 | A calendar meeting starts | Muesli records it (auto-record on) and stops when it ends |
+| A Slack call starts (desktop app or browser huddle) | Muesli records it without a click and stops when the call ends. Stopping it by hand keeps it stopped for that call |
 | A recording ends | Muesli transcribes it and writes notes with Barter Meeting, through Claude Code |
 | Right after that | The filing hook puts the meeting in its folder when a rule clearly decides it. The rest stay unfiled until you say "file my new meetings" |
 | Right after that | Muesli saves the meeting's notes as a Markdown file in `meeting-notes/` in this folder, and the hook moves it into the subfolder that matches the meeting's folder in Muesli, such as `meeting-notes/Dailies/D. Product/`. Unfiled meetings stay at the top |

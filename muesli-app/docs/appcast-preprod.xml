@@ -1,0 +1,346 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0">
+    <channel>
+        <title>Muesli Preprod</title>
+        <description>Muesli pre-production update feed</description>
+        <language>en</language>
+        <!-- Items are added by scripts/release-preprod.sh -->
+        <item>
+            <title>0.8.6-preprod.3</title>
+            <pubDate>Sun, 08 Nov 2026 18:03:58 +0530</pubDate>
+            <description><![CDATA[
+<h2>muesli 0.8.6-preprod.3</h2>
+<ul>
+<li>Meet Vidshots: record a window or screen region with spoken narration, then revisit the recording and transcript. Find it in the updated What's New tour.</li>
+<li>Permission setup now guides you through enabling access and restarting muesli, returning to Time Turner setup afterward. Restart checks protect active work and unsent chat drafts.</li>
+<li>Dictate while a meeting is recording, with improvements to meeting titles and summaries.</li>
+<li>Browse meeting people and improve calendar-linked meeting recording and call detection.</li>
+<li>Summary failure logs omit provider error details while keeping useful errors in the app.</li>
+</ul>
+<p>This preproduction build is for testing the update from 0.8.6-preprod.2. Check update discovery, installation, relaunch, preserved data and the Vidshots tour card before production release.</p>
+]]></description>
+            <sparkle:version>8006003</sparkle:version>
+            <sparkle:shortVersionString>0.8.6-preprod.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/Muesli-HQ/muesli/releases/download/v0.8.6-preprod.3/MuesliPreprod-0.8.6-preprod.3.dmg" length="145648493" type="application/octet-stream" sparkle:edSignature="MjL6W4fDyBRedP8qEcci33mpu180ZXNRBWD5TXta16oWd0U5EAHm8lDQVshGzNKhP4pqmlNaiHqJl7rkM3vQCQ=="/>
+        </item>
+        <item>
+            <title>0.8.6-preprod.2</title>
+            <pubDate>Thu, 05 Nov 2026 19:34:09 +0530</pubDate>
+            <description><![CDATA[
+<h2>muesli 0.8.6 preproduction 2</h2>
+<p>This second preview includes the latest 0.8.6 interface and permission-recovery improvements for upgrade and everyday-use testing before the stable release.</p>
+<h3>New in this preview</h3>
+<ul>
+<li>Defer permission setup and continue to Timeline. Features explain missing access and take you to Settings → General → Permissions when needed. Voice Notes onboarding can test recording without granting text-pasting access.</li>
+<li>System Audio permission checks support retry and preserve a Grant click made while a background check is running.</li>
+<li>Discover major additions through small New badges that disappear after interaction.</li>
+<li>Read clearer accent-colored actions, open Insights from the Timeline or Dictations statistics tiles, and use the simpler Timeline filter.</li>
+<li>Dismiss individual App Formatting suggestions. Time Turner settings stay compact until capture is enabled.</li>
+</ul>
+<h3>Bring your conversations and documents</h3>
+<ul>
+<li>Import meeting notes, summaries and transcripts from a Granola ZIP or CSV export. Preview the meetings before importing from Meetings → Import → Granola…</li>
+<li>Chat with saved meetings, follow citations to their source, and attach PDFs, images, Markdown or plain-text documents. Documents stay in their original location; muesli does not keep managed copies. The model can search and read documents as needed.</li>
+<li>New general chats start with no meetings selected. Choose individual meetings or a folder; opening chat within a meeting supplies that meeting's context.</li>
+<li>Use on-device Gemma 4 or your preferred AI provider. Supported local endpoints can use native tool calling with capability detection.</li>
+</ul>
+<h3>More ways to write</h3>
+<ul>
+<li>Cotypist is now included in preprod and production packages. It stays off until enabled in Settings → Experimental. Complete its input-source setup for on-device suggestions, then press Tab to accept a suggestion or Option + Right Arrow to accept one word. Accepted suggestions appear in your local Timeline with the preceding text and app name.</li>
+<li>With a supported local model, enable “Watch text appear during hands-free mode” in Settings → Dictations. Enabled cleanup runs when you stop.</li>
+<li>Ask Quill a question, follow up, or request an edit to selected text. Configure it in Settings → Experimental.</li>
+<li>Set writing styles, capitalization and final-period preferences per app in Settings → Dictations → App Formatting.</li>
+</ul>
+<h3>Find and revisit your work</h3>
+<ul>
+<li>Search saved dictations, meetings, chats, writing history and Time Turner screen text from the sidebar or with Command + F.</li>
+<li>Time Turner lets you browse captured screen text and screenshots. Capture is off by default and screen history stays on this Mac. Generating a recap sends sampled text to your selected Meetings provider.</li>
+<li>Record a window or display alongside meeting audio when you choose Record Screen… in the meeting controls. Video stays local and requires Screen Recording permission.</li>
+</ul>
+<h3>Models and refinements</h3>
+<ul>
+<li>Try Parakeet Redux, Phonon-2.5 and MedASR from Models → Dictation. MedASR requires acceptance of Google's model terms.</li>
+<li>Updated muesli Cleanup Lite and Pro Cleanup — Qwen 3.5 models have an Update action when newer model files are available.</li>
+<li>Saved API keys and supported account credentials migrate to macOS Keychain, with verification before legacy credentials are removed.</li>
+<li>Includes recording-indicator dragging, live-caption, meeting-control and reminder fixes, plus an updated guided What's New tour.</li>
+</ul>
+<p>Hosted features send the input and context needed for the request to the selected provider. File references require the originals to remain available.</p>
+<h3>Test the update</h3>
+<p>Keep the older MuesliPreprod installed and choose Check for Updates after the preproduction feed is live. Check installation, relaunch, saved data and credentials, and the What's New tour. MuesliPreprod uses separate local app data; the stable release remains 0.8.5.</p>
+]]></description>
+            <sparkle:version>8006002</sparkle:version>
+            <sparkle:shortVersionString>0.8.6-preprod.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/Muesli-HQ/muesli/releases/download/v0.8.6-preprod.2/MuesliPreprod-0.8.6-preprod.2.dmg" length="142727046" type="application/octet-stream" sparkle:edSignature="K2Lnvwpe2awYaXlHUaHz9jFVAHuOIk1KZGwf4llLMmjSYQiQ0jcwB5dmLVCn0t3wPCq9LiG/GOE8dyk8lh2nDQ=="/>
+        </item>
+        <item>
+            <title>0.8.6-preprod.1</title>
+            <pubDate>Tue, 03 Nov 2026 21:49:35 +0530</pubDate>
+            <description><![CDATA[
+<h2>muesli 0.8.6 preproduction 1</h2>
+<p>This preview brings the 0.8.6 features to MuesliPreprod for upgrade and everyday-use testing before the stable release.</p>
+<h3>Bring your conversations and documents</h3>
+<ul>
+<li>Import meeting notes, summaries and transcripts from a Granola ZIP or CSV export. Preview the meetings before importing from Meetings → Import → Granola…</li>
+<li>Chat with saved meetings, follow citations to their source, and attach PDFs, images, Markdown or plain-text documents. Documents stay in their original location; muesli does not keep managed copies. The model can search and read documents as needed.</li>
+<li>New general chats start with no meetings selected. Choose individual meetings or a folder; opening chat within a meeting supplies that meeting's context.</li>
+<li>Use on-device Gemma 4 or your preferred AI provider. Supported local endpoints can use native tool calling with capability detection.</li>
+</ul>
+<h3>More ways to write</h3>
+<ul>
+<li>Cotypist is now included in preprod and production packages. It stays off until enabled in Settings → Experimental. Complete its input-source setup for on-device suggestions, then press Tab to accept a suggestion or Option + Right Arrow to accept one word.</li>
+<li>With a supported local model, enable “Watch text appear during hands-free mode” in Settings → Dictations. Enabled cleanup runs when you stop.</li>
+<li>Ask Quill a question, follow up, or request an edit to selected text. Configure it in Settings → Experimental.</li>
+<li>Set writing styles, capitalization and final-period preferences per app in Settings → Dictations → App Formatting.</li>
+</ul>
+<h3>Find and revisit your work</h3>
+<ul>
+<li>Search saved dictations, meetings, chats, writing history and Time Turner screen text from the sidebar or with Command + F.</li>
+<li>Time Turner lets you browse captured screen text and screenshots. Capture is off by default and screen history stays on this Mac. Generating a recap sends sampled text to your selected Meetings provider.</li>
+<li>Record a window or display alongside meeting audio when you choose Record Screen… in the meeting controls. Video stays local and requires Screen Recording permission.</li>
+</ul>
+<h3>Models and refinements</h3>
+<ul>
+<li>Try Parakeet Redux, Phonon-2.5 and MedASR from Models → Dictation. MedASR requires acceptance of Google's model terms.</li>
+<li>Updated muesli Cleanup Lite and Pro Cleanup — Qwen 3.5 models have an Update action when newer model files are available.</li>
+<li>Saved API keys and supported account credentials migrate to macOS Keychain, with verification before legacy credentials are removed.</li>
+<li>Includes recording-indicator dragging, live-caption, meeting-control and reminder fixes, plus an updated guided What's New tour.</li>
+</ul>
+<p>Hosted features send the input and context needed for the request to the selected provider. File references require the originals to remain available.</p>
+<h3>Test the update</h3>
+<p>Keep the older MuesliPreprod installed and choose Check for Updates after the preproduction feed is live. Check installation, relaunch, saved data and credentials, and the What's New tour. MuesliPreprod uses separate local app data; the stable release remains 0.8.5.</p>
+]]></description>
+            <sparkle:version>8006001</sparkle:version>
+            <sparkle:shortVersionString>0.8.6-preprod.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/Muesli-HQ/muesli/releases/download/v0.8.6-preprod.1/MuesliPreprod-0.8.6-preprod.1.dmg" length="140850502" type="application/octet-stream" sparkle:edSignature="8mdg/Hu0IwKLAsInbjvSyBnNUc0aErsPgGpsXa631z4urUsxWmdWWm90ArN2wmlKJ4U9TXdDgCCu3kXSCRQRCA=="/>
+        </item>
+        <item>
+            <title>0.8.5-preprod.2</title>
+            <pubDate>Fri, 09 Oct 2026 02:24:53 +0530</pubDate>
+            <description><![CDATA[
+<h2>Muesli 0.8.5 preproduction 2</h2>
+<p>This preview includes the 0.8.5 features plus two fixes from preproduction testing:</p>
+<ul>
+<li>Change a disabled shortcut directly to resolve a conflict, without changing Dictation first or enabling the feature automatically.</li>
+<li>Improves Check for Updates window presentation while Muesli is open. Existing updater windows can be brought forward; recovery stops after presentation so later minimize or focus choices are respected.</li>
+</ul>
+<p>Update from 0.8.5-preprod.1 to test installation. After relaunch, check for updates with the dashboard active, with another app active, and with existing updater UI to verify the presentation fix.</p>
+<h3>Meet Muesli at the notch</h3>
+<p>Choose Notch in Settings → Appearance to follow recording, processing, and Computer Use progress at the top of your screen. Displays without a notch use the Classic indicator.</p>
+<h3>Change settings with your voice</h3>
+<p>Enable Computer Use Command in Shortcuts, then ask Muesli to change a setting or shortcut. Use experimental local Gemma or your connected ChatGPT account. Muesli asks for clarification when needed and checks that changes were saved. AI instructions and prompt settings remain manual-only.</p>
+<h3>Claude for meeting notes</h3>
+<p>Choose Anthropic with your API key, or a signed-in Claude Code installation, as your meeting summary backend. Meeting content is sent to Claude when you choose it.</p>
+<h3>Re-transcribe saved meetings</h3>
+<p>Give an existing meeting another pass using a downloaded meeting model and its retained audio. Follow progress while browsing elsewhere in Muesli, or cancel and keep the original result. Re-transcription needs saved audio and replaces the transcript when completed.</p>
+<h3>No need to hold all the time</h3>
+<p>Choose Press to toggle in Shortcuts → Dictation and assign a modifier + key shortcut. Press once to start dictation, then again to stop.</p>
+<h3>Bodhan, in your preferred script</h3>
+<p>Choose Native, Mixed, or Romanized output for Bodhan Flex. Write Indic speech in Latin letters using the same downloaded model. Mixed remains the default.</p>
+<h3>More control over meetings</h3>
+<ul>
+<li>Show scheduled meetings for the next six or twelve hours, alongside the existing day-based windows.</li>
+<li>Hide an individual event directly from the status-bar menu without deleting it from your calendar.</li>
+<li>Improves meeting detection, stop controls, clipboard pasting, and navigation through long meeting-folder lists.</li>
+<li>Adds a guided What’s New tour using the real app controls.</li>
+</ul>
+<p>Dictation and meeting transcription remain local by default. Hosted features send the input needed for the selected feature to its provider.</p>
+<h3>Testing this preview</h3>
+<p>MuesliPreprod installs alongside Muesli with separate local app data. To test the updater, keep your older MuesliPreprod installed and use Check for Updates after the preproduction feed is live. The stable release and Homebrew version remain 0.8.4.</p>
+]]></description>
+            <sparkle:version>8005002</sparkle:version>
+            <sparkle:shortVersionString>0.8.5-preprod.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/Muesli-HQ/muesli/releases/download/v0.8.5-preprod.2/MuesliPreprod-0.8.5-preprod.2.dmg" length="103464383" type="application/octet-stream" sparkle:edSignature="Q4m/q6FrPS06xE1y//6sXxCVbRqbTt94HOYV8nFEHMvvq7jPXumwFXH3TfFH50d/7rzNhXK1xMy2EMe4uBUaAQ=="/>
+        </item>
+        <item>
+            <title>0.8.5-preprod.1</title>
+            <pubDate>Fri, 09 Oct 2026 00:54:32 +0530</pubDate>
+            <description><![CDATA[
+<h2>Muesli 0.8.5 preproduction</h2>
+<p>Preview the 0.8.5 features and test the update from an earlier MuesliPreprod build.</p>
+<h3>Meet Muesli at the notch</h3>
+<p>Choose Notch in Settings → Appearance to follow recording, processing, and Computer Use progress at the top of your screen. Displays without a notch use the Classic indicator.</p>
+<h3>Change settings with your voice</h3>
+<p>Enable Computer Use Command in Shortcuts, then ask Muesli to change a setting or shortcut. Use experimental local Gemma or your connected ChatGPT account. Muesli asks for clarification when needed and checks that changes were saved. AI instructions and prompt settings remain manual-only.</p>
+<h3>Claude for meeting notes</h3>
+<p>Choose Anthropic with your API key, or a signed-in Claude Code installation, as your meeting summary backend. Meeting content is sent to Claude when you choose it.</p>
+<h3>Re-transcribe saved meetings</h3>
+<p>Give an existing meeting another pass using a downloaded meeting model and its retained audio. Follow progress while browsing elsewhere in Muesli, or cancel and keep the original result. Re-transcription needs saved audio and replaces the transcript when completed.</p>
+<h3>No need to hold all the time</h3>
+<p>Choose Press to toggle in Shortcuts → Dictation and assign a modifier + key shortcut. Press once to start dictation, then again to stop.</p>
+<h3>Bodhan, in your preferred script</h3>
+<p>Choose Native, Mixed, or Romanized output for Bodhan Flex. Write Indic speech in Latin letters using the same downloaded model. Mixed remains the default.</p>
+<h3>More control over meetings</h3>
+<ul>
+<li>Show scheduled meetings for the next six or twelve hours, alongside the existing day-based windows.</li>
+<li>Hide an individual event directly from the status-bar menu without deleting it from your calendar.</li>
+<li>Improves meeting detection, stop controls, clipboard pasting, and navigation through long meeting-folder lists.</li>
+<li>Adds a guided What’s New tour using the real app controls.</li>
+</ul>
+<p>Dictation and meeting transcription remain local by default. Hosted features send the input needed for the selected feature to its provider.</p>
+<h3>Testing this preview</h3>
+<p>MuesliPreprod installs alongside Muesli with separate local app data. To test the updater, keep your older MuesliPreprod installed and use Check for Updates after the preproduction feed is live. The stable release and Homebrew version remain 0.8.4.</p>
+]]></description>
+            <sparkle:version>8005001</sparkle:version>
+            <sparkle:shortVersionString>0.8.5-preprod.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/Muesli-HQ/muesli/releases/download/v0.8.5-preprod.1/MuesliPreprod-0.8.5-preprod.1.dmg" length="103466023" type="application/octet-stream" sparkle:edSignature="JEgoROaS/wvOCQl9bCzaK5JGKj9o7vFWWt2b4QD48XFZmgKrLOU4IE5ZZ5XM19ZgW+1mNbzD2HDOX9pwXCb6Dw=="/>
+        </item>
+        <item>
+            <title>0.8.4-preprod.1</title>
+            <pubDate>Wed, 09 Sep 2026 09:13:54 +0530</pubDate>
+            <description><![CDATA[
+<h2>MuesliPreprod 0.8.4-preprod.1</h2>
+<p>Pre-production build for validating the Sparkle update flow before a stable release.</p>
+<h3>Install</h3>
+<ul>
+<li>Download <code>MuesliPreprod-0.8.4-preprod.1.dmg</code></li>
+<li>Open the DMG and drag MuesliPreprod to Applications</li>
+<li>Launch MuesliPreprod from Applications</li>
+</ul>
+<h3>Notes</h3>
+<ul>
+<li>Installs alongside production Muesli.</li>
+<li>Stores data separately in <code>~/Library/Application Support/MuesliPreprod/</code>.</li>
+<li>Uses the pre-production Sparkle feed: <code>https://muesli-hq.github.io/muesli/appcast-preprod.xml</code>.</li>
+<li>Does not update the production appcast, public download page, or Homebrew tap.</li>
+</ul>
+]]></description>
+            <sparkle:version>8004001</sparkle:version>
+            <sparkle:shortVersionString>0.8.4-preprod.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/Muesli-HQ/muesli/releases/download/v0.8.4-preprod.1/MuesliPreprod-0.8.4-preprod.1.dmg" length="102914619" type="application/octet-stream" sparkle:edSignature="qiftMV1W6TlvfegSMEw/bjmMnI+J8vOoTWEom21mQURBvCqQltaCmDaBomNSGiJUTJ4d+y1ImssKNjOUeLLiAg=="/>
+        </item>
+        <item>
+            <title>0.8.2-preprod.3</title>
+            <pubDate>Tue, 18 Aug 2026 09:23:48 +0530</pubDate>
+            <description><![CDATA[
+<h2>MuesliPreprod 0.8.2-preprod.3</h2>
+<p>Pre-production build for validating the Sparkle update flow before a stable release.</p>
+<h3>Install</h3>
+<ul>
+<li>Download <code>MuesliPreprod-0.8.2-preprod.3.dmg</code></li>
+<li>Open the DMG and drag MuesliPreprod to Applications</li>
+<li>Launch MuesliPreprod from Applications</li>
+</ul>
+<h3>Notes</h3>
+<ul>
+<li>Installs alongside production Muesli.</li>
+<li>Stores data separately in <code>~/Library/Application Support/MuesliPreprod/</code>.</li>
+<li>Uses the pre-production Sparkle feed: <code>https://muesli-hq.github.io/muesli/appcast-preprod.xml</code>.</li>
+<li>Does not update the production appcast, public download page, or Homebrew tap.</li>
+</ul>
+]]></description>
+            <sparkle:version>8002003</sparkle:version>
+            <sparkle:shortVersionString>0.8.2-preprod.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/Muesli-HQ/muesli/releases/download/v0.8.2-preprod.3/MuesliPreprod-0.8.2-preprod.3.dmg" length="98654711" type="application/octet-stream" sparkle:edSignature="W5y1XskmeHkOWoLhayR3hq8s8Qqa+maa3QGIoocZAtzopynG3Jsdi3zn22RjARWh+Gi5p3569YMS+uuJy5LECA=="/>
+        </item>
+        <item>
+            <title>0.8.2-preprod.2</title>
+            <pubDate>Tue, 18 Aug 2026 02:06:49 +0530</pubDate>
+            <sparkle:version>8002002</sparkle:version>
+            <sparkle:shortVersionString>0.8.2-preprod.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/Muesli-HQ/muesli/releases/download/v0.8.2-preprod.2/MuesliPreprod-0.8.2-preprod.2.dmg" length="98655352" type="application/octet-stream" sparkle:edSignature="DGy7uLrYvep5w3wsg5w3Z5Al/nAH2DE4TWiEFrXe/9s/PR2HQrgTesLOcupgDzdF3AXZm64E9tThd1IoMLxxBw=="/>
+        </item>
+        <item>
+            <title>0.8.2-preprod.1</title>
+            <pubDate>Sat, 15 Aug 2026 23:15:37 +0530</pubDate>
+            <description><![CDATA[
+<h2>MuesliPreprod 0.8.2-preprod.1</h2>
+<p>Pre-production build for validating the Sparkle update flow before a stable release.</p>
+<h3>Install</h3>
+<ul>
+<li>Download <code>MuesliPreprod-0.8.2-preprod.1.dmg</code></li>
+<li>Open the DMG and drag MuesliPreprod to Applications</li>
+<li>Launch MuesliPreprod from Applications</li>
+</ul>
+<h3>Notes</h3>
+<ul>
+<li>Installs alongside production Muesli.</li>
+<li>Stores data separately in <code>~/Library/Application Support/MuesliPreprod/</code>.</li>
+<li>Uses the pre-production Sparkle feed: <code>https://muesli-hq.github.io/muesli/appcast-preprod.xml</code>.</li>
+<li>Does not update the production appcast, public download page, or Homebrew tap.</li>
+</ul>
+]]></description>
+            <sparkle:version>8002001</sparkle:version>
+            <sparkle:shortVersionString>0.8.2-preprod.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.2</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/Muesli-HQ/muesli/releases/download/v0.8.2-preprod.1/MuesliPreprod-0.8.2-preprod.1.dmg" length="98286984" type="application/octet-stream" sparkle:edSignature="4ztiG5qcNscEGfVyg3HUUfHXyx6ZM7GS5z3gHbxxy126C+hRVwEer9pNHkXGoOhQg0NXoMgNSuw1qgvPk5L7Cw=="/>
+        </item>
+        <item>
+            <title>0.7.0-preprod.1</title>
+            <pubDate>Thu, 11 Jun 2026 11:27:00 -0700</pubDate>
+            <description><![CDATA[
+<h2>MuesliPreprod 0.7.0-preprod.1</h2>
+<p>Pre-production build for validating the Sparkle update flow before a stable release.</p>
+<h3>Install</h3>
+<ul>
+<li>Download <code>MuesliPreprod-0.7.0-preprod.1.dmg</code></li>
+<li>Open the DMG and drag MuesliPreprod to Applications</li>
+<li>Launch MuesliPreprod from Applications</li>
+</ul>
+<h3>Notes</h3>
+<ul>
+<li>Installs alongside production Muesli.</li>
+<li>Stores data separately in <code>~/Library/Application Support/MuesliPreprod/</code>.</li>
+<li>Uses the pre-production Sparkle feed: <code>https://muesli-hq.github.io/muesli/appcast-preprod.xml</code>.</li>
+<li>Does not update the production appcast, public download page, or Homebrew tap.</li>
+</ul>
+]]></description>
+            <sparkle:version>7000001</sparkle:version>
+            <sparkle:shortVersionString>0.7.0-preprod.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>10.13</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/Muesli-HQ/muesli/releases/download/v0.7.0-preprod.1/MuesliPreprod-0.7.0-preprod.1.dmg" length="73687088" type="application/octet-stream" sparkle:edSignature="/lRdRT8OW/5BYQa0UTlgVd3VC7zn3GmZDrOnAue+80Fc+4hs7uBN5MJvxWwANdYwKKJ5r8QhogmGXaP+bh8gBQ=="/>
+        </item>
+        <item>
+            <title>0.6.9-preprod.1</title>
+            <pubDate>Wed, 27 May 2026 23:00:51 +0530</pubDate>
+            <description><![CDATA[
+<h2>MuesliPreprod 0.6.9-preprod.1</h2>
+<p>Pre-production build for validating the Sparkle update flow before a stable release.</p>
+<h3>Install</h3>
+<ul>
+<li>Download <code>MuesliPreprod-0.6.9-preprod.1.dmg</code></li>
+<li>Open the DMG and drag MuesliPreprod to Applications</li>
+<li>Launch MuesliPreprod from Applications</li>
+</ul>
+<h3>Notes</h3>
+<ul>
+<li>Installs alongside production Muesli.</li>
+<li>Stores data separately in <code>~/Library/Application Support/MuesliPreprod/</code>.</li>
+<li>Uses the pre-production Sparkle feed: <code>https://muesli-hq.github.io/muesli/appcast-preprod.xml</code>.</li>
+<li>Does not update the production appcast, public download page, or Homebrew tap.</li>
+</ul>
+]]></description>
+            <sparkle:version>6009001</sparkle:version>
+            <sparkle:shortVersionString>0.6.9-preprod.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>10.13</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/Muesli-HQ/muesli/releases/download/v0.6.9-preprod.1/MuesliPreprod-0.6.9-preprod.1.dmg" length="73446134" type="application/octet-stream" sparkle:edSignature="gNCzRVInEdGKFDCDB8bKMoBYfs9bicq/Ri0h7fyKIOtsbuETvJrFAlrqTRDCfRmdH5mNQQeWfwiMtmh74PvNCA=="/>
+        </item>
+        <item>
+            <title>0.6.8-preprod.3</title>
+            <pubDate>Mon, 25 May 2026 23:01:02 +0530</pubDate>
+            <sparkle:version>6008003</sparkle:version>
+            <sparkle:shortVersionString>0.6.8-preprod.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>10.13</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <enclosure url="https://github.com/Muesli-HQ/muesli/releases/download/v0.6.8-preprod.3/MuesliPreprod-0.6.8-preprod.3.dmg" length="73407490" type="application/octet-stream" sparkle:edSignature="FvyBmnkZ3ZIjuiJZCO7xM0lnT7lrwOGBDA0H8W6syRBHOo8FOByP/nT52KupY3yysNA+i+b3LWfv3KLzyqBQBg=="/>
+        </item>
+    </channel>
+</rss>

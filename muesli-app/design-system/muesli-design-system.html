@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>muesli design language system</title>
+<style>
+@font-face { font-family:'Nunito Sans'; src:url('../native/MuesliNative/Sources/MuesliNativeApp/Resources/Fonts/NunitoSans-Regular.ttf') format('truetype'); font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:'Nunito Sans'; src:url('../native/MuesliNative/Sources/MuesliNativeApp/Resources/Fonts/NunitoSans-Medium.ttf') format('truetype'); font-weight:500; font-style:normal; font-display:swap; }
+@font-face { font-family:'Nunito Sans'; src:url('../native/MuesliNative/Sources/MuesliNativeApp/Resources/Fonts/NunitoSans-SemiBold.ttf') format('truetype'); font-weight:600; font-style:normal; font-display:swap; }
+@font-face { font-family:'Nunito Sans'; src:url('../native/MuesliNative/Sources/MuesliNativeApp/Resources/Fonts/NunitoSans-Bold.ttf') format('truetype'); font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:'Nunito Sans'; src:url('../native/MuesliNative/Sources/MuesliNativeApp/Resources/Fonts/NunitoSans-ExtraBold.ttf') format('truetype'); font-weight:800; font-style:normal; font-display:swap; }
+@font-face { font-family:'Nunito Sans'; src:url('../native/MuesliNative/Sources/MuesliNativeApp/Resources/Fonts/NunitoSans-Italic.ttf') format('truetype'); font-weight:400; font-style:italic; font-display:swap; }
+@font-face { font-family:'Nunito Sans'; src:url('../native/MuesliNative/Sources/MuesliNativeApp/Resources/Fonts/NunitoSans-BoldItalic.ttf') format('truetype'); font-weight:700; font-style:italic; font-display:swap; }
+  :root {
+    --bg-deep: #0B0C0E;
+    --bg-base: #161719;
+    --bg-raised: #202226;
+    --bg-hover: #232528;
+    --surface-primary: #262830;
+    --surface-selected: #2E3340;
+    --text-primary: rgba(255,255,255,0.92);
+    --text-secondary: rgba(255,255,255,0.74);
+    --text-tertiary: rgba(255,255,255,0.56);
+    --accent: #6BA3F7;
+    --recording: #EF4444;
+    --transcribing: #F59E0B;
+    --success: #34D399;
+    --border: rgba(255,255,255,0.07);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Nunito Sans', -apple-system, sans-serif;
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  @media print {
+    body { background: white; color: #111; }
+    .page-break { page-break-before: always; }
+    .cover { background: #111214 !important; color: white !important; }
+    section { padding: 40px 60px; }
+  }
+
+  /* Cover */
+  .cover {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg-deep);
+    text-align: center;
+    padding: 60px;
+  }
+  .cover .logo {
+    margin-bottom: 40px;
+  }
+  .cover h1 {
+    font-size: 42px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+  .cover .subtitle {
+    font-size: 18px;
+    color: var(--text-secondary);
+    font-weight: 400;
+  }
+  .cover .meta {
+    margin-top: 40px;
+    font-size: 13px;
+    color: var(--text-tertiary);
+  }
+
+  /* Sections */
+  section {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 60px 40px;
+  }
+  h2 {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    letter-spacing: -0.01em;
+  }
+  h2 .num {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .section-desc {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin-bottom: 32px;
+  }
+  h3 {
+    font-size: 18px;
+    font-weight: 600;
+    margin: 28px 0 12px;
+    color: var(--text-primary);
+  }
+  h4 {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 20px 0 8px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  /* Color Swatches */
+  .swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .swatch {
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .swatch .color-block {
+    height: 64px;
+  }
+  .swatch .info {
+    padding: 10px 12px;
+    background: var(--bg-raised);
+  }
+  .swatch .name {
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .swatch .hex {
+    font-size: 11px;
+    font-family: 'SF Mono', monospace;
+    color: var(--text-tertiary);
+    margin-top: 2px;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 13px;
+  }
+  th {
+    text-align: left;
+    padding: 10px 12px;
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    font-weight: 600;
+    color: var(--text-secondary);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  td {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    vertical-align: top;
+  }
+  td code {
+    font-family: 'SF Mono', monospace;
+    font-size: 12px;
+    background: var(--surface-primary);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: var(--accent);
+  }
+
+  /* Spacing Visual */
+  .spacing-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 6px 0;
+  }
+  .spacing-bar .block {
+    height: 20px;
+    background: var(--accent);
+    opacity: 0.3;
+    border-radius: 3px;
+  }
+  .spacing-bar .label {
+    font-size: 12px;
+    font-family: 'SF Mono', monospace;
+    color: var(--text-tertiary);
+    min-width: 60px;
+  }
+
+  /* Corner Radius Visual */
+  .radii-row {
+    display: flex;
+    gap: 20px;
+    margin: 16px 0;
+    align-items: flex-end;
+  }
+  .radius-demo {
+    text-align: center;
+  }
+  .radius-demo .box {
+    width: 64px;
+    height: 64px;
+    background: var(--accent);
+    opacity: 0.2;
+    border: 2px solid var(--accent);
+    margin-bottom: 8px;
+  }
+  .radius-demo .val {
+    font-size: 12px;
+    font-family: 'SF Mono', monospace;
+    color: var(--text-secondary);
+  }
+  .radius-demo .lbl {
+    font-size: 11px;
+    color: var(--text-tertiary);
+  }
+
+  /* Type Scale */
+  .type-sample {
+    margin: 8px 0;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .type-sample .meta-row {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .type-sample .size-label {
+    font-size: 11px;
+    font-family: 'SF Mono', monospace;
+    color: var(--text-tertiary);
+    min-width: 100px;
+  }
+
+  /* Indicator States */
+  .indicator-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+    margin: 16px 0;
+  }
+  .indicator-card {
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  .indicator-card .state-name {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .indicator-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    margin: 8px 0;
+    border: 1px solid rgba(255,255,255,0.24);
+    font-size: 14px;
+    gap: 4px;
+  }
+  .indicator-card .dims {
+    font-size: 11px;
+    font-family: 'SF Mono', monospace;
+    color: var(--text-tertiary);
+  }
+
+  /* Waveform Visual */
+  .waveform-demo {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 32px;
+    justify-content: center;
+  }
+  .waveform-demo .bar {
+    width: 3px;
+    background: rgba(255,255,255,0.85);
+    border-radius: 1.5px;
+  }
+
+  /* Icon Grid */
+  .icon-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+    margin: 16px 0;
+  }
+  .icon-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--bg-raised);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+  .icon-item .symbol {
+    font-size: 16px;
+    width: 24px;
+    text-align: center;
+  }
+  .icon-item .icon-label {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  /* Component Previews */
+  .component-preview {
+    background: var(--bg-base);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin: 12px 0;
+  }
+  .btn-primary {
+    display: inline-block;
+    background: var(--accent);
+    color: var(--on-accent);
+    padding: 8px 20px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .btn-secondary {
+    display: inline-block;
+    background: var(--surface-primary);
+    color: var(--text-secondary);
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    border: 1px solid var(--border);
+  }
+  .btn-disabled {
+    display: inline-block;
+    background: var(--surface-primary);
+    color: var(--text-tertiary);
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: not-allowed;
+  }
+  .card-demo {
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    max-width: 320px;
+  }
+  .card-selected {
+    background: var(--surface-selected);
+    border-color: rgba(107,163,247,0.35);
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 40px 0;
+  }
+
+  :root { --accent-subtle: rgba(107,163,247,0.15); --reading-size: 15px; --reading-width: 720px; --page-inset: 32px; }
+  :root[data-theme="light"] {
+    --bg-deep:#F5F5F7; --bg-base:#FFFFFF; --bg-raised:#F0F0F2; --bg-hover:#E8E8EC;
+    --surface-primary:#E5E5EA; --surface-selected:#D6DFFE;
+    --text-primary:rgba(0,0,0,0.88); --text-secondary:rgba(0,0,0,0.66); --text-tertiary:rgba(0,0,0,0.55);
+    --accent:#2563EB; --accent-subtle:rgba(37,99,235,0.15); --border:rgba(0,0,0,0.08);
+  }
+  /* Accessible roles for the Default accent. Native values are derived per saved accent by
+     MuesliAccentPalette; these specimens approximate the Default result. */
+  :root {
+    --toggle-accent:#6BA3F7; --on-toggle-accent:#000; --on-accent:#000; --accent-shade:#FFF; --accent-text:#B2CFFB;
+    --recording-fill:#DC2626; --on-success:#000; --join-action:#33B887; --join-action-secondary:#26946B;
+    --destructive-text:#F87171; --success-text:#34D399; --warning-text:#F59E0B;
+  }
+  :root[data-theme="light"] {
+    --toggle-accent:#2563EB; --on-toggle-accent:#FFF; --on-accent:#FFF; --accent-shade:#000; --accent-text:#163B8D;
+    --destructive-text:#B91C1C; --success-text:#065F46; --warning-text:#92400E;
+  }
+  :root[data-theme="ultra"] {
+    --bg-deep:#000; --bg-base:#000; --bg-raised:#0A0A0A; --bg-hover:#181818;
+    --surface-primary:#121212; --surface-selected:#222; --text-primary:#FFF;
+    --text-secondary:rgba(255,255,255,.80); --text-tertiary:rgba(255,255,255,.65);
+    --accent:#FFF; --accent-subtle:rgba(255,255,255,.15); --border:rgba(255,255,255,.28); --on-accent:#000;
+    --accent-shade:#000; --accent-text:#FFF;
+  }
+  /* Resting depth (MuesliControlDepth): solid 1px edges only, approximated with unblurred inset
+     box-shadows. Lip = darker lower edge; rim = inset edge in the hover shade. */
+  :root { --lip-lifted:rgba(0,0,0,.26); --lip-edge:rgba(0,0,0,.20); --rim-lifted:10%; --rim-tinted:14%; }
+  :root[data-theme="light"] { --lip-lifted:rgba(0,0,0,.14); --lip-edge:rgba(0,0,0,.06); }
+  :root[data-theme="ultra"] { --lip-edge:transparent; }
+  /* Increase Contrast. The Ultra Dark rule above still removes the neutral lip. */
+  @media (prefers-contrast: more) {
+    :root { --lip-lifted:rgba(0,0,0,.40); --lip-edge:rgba(0,0,0,.32); --rim-lifted:20%; --rim-tinted:26%; }
+    :root[data-theme="light"] { --lip-lifted:rgba(0,0,0,.24); --lip-edge:rgba(0,0,0,.12); }
+  }
+  /* Shared control feedback (MuesliButtonStyle): color and edges only, no motion under Reduce Motion. */
+  .mb { font:inherit; font-size:12px; font-weight:500; height:26px; padding:0 10px; border-radius:6px; border:1px solid transparent; transition:background-color .12s ease-out, box-shadow .12s ease-out, transform .14s ease-out; }
+  /* Pressed color is immediate and depth drops at once; the visual compression never changes layout. */
+  .mb:active:not(:disabled) { transition:transform .06s ease-out; transform:scale(.98); box-shadow:none; }
+  .mb:disabled { box-shadow:none; }
+  .mb-primary, .mb-success, .mb-recording { box-shadow:inset 0 -1px 0 var(--lip-lifted), inset 0 0 0 1px var(--rim); }
+  .mb-primary { --rim:color-mix(in srgb, var(--accent-shade) var(--rim-lifted), transparent); }
+  .mb-success { --rim:color-mix(in srgb, #FFF var(--rim-lifted), transparent); }
+  .mb-recording { --rim:color-mix(in srgb, #000 var(--rim-lifted), transparent); }
+  /* Native draws the neutral lip beneath the 1pt border; inside the border here. */
+  .mb-secondary, .mb-raised { box-shadow:inset 0 -1px 0 var(--lip-edge); }
+  .mb-tinted { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) var(--rim-tinted), transparent); }
+  .mb-quiet { background:transparent; color:var(--text-secondary); }
+  .mb-quiet:hover, .mb-quiet:focus-visible { background:color-mix(in srgb, var(--text-primary) 6%, transparent); }
+  .mb-quiet:active { background:color-mix(in srgb, var(--text-primary) 11%, transparent); }
+  .mb-raised { background:var(--bg-raised, var(--surface-primary)); color:var(--text-secondary); border-color:var(--border); border-radius:999px; }
+  @media (prefers-reduced-motion: reduce) { .mb, .mb:active:not(:disabled) { transition:none; transform:none; } }
+  .mb-primary { background:var(--accent); color:var(--on-accent); }
+  .mb-primary:hover, .mb-primary:focus-visible { background:color-mix(in srgb, var(--accent) 92%, var(--accent-shade)); }
+  .mb-primary:active { background:color-mix(in srgb, var(--accent) 84%, var(--accent-shade)); }
+  .mb-secondary { background:var(--surface-primary); color:var(--text-primary); border-color:var(--border); }
+  .mb-secondary:hover, .mb-secondary:focus-visible { background:color-mix(in srgb, var(--surface-primary) 94%, var(--text-primary)); }
+  .mb-secondary:active { background:color-mix(in srgb, var(--surface-primary) 89%, var(--text-primary)); }
+  .mb-tinted { background:color-mix(in srgb, var(--accent) 15%, transparent); color:var(--accent-text); }
+  .mb-tinted:hover, .mb-tinted:focus-visible { background:color-mix(in srgb, var(--accent) 21%, transparent); }
+  .mb-tinted:active { background:color-mix(in srgb, var(--accent) 27%, transparent); }
+  .mb-destructive { background:transparent; color:var(--destructive-text); border-color:var(--border); }
+  .mb-destructive:hover, .mb-destructive:focus-visible { background:color-mix(in srgb, var(--recording) 13%, transparent); }
+  .mb-destructive:active { background:color-mix(in srgb, var(--recording) 16%, transparent); }
+  .mb-success { background:var(--success); color:var(--on-success); }
+  .mb-success:hover, .mb-success:focus-visible { background:color-mix(in srgb, var(--success) 92%, white); }
+  .mb-recording { background:var(--recording-fill); color:#FFF; }
+  .mb-recording:hover, .mb-recording:focus-visible { background:color-mix(in srgb, var(--recording-fill) 92%, black); }
+  .mb:disabled { background:var(--surface-primary); color:var(--text-tertiary); border-color:transparent; cursor:not-allowed; }
+  .settings-specimen { background:var(--bg-raised); border:1px solid var(--border); border-radius:10px; padding:16px; }
+  .settings-specimen-row { display:flex; align-items:center; gap:20px; justify-content:space-between; padding:12px 0; }
+  .switch-demo { width:34px; height:20px; border-radius:12px; background:var(--toggle-accent); padding:2px; flex-shrink:0; }
+  .switch-demo::after { content:""; display:block; margin-left:auto; width:16px; height:16px; border-radius:50%; background:white; }
+  h2[id] { scroll-margin-top:80px; }
+  .reference-toolbar { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; gap:16px; padding:12px 24px; background:var(--bg-base); border-bottom:1px solid var(--border); font-size:13px; }
+  a { color:var(--accent); }
+  button { font:inherit; cursor:pointer; }
+  .reference-toolbar button, .quiet-button { color:var(--accent); background:var(--accent-subtle); border:0; padding:6px 12px; border-radius:6px; }
+  button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  .pattern-note { font-size:13px; color:var(--text-secondary); margin:12px 0; }
+  .reading-sample { font-size:var(--reading-size); line-height:1.6; max-width:var(--reading-width); }
+  .history-row { padding:16px; border-bottom:1px solid var(--border); border-radius:6px; }
+  .history-row:hover { background:var(--bg-hover); }
+  .history-row.selected { background:var(--accent-subtle); }
+  .history-row p { font-size:14px; color:var(--text-secondary); }
+  .metadata { display:block; font-size:12px; color:var(--text-secondary); }
+  .stats-demo { display:flex; gap:16px; min-width:650px; }
+  .stat-demo { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:8px; padding:16px; background:var(--bg-raised); border:1px solid var(--border); border-radius:10px; }
+  .stat-demo:hover { background:var(--bg-hover); border-color:var(--accent); }
+  .stat-demo .stat-icon { display:grid; place-items:center; height:24px; font-size:20px; color:var(--accent); }
+  .stat-demo .stat-icon svg { width:20px; height:20px; }
+  .stat-demo > div { display:contents; }
+  .stat-demo strong { display:block; font-size:20px; font-weight:600; line-height:1.3; font-variant-numeric:tabular-nums; }
+  .stat-demo small { display:block; font-size:12px; color:var(--text-secondary); }
+  .preview-scroll { overflow-x:auto; }
+  .accent-examples { display:flex; flex-wrap:wrap; gap:18px; }
+  .accent-example { text-align:center; font-size:12px; color:var(--text-secondary); }
+  .accent-example i { display:grid; place-items:center; font-style:normal; width:22px; height:22px; margin:0 auto 6px; border-radius:50%; color:white; }
+  .accent-example i.selected { border:2px solid color-mix(in srgb, currentColor 90%, transparent); box-shadow:0 0 0 1px var(--border); font-size:10px; font-weight:700; }
+  .notification-dismiss { display:grid; place-items:center; width:22px; height:22px; padding:0; border:1px solid rgba(255,255,255,0.55); border-radius:50%; background:rgba(0,0,0,0.7); color:rgba(255,255,255,0.86); }
+  .notch-schematic { display:flex; width:max-content; align-items:center; color:white; font-size:10px; line-height:1; }
+  .notch-demo { display:flex; height:32px; background:black; border-radius:0 0 12px 12px; overflow:hidden; }
+  .notch-left { width:110px; display:flex; align-items:center; justify-content:center; gap:5px; }
+  .notch-camera { width:192px; }
+  .notch-right { width:78px; display:flex; align-items:center; gap:4px; padding:0 6px; }
+  .notch-wave { width:16px; height:14px; background:repeating-linear-gradient(90deg,var(--accent) 0 1px,transparent 1px 3px); }
+  .notch-stop { display:grid; place-items:center; width:20px; height:22px; }
+  .notch-cancel { display:grid; place-items:center; width:22px; height:22px; border-radius:50%; background:#242424; }
+  .clearance-demo { display:grid; place-items:center; width:32px; height:32px; border:1px dashed var(--transcribing); color:var(--transcribing); font-size:9px; }
+  .demo-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .demo-row .push-right { margin-left:auto; }
+  details p { margin-top:12px; font-size:15px; }
+  details summary { color:var(--accent); font-size:12px; cursor:pointer; }
+  @media(max-width:600px) { section { padding:36px 20px; } .cover { padding:40px 20px; } .radii-row { flex-wrap:wrap; } }
+  /* Approved brand assets, independent of native UI color tokens. */
+  .brand-cover-logo { display:block; width:min(100%,665px); height:auto; margin-bottom:32px; }
+  .brand-asset-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:24px; margin:24px 0; }
+  .brand-asset { min-width:0; }
+  .brand-stage { display:flex; align-items:center; justify-content:center; height:180px; padding:24px; border:1px solid var(--border); border-radius:8px; }
+  .brand-stage img { display:block; max-width:100%; max-height:132px; width:auto; height:auto; object-fit:contain; }
+  .brand-stage-light { background:#FBF9F0; }
+  .brand-stage-dark { background:#17191C; }
+  .brand-stage-ink { background:#080E16; }
+  .brand-asset figcaption { padding:12px 0; font-size:13px; }
+  .brand-asset figcaption p { color:var(--text-secondary); margin:6px 0; }
+  .brand-asset a, #brand-assets + p a { color:var(--accent); text-underline-offset:3px; }
+  @media(max-width:600px) { .brand-asset-grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<nav class="reference-toolbar" aria-label="Reference preview">
+  <a href="#ui-polish">UI patterns · PR #584</a>
+  <label>Preview <select id="theme-toggle"><option value="dark">Dark</option><option value="light">Light</option><option value="ultra">Ultra Dark</option></select></label>
+</nav>
+
+<!-- COVER -->
+<div class="cover">
+  <img class="brand-cover-logo" src="assets/brand/muesli-waveform-lockup-blue-on-ink.svg" width="665" height="161" alt="muesli: light blue waveform and wordmark on blue-black">
+  <h1>design language system</h1>
+  <p class="subtitle">Native macOS components and official brand assets</p>
+  <div class="meta">Brand and indicator audit: October 31, 2026 &middot; source e1b52117</div>
+</div>
+
+<!-- 1. COLORS -->
+<section class="page-break">
+  <h2><span class="num">01</span> Color System</h2>
+  <p class="section-desc">Adaptive colors with dark and light mode variants. Built on layered backgrounds for depth perception.</p>
+
+  <h3>Backgrounds (Layered)</h3>
+  <div class="swatches">
+    <div class="swatch"><div class="color-block" style="background:#0B0C0E"></div><div class="info"><div class="name">backgroundDeep</div><div class="hex">#0B0C0E / #F5F5F7</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#161719"></div><div class="info"><div class="name">backgroundBase</div><div class="hex">#161719 / #FFFFFF</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#202226"></div><div class="info"><div class="name">backgroundRaised</div><div class="hex">#202226 / #F0F0F2</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#232528"></div><div class="info"><div class="name">backgroundHover</div><div class="hex">#232528 / #E8E8EC</div></div></div>
+  </div>
+
+  <h3>Surfaces</h3>
+  <div class="swatches">
+    <div class="swatch"><div class="color-block" style="background:#262830"></div><div class="info"><div class="name">surfacePrimary</div><div class="hex">#262830 / #E5E5EA</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#2E3340"></div><div class="info"><div class="name">surfaceSelected</div><div class="hex">#2E3340 / #D6DFFE</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:rgba(255,255,255,0.07)"></div><div class="info"><div class="name">surfaceBorder</div><div class="hex">White 7% / Black 8%</div></div></div>
+  </div>
+
+  <h3>Text Hierarchy</h3>
+  <table>
+    <tr><th>Token</th><th>Dark Mode</th><th>Light Mode</th><th>Usage</th></tr>
+    <tr><td><code>textPrimary</code></td><td>White 92%</td><td>Black 88%</td><td>Headings, body text</td></tr>
+    <tr><td><code>textSecondary</code></td><td>White 74%</td><td>Black 66%</td><td>Labels, metadata</td></tr>
+    <tr><td><code>textTertiary</code></td><td>White 56%</td><td>Black 55%</td><td>Hints, disabled, timestamps</td></tr>
+  </table>
+
+  <h3>Accent & Semantic</h3>
+  <div class="swatches">
+    <div class="swatch"><div class="color-block" style="background:#6BA3F7"></div><div class="info"><div class="name">accent</div><div class="hex">#6BA3F7 / #2563EB</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#EF4444"></div><div class="info"><div class="name">recording</div><div class="hex">#EF4444</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#F59E0B"></div><div class="info"><div class="name">transcribing</div><div class="hex">#F59E0B</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#34D399"></div><div class="info"><div class="name">success</div><div class="hex">#34D399</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#33B887"></div><div class="info"><div class="name">joinAction</div><div class="hex">#33B887 / #26946B chevron</div></div></div>
+  </div>
+
+  <h3 id="color-roles">Accessible foreground roles</h3>
+  <p class="section-desc">Fills keep the raw saved accent and semantic hues. Text and glyphs use a role chosen for the surface they sit on, so accent labels reach 6:1 on neutral and tinted surfaces, filled-button labels at least 4.5:1, and state glyphs 3:1 in Light, Dark and Ultra Dark.</p>
+  <table>
+    <tr><th>Role</th><th>Rule</th><th>Ultra Dark</th></tr>
+    <tr><td><code>accent</code> / <code>toggleAccent</code></td><td>Raw saved accent (adaptive blue by default) for fills, selection and switches</td><td>Actions white; switches keep the saved accent</td></tr>
+    <tr><td><code>onAccent</code></td><td>Black or white, whichever contrasts more with the resolved fill (Default: white in Light, black in Dark)</td><td>Black</td></tr>
+    <tr><td><code>accentText</code></td><td>Same-hue shade of the saved accent, deepened in Light and lightened in Dark only until it reaches 6:1 on every neutral surface and on accent tints up to the pressed state. Never a fill.</td><td>White</td></tr>
+    <tr><td><code>accentStateShade</code></td><td>Hover/pressed overlay on accent fills (8% / 16%), moving the fill away from its label</td><td>Black</td></tr>
+    <tr><td><code>onSuccess</code></td><td>Dark ink on <code>success</code> fills; never <code>onAccent</code></td><td>Same</td></tr>
+    <tr><td><code>recordingFill</code></td><td>#DC2626 with white labels for labelled Stop/Record; <code>recording</code> stays for dots, waveforms and badges</td><td>Same</td></tr>
+    <tr><td><code>destructiveText</code></td><td>#B91C1C / #F87171 for destructive labels, trash glyphs and errors, including red tints up to 16%</td><td>#F87171</td></tr>
+    <tr><td><code>successText</code> / <code>warningText</code></td><td>#065F46 / #92400E in Light; #34D399 / #F59E0B in Dark</td><td>Dark values</td></tr>
+    <tr><td><code>joinAction</code></td><td>Join split buttons in the dashboard and notification, with dark ink</td><td>Same</td></tr>
+  </table>
+  <p class="pattern-note">Roles are derived once when the accent changes and cached per swatch; rendering does no contrast math. Native controls (switches, popups, alerts, bordered-prominent buttons) keep their system rendering and are verified on screen.</p>
+</section>
+
+<!-- 2. TYPOGRAPHY -->
+<section class="page-break">
+  <h2 id="typography"><span class="num">02</span> Typography</h2>
+  <p class="section-desc">Nunito Sans is the standard across onboarding, chat, settings and auxiliary windows. Use MuesliTheme for SwiftUI and AppFonts for AppKit. The seven bundled faces are loaded locally in this reference. SF Symbols retain system fonts; code retains a system monospaced face.</p>
+
+  <h3>Type Scale</h3>
+  <div class="type-sample"><div class="meta-row"><span class="size-label">title1 &middot; 26pt Bold</span></div><div style="font-size:26px;font-weight:700">Meeting Summary</div></div>
+  <div class="type-sample"><div class="meta-row"><span class="size-label">title2 &middot; 20pt Semi</span></div><div style="font-size:20px;font-weight:600">Dictations</div></div>
+  <div class="type-sample"><div class="meta-row"><span class="size-label">title3 &middot; 18pt Semi</span></div><div style="font-size:18px;font-weight:600">No meetings yet</div></div>
+  <div class="type-sample"><div class="meta-row"><span class="size-label">headline &middot; 15pt Semi</span></div><div style="font-size:15px;font-weight:600">Sprint Planning Call</div></div>
+  <div class="type-sample"><div class="meta-row"><span class="size-label">body &middot; 14pt Regular</span></div><div style="font-size:14px;font-weight:400">The team discussed deployment timelines and reviewed outstanding bugs.</div></div>
+  <div class="type-sample"><div class="meta-row"><span class="size-label">callout &middot; 13pt Regular</span></div><div style="font-size:13px;font-weight:400;color:var(--text-secondary)">Hold Left Cmd to dictate</div></div>
+  <div class="type-sample"><div class="meta-row"><span class="size-label">caption &middot; 12pt Regular</span></div><div style="font-size:12px;font-weight:400;color:var(--text-tertiary)">2026-03-16 09:41 &bull; 1m 14s</div></div>
+
+  <div class="type-sample"><div class="meta-row"><span class="size-label">reading &middot; 15pt Regular</span></div><div class="reading-sample">Clear notes should be comfortable to read. Use a 720pt maximum reading column and 5pt additional line spacing for meeting content; dictation previews use 3pt.</div></div>
+
+  <div class="type-sample"><div class="meta-row"><span class="size-label">sectionHeading · 12pt Semibold</span></div><div style="font-size:12px;font-weight:600;color:var(--text-secondary)">GENERAL</div></div>
+  <div class="type-sample"><div class="meta-row"><span class="size-label">metadata · 11pt Medium</span></div><div style="font-size:11px;font-weight:500;color:var(--text-tertiary)">Keyboard hint · secondary metadata</div></div>
+  <h3>Quiet, tactile settings</h3>
+  <p class="pattern-note">Use layered surfaces, restrained borders and rounded controls. Keep labels at 14pt and necessary helper copy at 12pt; omit repeated subtitles. Use 275pt control columns and stack below labels when content is narrower than 540pt. Avoid decorative rendering cost and preserve focus, IME and undo.</p>
+  <div class="settings-specimen">
+    <div style="font-size:12px;font-weight:600;color:var(--text-secondary)">GENERAL</div>
+    <div class="settings-specimen-row"><span style="font-size:14px">Open dashboard on launch</span><span class="switch-demo" role="img" aria-label="Enabled toggle with saved accent color"></span></div>
+  </div>
+  <p class="pattern-note">Ultra Dark: black backgrounds, white primary accents, stronger text and borders. Toggles retain the saved accent color; status colors retain their meaning. Only Settings → Appearance offers Ultra Dark. Settings order: General, Dictations, Meetings, Appearance, Experimental. Computer Use, Quill and Cotypist belong in Experimental.</p>
+  <h3>Special Variants</h3>
+  <table>
+    <tr><th>Variant</th><th>Usage</th><th>Example</th></tr>
+    <tr><td>Monospaced 13pt</td><td>Timestamps; transcript editing uses the reading style</td><td><code style="font-family:monospace">2026-03-16 09:41</code></td></tr>
+    <tr><td>Nunito Sans 24pt Semibold</td><td>Hotkey display in onboarding</td><td>Left Cmd</td></tr>
+    <tr><td>Monospaced 12pt Semibold</td><td>Version display</td><td><code style="font-family:monospace">v0.4.0</code></td></tr>
+  </table>
+</section>
+
+<!-- 3. SPACING -->
+<section class="page-break">
+  <h2><span class="num">03</span> Spacing & Grid</h2>
+  <p class="section-desc">4pt base grid. Seven increments cover all layout needs.</p>
+
+  <div class="spacing-bar"><span class="label">4pt</span><div class="block" style="width:4px"></div><code>spacing4</code></div>
+  <div class="spacing-bar"><span class="label">8pt</span><div class="block" style="width:8px"></div><code>spacing8</code></div>
+  <div class="spacing-bar"><span class="label">12pt</span><div class="block" style="width:12px"></div><code>spacing12</code></div>
+  <div class="spacing-bar"><span class="label">16pt</span><div class="block" style="width:16px"></div><code>spacing16</code></div>
+  <div class="spacing-bar"><span class="label">20pt</span><div class="block" style="width:20px"></div><code>spacing20</code></div>
+  <div class="spacing-bar"><span class="label">24pt</span><div class="block" style="width:24px"></div><code>spacing24</code></div>
+  <div class="spacing-bar"><span class="label">32pt</span><div class="block" style="width:32px"></div><code>spacing32</code></div>
+
+  <h3>Corner Radii</h3>
+  <div class="radii-row">
+    <div class="radius-demo"><div class="box" style="border-radius:6px"></div><div class="val">6pt</div><div class="lbl">Small</div></div>
+    <div class="radius-demo"><div class="box" style="border-radius:10px"></div><div class="val">10pt</div><div class="lbl">Medium</div></div>
+    <div class="radius-demo"><div class="box" style="border-radius:14px"></div><div class="val">14pt</div><div class="lbl">Large</div></div>
+    <div class="radius-demo"><div class="box" style="border-radius:20px"></div><div class="val">20pt</div><div class="lbl">XL</div></div>
+    <div class="radius-demo"><div class="box" style="border-radius:32px"></div><div class="val">h/2</div><div class="lbl">Pill</div></div>
+  </div>
+</section>
+
+<!-- 4. ICONOGRAPHY -->
+<section class="page-break">
+  <h2><span class="num">04</span> Iconography</h2>
+  <p class="section-desc">SF Symbols for UI chrome, animated waveform bars for the floating indicator, official assets for branding. Symbol names below are authoritative; browser emoji are illustrative placeholders, not SF Symbol renderings.</p>
+
+  <h3>Sidebar Navigation</h3>
+  <div class="icon-grid">
+    <div class="icon-item"><span class="symbol" style="font-family:-apple-system">&#x1F552;</span><div class="icon-label">clock<br>Timeline</div></div>
+    <div class="icon-item"><span class="symbol" style="font-family:-apple-system">&#x301C;</span><div class="icon-label">waveform<br>Dictations</div></div>
+    <div class="icon-item"><span class="symbol" style="font-family:-apple-system">&#x1F465;</span><div class="icon-label">person.wave.2 / person.2<br>Meetings (expanded / collapsed)</div></div>
+    <div class="icon-item"><span class="symbol" aria-hidden="true">&#x1F4AC;</span><div class="icon-label">bubble.left.and.bubble.right<br>Chat</div></div>
+    <div class="icon-item"><span class="symbol" style="font-family:-apple-system">&#x1F4D6;</span><div class="icon-label">character.book.closed<br>Dictionary</div></div>
+    <div class="icon-item"><span class="symbol" style="font-family:-apple-system">&#x1F4BB;</span><div class="icon-label">cpu<br>Models</div></div>
+    <div class="icon-item"><span class="symbol" style="font-family:-apple-system">&#x2318;</span><div class="icon-label">command<br>Shortcuts</div></div>
+    <div class="icon-item"><span class="symbol" style="font-family:-apple-system">&#x2699;</span><div class="icon-label">gearshape<br>Settings</div></div>
+    <div class="icon-item"><span class="symbol" style="font-family:-apple-system">&#x2139;</span><div class="icon-label">info.circle<br>About</div></div>
+  </div>
+  <p style="color:var(--text-secondary);font-size:13px;margin:8px 0">Timeline (clock) leads: one chronological feed combining dictations and meetings. The Meetings row expands to reveal meeting folders, with children indented as a group (position carries nesting, not icon size). Chat follows Meetings. Open Insights through the statistics tiles on Timeline or Dictations; it has no sidebar entry. Timeline’s activity filter shows only its selected value, with its label retained for accessibility. Models, Shortcuts, Settings, and About stay fixed in the bottom section. Only the top six destinations can be reordered. Drag toward a row’s upper or lower half: an accent insertion line marks the exact boundary before or after that row. Meetings moves with its folder tree. Right-click Move up / Move down and VoiceOver actions offer alternatives; Reset sidebar order restores defaults. The local order persists across launches without changing the selected page. The rail is fixed at 240pt expanded and collapses to a 68pt icon strip via the header toggle. Navigation labels are 14pt, medium normally and semibold when selected. Milestone-gated sharing links live in About.</p>
+  <p style="color:var(--text-secondary);font-size:13px;margin:8px 0">Expanded row icons use 14pt medium; collapsed rail icons use 16pt medium. Meetings uses person.wave.2 expanded and person.2 collapsed. Icons are outline-only; <code>.fill</code> is reserved for selection state, keeping ink weight even across the column. The icon column is center-aligned and starts at the search field's inner padding, so row glyphs sit directly under the magnifier.</p>
+
+  <h3>Permission recovery</h3>
+  <p class="pattern-note">Onboarding, feature setup and General Permissions share the System Settings arrow and draggable app-row guide for Accessibility, Input Monitoring and Screen Recording. For Screen Recording, turn on the existing app row or drag it in if missing. Its guide closes on return to muesli; a stale process grant must not keep it attached to later Settings visits. Microphone uses native consent.</p>
+  <p class="pattern-note">After requesting Accessibility, Input Monitoring or Screen Recording, returning from System Settings offers Restart muesli or Later. Use conditional copy: a request is not proof of a grant. Settings keeps a recovery action for access already enabled in macOS. Restart uses normal shutdown, waits for exit, restores permission setup or General → Permissions, and refuses to interrupt recordings, transcription, imports, AI requests or an unsent chat draft. Background polling never restarts the app.</p>
+  <div class="component-preview" style="display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+    <span style="font-size:12px;flex:1;min-width:220px">Already enabled access in System Settings? Restart muesli to apply permission changes.</span>
+    <button class="btn btn-secondary">Restart muesli…</button>
+  </div>
+  <p class="pattern-note">Restart notices and blocking errors appear above an open setup sheet. Keep the manual restart action only in Settings → General → Permissions. Feature setup screens use their existing Manage permissions action for recovery after choosing Later, without feature-specific restart controls.</p>
+  <p class="pattern-note">Permission dialogs allow normal AppKit termination, including System Settings' Quit &amp; Reopen. Shutdown safeguards still apply. A rejected quit clears the pending restart so recovery remains retryable.</p>
+  <p class="pattern-note">A permission restart from Time Turner returns to its permission step (2 of 3) with current access checks. This one-shot navigation intent also handles macOS Quit &amp; Reopen and never enables capture automatically. Other permission recovery returns to General → Permissions. Pending notices and saved destinations expire after 15 minutes. A restart notice requires a System Settings visit after requesting access; native prompt dismissal or unrelated app switching is not enough.</p>
+  <div class="component-preview" style="text-align:center"><div style="font-size:20px;font-weight:600;color:var(--text-primary)">No captures on this day</div><p style="font-size:14px;color:var(--text-secondary)">Choose another day to browse your screen history.</p></div>
+  <div class="component-preview"><div class="demo-row"><span>Use on-screen text</span><span class="push-right" style="color:var(--accent-text)">Review access</span></div><p style="font-size:12px;color:var(--text-secondary)">Allow Screen Recording in System Settings to use on-screen text.</p></div>
+  <p class="pattern-note">Set up later completes onboarding on Timeline. Missing permissions block only the relevant feature. Keep Not now available and route recovery to Settings → General → Permissions. Show the missing prerequisite inline and refresh on return. Revoked permissions must not block dashboard navigation.</p>
+  <h3>Progressive Settings detail</h3>
+  <div class="component-preview"><div style="font-size:13px;color:var(--text-secondary)">Most-used apps</div><div style="font-size:12px;color:var(--text-secondary);margin-top:4px">Based on your last 30 days of dictation.</div><div class="demo-row" style="margin-top:12px"><span style="font-size:14px">Example app</span><span class="push-right" style="color:var(--accent-text);font-size:13px">Customize</span><span aria-label="Dismiss suggestion" style="padding:4px;color:var(--text-secondary)">×</span></div></div>
+  <p class="pattern-note">Suggestion titles use sentence-case callout text, app names use body text and usage uses caption text. Dismiss sits beside Customize and stays dismissed across launches; Add App still supports manual selection. Time Turner shows only Screen history and Set up while off; detailed capture, exclusions and storage settings appear when enabled. Saved settings and retention behavior are unchanged.</p>
+  <h3>New-feature discovery</h3>
+  <div class="component-preview"><span style="font-size:14px">Chat</span> <span style="font-size:11px;font-weight:600;color:#fff;background:#2861C7;border-radius:999px;padding:1px 5px">New</span></div>
+  <p class="pattern-note">A small static badge marks a major feature introduced in 0.8.6: Chat, Time Turner, Granola import, Cotypist, live dictation or App Formatting. The native fill follows the saved accent, deepening pale colors for at least 4.5:1 contrast with white text (also in Ultra Dark). Each badge disappears after that feature is used and stays dismissed across launches; viewing the page or tour does not dismiss it. No pulse, shadow or separate click target.</p>
+  <h3>Indicator iconography and states</h3>
+  <p class="pattern-note">Source-audited against origin/main at <code>e1b52117</code>, October 31, 2026. These are static browser specimens. Validate native rendering, motion, and pointer behavior in the app before treating them as pixel-accurate screenshots.</p>
+  <table>
+    <tr><th>Surface / state</th><th>Current native presentation</th></tr>
+    <tr><td>Classic idle</td><td>MenuBarIconRenderer resting mark; optional compact hotkey cue. Hover reveals the configured start prompt.</td></tr>
+    <tr><td>Minimal idle</td><td>A resting grip; hover reveals the shortcut pill. The same active capsule renderer is used while recording.</td></tr>
+    <tr><td>Preparing / waiting</td><td>Five procedural standing bars with a timed waiting animation. This is not microphone amplitude.</td></tr>
+    <tr><td>Recording dictation</td><td>Five standing bars driven by smoothed microphone amplitude. Left cancel area and right stop square.</td></tr>
+    <tr><td>Recording meeting, floating</td><td>Standing bars with explicit xmark discard and stop.fill buttons. The waveform body is draggable; clicking it does not stop a meeting.</td></tr>
+    <tr><td>Transcribing</td><td>wand.and.sparkles with the current title; repeating wiggle on macOS 15+. Quill instruction progress uses its feather and spinner.</td></tr>
+    <tr><td>Notch recording</td><td>Seven standing bars; hands-free mode uses a 15-sample scrolling waveform. Reduce Motion uses standing bars and a slower update cadence.</td></tr>
+    <tr><td>Notch meeting controls</td><td>xmark discard in the left wing; pause.fill / play.fill and stop.fill in the right wing. Paused content shows pause.fill.</td></tr>
+    <tr><td>Notch processing / outcome</td><td>Mini progress indicator while active; circle.fill for success or exclamationmark.triangle.fill for failure.</td></tr>
+  </table>
+  <h3 id="brand-assets">Official brand assets</h3>
+  <p class="section-desc">Use the supplied artwork from <a href="https://muesli.works/brand">muesli.works/brand</a>. The waveform geometry, lowercase lettering, spacing, and proportions are already built into the files. All previews below load local assets and work offline.</p>
+  <div class="brand-asset-grid">
+    <figure class="brand-asset">
+      <div class="brand-stage brand-stage-light"><img src="assets/brand/muesli-icon.png" width="1024" height="1024" alt="App icon for Muesli" loading="lazy"></div>
+      <figcaption><strong>App icon</strong><p>The original blue waveform on charcoal. Use for app listings, avatars, and product mentions.</p><a href="assets/brand/muesli-icon.png" download>Download PNG</a></figcaption>
+    </figure>
+    <figure class="brand-asset">
+      <div class="brand-stage brand-stage-light"><img src="assets/brand/muesli-icon-black.svg" width="180" height="180" alt="Black and white for Muesli" loading="lazy"></div>
+      <figcaption><strong>Black and white</strong><p>Black waveform on white. Use on light backgrounds.</p><a href="assets/brand/muesli-icon-black.svg" download>Download SVG</a></figcaption>
+    </figure>
+    <figure class="brand-asset">
+      <div class="brand-stage brand-stage-dark"><img src="assets/brand/muesli-icon-white.svg" width="180" height="180" alt="White and black for Muesli" loading="lazy"></div>
+      <figcaption><strong>White and black</strong><p>White waveform on black. Use on dark backgrounds.</p><a href="assets/brand/muesli-icon-white.svg" download>Download SVG</a></figcaption>
+    </figure>
+    <figure class="brand-asset">
+      <div class="brand-stage brand-stage-light"><img src="assets/brand/muesli-waveform-lockup-navy.svg" width="665" height="161" alt="Primary lockup for Muesli" loading="lazy"></div>
+      <figcaption><strong>Primary lockup</strong><p>Our deep blue waveform and lowercase muesli wordmark on a transparent background.</p><a href="assets/brand/muesli-waveform-lockup-navy.svg" download>Download SVG</a></figcaption>
+    </figure>
+    <figure class="brand-asset">
+      <div class="brand-stage brand-stage-light"><img src="assets/brand/muesli-waveform-lockup-black.svg" width="665" height="161" alt="Black lockup for Muesli" loading="lazy"></div>
+      <figcaption><strong>Black lockup</strong><p>Black waveform and wordmark on a transparent background for light surfaces.</p><a href="assets/brand/muesli-waveform-lockup-black.svg" download>Download SVG</a></figcaption>
+    </figure>
+    <figure class="brand-asset">
+      <div class="brand-stage brand-stage-dark"><img src="assets/brand/muesli-waveform-lockup-white.svg" width="665" height="161" alt="White lockup for Muesli" loading="lazy"></div>
+      <figcaption><strong>White lockup</strong><p>White waveform and wordmark on a transparent background for dark surfaces.</p><a href="assets/brand/muesli-waveform-lockup-white.svg" download>Download SVG</a></figcaption>
+    </figure>
+    <figure class="brand-asset">
+      <div class="brand-stage brand-stage-ink"><img src="assets/brand/muesli-waveform-lockup-blue-on-ink.svg" width="665" height="161" alt="Light blue Muesli waveform and lowercase wordmark on dark blue-black" loading="lazy"></div>
+      <figcaption><strong>Light blue on site ink</strong><p>Light blue waveform and lowercase muesli wordmark on #080e16, matching the site’s primary text and footer wordmark.</p><a href="assets/brand/muesli-waveform-lockup-blue-on-ink.svg" download>Download SVG</a></figcaption>
+    </figure>
+    <figure class="brand-asset">
+      <div class="brand-stage brand-stage-light"><img src="assets/brand/muesli-wordmark-primary.svg" width="489" height="180" alt="Primary wordmark for Muesli" loading="lazy"></div>
+      <figcaption><strong>Primary wordmark</strong><p>Lowercase Muesli lettering, supplied as outlined paths so no font installation is needed.</p><a href="assets/brand/muesli-wordmark-primary.svg" download>Download SVG</a></figcaption>
+    </figure>
+    <figure class="brand-asset">
+      <div class="brand-stage brand-stage-light"><img src="assets/brand/muesli-wordmark-black.svg" width="489" height="180" alt="Black wordmark for Muesli" loading="lazy"></div>
+      <figcaption><strong>Black wordmark</strong><p>Lowercase Muesli lettering, supplied as outlined paths so no font installation is needed.</p><a href="assets/brand/muesli-wordmark-black.svg" download>Download SVG</a></figcaption>
+    </figure>
+    <figure class="brand-asset">
+      <div class="brand-stage brand-stage-dark"><img src="assets/brand/muesli-wordmark-white.svg" width="489" height="180" alt="White wordmark for Muesli" loading="lazy"></div>
+      <figcaption><strong>White wordmark</strong><p>Lowercase Muesli lettering, supplied as outlined paths so no font installation is needed.</p><a href="assets/brand/muesli-wordmark-white.svg" download>Download SVG</a></figcaption>
+    </figure>
+  </div>
+  <h4>Brand color values</h4>
+  <table>
+    <tr><th>Role</th><th>Value</th><th>Use</th></tr>
+    <tr><td>Light blue</td><td><code>#6AA0F4</code></td><td>Waveform and wordmark on the blue-black brand background</td></tr>
+    <tr><td>Site ink / blue-black</td><td><code>#080E16</code></td><td>Dark logo background; matches the website's primary text and footer wordmark</td></tr>
+    <tr><td>Navy</td><td><code>#12365B</code></td><td>Primary transparent waveform lockup and wordmark</td></tr>
+    <tr><td>Monochrome</td><td><code>#000000</code> / <code>#FFFFFF</code></td><td>Black and white logo variants</td></tr>
+  </table>
+  <p class="pattern-note">Brand colors belong to these assets. Native UI controls continue to use the adaptive accent documented in the color section. Use the original app icon for app identity; use the transparent waveform lockup for brand layouts. Wordmarks contain outlined Nunito Sans lettering and require no installed font. Preserve the supplied spacing and aspect ratio.</p>
+  <p class="pattern-note">The live recording indicator uses amplitude-driven animation. Its illustrative bars elsewhere in this guide describe runtime behavior and are not replacement brand artwork. Do not reconstruct the logo with CSS bars or simplified bar-count presets.</p>
+  <p><a href="assets/brand/assets.json">Local asset index</a> &middot; <a href="https://muesli.works/brand/assets.json">Published asset index</a></p>
+</section>
+
+<!-- 5. FLOATING INDICATOR -->
+<section class="page-break">
+  <h2><span class="num">05</span> Floating Indicator</h2>
+  <p class="section-desc">Classic and Minimal floating surfaces share the active capsule. Notch has its own SwiftUI renderer. The approved brand logo is separate from these audio visualizations.</p>
+  <h3>Geometry and appearance</h3>
+  <table>
+    <tr><th>State</th><th>Current implementation</th></tr>
+    <tr><td>Classic idle</td><td>44×28pt; hover width is measured from the prompt and hotkey. Hover height is 36pt.</td></tr>
+    <tr><td>Minimal idle</td><td>40pt-high window sized to the shortcut pill; only the visible grip/pill is interactive.</td></tr>
+    <tr><td>Preparing</td><td>76×22pt, waiting bars, immediate transition.</td></tr>
+    <tr><td>Recording</td><td>76×22pt normally. Cursor-insertion-stopped feedback widens to fit its title.</td></tr>
+    <tr><td>Dictating during a meeting</td><td>28pt-high, content-sized row: “Dictating”, a red meeting-recording dot (pause symbol when paused), live waveform and separate finish/cancel actions. Stopped live-insertion warnings take precedence. Notch keeps its waveform and two-wing layout.</td></tr>
+    <tr><td>Transcribing</td><td>Measured title width and 32pt height; instruction transcript mode has separate sizing.</td></tr>
+    <tr><td>Loading / notices</td><td>Message-dependent widths, 36pt high; use the dedicated loading/notice path.</td></tr>
+    <tr><td>Surface</td><td>NSVisualEffectView hudWindow material, withinWindow blending, with a separate tint layer.</td></tr>
+    <tr><td>Tint</td><td>Idle 1e1e2e at 44% / 72% on hover; preparing and transcribing 62%; recording uses the configured recording color at 85%.</td></tr>
+    <tr><td>Window alpha</td><td>Idle 0.90; hovered idle and active states 1.0.</td></tr>
+    <tr><td>Border</td><td>White 22% idle, 14% hovered idle, 16% preparing/recording/transcribing.</td></tr>
+  </table>
+  <div class="component-preview" style="display:flex;align-items:center;min-height:60px">
+    <div role="img" aria-label="Dictating while meeting recording, with waveform, finish and cancel controls" style="box-sizing:border-box;height:28px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:#252532;color:#fff;display:inline-flex;align-items:center;padding-left:8px">
+      <div style="font-size:10px;font-weight:600;white-space:nowrap">Dictating</div><div aria-hidden="true" style="width:20px;text-align:center;color:#ef4444;font-size:10px">●</div>
+      <div aria-hidden="true" style="width:27px;display:flex;align-items:center;justify-content:center;gap:3px;height:16px"><i style="width:3px;height:7px;background:#ddd;border-radius:2px"></i><i style="width:3px;height:12px;background:#ddd;border-radius:2px"></i><i style="width:3px;height:14px;background:#ddd;border-radius:2px"></i><i style="width:3px;height:12px;background:#ddd;border-radius:2px"></i><i style="width:3px;height:7px;background:#ddd;border-radius:2px"></i></div>
+      <div aria-hidden="true" style="width:28px;text-align:center;font-size:9px">■</div><div aria-hidden="true" style="width:28px;text-align:center;font-size:12px">×</div>
+    </div>
+  </div>
+  <p class="pattern-note">Illustrative overlap state; native controls provide the actual symbols, hit targets and adaptive presentation.</p>
+  <h3>Standing waveform dynamics</h3>
+  <table>
+    <tr><th>Property</th><th>Source value</th></tr>
+    <tr><td>Floating bar count</td><td>5</td></tr>
+    <tr><td>Bar width / spacing</td><td>3pt / 3pt, scaled down if bounds are too narrow</td></tr>
+    <tr><td>Height</td><td>3 + 11 × amplitude pt, capped by available height (3–14pt at full size)</td></tr>
+    <tr><td>Standing envelope</td><td>[0.6, 0.85, 1.0, 0.85, 0.6]; interpolated for other bar counts</td></tr>
+    <tr><td>Audio normalization</td><td>clamp((dB + 68) / 38, 0, 1); non-finite input becomes zero</td></tr>
+    <tr><td>Smoothing</td><td>0.48 × current amplitude + 0.52 × previous</td></tr>
+    <tr><td>Update cadence</td><td>30Hz timer in common run-loop modes; notch Reduce Motion uses 10Hz</td></tr>
+    <tr><td>Waiting animation</td><td>sin(elapsed × 5.8 + index × 0.72), with per-bar height and opacity variation</td></tr>
+    <tr><td>Stop square</td><td>6×6pt, White 85%, 1pt radius; dictation only</td></tr>
+  </table>
+  <h3>Transitions and controls</h3>
+  <p class="pattern-note">Preparing and preparing-to-recording transitions are immediate. Idle hover uses 0.24s in / 0.20s out. Other idle transitions use 0.18s; other active transitions use 0.16s. Meeting actions use explicit buttons: discard and stop in the floating capsule; discard, pause/resume, and stop in the notch.</p>
+  <p class="pattern-note">Sources: <code>FloatingIndicatorController.swift</code>, <code>IndicatorWaveformDynamics.swift</code>, <code>NotchIndicatorController.swift</code>, <code>RecordingIndicatorStylePicker.swift</code>. The separate <code>MWaveformIcon.swift</code> retains 5/7/9/11/13-bar static presets for native UI contexts; these are not the approved logo files.</p>
+</section>
+
+<!-- 6. COMPONENTS -->
+<section class="page-break">
+  <h2><span class="num">06</span> Component Library</h2>
+  <p class="section-desc">Atomic components used across the app interface.</p>
+
+  <h3>Buttons</h3>
+  <div class="component-preview" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+    <div class="btn-primary">Download Model</div>
+    <div class="btn-secondary">&#x1F4CB; Copy notes</div>
+    <div class="btn-secondary">&#x1F4DD; Copy transcript</div>
+    <div class="btn-secondary">&#x2728; Re-summarize</div>
+    <div class="btn-secondary" style="border-color:var(--accent);color:var(--accent-text)">&#x270E; Edit</div>
+    <div class="btn-secondary" style="border-color:var(--success);color:var(--success-text)">&#x2713; Done</div>
+    <div class="btn-disabled" title="Requires macOS 15 or later">Download</div>
+  </div>
+  <div class="component-preview" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px">
+    <div style="display:inline-flex;align-items:center;gap:0">
+      <div style="background:var(--join-action);color:#000;font-size:11px;font-weight:600;padding:5px 10px;border-radius:5px 0 0 5px">Join &amp; Transcribe</div>
+      <div style="background:var(--join-action-secondary);color:#000;font-size:11px;padding:5px 6px;border-radius:0 5px 5px 0;border-left:1px solid rgba(0,0,0,0.15)">&#x25BE;</div>
+    </div>
+    <div style="display:inline-block;background:#2563EB;color:#FFF;font-size:11px;font-weight:500;padding:5px 14px;border-radius:6px">Start Transcribing</div>
+  </div>
+  <table>
+    <tr><th>Variant</th><th>Background</th><th>Text</th><th>Padding</th><th>Radius</th></tr>
+    <tr><td>Primary</td><td><code>accent</code></td><td><code>onAccent</code></td><td>H:20 V:8</td><td>6pt</td></tr>
+    <tr><td>Secondary / Icon</td><td><code>surfacePrimary</code></td><td><code>textSecondary</code></td><td>H:8 V:5</td><td>6pt</td></tr>
+    <tr><td>Join &amp; Transcribe (split)</td><td><code>joinAction</code></td><td><code>onJoinAction</code> (dark ink), 10pt semi</td><td>H:10 V:5 + chevron 6pt</td><td>5pt (split left/right)</td></tr>
+    <tr><td>Join &amp; Transcribe (inline)</td><td><code>joinAction</code></td><td><code>onJoinAction</code>, 10pt medium</td><td>H:8 V:4</td><td>5pt</td></tr>
+    <tr><td>Notification Start</td><td>#2563EB</td><td>White</td><td>30pt high</td><td>6pt</td></tr>
+    <tr><td>Disabled</td><td><code>surfacePrimary</code></td><td><code>textTertiary</code></td><td>H:8 V:5</td><td>6pt</td></tr>
+  </table>
+
+  <h3 id="floating-glass">Floating Liquid Glass prototype</h3>
+  <p class="pattern-note">Native macOS 26 regular glass is limited to the sidebar collapse/expand button. Ultra Dark, Reduce Transparency, Increase Contrast, disabled controls and older macOS retain solid raised controls. Reduce Motion disables interactive glass reactions. Reading surfaces, rows and the expanded editor stay solid. The persistent chat input on Timeline, Dictations, Meetings and Chat stays solid and editable: a slim full-width line at rest, expanding its controls on focus or draft text, with 24pt outer margins. Sidebar Chat houses previous threads above the same input. A paperclip on the right of the bottom controls row, immediately before Send/Stop, opens the native image/PDF/Markdown/plain-text picker. It appears with the other expanded controls. Attachment cards sit above the editor and above sent question text. PDF first-page and image previews are rendered off the main thread at thumbnail size, with file names and removal controls; text files retain a compact document card. Never decode full originals during view rendering. Keep the provider disclosure at 12pt: originals stay in place; the selected provider receives images and only the document pages it requests. On-device Gemma reads document text locally. File-only drafts keep the composer expanded. Native rendering is authoritative; the outline specimen below shows placement and shape only, not simulated refraction.</p>
+  <div class="component-preview demo-row">
+    <span aria-label="Sidebar toggle placement" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--border);border-radius:50%">◧</span>
+    <span style="display:inline-flex;align-items:center;justify-content:space-between;gap:32px;padding:8px 14px;border:1px solid var(--border);border-radius:999px;flex:1">What’s on your mind? <span aria-hidden="true">↑</span></span>
+  </div>
+
+  <h3 id="control-feedback">Shared control feedback</h3>
+  <p class="pattern-note">Custom buttons use <code>MuesliButtonStyle</code>: the label keeps its existing padding, height, width and type; the style supplies fill, border, foreground and a full-shape hit area. Hover and keyboard focus raise one flat color step; press raises a second. Enabled controls rest with restrained depth made of solid 1pt edges (<code>MuesliControlDepth</code>): filled primary, success and recording buttons have a darker lower lip and an inset rim in their hover shade; secondary and raised buttons have a neutral lip under the bottom border (none in Ultra Dark); tinted buttons have a quieter accent rim. The lip exposes the lower edge of the opaque face, so the color under the label, and its contrast, never change. Increase Contrast strengthens the edges. Disabled controls are flat and use <code>surfacePrimary</code> with <code>textTertiary</code> once, without extra opacity. Pressing removes the depth and shows the pressed color immediately, and compresses the drawn control to 0.98 (0.06s in, 0.14s release); layout and the full hit region do not move, and the action never waits. Reduce Motion removes the scale and the fades but keeps the instant color and depth change. Full-width list rows (<code>compresses: false</code>), quiet controls and sidebar navigation stay flat with a pressed fill. No gradients, blur shadows, springs or offsets. Quiet controls use fills, never outlines; only keyboard focus draws a ring. Icon and text actions have at least a 28pt hit region with the padding inside the label; align them by those actual label bounds, never with negative outer padding, so adjacent targets do not overlap. Native focus rings remain. This specimen approximates the edges with unblurred inset box-shadows.</p>
+  <div class="component-preview demo-row">
+    <button class="mb mb-primary">Sign in</button>
+    <button class="mb mb-secondary">Open</button>
+    <button class="mb mb-quiet">Change…</button>
+    <button class="mb mb-raised">Ask your meetings…</button>
+    <button class="mb mb-tinted">Grant</button>
+    <button class="mb mb-destructive">Clear history</button>
+    <button class="mb mb-success">♥ Donate</button>
+    <button class="mb mb-recording">■ Stop</button>
+    <button class="mb mb-primary" disabled>Continue</button>
+  </div>
+  <table>
+    <tr><th>Kind</th><th>Rest</th><th>Resting depth</th><th>Hover / focus</th><th>Pressed</th><th>Used by</th></tr>
+    <tr><td><code>.primary</code></td><td><code>accent</code> + <code>onAccent</code></td><td>Lifted: lip + shade rim</td><td>+ shade 8%</td><td>+ shade 16%, flat</td><td>Onboarding Continue, sign-in, Quick Note, Resume, chat Send</td></tr>
+    <tr><td><code>.secondary</code></td><td><code>surfacePrimary</code>, border</td><td>Edge: neutral lip (not Ultra Dark)</td><td>+ text 6%</td><td>+ text 11%, flat</td><td>Settings/About/template/prompt actions, Back/Skip, chat Stop and chips</td></tr>
+    <tr><td><code>.tinted</code></td><td>accent 15% + <code>accentText</code></td><td>Rim: accent 14%</td><td>21%</td><td>27%, flat</td><td>Grant, Models Download/Set Active, folder pill</td></tr>
+    <tr><td><code>.destructive</code> / <code>.destructiveTinted</code></td><td>clear or red 10% + <code>destructiveText</code></td><td>Flat</td><td>red 13%</td><td>red 16%</td><td>Clear history, Delete</td></tr>
+    <tr><td><code>.success</code> / <code>.recording</code></td><td>semantic fill + own foreground</td><td>Lifted: lip + rim toward higher contrast</td><td>8% toward higher contrast</td><td>16%, flat</td><td>Donate, Stop, Stop Voice Note</td></tr>
+    <tr><td><code>.raised</code></td><td><code>backgroundRaised</code>, border</td><td>Edge: neutral lip (not Ultra Dark)</td><td>+ text 6%</td><td>+ text 11%, flat</td><td>Field-like launchers; solid glass fallback</td></tr>
+    <tr><td><code>.quiet</code></td><td>no chrome; label keeps its color</td><td>Flat (as is any <code>compresses: false</code> button)</td><td>+ text 6% fill</td><td>+ text 11% fill</td><td>Icon buttons, text actions (Change…, Sign Out), chat footer, popover rows, full-width list rows</td></tr>
+  </table>
+  <p class="pattern-note">Row actions that appear on hover also appear while one of them has keyboard focus. Gesture rows that host drag and drop, context menus or nested buttons stay gestures; they gain button and selected traits and Space/Return activation when full keyboard navigation is on. They show hover and selection fills but no mouse-down fill, because that needs a zero-distance gesture that competes with dragging. Asynchronous actions show progress or a confirmation at click time and refuse repeats; Insights refresh keeps the previous results visible. Repeating motion (sync spinner, onboarding preparation bar, long-title marquee) is static under Reduce Motion.</p>
+  <p style="font-size:12px;color:var(--text-tertiary);margin-top:8px">Disabled state: no border, <code>not-allowed</code> cursor, tooltip explains why. Used for actions unavailable on the current system (e.g. a model requiring a newer macOS) — see Models tab, issue #479.</p>
+
+  <h3>History Rows</h3>
+  <div class="component-preview">
+    <div class="history-row"><strong>Sprint planning</strong><span class="metadata">Today · 25 min</span><p>Review deployment timelines and the next release.</p></div>
+    <div class="history-row selected"><strong>Customer call</strong><span class="metadata">Yesterday · 18 min</span><p>Capture decisions and follow-up work.</p></div>
+  </div>
+  <table>
+    <tr><th>State</th><th>Background</th><th>Separation</th><th>Radius</th></tr>
+    <tr><td>Default</td><td>Transparent</td><td>1pt inset bottom divider</td><td>6pt</td></tr>
+    <tr><td>Selected meeting</td><td>Accent at 15%</td><td>1pt inset bottom divider</td><td>6pt</td></tr>
+    <tr><td>Hover</td><td>backgroundHover</td><td>1pt inset bottom divider</td><td>6pt</td></tr>
+  </table>
+  <p class="pattern-note">Meeting rows use 16pt padding; timeline/dictation rows use 20pt horizontal and 16pt vertical padding. Long dictations show a three-line preview with Show more / Show less. Copy always includes the complete text. Card outlines remain on statistics and grouped settings, where they establish a useful boundary.</p>
+
+  <h3>Model Card — Incompatible State</h3>
+  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Models tab: a model gated to a newer macOS than the current system is marked <strong>Incompatible</strong> — the title, status badge, description text, Download/Set&nbsp;Active button, and any language picker all read as disabled (<code>textTertiary</code>), with an inline reason instead of a doomed download attempt (issue #479). No progress bar is ever shown for this state. The Incompatible badge takes priority even when the model happens to be downloaded or active already (e.g. downloaded on a newer macOS, then this system was downgraded).</p>
+  <div class="component-preview" style="padding:0;display:flex;gap:16px;flex-wrap:wrap">
+    <div class="card-demo" style="max-width:420px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:15px;font-weight:600;color:var(--text-tertiary)">Nemotron 3.5 Multilingual</span>
+            <span style="font-size:11px;color:var(--text-tertiary)">~665 MB</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px;max-width:280px">Live text appears as you speak in more than 100 locales, with language auto-detection and punctuation.</div>
+        </div>
+        <div style="font-size:11px;font-weight:500;color:var(--text-tertiary);background:var(--surface-primary);padding:3px 8px;border-radius:4px;white-space:nowrap">Incompatible</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--text-tertiary)">
+        <span>&#x26A0;&#xFE0F;</span>
+        <span>Nemotron 3.5 Multilingual requires macOS 15 or later (you're on macOS 14.8).</span>
+      </div>
+      <div style="margin-top:10px">
+        <div class="btn-disabled" title="Nemotron 3.5 Multilingual requires macOS 15 or later (you're on macOS 14.8).">Download</div>
+      </div>
+    </div>
+    <div class="card-demo" style="max-width:420px">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:15px;font-weight:600;color:var(--text-tertiary)">Cohere Transcribe</span>
+            <span style="font-size:11px;color:var(--text-tertiary)">~3.8 GB</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px;max-width:280px">The most deliberate option for difficult accents and tricky audio.</div>
+        </div>
+        <div style="font-size:11px;font-weight:500;color:var(--text-tertiary);background:var(--surface-primary);padding:3px 8px;border-radius:4px;white-space:nowrap">Incompatible</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:10px;opacity:0.5">
+        <span style="font-size:12px;color:var(--text-tertiary);width:64px">Language</span>
+        <div style="font-size:12px;color:var(--text-secondary);border:1px solid var(--border);border-radius:6px;padding:4px 10px">French &#9662;</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--text-tertiary)">
+        <span>&#x26A0;&#xFE0F;</span>
+        <span>Cohere Transcribe requires macOS 15 or later (you're on macOS 14.8).</span>
+      </div>
+      <div style="margin-top:10px">
+        <div class="btn-disabled" title="Cohere Transcribe requires macOS 15 or later (you're on macOS 14.8).">Set Active</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>Meeting Notification Panel</h3>
+  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Top-right floating notification for upcoming and in-progress calendar meetings.</p>
+  <div class="component-preview" style="padding:0">
+    <div style="background:rgba(30,32,36,0.95);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;max-width:360px;border:1px solid rgba(255,255,255,0.06)">
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600;color:var(--text-primary)">Upcoming meeting</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">Sprint Planning &middot; starts in 3 min</div>
+      </div>
+      <div style="display:flex;gap:0">
+        <div style="background:#33B888;color:white;font-size:10px;font-weight:600;padding:5px 10px;border-radius:5px 0 0 5px">Join &amp; Record</div>
+        <div style="background:#2a9e74;color:white;font-size:10px;padding:5px 6px;border-radius:0 5px 5px 0;border-left:1px solid rgba(0,0,0,0.15)">&#x25BE;</div>
+      </div>
+    </div>
+  </div>
+  <table>
+    <tr><th>Property</th><th>Value</th></tr>
+    <tr><td>Size</td><td>360 &times; 70pt</td></tr>
+    <tr><td>Position</td><td>Top-right of screen containing mouse cursor, 16pt margin</td></tr>
+    <tr><td>Window level</td><td><code>CGShieldingWindowLevel() + 1</code> (above fullscreen apps)</td></tr>
+    <tr><td>Auto-dismiss</td><td>15s (default), 30s for "starting now"</td></tr>
+    <tr><td>Progress bar</td><td>3pt blue bar at bottom, drains left-to-right over dismiss duration</td></tr>
+    <tr><td>Fade in</td><td>0.25s alpha 0&rarr;1</td></tr>
+    <tr><td>Fade out</td><td>0.2s alpha 1&rarr;0</td></tr>
+    <tr><td>Platform icons</td><td>Zoom (PNG), Google Meet (PNG) &mdash; 26&times;26pt, 14pt left offset</td></tr>
+    <tr><td>Chevron dropdown</td><td>NSMenu with "Join Only" + "Transcribe Only" &mdash; darker green (#2a9e74), 24pt wide</td></tr>
+    <tr><td>No URL fallback</td><td>Single blue "Start Transcribing" button (126&times;30pt)</td></tr>
+  </table>
+
+  <h3>Join &amp; Transcribe Button (Coming Up)</h3>
+  <div class="component-preview" style="display:flex;gap:12px;align-items:center">
+    <div style="display:inline-flex;align-items:center;gap:4px;background:#33B888;color:white;font-size:10px;font-weight:500;padding:4px 8px;border-radius:5px">
+      <span style="font-size:9px">&#x25B6;</span> Join &amp; Transcribe
+    </div>
+  </div>
+  <table>
+    <tr><th>Property</th><th>Value</th></tr>
+    <tr><td>Background</td><td><code>joinRecord</code> (#33B888)</td></tr>
+    <tr><td>Text</td><td>White, 10pt medium</td></tr>
+    <tr><td>Padding</td><td>H:8 V:4</td></tr>
+    <tr><td>Radius</td><td>5pt</td></tr>
+    <tr><td>Visibility</td><td>Hidden when <code>isMeetingRecording</code></td></tr>
+    <tr><td>Action</td><td><code>joinAndRecord(title:meetingURL:endDate:)</code></td></tr>
+  </table>
+
+  <h3>Folder Row</h3>
+  <div class="component-preview">
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--surface-selected);border-radius:6px;max-width:280px">
+      <span style="font-size:13px;color:var(--accent)">&#x1F4C1;</span>
+      <span style="font-size:13px;color:var(--text-primary)">Engineering</span>
+      <span style="flex:1"></span>
+      <span style="font-size:12px;color:var(--text-tertiary)">5</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 12px;max-width:280px;margin-top:4px">
+      <span style="font-size:13px;color:var(--text-secondary)">&#x1F4C1;</span>
+      <span style="font-size:13px;color:var(--text-secondary)">Customer Calls</span>
+      <span style="flex:1"></span>
+      <span style="font-size:12px;color:var(--text-tertiary)">3</span>
+    </div>
+  </div>
+</section>
+
+<!-- 7. ANIMATION -->
+<section class="page-break">
+  <h2><span class="num">07</span> Animation & Interaction</h2>
+  <p class="section-desc">Consistent easing and timing across all interactive elements.</p>
+
+  <table>
+    <tr><th>Context</th><th>Duration</th><th>Easing</th></tr>
+    <tr><td>Hover state changes (buttons, cards)</td><td>0.15s</td><td>easeInOut</td></tr>
+    <tr><td>Indicator state transitions</td><td>0 / 0.16 / 0.18s</td><td>Preparing is immediate; other transitions use easeInEaseOut</td></tr>
+    <tr><td>Onboarding page navigation</td><td>0.20s</td><td>easeInOut</td></tr>
+    <tr><td>Permission grant animation</td><td>0.25s</td><td>easeInOut</td></tr>
+    <tr><td>Standing waveform update</td><td>30Hz</td><td>Audio smoothing or procedural waiting phase; see section 05</td></tr>
+    <tr><td>Stat number transitions</td><td>System default</td><td>.numericText()</td></tr>
+  </table>
+
+  <h3>Interaction Patterns</h3>
+  <table>
+    <tr><th>Element</th><th>Click</th><th>Right-click</th><th>Option+click</th><th>Drag</th></tr>
+    <tr><td>Indicator (idle)</td><td>&mdash;</td><td>&mdash;</td><td>&mdash;</td><td>Reposition</td></tr>
+    <tr><td>Indicator (recording)</td><td>Stop & save</td><td>&mdash;</td><td>&mdash;</td><td>Reposition</td></tr>
+    <tr><td>Indicator (toggle)</td><td>Left=discard, Right=save</td><td>Discard</td><td>Discard</td><td>Reposition</td></tr>
+    <tr><td>Indicator (meeting)</td><td>Explicit discard / stop buttons; body does not stop</td><td>Surface-specific menu</td><td>Discard callback</td><td>Reposition floating body</td></tr>
+    <tr><td>Meeting card</td><td>Select</td><td>Move to folder</td><td>&mdash;</td><td>&mdash;</td></tr>
+    <tr><td>Folder row</td><td>Filter</td><td>Rename / Delete</td><td>&mdash;</td><td>&mdash;</td></tr>
+  </table>
+</section>
+
+<!-- 8. APP STRUCTURE -->
+<section class="page-break">
+  <h2><span class="num">08</span> App Structure</h2>
+  <p class="section-desc">A stable global sidebar with page-specific content. Meeting details retain their compact layout below 600pt when a meeting is open.</p>
+
+  <h3>Window Dimensions</h3>
+  <table>
+    <tr><th>Property</th><th>Value</th></tr>
+    <tr><td>Default size</td><td>1120 &times; 790</td></tr>
+    <tr><td>Minimum size</td><td>520 &times; 600pt</td></tr>
+    <tr><td>Sidebar width</td><td>240pt expanded / 68pt collapsed</td></tr>
+    <tr><td>Meeting list pane</td><td>280&ndash;380pt</td></tr>
+    <tr><td>Detail pane</td><td>Flexible (fills remaining)</td></tr>
+  </table>
+
+  <h3>Column Layout</h3>
+  <div class="component-preview" style="display:flex;height:120px;gap:1px;background:var(--border);border-radius:8px;overflow:hidden">
+    <div style="width:100px;background:var(--bg-deep);padding:12px">
+      <div style="font-size:10px;font-weight:600;color:var(--text-secondary);margin-bottom:8px">Sidebar</div>
+      <div style="font-size:9px;color:var(--accent);margin:3px 0">Timeline</div>
+      <div style="font-size:9px;color:var(--text-secondary);margin:3px 0">Dictations</div>
+      <div style="font-size:9px;color:var(--text-secondary);margin:3px 0">Meetings</div>
+      <div style="font-size:9px;color:var(--text-secondary);margin:3px 0">Settings</div>
+    </div>
+    <div style="width:140px;background:var(--bg-deep);padding:12px">
+      <div style="font-size:10px;font-weight:600;color:var(--text-secondary);margin-bottom:8px">List</div>
+      <div style="background:var(--surface-selected);border-radius:6px;padding:6px;margin:3px 0"><div style="font-size:8px;font-weight:600">Sprint Call</div></div>
+      <div style="background:var(--bg-raised);border-radius:6px;padding:6px;margin:3px 0"><div style="font-size:8px;color:var(--text-secondary)">Customer</div></div>
+    </div>
+    <div style="flex:1;background:var(--bg-base);padding:12px">
+      <div style="font-size:10px;font-weight:600;margin-bottom:4px">Sprint Planning Call</div>
+      <div style="font-size:8px;color:var(--text-tertiary)">Meeting notes and transcript...</div>
+    </div>
+  </div>
+
+  <h3>Coming Up Section</h3>
+  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Calendar events grouped by day in the meetings browser. Shown when <code>upcomingCalendarEvents</code> is non-empty.</p>
+  <table>
+    <tr><th>Property</th><th>Value</th></tr>
+    <tr><td>Container</td><td><code>backgroundRaised</code>, 12pt radius, 1pt <code>surfaceBorder</code>, 20pt padding</td></tr>
+    <tr><td>Header</td><td>"Coming Up" &mdash; Cormorant Garamond 22pt medium</td></tr>
+    <tr><td>Date column</td><td>60pt wide &mdash; day number (24pt light), label (11pt medium), weekday (10pt)</td></tr>
+    <tr><td>Event row</td><td>3pt accent bar (today) or 40% secondary bar &middot; title 13pt medium &middot; time 11pt secondary</td></tr>
+    <tr><td>Join &amp; Record</td><td>Green button, shown when <code>meetingURL</code> present and not recording</td></tr>
+    <tr><td>Add to folder</td><td>Menu button, 10pt medium, <code>surfacePrimary</code> background</td></tr>
+    <tr><td>Google Calendar link</td><td>"Add Google to macOS Calendar for real-time sync" &mdash; accent color, opens System Settings &gt; Internet Accounts</td></tr>
+  </table>
+
+  <h3>Notification Panel Positioning</h3>
+  <table>
+    <tr><th>Property</th><th>Value</th></tr>
+    <tr><td>Screen selection</td><td><code>NSEvent.mouseLocation</code> &rarr; <code>NSMouseInRect</code> against all screens</td></tr>
+    <tr><td>Position</td><td>Top-right of <code>screen.visibleFrame</code>, 16pt margin from edges</td></tr>
+    <tr><td>Collection behavior</td><td><code>.canJoinAllSpaces</code>, <code>.fullScreenAuxiliary</code>, <code>.stationary</code></td></tr>
+    <tr><td>Window level</td><td><code>CGShieldingWindowLevel() + 1</code></td></tr>
+    <tr><td>Borderless</td><td>No shadows on content, opaque false, clear background</td></tr>
+  </table>
+
+  <h3>Status Bar Menu</h3>
+  <table>
+    <tr><th>Item</th><th>Action</th></tr>
+    <tr><td>Open muesli</td><td>Show dashboard window</td></tr>
+    <tr><td>Next meeting countdown</td><td>Title + time until start (updates every 30s)</td></tr>
+    <tr><td>Upcoming Meetings &rarr;</td><td>Submenu with today's events, start recording from menu</td></tr>
+    <tr><td>Start/Stop Meeting Recording</td><td>Toggle meeting session</td></tr>
+    <tr><td>Discard Recording...</td><td>Abandon with confirmation (shown only when recording)</td></tr>
+    <tr><td>Recent Dictations &rarr;</td><td>Submenu with last 10</td></tr>
+    <tr><td>Recent Meetings &rarr;</td><td>Submenu with last 5</td></tr>
+    <tr><td>STT Backend &rarr;</td><td>Model selection submenu (dictation)</td></tr>
+    <tr><td>Meeting Backend &rarr;</td><td>Model selection submenu (meetings, independent)</td></tr>
+    <tr><td>Meeting Summary &rarr;</td><td>OpenAI / OpenRouter / ChatGPT</td></tr>
+    <tr><td>Settings...</td><td>Open settings tab</td></tr>
+    <tr><td>Check for Updates...</td><td>Sparkle update check</td></tr>
+    <tr><td>Quit</td><td>Terminate app</td></tr>
+  </table>
+</section>
+
+<!-- 9. CURRENT UI PATTERNS -->
+<section id="ui-polish" class="page-break">
+  <h2><span class="num">09</span> Dashboard &amp; Notch Patterns</h2>
+  <p class="section-desc">Current PR #584 reference. Values follow the native components; web examples illustrate geometry and hierarchy rather than reproducing AppKit rendering.</p>
+
+  <h3>Stacked, Outlined Statistics</h3>
+  <div class="component-preview preview-scroll">
+    <div class="stats-demo">
+      <div class="stat-demo"><span class="stat-icon" style="color:#F5A623" aria-hidden="true"><svg width="16" height="18" viewBox="0 0 16 20"><path fill="currentColor" d="M8 0C11 5 16 7 15 13C14 21 1 22 1 13C1 10 3 8 5 6C4 10 6 11 7 9C9 6 8 3 8 0Z"/></svg></span><div><strong>2</strong><small>day streak</small></div></div>
+      <div class="stat-demo"><span class="stat-icon" aria-hidden="true">A</span><div><strong>15.6k</strong><small>words dictated</small></div></div>
+      <div class="stat-demo"><span class="stat-icon" style="color:var(--success)" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" stroke="currentColor" fill="none" stroke-width="1.5"/><path d="M10 10L6 5M4 10H5M10 3V4M15 10H16" stroke="currentColor" stroke-width="1.5"/><circle cx="10" cy="10" r="1.5" fill="currentColor"/></svg></span><div><strong>134</strong><small>avg WPM</small></div></div>
+      <div class="stat-demo"><span class="stat-icon" aria-hidden="true"><svg width="20" height="18" viewBox="0 0 24 20"><circle cx="8" cy="5" r="3" fill="currentColor"/><circle cx="18" cy="5" r="3" fill="currentColor"/><path d="M1 18C1 8 15 8 15 18ZM15 12C21 9 24 14 24 18H17Z" fill="currentColor"/></svg></span><div><strong>37</strong><small>meetings</small></div></div>
+    </div>
+  </div>
+  <p class="pattern-note">Stack the icon, value, and caption vertically, all centered within each card. Use 8pt between items, 16pt card gaps, 16pt inner padding, 10pt corners, and 1pt surface borders. Icons use 20pt SF Symbols in the app. Values use 20pt semibold monospaced digits; captions use 12pt secondary text. The cards open their corresponding Insights section. The native four-column layout still needs a narrow-window adaptation; horizontal scrolling here only preserves the desktop specimen.</p>
+
+  <h3>Reading &amp; Alignment</h3>
+  <div class="component-preview reading-sample">
+    <p>Useful content has the strongest contrast. Meeting notes and transcripts use 15pt text in a centered 720pt maximum column, with the text itself left-aligned.</p>
+    <details><summary>Show more — example interaction</summary><p>Long dictation previews expand in place. Copy and history actions continue to work on the full record, regardless of the preview state.</p></details>
+  </div>
+  <p class="pattern-note">Page edges use 32pt insets. Source filters stay left-aligned with the list and Apps filter; labels stay centered inside their segments. Recording-indicator choice titles, captions, and the notch explanatory text are centered under the previews.</p>
+
+  <h3>Default Accent &amp; Selection</h3>
+  <div class="component-preview accent-examples">
+    <div class="accent-example"><i style="background:#2563eb;color:#fff"></i>Blue</div>
+    <div class="accent-example"><i style="background:#ef4444;color:#000"></i>Red</div>
+    <div class="accent-example"><i style="background:#f59e0b;color:#000"></i>Amber</div>
+    <div class="accent-example"><i style="background:#10b981;color:#000"></i>Green</div>
+    <div class="accent-example"><i style="background:#8b5cf6;color:#000"></i>Purple</div>
+    <div class="accent-example"><i style="background:#ec4899;color:#000"></i>Pink</div>
+    <div class="accent-example"><i class="selected" style="background:var(--toggle-accent);color:var(--on-toggle-accent)" aria-label="Selected">✓</i>Default</div>
+  </div>
+  <p class="pattern-note">Default is adaptive blue: #6BA3F7 in dark mode, #2563EB in light mode. Its stored legacy value, 1e1e2e, is a sentinel, never a dark swatch. Custom colors use their literal hex. Swatches preview the color switches use, including in Ultra Dark (where primary actions stay white). The selected checkmark and ring use the swatch's own black-or-white foreground; accessibility announces the name and selected state.</p>
+
+  <h3>Supporting Actions</h3>
+  <div class="component-preview demo-row"><div><strong>Insights sharing</strong><span class="metadata">A visible action beside the time-range controls</span></div><span class="push-right" style="display:inline-flex;align-items:center;gap:7px;background:var(--accent);color:var(--on-accent);padding:8px 14px;border-radius:6px;font-size:13px;font-weight:600"><svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 6H2V17H14V6H11M8 12V1M4 5L8 1L12 5" stroke-linecap="round" stroke-linejoin="round"/></svg>Share</span></div>
+  <p class="pattern-note">Insights uses a large native bordered-prominent Share button, tinted with the chosen accent. Always show both the icon and the Share label. At narrow widths, move actions below the range picker instead of compressing the label. Disable sharing until a snapshot loads; activating it opens the existing anonymous-image preview.</p>
+  <div class="component-preview">
+    <div class="demo-row"><div><strong>Sync with iPhone or iPad</strong><span class="metadata">Turn on iCloud sync to get started.</span></div><span class="quiet-button push-right">Set up sync</span></div>
+    <div class="divider" style="margin:20px 0"></div>
+    <div class="demo-row"><span style="color:var(--success-text)">✓ Signed in</span><span class="metadata push-right">Sign Out</span></div>
+  </div>
+  <p class="pattern-note">Sync uses subtle accent fill without an enclosing card. Account status and Sign Out are separate. Destructive maintenance actions keep red labels and confirmation, but use compact controls with quiet borders. These specimens are non-interactive; they do not perform account or data actions.</p>
+
+  <h3>Centered Notification Dismiss</h3>
+  <div class="component-preview demo-row"><span>Correction and meeting notifications</span><span class="notification-dismiss" role="img" aria-label="Dismiss button specimen"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1L9 9M9 1L1 9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span></div>
+  <p class="pattern-note">Production uses an image-only SF Symbol xmark at 10pt medium in a 22pt circular NSButton. Do not use a text multiplication sign: its baseline shifts the mark down. The accessibility label and tooltip are Dismiss. Native 1×/2× rendering was verified; this SVG is only a browser specimen.</p>
+
+  <h3>Single-Line Notch — First Clearance Pass</h3>
+  <div class="component-preview preview-scroll">
+    <div class="notch-schematic" role="img" aria-label="110-point title wing, camera gap, 78-point control wing, then 32 points freed at the right edge">
+      <div class="notch-demo"><div class="notch-left">▥ <strong>Listening</strong></div><div class="notch-camera"></div><div class="notch-right"><span class="notch-wave"></span><span class="notch-stop">■</span><span class="notch-cancel">×</span></div></div><div class="clearance-demo">32pt</div>
+    </div>
+  </div>
+  <table>
+    <tr><th>Region</th><th>Behavior</th></tr>
+    <tr><td>Camera gap</td><td>Uses detected hardware geometry; never shifted to center the asymmetric panel. The example uses 192pt.</td></tr>
+    <tr><td>Left / right wings</td><td>Normally 110pt / 78pt. Height remains the display's top inset. Stop and Cancel retain 20pt and 22pt widths.</td></tr>
+    <tr><td>Waveform</td><td>Shrinks to remaining width before controls; right padding is 6pt per side, gaps 4pt. Instruction disclosure moves left.</td></tr>
+    <tr><td>Clearance</td><td>32pt less coverage at the usual right edge. This is a fixed first pass, not live detection of the system mic indicator. Other display and menu-bar layouts need validation.</td></tr>
+  </table>
+
+  <h3>Quill Conversation Answer</h3>
+  <div class="component-preview preview-scroll">
+    <div style="width:380px;max-width:100%;background:#000;color:#fff;border-radius:0 0 18px 18px;overflow:hidden">
+      <div style="display:flex;align-items:center;gap:8px;height:32px;padding:0 16px;border-bottom:1px solid #333">
+        <img src="../assets/quill-icon.svg" alt="" style="width:18px;height:18px;filter:brightness(0) invert(1)">
+        <strong style="font-size:13px">Quill</strong><span aria-label="Collapse">⌃</span>
+        <span style="margin-left:auto" aria-label="Dismiss conversation">×</span>
+      </div>
+      <div style="padding:16px">
+        <div style="font-size:12px;color:rgba(255,255,255,.6);margin-bottom:10px">What is the capital of Azerbaijan?</div>
+        <div style="font-size:14px;line-height:1.5">The capital of Azerbaijan is Baku.</div>
+        <div style="display:flex;gap:16px;align-items:center;margin-top:12px;height:26px;font-size:12px;color:#aaa">
+          <span>Copy</span><span style="margin-left:auto">Follow up</span><span aria-label="New conversation">✎</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="pattern-note">The answer panel shares the visible notch bar's width and horizontal origin. Natural content height is bounded to 96–420pt; long answers scroll. Use 16pt panel padding, a 10pt question/answer gap, and a 26pt footer separated by 12pt. Question text uses the 12pt helper role (three-line limit); selectable Markdown answers use 14pt body. Copy confirms success; Follow up starts hands-free capture; holding and releasing the shortcut submits a follow-up in the same conversation. Dismiss clears active context; New conversation starts fresh. Preparation and recording use the same notch surface. Question transcription is hidden until recording stops. This static specimen illustrates layout; native checks establish hit testing, focus, wrapping and display placement.</p>
+
+  <h3>Live Meeting Transcript</h3>
+  <p>Manual recordings prompt after 45 seconds without transcript activity. The reminder lasts 30 seconds, pauses dismissal on hover, and never stops recording automatically. Paused recordings do not prompt.</p>
+  <p>Pause/Resume and Stop keep single-line labels at their intrinsic size. Narrow meeting headers move the recording status above the controls instead of squeezing them into tall buttons.</p>
+  <p>In-progress speech and newest captions lead the Live tab. Reading older captions freezes the displayed snapshot so incoming speech cannot move the text. A compact “↑ New messages” action returns to the latest captions; Copy always includes the current full transcript. Pill and notch hover transcripts retain their chronological order.</p>
+  <p>Shortcut activation-delay fields accept an editable numeric draft. Validate on Return or focus loss, allowing intermediate values such as an empty field or “1”.</p>
+
+  <h3>Computer-Use Expansion</h3>
+  <p class="pattern-note">Center the expanded panel beneath the visible asymmetric bar, 16pt left of the camera center for the usual 110pt/78pt wings. Keep the camera gap fixed. Instruction text uses 13pt; up to three recent tool summaries use 10pt and at most two lines each. The panel starts at 100pt and adds 30pt per response, to 190pt. Summaries describe the operation and outcome (for example, “Read page text”); full responses, observations, and tool arguments remain in Timeline.</p>
+  <div class="component-preview" style="max-width:440px;background:#0e0e0e;color:white;padding:10px 18px;border-radius:0 0 18px 18px">
+    <div style="font-size:12px;color:rgba(255,255,255,.65)">Instruction</div>
+    <p style="font-size:13px;margin:6px 0">Can you open Twitter on Google Chrome?</p>
+    <div style="font-size:12px;border-top:1px solid #444;padding-top:6px">Working…</div>
+    <p style="font-size:10px;color:rgba(255,255,255,.75);margin-top:6px">✓ Opened app</p>
+    <p style="font-size:10px;color:rgba(255,255,255,.75);margin-top:6px">✓ Navigated to page</p>
+  </div>
+
+  <h3>Provider Logos &amp; Sharing</h3>
+  <p class="pattern-note">Provider marks occupy a consistent 32×32pt slot. Apple and the existing OpenAI vector use a 23pt primary-color mark; other provider assets use a 24pt image on a white 32pt badge with 8pt corners. Preserve original brand colors. Social sharing moves from the sidebar to About, retaining the existing word-milestone eligibility.</p>
+
+  <h3>Time Turner History &amp; Recap</h3>
+  <p class="pattern-note">Center the formatted day between the title and capture controls in wide windows. At narrow widths the day moves to its own centered row. Selecting the date opens a calendar. Use the meeting pause/resume control, including its icon and selected style.</p>
+  <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px;padding:20px;border:1px solid var(--border);border-radius:12px">
+    <strong style="font-size:26px">Time Turner</strong>
+    <span style="font-size:14px;text-align:center">‹ &nbsp; 1 Nov 2026 &nbsp; ▦ &nbsp; ›</span>
+    <span style="font-size:12px;text-align:right">Ⅱ Pause &nbsp; ⚙</span>
+  </div>
+  <p class="pattern-note">Recap screenshot citations show actual 144×90pt image previews above their timestamp, with 6pt padding and 10pt corners. They open the matching History capture. Previews resolve the current media location after compaction; expired screenshots show a compact explicit state while retained text stays accessible. Meeting citations remain text links. Search shows progress while results load, rather than an empty-history message.</p>
+
+  <h3>About · Privacy</h3>
+  <div style="padding:20px;border:1px solid var(--border);border-radius:12px;max-width:620px">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:20px;font-size:14px">
+      <span>Disable anonymous analytics</span>
+      <span role="img" aria-label="Switch off by default" style="flex:none;width:32px;height:20px;border-radius:10px;background:var(--border);padding:2px"><span style="display:block;width:16px;height:16px;border-radius:50%;background:var(--text-secondary)"></span></span>
+    </div>
+    <p style="font-size:12px;color:var(--text-secondary);margin-top:12px">Stops anonymous usage and error analytics from being sent to TelemetryDeck. Applies immediately on this Mac. Requests already sent cannot be recalled.</p>
+  </div>
+  <p class="pattern-note">Use the shared compact switch, off by default, and wrapping helper text. The privacy preference is separate from automatic issue-reporting prompts. The enabled switch retains the saved accent in Ultra Dark.</p>
+
+  <h3>Timeline Privacy Mode</h3>
+  <p class="pattern-note">Timeline omits the inline iCloud companion/status card. The compact header sync control and Settings → General retain sync setup, status and recovery actions.</p>
+  <div class="settings-card">
+    <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:12px">
+      <label style="font-size:12px">Privacy <input type="checkbox" role="switch" aria-label="Privacy mode" style="accent-color:var(--accent)"></label>
+    </div>
+    <p class="pattern-note">Of new activity on this Mac, only meetings and their recordings are saved. Time Turner and Cotypist are paused.</p>
+  </div>
+  <p class="pattern-note">The native switch sits beside Timeline filters below search, wrapping onto a trailing second row at narrow widths. Default off; use the saved switch accent in every theme. Anonymous analytics has its own independent control.</p>
+
+  <h3>What's New in muesli 0.8.6</h3>
+  <div class="component-preview" style="max-width:380px;display:block;padding:20px;border:1px solid var(--border);border-radius:8px;background:var(--bg-raised)">
+    <div style="display:flex;align-items:center;gap:12px">
+      <img src="../assets/quill-icon.svg" alt="Quill feather" style="width:24px;height:24px">
+      <span style="font-size:11px">QUILL · 4 OF 10</span>
+    </div>
+    <p style="font-size:20px;font-weight:600;margin:16px 0">Your spoken assistant</p>
+    <p style="font-size:14px">Ask a question, follow up, or ask Quill to rewrite selected text. Configure Quill in Settings → Experimental.</p>
+    <div style="display:flex;justify-content:space-between;margin-top:16px;font-size:14px"><span>Back</span><span>Next →</span></div>
+  </div>
+  <p class="pattern-note">Reuse Quill's bundled feather and Time Turner's orbital hourglass. Other cards use their feature symbols: Chat bubbles, dictation waveform, Cotypist text cursor, app formatting text, meeting record circle, search magnifier, model CPU and cleanup sparkles. The tour changes destinations without changing settings or starting capture. A missing target keeps the card centered and navigable. Wait for the dashboard's first ordered layout, ignore subpixel geometry churn, and cancel nonanimated Settings/Models scrolls when the target or destination changes. This specimen abbreviates the card's copy; the native catalog retains provider/privacy disclosures.</p>
+
+  <h3>Insights Session Vocabulary</h3>
+  <p class="pattern-note">App/model rankings count one saved, non-deleted dictation record as one session within the selected date range, including synced dictations. Duration and streaming chunks do not multiply the count. Meetings, Quill, and computer-use records are excluded from these rankings. Rank by session count, then word count.</p>
+  <p class="pattern-note">Known counting inconsistency: the overview's Dictation sessions total uses the broader history cache, which still includes saved Quill/computer-use records. This reference documents current behavior; this PR does not change the aggregation policy.</p>
+</section>
+
+<!-- FOOTER -->
+<section style="text-align:center;padding:60px 40px;color:var(--text-tertiary);font-size:12px">
+  <div class="divider"></div>
+  <p>muesli design language system &middot; Updated October 30, 2026</p>
+  <p style="margin-top:4px">Source of truth: <code>MuesliTheme.swift</code> &middot; <code>FloatingIndicatorController.swift</code> &middot; <code>SidebarView.swift</code></p>
+</section>
+
+<script>
+  document.getElementById('theme-toggle').addEventListener('change', function () {
+    document.documentElement.dataset.theme = this.value;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,797 @@
+import Testing
+import Foundation
+import MuesliCore
+@testable import MuesliNativeApp
+
+@Suite("SpeechSegment")
+struct SpeechSegmentTests {
+
+    @Test("stores start, end, text")
+    func basicConstruction() {
+        let segment = SpeechSegment(start: 1.5, end: 3.0, text: "Hello world")
+        #expect(segment.start == 1.5)
+        #expect(segment.end == 3.0)
+        #expect(segment.text == "Hello world")
+    }
+}
+
+@Suite("SpeechTranscriptionResult")
+struct SpeechTranscriptionResultTests {
+
+    @Test("stores text and segments")
+    func basicConstruction() {
+        let result = SpeechTranscriptionResult(
+            text: "Full text",
+            segments: [
+                SpeechSegment(start: 0, end: 1, text: "Full"),
+                SpeechSegment(start: 1, end: 2, text: "text"),
+            ]
+        )
+        #expect(result.text == "Full text")
+        #expect(result.segments.count == 2)
+    }
+
+    @Test("empty result")
+    func emptyResult() {
+        let result = SpeechTranscriptionResult(text: "", segments: [])
+        #expect(result.text.isEmpty)
+        #expect(result.segments.isEmpty)
+    }
+}
+
+@Suite("Inference serialization gate")
+struct InferenceGateTests {
+
+    @Test("cancelled waiter is removed before next slot")
+    func cancelledWaiterDoesNotConsumeSlot() async throws {
+        let gate = InferenceGate()
+        try await gate.acquire()
+
+        let cancelled = Task {
+            try await gate.acquire()
+            await gate.release()
+            return true
+        }
+
+        try await Task.sleep(for: .milliseconds(10))
+        #expect(await gate.queuedWaiterCount() == 1)
+
+        cancelled.cancel()
+        try await Task.sleep(for: .milliseconds(30))
+        #expect(await gate.queuedWaiterCount() == 0)
+
+        let next = Task {
+            try await gate.acquire()
+            await gate.release()
+            return true
+        }
+
+        try await Task.sleep(for: .milliseconds(10))
+        await gate.release()
+        #expect(try await next.value)
+
+        do {
+            _ = try await cancelled.value
+            Issue.record("Cancelled waiter unexpectedly acquired the inference slot")
+        } catch is CancellationError {
+            // Expected path.
+        } catch {
+            Issue.record("Cancelled waiter failed with unexpected error: \(error)")
+        }
+    }
+}
+
+@Suite("TranscriptionCoordinator routing")
+struct TranscriptionCoordinatorTests {
+
+    @Test("self-preparing file backends route without coordinator preparation",
+          arguments: ["bodhan", "apple-speech", "nemotron35", "cohere", "gemma4-litert"])
+    func selfPreparingFileRouting(backend: String) async throws {
+        let coordinator = TranscriptionCoordinator(), trace = RequestedModelTrace()
+        await coordinator.testingInstallASR(prepare: { await trace.prepare($0.model) }, infer: { _, _ in .init(text: "accepted", segments: []) })
+        let option = BackendOption(backend: backend, model: "synthetic", label: "Mock backend",
+            sizeLabel: "test", description: "Synthetic routing fixture", recommended: false)
+        #expect(try await coordinator.transcribeDictation(at: URL(fileURLWithPath: "/synthetic.wav"), backend: option).text == "Accepted")
+        #expect(await trace.prepared.isEmpty)
+    }
+
+    @Test("requested models retain ownership while independent backends progress",
+          arguments: ["same-whisper", "different-whisper", "gemma-meeting", "gemma-dictation", "whisper-parakeet", "parakeet-whisper", "whisper-apple", "apple-whisper", "cancelled-whisper"])
+    func concurrentRequestedModels(scenario: String) async throws {
+        let coordinator = TranscriptionCoordinator()
+        let entered = TranscriptionLifecycleTestLatch(), release = TranscriptionLifecycleTestLatch()
+        let models = RequestedModelTrace(), waiting = AsyncStream<Void>.makeStream()
+        defer { waiting.continuation.finish() }
+        let cancelled = scenario == "cancelled-whisper"
+        let independent = !scenario.hasSuffix("whisper") || scenario == "parakeet-whisper" || scenario == "apple-whisper"
+        let meeting: BackendOption = scenario == "gemma-meeting" ? .gemma4E2BLiteRT
+            : (scenario == "apple-whisper" ? .appleSpeechAnalyzer : (scenario == "parakeet-whisper" || scenario == "gemma-dictation" ? .parakeetEnglish : .whisperSmall))
+        let dictation: BackendOption = scenario == "gemma-dictation" ? .gemma4E2BLiteRT
+            : (scenario == "whisper-apple" ? .appleSpeechAnalyzer : (scenario == "whisper-parakeet" || scenario == "gemma-meeting" ? .parakeetEnglish : (scenario == "same-whisper" ? meeting : .whisperTiny)))
+        let inferred = TranscriptionLifecycleTestCounter(), preloaded = TranscriptionLifecycleTestCounter()
+        await coordinator.testingInstallASR(onWait: { waiting.continuation.yield(()) }, prepare: { await models.prepare($0.model) }, infer: { backend, url in
+            if url.lastPathComponent == "meeting.wav" { await entered.signal(); await release.wait() }
+            if !independent { #expect(await models.loaded == backend.model) }
+            return .init(text: independent ? "accepted" : backend.model, segments: [])
+        })
+        let first = Task { try await coordinator.transcribeMeeting(at: URL(fileURLWithPath: "/meeting.wav"), backend: meeting) }
+        await entered.wait()
+        var second = Task {
+            let result = try await coordinator.transcribeDictation(at: URL(fileURLWithPath: "/dictation.wav"), backend: dictation)
+            await inferred.increment()
+            return result
+        }
+        let preload = Task {
+            if cancelled { return }
+            try await coordinator.preloadRequired(backend: dictation, includeMeetingHelpers: false)
+            await preloaded.increment()
+        }
+        let unloaded = TranscriptionLifecycleTestCounter()
+        let unload = Task {
+            if meeting == .parakeetEnglish { await coordinator.unloadFluidAudioTranscriber(ifLoadedModelID: meeting.model); await unloaded.increment() }
+        }
+        if independent {
+            for _ in 0..<100 {
+                if await inferred.value == 1, await preloaded.value == 1 { break }
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            #expect(await inferred.value == 1, "Independent dictation must finish while meeting inference is held")
+            #expect(await preloaded.value == 1, "Independent preload must finish while meeting inference is held")
+        } else {
+            var arrivals = waiting.stream.makeAsyncIterator()
+            _ = await arrivals.next()
+            if cancelled {
+                second.cancel()
+                await #expect(throws: CancellationError.self) { try await second.value }
+                second = Task { try await coordinator.transcribeDictation(at: URL(fileURLWithPath: "/dictation.wav"), backend: dictation) }
+            } else {
+                _ = await arrivals.next()
+            }
+            #expect(await models.prepared == [meeting.model])
+        }
+        #expect(await unloaded.value == 0)
+        await release.signal()
+        await unload.value
+        #expect(await unloaded.value == (meeting == .parakeetEnglish ? 1 : 0))
+        #expect(try await first.value.text == (independent ? "Accepted" : meeting.model.capitalized))
+        let dictationResult = try await second.value
+        #expect(dictationResult.text == (independent ? "Accepted" : dictation.model.capitalized))
+        try await preload.value
+
+    }
+
+    @Test("coordinator initializes without crash")
+    func initDoesNotCrash() {
+        let _ = TranscriptionCoordinator()
+    }
+
+    @Test("backend routing covers all known backends")
+    func allBackendsCovered() {
+        var backends = Set(BackendOption.all.map(\.backend))
+        backends.insert(BackendOption.appleSpeechAnalyzer.backend)
+        #expect(backends == TranscriptionCoordinator.explicitlyRoutedBackendIdentifiers.union(["fluidaudio"]))
+    }
+
+    @Test("Apple Speech cleanup waits for an active use")
+    func appleSpeechCleanupWaitsForActiveUse() async {
+        let lifecycle = AppleSpeechUseLifecycle()
+        let cleanupCount = TranscriptionLifecycleTestCounter()
+
+        await lifecycle.beginUse()
+        await lifecycle.requestCleanup {
+            await cleanupCount.increment()
+        }
+
+        #expect(await lifecycle.snapshot() == .init(
+            activeUseCount: 1,
+            hasDeferredCleanup: true,
+            isCleaningUp: false
+        ))
+        #expect(await cleanupCount.value == 0)
+
+        await lifecycle.endUse()
+        #expect(await cleanupCount.value == 1)
+    }
+
+    @Test("Apple Speech cleanup waits for dictation and meeting uses")
+    func appleSpeechCleanupWaitsForCombinedUses() async {
+        let lifecycle = AppleSpeechUseLifecycle()
+        let cleanupCount = TranscriptionLifecycleTestCounter()
+
+        await lifecycle.beginUse()
+        await lifecycle.beginUse()
+        await lifecycle.requestCleanup {
+            await cleanupCount.increment()
+        }
+
+        await lifecycle.endUse()
+        #expect(await cleanupCount.value == 0)
+        await lifecycle.endUse()
+        #expect(await cleanupCount.value == 1)
+    }
+
+    @Test("a newer Apple Speech use cancels a deferred stale cleanup")
+    func newerAppleSpeechUseCancelsDeferredCleanup() async {
+        let lifecycle = AppleSpeechUseLifecycle()
+        let cleanupCount = TranscriptionLifecycleTestCounter()
+
+        await lifecycle.beginUse()
+        await lifecycle.requestCleanup {
+            await cleanupCount.increment()
+        }
+        await lifecycle.beginUse()
+
+        await lifecycle.endUse()
+        await lifecycle.endUse()
+
+        #expect(await cleanupCount.value == 0)
+        #expect(await lifecycle.snapshot() == .init(
+            activeUseCount: 0,
+            hasDeferredCleanup: false,
+            isCleaningUp: false
+        ))
+    }
+
+    @Test("a new Apple Speech use waits for in-flight cleanup")
+    func appleSpeechUseWaitsForCleanup() async {
+        let lifecycle = AppleSpeechUseLifecycle()
+        let cleanupStarted = TranscriptionLifecycleTestLatch()
+        let allowCleanup = TranscriptionLifecycleTestLatch()
+        let useStarted = TranscriptionLifecycleTestCounter()
+
+        let cleanupTask = Task {
+            await lifecycle.requestCleanup {
+                await cleanupStarted.signal()
+                await allowCleanup.wait()
+            }
+        }
+        await cleanupStarted.wait()
+
+        let useTask = Task {
+            await lifecycle.beginUse()
+            await useStarted.increment()
+        }
+        for _ in 0..<100 {
+            if (await lifecycle.snapshot()).activeUseCount > 0 { break }
+            await Task.yield()
+        }
+
+        #expect((await lifecycle.snapshot()).activeUseCount == 1)
+        #expect(await useStarted.value == 0)
+        #expect((await lifecycle.snapshot()).isCleaningUp)
+
+        await allowCleanup.signal()
+        await cleanupTask.value
+        await useTask.value
+
+        #expect(await useStarted.value == 1)
+        await lifecycle.endUse()
+    }
+
+    @Test("a newer cleanup request survives an older in-flight cleanup")
+    func newerAppleSpeechCleanupIsNotDropped() async {
+        let lifecycle = AppleSpeechUseLifecycle()
+        let firstCleanupStarted = TranscriptionLifecycleTestLatch()
+        let allowFirstCleanup = TranscriptionLifecycleTestLatch()
+        let secondCleanupCount = TranscriptionLifecycleTestCounter()
+
+        let firstCleanupTask = Task {
+            await lifecycle.requestCleanup {
+                await firstCleanupStarted.signal()
+                await allowFirstCleanup.wait()
+            }
+        }
+        await firstCleanupStarted.wait()
+
+        let useTask = Task {
+            await lifecycle.beginUse()
+        }
+        for _ in 0..<100 {
+            if (await lifecycle.snapshot()).activeUseCount > 0 { break }
+            await Task.yield()
+        }
+        #expect((await lifecycle.snapshot()).activeUseCount == 1)
+
+        let secondCleanupTask = Task {
+            await lifecycle.requestCleanup {
+                await secondCleanupCount.increment()
+            }
+        }
+        for _ in 0..<100 {
+            if (await lifecycle.snapshot()).hasDeferredCleanup { break }
+            await Task.yield()
+        }
+        #expect((await lifecycle.snapshot()).hasDeferredCleanup)
+
+        await allowFirstCleanup.signal()
+        await firstCleanupTask.value
+        await useTask.value
+        await secondCleanupTask.value
+
+        #expect(await secondCleanupCount.value == 0)
+        #expect((await lifecycle.snapshot()).hasDeferredCleanup)
+
+        await lifecycle.endUse()
+        #expect(await secondCleanupCount.value == 1)
+    }
+}
+
+private actor TranscriptionLifecycleTestCounter {
+    private(set) var value = 0
+
+    func increment() {
+        value += 1
+    }
+}
+
+private actor TranscriptionLifecycleTestLatch {
+    private var isSignaled = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        if isSignaled { return }
+        await withCheckedContinuation { continuation in
+            waiters.append(continuation)
+        }
+    }
+
+    func signal() {
+        isSignaled = true
+        let pending = waiters
+        waiters.removeAll()
+        for waiter in pending {
+            waiter.resume()
+        }
+    }
+}
+
+@Suite("CohereTranscribeLanguage")
+struct CohereTranscribeLanguageTests {
+
+    @Test("english prompt ids match the current default prompt")
+    func englishPromptIds() {
+        #expect(
+            CohereTranscribeLanguage.english.promptIds == [13764, 7, 4, 16, 62, 62, 5, 9, 11, 13]
+        )
+    }
+
+    @Test("german prompt ids swap in the german language token")
+    func germanPromptIds() {
+        #expect(
+            CohereTranscribeLanguage.german.promptIds == [13764, 7, 4, 16, 76, 76, 5, 9, 11, 13]
+        )
+    }
+
+    @Test("unset and unsupported codes fall back to english")
+    func resolvedFallbacks() {
+        #expect(CohereTranscribeLanguage.resolved(nil) == .english)
+        #expect(CohereTranscribeLanguage.resolved("xx") == .english)
+    }
+}
+
+@Suite("CohereTranscribeUtils")
+struct CohereTranscribeUtilsTests {
+
+    @Test("single transcript returns unchanged")
+    func singleTranscript() {
+        let result = CohereTranscribeUtils.mergeOverlappingTranscripts(["Hello world"])
+        #expect(result == "Hello world")
+    }
+
+    @Test("empty list returns empty string")
+    func emptyList() {
+        #expect(CohereTranscribeUtils.mergeOverlappingTranscripts([]) == "")
+    }
+
+    @Test("no overlap joins with space")
+    func noOverlap() {
+        let result = CohereTranscribeUtils.mergeOverlappingTranscripts([
+            "The quick brown fox",
+            "jumped over the lazy dog",
+        ])
+        #expect(result == "The quick brown fox jumped over the lazy dog")
+    }
+
+    @Test("exact trigram overlap deduplicates")
+    func exactOverlap() {
+        let result = CohereTranscribeUtils.mergeOverlappingTranscripts([
+            "I went to the store and bought some milk",
+            "and bought some milk then came home",
+        ])
+        #expect(result == "I went to the store and bought some milk then came home")
+    }
+
+    @Test("case-insensitive trigram matching")
+    func caseInsensitive() {
+        let result = CohereTranscribeUtils.mergeOverlappingTranscripts([
+            "The Model Works well",
+            "the model works well on device",
+        ])
+        #expect(result == "The Model Works well on device")
+    }
+
+    @Test("cleanTranscript strips endoftext token")
+    func stripsEndOfText() {
+        let result = CohereTranscribeUtils.cleanTranscript("Hello world<|endoftext|>garbage after")
+        #expect(result == "Hello world")
+    }
+
+    @Test("cleanTranscript strips special tokens")
+    func stripsSpecialTokens() {
+        let result = CohereTranscribeUtils.cleanTranscript("Hello<|nospeech|> world<|pnc|>")
+        #expect(result == "Hello world")
+    }
+
+    @Test("cleanTranscript trims repeated suffix")
+    func trimsRepeatedSuffix() {
+        // Split on ". " produces: ["First", "Second", "Third", "Fourth", "Second", "more"]
+        // Position 4 "Second" matches position 1 "Second", i-j=3 ≤ 3 → truncate at position 4
+        let result = CohereTranscribeUtils.cleanTranscript(
+            "First. Second. Third. Fourth. Second. more text"
+        )
+        #expect(result == "First. Second. Third. Fourth.")
+    }
+
+    @Test("cleanTranscript passes normal text unchanged")
+    func normalTextUnchanged() {
+        #expect(CohereTranscribeUtils.cleanTranscript("Normal transcription text.") == "Normal transcription text.")
+    }
+}
+
+@Suite("TranscriptionEngineArtifactsFilter")
+struct TranscriptionEngineArtifactsFilterTests {
+
+    @Test(arguments: ["*crickets*", "*cheers*", "**APPLAUSE**", "[Cheering]", "(laughter)",
+                      "<music>", "[background_music]", "*crickets chirping*", "(audience laughing)",
+                      "* cheers and applause! *"])
+    func removesDecoratedSoundCues(cue: String) {
+        #expect(TranscriptionEngineArtifactsFilter.apply(cue).isEmpty)
+        #expect(TranscriptionEngineArtifactsFilter.apply("Hello \(cue) world.") == "Hello world.")
+        #expect(TranscriptionEngineArtifactsFilter.apply("Hello \(cue), world.") == "Hello, world.")
+        let segments = TranscriptionEngineArtifactsFilter.apply(to: [
+            SpeechSegment(start: 0, end: 1, text: cue),
+            SpeechSegment(start: 1, end: 2, text: "Hello \(cue) world.")])
+        #expect(segments.map(\.text) == ["Hello world."])
+        #expect(segments.map(\.start) == [1])
+    }
+
+    @Test(arguments: ["Cheers, everyone!", "I heard crickets and cheers.", "Thank you.",
+                      "We study music and laughter.", "*music theory*", "(cheers from my friends)",
+                      "[a useful note]", "a * b", "a < b > c"])
+    func preservesSpokenWordsAndUnrelatedMarkup(text: String) {
+        #expect(TranscriptionEngineArtifactsFilter.apply(text) == text)
+    }
+
+    @Test(arguments: ["Hello *crickets* world.", "Hello **cheers** world.",
+                      "Hello [crickets chirping], world.", "Hello (laughter) again.",
+                      "Hello *music theory* again.", "Hello *bold* [cheers] again.",
+                      "வணக்கம் *crickets* நண்பர்களே."])
+    func cueSplitAcrossUpdatesNeverRevisesAnEmittedPrefix(text: String) {
+        var raw = ""
+        var prior = ""
+        for character in text {
+            raw.append(character)
+            let visible = TranscriptionEngineArtifactsFilter.applyToCommittedText(raw)
+            #expect(visible.hasPrefix(prior), "Revised visible prefix: \(prior) -> \(visible)")
+            prior = visible
+        }
+        #expect(prior == TranscriptionEngineArtifactsFilter.apply(text))
+    }
+
+    @Test func incompleteCueStaysInternalUntilRecognizedOrDisambiguated() {
+        #expect(TranscriptionEngineArtifactsFilter.applyToCommittedText("Hello *cric") == "Hello")
+        #expect(TranscriptionEngineArtifactsFilter.applyToPartialText("Hello [cheer") == "Hello")
+        #expect(TranscriptionEngineArtifactsFilter.applyToCommittedText("Hello *cricket bat*") == "Hello *cricket bat*")
+        // Final cleanup preserves unmatched markup rather than guessing away speech.
+        #expect(TranscriptionEngineArtifactsFilter.apply("Hello *cricket bat") == "Hello *cricket bat")
+    }
+
+    @Test("returns empty string for known artifact")
+    func blankAudioArtifact() {
+        #expect(TranscriptionEngineArtifactsFilter.apply("[blank_audio]") == "")
+    }
+
+    @Test("matching is case-insensitive")
+    func caseInsensitive() {
+        #expect(TranscriptionEngineArtifactsFilter.apply("[BLANK_AUDIO]") == "")
+    }
+
+    @Test("trims surrounding whitespace before matching")
+    func trailingWhitespace() {
+        #expect(TranscriptionEngineArtifactsFilter.apply("  [blank_audio]  \n") == "")
+    }
+
+    @Test("passes through normal transcription unchanged")
+    func normalTextUnchanged() {
+        #expect(TranscriptionEngineArtifactsFilter.apply("Hello world") == "Hello world")
+    }
+
+    @Test("passes through empty string unchanged")
+    func emptyTextUnchanged() {
+        #expect(TranscriptionEngineArtifactsFilter.apply("") == "")
+    }
+
+    @Test("strips artifact when it appears mid-sentence")
+    func midSentenceArtifact() {
+        let text = "Hello [blank_audio] world"
+        #expect(TranscriptionEngineArtifactsFilter.apply(text) == "Hello world")
+    }
+
+    @Test("strips decorated streaming blank-audio artifact")
+    func decoratedStreamingArtifact() {
+        #expect(TranscriptionEngineArtifactsFilter.apply(">> [BLANK_AUDIO]") == "")
+        #expect(TranscriptionEngineArtifactsFilter.apply(">> [BLANK_AUDIO] Hello") == "Hello")
+        #expect(TranscriptionEngineArtifactsFilter.apply(">> Hello") == ">> Hello")
+    }
+
+    @Test("strips model control tokens and non-speech annotations")
+    func controlTokens() {
+        #expect(
+            TranscriptionEngineArtifactsFilter.apply("<EOU> Hello <EOB> [silence]") ==
+                "Hello"
+        )
+    }
+
+    @Test("strips foreign-language placeholders without removing ordinary sentences")
+    func foreignLanguagePlaceholder() {
+        #expect(TranscriptionEngineArtifactsFilter.apply("[SPEAKING IN FOREIGN LANGUAGE]") == "")
+        #expect(
+            TranscriptionEngineArtifactsFilter.apply("Speaking in a foreign language.") ==
+                "Speaking in a foreign language."
+        )
+        #expect(TranscriptionEngineArtifactsFilter.apply("Hello [speaking in foreign language] world") == "Hello world")
+        #expect(TranscriptionEngineArtifactsFilter.apply("[screaming]") == "")
+        #expect(
+            TranscriptionEngineArtifactsFilter.apply("We discussed speaking in foreign language classes.") ==
+                "We discussed speaking in foreign language classes."
+        )
+    }
+
+    @Test("strips any Whisper control token such as nocaptions")
+    func whisperControlTokens() {
+        #expect(TranscriptionEngineArtifactsFilter.apply("<|nocaptions|>") == "")
+        #expect(TranscriptionEngineArtifactsFilter.apply("Det er <|nocaptions|> viktig") == "Det er viktig")
+        #expect(TranscriptionEngineArtifactsFilter.apply("<|no|><|transcribe|>Hei") == "Hei")
+        #expect(TranscriptionEngineArtifactsFilter.apply("a < b | c > d") == "a < b | c > d")
+    }
+
+    @Test("cleans segment text and drops segments left empty")
+    func cleansSegments() {
+        let segments = [
+            SpeechSegment(start: 0, end: 1, text: "<|nocaptions|>"),
+            SpeechSegment(start: 1, end: 2, text: "Hei <|nospeech|> alle"),
+            SpeechSegment(start: 2, end: 3, text: "Det er bra"),
+        ]
+        let cleaned = TranscriptionEngineArtifactsFilter.apply(to: segments)
+        #expect(cleaned.map(\.text) == ["Hei alle", "Det er bra"])
+        #expect(cleaned.map(\.start) == [1, 2])
+        #expect(cleaned.map(\.end) == [2, 3])
+        #expect(TranscriptionEngineArtifactsFilter.apply(to: [segments[0]]).isEmpty)
+    }
+
+    @Test("strips leaked prompt suffix from transcript")
+    func stripsLeakedPromptSuffix() {
+        let text = """
+        I'm testing local dictation. If a word is unclear, use the most likely word that fits well within the context of the overall sentence transcription.
+        """
+        #expect(
+            TranscriptionEngineArtifactsFilter.apply(text) ==
+                "I'm testing local dictation."
+        )
+    }
+
+    @Test("strips leaked prompt prefix from transcript")
+    func stripsLeakedPromptPrefix() {
+        let text = "Transcribe the spoken audio accurately. Testing whether this works or not."
+        #expect(
+            TranscriptionEngineArtifactsFilter.apply(text) ==
+                "Testing whether this works or not."
+        )
+    }
+
+    @Test("removes pure prompt leakage entirely")
+    func removesPurePromptLeakage() {
+        let text = """
+        Transcribe the spoken audio accurately. If a word is unclear, use the most likely word that fits well within the context of the overall sentence transcription.
+        """
+        #expect(TranscriptionEngineArtifactsFilter.apply(text) == "")
+    }
+}
+
+@Suite("Qwen3 post-processing output cleanup")
+struct Qwen3PostProcessingOutputCleanerTests {
+
+    @Test("removes think tags")
+    func stripsThinkTags() {
+        let raw = "<think>reasoning</think>Clean transcript"
+        #expect(Qwen3PostProcessorOutputCleaner.clean(raw) == "Clean transcript")
+    }
+
+    @Test("removes chat markup")
+    func stripsChatMarkup() {
+        let raw = "<|im_start|>assistant Hello world <|im_end|>"
+        #expect(Qwen3PostProcessorOutputCleaner.clean(raw) == "assistant Hello world")
+    }
+
+    @Test("removes leaked list-formatting instruction")
+    func stripsLeakedPromptInstruction() {
+        let raw = """
+        If the speaker is dictating a list, such as saying "first point", "second point", or "bullet point", format each item on its own line.
+        First point is ship it
+        """
+        #expect(Qwen3PostProcessorOutputCleaner.clean(raw) == "First point is ship it")
+    }
+
+    @Test("rejects assistant-style analysis output")
+    func rejectsAssistantStyleAnalysisOutput() {
+        let cleaned = """
+        The user is asking about the system prompt.
+
+        Analysis:
+        This is a question.
+
+        Action Plan:
+        1. Answer the question.
+        """
+        #expect(Qwen3PostProcessorOutputCleaner.shouldFallbackToInput(
+            cleaned: cleaned,
+            input: "What is the system prompt?"
+        ))
+    }
+
+    @Test("rejects runaway output")
+    func rejectsRunawayOutput() {
+        let cleaned = String(repeating: "Remove the filler word like. ", count: 40)
+        #expect(Qwen3PostProcessorOutputCleaner.shouldFallbackToInput(
+            cleaned: cleaned,
+            input: "What is the system prompt?"
+        ))
+    }
+
+    @Test("rejects oversized cleanup output")
+    func rejectsOversizedCleanupOutput() {
+        let input = String(repeating: "Please ship this note. ", count: 10)
+        let cleaned = String(repeating: "Please ship this note with unrelated additions. ", count: 12)
+        #expect(Qwen3PostProcessorOutputCleaner.shouldFallbackToInput(
+            cleaned: cleaned,
+            input: input
+        ))
+    }
+
+    @Test("rejects short-input hallucination expansion")
+    func rejectsShortInputHallucinationExpansion() {
+        let cleaned = String(repeating: "This unrelated response should not replace a short dictation. ", count: 3)
+        #expect(Qwen3PostProcessorOutputCleaner.shouldFallbackToInput(
+            cleaned: cleaned,
+            input: "um yeah"
+        ))
+    }
+
+    @Test("rejects placeholder punctuation cleanup output")
+    func rejectsPlaceholderPunctuationCleanupOutput() {
+        for cleaned in ["...", ". . .", "---", "??"] {
+            #expect(Qwen3PostProcessorOutputCleaner.shouldFallbackToInput(
+                cleaned: cleaned,
+                input: "Please send the update to Priyanka."
+            ))
+        }
+    }
+
+    @Test("recognizes LLM.swift's empty-generation placeholder for S1-mini")
+    func recognizesS1MiniEmptyOutput() {
+        #expect(Qwen3PostProcessorOutputCleaner.isS1MiniEmptyOutput("..."))
+        #expect(Qwen3PostProcessorOutputCleaner.isS1MiniEmptyOutput(". . ."))
+        #expect(Qwen3PostProcessorOutputCleaner.isS1MiniEmptyOutput("…"))
+        #expect(!Qwen3PostProcessorOutputCleaner.isS1MiniEmptyOutput("Okay."))
+    }
+
+    @available(macOS 15, *)
+    @Test("local cleanup keeps the captured configuration across model switches")
+    func localCleanupKeepsCapturedConfigurationAcrossModelSwitches() async {
+        let configurableURL = URL(fileURLWithPath: "/tmp/muesli-configurable-cleanup-test.gguf")
+        let s1MiniURL = URL(fileURLWithPath: "/tmp/muesli-s1-mini-cleanup-test.gguf")
+        let configurable = Qwen3PostProcessor.Configuration(
+            modelURL: configurableURL,
+            systemPrompt: "Configurable prompt",
+            inputFormat: .configurable
+        )
+        let s1Mini = Qwen3PostProcessor.Configuration(
+            modelURL: s1MiniURL,
+            systemPrompt: PostProcessorOption.s1MiniSystemPrompt,
+            inputFormat: .s1Mini
+        )
+        let processor = Qwen3PostProcessor(
+            modelURL: configurable.modelURL,
+            systemPrompt: configurable.systemPrompt,
+            inputFormat: configurable.inputFormat
+        )
+
+        // Configurable -> S1-mini: the active configuration changes, but the
+        // already captured configurable request must still use its own model.
+        await processor.reconfigure(
+            modelURL: s1Mini.modelURL,
+            systemPrompt: s1Mini.systemPrompt,
+            inputFormat: s1Mini.inputFormat
+        )
+        await assertMissingModel(
+            processor: processor,
+            configuration: configurable,
+            expectedPath: configurableURL.path
+        )
+
+        // S1-mini -> configurable follows the same rule in the other direction.
+        await processor.reconfigure(
+            modelURL: configurable.modelURL,
+            systemPrompt: configurable.systemPrompt,
+            inputFormat: configurable.inputFormat
+        )
+        await assertMissingModel(
+            processor: processor,
+            configuration: s1Mini,
+            expectedPath: s1MiniURL.path
+        )
+    }
+
+    @available(macOS 15, *)
+    @Test("effective local generation configuration preserves the token budget")
+    func effectiveConfigurationPreservesTokenBudget() {
+        let configuration = Qwen3PostProcessor.Configuration(
+            modelURL: URL(fileURLWithPath: "/tmp/muesli-quill-budget-test.gguf"),
+            systemPrompt: QuilTransformationPrompt.system,
+            inputFormat: .configurable,
+            maxTokenCount: Qwen3PostProcessorConfig.quilMaxContextTokens
+        )
+
+        let effective = Qwen3PostProcessor.effectiveConfiguration(for: configuration)
+
+        #expect(effective.maxTokenCount == Qwen3PostProcessorConfig.quilMaxContextTokens)
+    }
+
+    @available(macOS 15, *)
+    private func assertMissingModel(
+        processor: Qwen3PostProcessor,
+        configuration: Qwen3PostProcessor.Configuration,
+        expectedPath: String
+    ) async {
+        do {
+            _ = try await processor.process("test", configuration: configuration)
+            Issue.record("Expected the test-only missing cleanup model to fail loading")
+        } catch {
+            #expect(error.localizedDescription.contains(expectedPath))
+        }
+    }
+
+    @Test("accepts short legitimate cleanup output")
+    func acceptsShortLegitimateCleanupOutput() {
+        for cleaned in ["OK.", "Sure.", "No."] {
+            #expect(!Qwen3PostProcessorOutputCleaner.shouldFallbackToInput(
+                cleaned: cleaned,
+                input: "okay sounds good"
+            ))
+        }
+    }
+
+    @Test("hosted cleanup sanitizer preserves dictated labels and quotes")
+    func hostedCleanupSanitizerPreservesLabelsAndQuotes() {
+        let raw = """
+        Subject: "Muesli launch notes"
+
+        Body: Ask Priyanka to review the "AI Models" settings copy.
+        """
+
+        let cleaned = TranscriptCleanupClient.cleanOutput(raw)
+
+        #expect(cleaned.contains(#"Subject: "Muesli launch notes""#))
+        #expect(cleaned.contains(#"Body: Ask Priyanka to review the "AI Models" settings copy."#))
+        #expect(!Qwen3PostProcessorOutputCleaner.shouldFallbackToInput(
+            cleaned: cleaned,
+            input: #"Subject quote Muesli launch notes body ask Priyanka to review the quote AI Models quote settings copy"#
+        ))
+    }
+}
+
+private actor RequestedModelTrace {
+    private(set) var prepared: [String] = []
+    private(set) var loaded: String?
+    func prepare(_ model: String) { prepared.append(model); loaded = model }
+}

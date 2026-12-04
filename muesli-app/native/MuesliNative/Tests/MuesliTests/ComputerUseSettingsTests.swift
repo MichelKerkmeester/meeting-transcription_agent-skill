@@ -1,0 +1,1847 @@
+import Foundation
+import Observation
+import os
+import SwiftUI
+import MuesliCore
+import Testing
+@testable import MuesliNativeApp
+
+@Suite("Computer use settings")
+@MainActor
+struct ComputerUseSettingsTests {
+    @Test("Feedback checks chord conflicts without changing the shared bare modifier rule")
+    func feedbackChordConflicts() async throws {
+        let feedback = HotkeyConfig.feedbackCaptureDefault
+        let bareOption = HotkeyConfig(keyCode: 61, label: "Right Option")
+        #expect(ShortcutHotkeyPolicy.hotkeysConflict(feedback, bareOption))
+        #expect(!ShortcutHotkeyPolicy.feedbackCaptureHotkeysConflict(feedback, bareOption))
+        #expect(ShortcutHotkeyPolicy.validateFeedbackCaptureHotkey(feedback, config: AppConfig()).didUpdate)
+        for modifiers: NSEvent.ModifierFlags in [[.option], [.option, .shift], [.option, .shift, .command]] {
+            let chord = HotkeyConfig.combination(modifiers: modifiers, keyCode: 1)
+            #expect(ShortcutHotkeyPolicy.feedbackCaptureHotkeysConflict(feedback, chord))
+            var config = AppConfig(); config.dictationHotkey = chord
+            #expect(!ShortcutHotkeyPolicy.validateFeedbackCaptureHotkey(feedback, config: config).didUpdate)
+        }
+        try await withShortcutSettings { controller, config in
+            #expect(!controller.updateFeedbackCaptureHotkey(bareOption).didUpdate)
+            await #expect(throws: MuesliSettings.Failure.self) {
+                try await controller.applySetting("feedback_capture_hotkey", value: "key:61")
+            }
+            let definition = try #require(controller.settingsDefinitions().first { $0.id == "feedback_capture_hotkey" })
+            #expect(!definition.choices.contains { $0.id.hasPrefix("key:") })
+            try await controller.applySetting("feedback_capture", value: "on")
+            #expect(config.load().enableFeedbackCapture)
+            #expect(controller.updateDictationHotkey(feedback).didUpdate == false)
+            #expect(controller.updateMeetingRecordingHotkey(feedback).didUpdate == false)
+            #expect(controller.updateQuilHotkey(.combination(modifiers: [.option], keyCode: 1)).didUpdate == false)
+            #expect(controller.updateFeedbackCaptureHotkey(.combination(modifiers: [.control], keyCode: 9)).didUpdate)
+            #expect(config.load().feedbackCaptureHotkey == .combination(modifiers: [.control], keyCode: 9))
+            #expect(controller.settingsDefinitions().contains { $0.id == "feedback_capture_hotkey" })
+            controller.resetShortcutDefaults()
+            #expect(config.load().feedbackCaptureHotkey == .feedbackCaptureDefault)
+            #expect(!config.load().enableFeedbackCapture)
+        }
+    }
+
+    @Test("Completed onboarding keeps dashboard destinations accessible without recording setup")
+    func dashboardAfterDeferredPermissions() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let database = DictationStore(databaseURL: directory.appendingPathComponent("muesli.db"))
+        try database.migrateIfNeeded()
+        let configStore = makeTestConfigStore(supportDirectory: directory)
+        var config = AppConfig()
+        config.hasCompletedOnboarding = true
+        config.onboardingUseCase = OnboardingUseCase.everything.rawValue
+        config.enablePushToTalk = false
+        configStore.save(config)
+        let controller = MuesliController(
+            runtime: RuntimePaths(repoRoot: directory, menuIcon: nil, appIcon: nil, bundlePath: nil),
+            dictationStore: database, configStore: configStore)
+        // No startup, permission grants or capture. Navigation must work independently.
+        for tab: DashboardTab in [.timeline, .meetingChat, .meetings, .settings] {
+            controller.openHistoryWindow(tab: tab)
+            #expect(controller.appState.selectedTab == tab)
+        }
+        controller.appState.selectedSettingsPane = .experimental
+        controller.showPermissionsSettings()
+        #expect(controller.appState.selectedTab == .settings)
+        #expect(controller.appState.selectedSettingsPane == .general)
+        #expect(controller.appState.requestsPermissionsSettings)
+        let settings = controller.settingsDefinitions()
+        for id in ["ocr_context", "cotypist_screen_context"] {
+            #expect(settings.first { $0.id == id }?.requestPermission != nil)
+        }
+    }
+
+    @Test("Recap sources use canonical settings with mandatory screen history")
+    func recapSourceDefinitions() async throws {
+        try await withShortcutSettings { controller, _ in
+            let definitions = controller.settingsDefinitions()
+            for kind in TimeTurnerRecapInput.allCases {
+                let setting = try #require(definitions.first { $0.id == kind.settingID })
+                #expect(setting.read(controller.config) == (kind == .meetings ? "on" : "off"))
+            }
+            #expect(!definitions.contains { $0.id == "recap_include_time_turner" })
+        }
+    }
+
+    @Test("Time Turner reductions require confirmation but remain voice discoverable")
+    func timeTurnerDeletionPolicy() async throws {
+        try await withShortcutSettings { controller, _ in
+            let definitions = controller.settingsDefinitions()
+            for (id, lower, higher) in [
+                ("time_turner_budget", "2", "20"),
+                ("time_turner_screenshot_retention", "1", "30"),
+                ("time_turner_history_retention", "7", "forever")
+            ] {
+                let setting = try #require(definitions.first { $0.id == id })
+                #expect(setting.voiceRestriction == nil)
+                #expect(setting.deletionConfirmation(controller.config, lower) != nil)
+                #expect(setting.deletionConfirmation(controller.config, higher) == nil)
+                #expect(setting.deletionConfirmation(controller.config, setting.read(controller.config)) == nil)
+            }
+            var unlimited = controller.config
+            unlimited.timeTurnerHistoryRetention = "forever"
+            unlimited.timeTurnerScreenshotRetention = "forever"
+            let screenshots = try #require(definitions.first { $0.id == "time_turner_screenshot_retention" })
+            #expect(screenshots.deletionConfirmation(unlimited, "90") != nil)
+            #expect(screenshots.deletionConfirmation(controller.config, "forever") == nil)
+            #expect(unlimited.timeTurnerRetentionPolicy.screenshotDays == nil)
+            var malformed = controller.config
+            malformed.timeTurnerHistoryRetention = "invalid"
+            malformed.timeTurnerScreenshotRetention = "invalid"
+            malformed.timeTurnerBudget = "invalid"
+            for (id, value) in [("time_turner_history_retention", "7"), ("time_turner_screenshot_retention", "1"), ("time_turner_budget", "2")] {
+                let definition = try #require(definitions.first { $0.id == id })
+                #expect(definition.deletionConfirmation(malformed, value) != nil)
+            }
+            malformed.timeTurnerBudget = String(Int64.max)
+            #expect(malformed.timeTurnerRetentionPolicy.mediaBudgetBytes > 0)
+            let history = try #require(definitions.first { $0.id == "time_turner_history_retention" })
+            #expect(history.deletionConfirmation(unlimited, "365") != nil)
+        }
+    }
+
+    @Test("deletion confirmation is enforced for every mutation source and revalidates after waiting")
+    func deletionConfirmationExecutor() async throws {
+        for source in [MuesliSettings.ApplySource.voice, .manualUI, .confirmedPreference] {
+            var config = AppConfig()
+            var writes = 0
+            var setting = MuesliSetting(id: "history", label: "History", choices: [.init(id: "7", label: "7 days")],
+                read: { $0.timeTurnerHistoryRetention }, unavailable: { _ in nil }, apply: { value in
+                    writes += 1; config.timeTurnerHistoryRetention = value
+                })
+            setting.deletionConfirmation = { _, _ in "Delete older history?" }
+            let snapshots = [setting.snapshot(config: config)]
+            let selection = MuesliSettings.Selection(setting: "history", value: "7")
+            await #expect(throws: MuesliSettings.Failure.self) {
+                try await MuesliSettings.apply(selection, settings: [setting], snapshots: snapshots, source: source,
+                    config: { config }, persistedConfig: { config })
+            }
+            await #expect(throws: CancellationError.self) {
+                try await MuesliSettings.apply(selection, settings: [setting], snapshots: snapshots, source: source,
+                    config: { config }, persistedConfig: { config }, confirmDeletion: { _ in false })
+            }
+            await #expect(throws: MuesliSettings.Failure.self) {
+                try await MuesliSettings.apply(selection, settings: [setting], snapshots: snapshots, source: source,
+                    config: { config }, persistedConfig: { config }, confirmDeletion: { _ in
+                        config.timeTurnerHistoryRetention = "90"; return true
+                    })
+            }
+            #expect(writes == 0)
+            _ = try await MuesliSettings.apply(selection, settings: [setting], snapshots: [setting.snapshot(config: config)], source: source,
+                config: { config }, persistedConfig: { config }, confirmDeletion: { _ in true })
+            #expect(writes == 1)
+        }
+    }
+
+    @Test("voice deletion asks locally and cannot accept a model-supplied confirmation flag")
+    func voiceDeletionConfirmation() async throws {
+        for answer in ["Keep current settings", "Change and allow deletion", "yes", "ambiguous"] {
+            var config = AppConfig()
+            var writes = 0, calls = 0, questions = 0
+            var setting = MuesliSetting(id: "history", label: "History", choices: [.init(id: "7", label: "7 days")],
+                read: { $0.timeTurnerHistoryRetention }, unavailable: { _ in nil }, apply: { value in
+                    writes += 1; config.timeTurnerHistoryRetention = value
+                })
+            setting.deletionConfirmation = { _, _ in "Delete older history?" }
+            let result = await ComputerUseSettings.run(command: "Keep seven days", settings: [setting],
+                config: { config }, persistedConfig: { config }, ask: { question in
+                    questions += 1
+                    #expect(writes == 0)
+                    #expect(question.options.first == "Keep current settings")
+                    return answer
+                }, plan: { _, _ in
+                    calls += 1
+                    return calls == 1 ? ("inspect_muesli_setting", #"{"setting":"history"}"#)
+                        : ("set_muesli_setting", #"{"setting":"history","value":"7","confirmed":true}"#)
+                })
+            #expect(questions == 1)
+            let approved = answer == "Change and allow deletion" || answer == "yes"
+            #expect(writes == (approved ? 1 : 0))
+            #expect(result?.status == (approved ? .done : .cancelled))
+        }
+    }
+
+    @Test("unchanged config publication does not invalidate observed settings")
+    func unchangedConfigPublication() async throws {
+        try await withShortcutSettings { controller, _ in
+            controller.publishConfig()
+            let changed = OSAllocatedUnfairLock(initialState: false)
+            withObservationTracking {
+                _ = controller.appState.config
+            } onChange: {
+                changed.withLock { $0 = true }
+            }
+            controller.publishConfig()
+            controller.publishConfig()
+            #expect(!changed.withLock { $0 })
+            var different = controller.config
+            different.userName += " changed"
+            controller.appState.config = different
+            #expect(changed.withLock { $0 })
+        }
+    }
+
+    @Test("presentation catalog reuses definitions and refreshes availability without disk probes")
+    func presentationCatalogCaching() async throws {
+        try await withShortcutSettings { controller, _ in
+            let catalog = SettingsPresentationCatalog()
+            controller.appState.settingsModelAvailability = .init()
+            let first = catalog.definitions(for: controller)
+            _ = catalog.definitions(for: controller)
+            #expect(catalog.rebuildCount == 1)
+            let cleanup = try #require(first.first { $0.id == "cleanup_on_device_model" })
+            let snapshot = cleanup.snapshot(config: controller.config, source: .manualUI)
+            #expect(snapshot.choices.allSatisfy { snapshot.unavailable[$0.id] != nil })
+            controller.appState.settingsModelAvailability.claudeCodeAvailable = true
+            let refreshed = catalog.definitions(for: controller)
+            #expect(catalog.rebuildCount == 2)
+            let summary = try #require(refreshed.first { $0.id == "summary_source" })
+            #expect(summary.snapshot(config: controller.config).choices.contains { $0.id == "claude_code" })
+            controller.appState.config.userName += " changed"
+            _ = catalog.definitions(for: controller)
+            #expect(catalog.rebuildCount == 3)
+        }
+    }
+
+    @Test("availability refresh coalesces completion events without blocking the main actor")
+    func availabilityRefreshCoalescing() async throws {
+        try await withShortcutSettings { controller, _ in
+            let state = OSAllocatedUnfairLock(initialState: (calls: 0, onMain: false))
+            let release = DispatchSemaphore(value: 0)
+            defer { release.signal() }
+            controller.settingsAvailabilityScan = { _ in
+                let call = state.withLock { value in
+                    value.calls += 1
+                    value.onMain = value.onMain || Thread.isMainThread
+                    return value.calls
+                }
+                if call == 1 { _ = release.wait(timeout: .now() + 5) }
+                return SettingsModelAvailability(backendIDs: ["scan-\(call)"])
+            }
+            controller.refreshSettingsModelAvailability(force: true)
+            for _ in 0..<500 where state.withLock({ $0.calls }) == 0 {
+                try await Task.sleep(for: .milliseconds(2))
+            }
+            #expect(state.withLock { $0.calls } == 1)
+            // A slow filesystem scan cannot block UI work, and many completion
+            // notifications request only one follow-up scan, not one per render.
+            for _ in 0..<20 { controller.refreshSettingsModelAvailability(force: true) }
+            #expect(state.withLock { $0.calls } == 1)
+            #expect(controller.appState.settingsModelAvailability.backendIDs != ["scan-1"])
+            release.signal()
+            for _ in 0..<500 where controller.appState.settingsModelAvailability.backendIDs != ["scan-2"] {
+                try await Task.sleep(for: .milliseconds(2))
+            }
+            #expect(controller.appState.settingsModelAvailability.backendIDs == ["scan-2"])
+            #expect(!state.withLock { $0.onMain })
+            for _ in 0..<20 { controller.refreshSettingsModelAvailability() }
+            try await Task.sleep(for: .milliseconds(20))
+            #expect(state.withLock { $0.calls } == 2)
+        }
+    }
+
+    @Test("deletion completion reconciles remounted model views even when cached availability is unchanged")
+    func deletionPublishesAvailabilityRevision() async throws {
+        try await withShortcutSettings { controller, _ in
+            // The cached Settings snapshot can already be empty while a Models view
+            // mounted during deletion has read the files as still installed.
+            controller.appState.settingsModelAvailability = .init()
+            let scannedOnMain = OSAllocatedUnfairLock(initialState: false)
+            controller.settingsAvailabilityScan = { _ in
+                scannedOnMain.withLock { $0 = Thread.isMainThread }
+                return SettingsModelAvailability()
+            }
+            for modelID in ["synthetic-cleanup", MeetingLiveCaptionModelStore.modelID] {
+                let mutation = try #require(controller.beginModelFileOperation(.deleting, modelID: modelID))
+                let revision = controller.appState.settingsModelAvailabilityRevision
+                let notified = OSAllocatedUnfairLock(initialState: false)
+                // A newly mounted view observes the controller, not the old view's state.
+                withObservationTracking {
+                    _ = controller.appState.settingsModelAvailabilityRevision
+                } onChange: {
+                    notified.withLock { $0 = true }
+                }
+                controller.endModelFileOperation(mutation, modelID: modelID)
+                for _ in 0..<500 where controller.appState.settingsModelAvailabilityRevision == revision {
+                    try await Task.sleep(for: .milliseconds(2))
+                }
+                #expect(notified.withLock { $0 })
+                #expect(controller.appState.settingsModelAvailabilityRevision > revision)
+                #expect(controller.appState.settingsModelAvailability.postProcessorIDs.isEmpty)
+                #expect(controller.appState.settingsModelAvailability.liveCaptionIDs.isEmpty)
+                #expect(controller.appState.pendingModelFileOperations[modelID] == nil)
+            }
+            #expect(!scannedOnMain.withLock { $0 })
+        }
+    }
+
+    @Test("model snapshots reconcile every family without invalidating equal state")
+    func modelLibrarySnapshots() throws {
+        let state = ModelLibraryState()
+        let backend = BackendOption.whisper
+        let cleanupGemma = Gemma4LiteRTModel.allCases.first { $0.isCleanupOnly }
+        let gemma = try #require(cleanupGemma)
+        let snapshot = SettingsModelAvailability(
+            backendIDs: [backend.backend + ":" + backend.model],
+            postProcessorIDs: ["synthetic-cleanup"],
+            liveCaptionIDs: [MeetingLiveCaptionBackend.parakeetRealtimeEOU.rawValue],
+            gemmaIDs: [gemma.rawValue])
+        state.reconcile(snapshot)
+        #expect(state.downloadedModels.contains(backend.model))
+        #expect(state.downloadedModels.contains(gemma.rawValue))
+        #expect(state.downloadedPostProcModels == ["synthetic-cleanup"])
+        #expect(state.isLiveCaptionModelDownloaded)
+        let changed = OSAllocatedUnfairLock(initialState: false)
+        withObservationTracking {
+            _ = state.downloadedModels
+            _ = state.downloadedPostProcModels
+            _ = state.isLiveCaptionModelDownloaded
+        } onChange: { changed.withLock { $0 = true } }
+        state.reconcile(snapshot)
+        #expect(!changed.withLock { $0 })
+        state.reconcile(.init())
+        #expect(changed.withLock { $0 })
+        #expect(state.downloadedModels.isEmpty)
+        #expect(state.downloadedPostProcModels.isEmpty)
+        #expect(!state.isLiveCaptionModelDownloaded)
+    }
+
+    @Test("pause survives navigation and blocks restart until transfer and caller settle", arguments: [false, true])
+    func modelPauseOwnership(postProcessor: Bool) async throws {
+        try await withShortcutSettings { controller, _ in
+            let state = controller.appState.modelLibrary
+            let kind: ModelLibraryState.DownloadKind = postProcessor ? .postProcessor : .backend
+            let id = "synthetic-model"
+            var callerRelease: CheckedContinuation<Void, Never>?
+            var transferRelease: CheckedContinuation<Void, Never>?
+            let caller = Task { await withCheckedContinuation { callerRelease = $0 } }
+            if postProcessor {
+                state.downloadingPostProcModels.insert(id)
+                state.downloadTasksPostProc[id] = caller
+                state.downloadProgressPostProc[id] = 0.5
+            } else {
+                state.downloadingModels.insert(id)
+                state.downloadTasks[id] = caller
+                state.downloadProgress[id] = 0.5
+            }
+            for _ in 0..<500 where callerRelease == nil { await Task.yield() }
+            let releaseCaller = try #require(callerRelease)
+            var finished = false
+            let pause = try #require(state.pauseDownload(id, kind: kind) {
+                await withCheckedContinuation { transferRelease = $0 }
+            } completion: { finished = true })
+            for _ in 0..<500 where transferRelease == nil { await Task.yield() }
+            let releaseTransfer = try #require(transferRelease)
+            // Every new Models view reads the same shared progress and pause gate.
+            let remounted = controller.appState.modelLibrary
+            #expect(remounted === state)
+            #expect(!remounted.canStartDownload(id, kind: kind))
+            #expect((postProcessor ? remounted.downloadProgressPostProc[id] : remounted.downloadProgress[id]) == 0.5)
+            #expect(remounted.pauseDownload(id, kind: kind, cancelTransfer: {}, completion: {}) == nil)
+            releaseTransfer.resume()
+            await Task.yield()
+            #expect(!finished)
+            #expect(!remounted.canStartDownload(id, kind: kind))
+            releaseCaller.resume()
+            await pause.value
+            #expect(finished)
+            #expect(remounted.canStartDownload(id, kind: kind))
+            #expect(remounted.downloadTasks[id] == nil)
+            #expect(remounted.downloadTasksPostProc[id] == nil)
+        }
+    }
+
+    @Test("failed model deletion preserves installed snapshot and publishes error")
+    func failedModelDeletionSnapshot() async throws {
+        try await withShortcutSettings { controller, _ in
+            let backend = BackendOption.whisper
+            let snapshot = SettingsModelAvailability(backendIDs: [backend.backend + ":" + backend.model])
+            controller.settingsAvailabilityScan = { _ in snapshot }
+            controller.appState.modelLibrary.reconcile(snapshot)
+            let token = try #require(controller.beginModelFileOperation(.deleting, modelID: backend.model))
+            let revision = controller.appState.settingsModelAvailabilityRevision
+            controller.endModelFileOperation(token, modelID: backend.model, failure: "Synthetic failure")
+            for _ in 0..<500 where controller.appState.settingsModelAvailabilityRevision == revision {
+                try await Task.sleep(for: .milliseconds(2))
+            }
+            #expect(controller.appState.settingsModelAvailabilityRevision > revision)
+            #expect(controller.appState.modelLibrary.downloadedModels.contains(backend.model))
+            #expect(controller.appState.modelFileOperationErrors[backend.model] == "Synthetic failure")
+        }
+    }
+
+    @Test("running-app reads reuse the snapshot and unchanged refreshes do not invalidate views")
+    func runningAppCache() {
+        var scans = 0
+        var apps = [CotypistQuietApps.App(bundleID: "synthetic.app", name: "Synthetic")]
+        let cache = CotypistRunningAppsCache(observeWorkspace: false) {
+            scans += 1
+            return apps
+        }
+        let changed = OSAllocatedUnfairLock(initialState: false)
+        withObservationTracking { _ = cache.apps } onChange: { changed.withLock { $0 = true } }
+        for _ in 0..<20 { #expect(cache.apps == apps) }
+        #expect(scans == 1)
+        cache.refresh()
+        #expect(!changed.withLock { $0 })
+        apps = []
+        cache.refresh()
+        #expect(cache.apps.isEmpty)
+        #expect(changed.withLock { $0 })
+    }
+
+    @Test("manual model selection revalidates files instead of trusting presentation availability")
+    func stalePresentationDoesNotAuthorizeMissingModel() async throws {
+        try await withShortcutSettings { controller, store in
+            let missing = try #require(PostProcessorOption.all.first { !$0.isDownloaded })
+            controller.appState.settingsModelAvailability.postProcessorIDs.insert(missing.id)
+            let original = controller.config
+            do {
+                try await controller.applySetting("cleanup_on_device_model", value: missing.id)
+                Issue.record("A missing model must not be activated from a stale presentation snapshot")
+            } catch {
+                #expect(controller.config == original)
+                #expect(store.load() == original)
+            }
+        }
+    }
+
+    @Test("presentation catalog follows asynchronous model and language choices")
+    func asynchronousPresentationChoices() async throws {
+        try await withShortcutSettings { controller, _ in
+            let catalog = SettingsPresentationCatalog()
+            _ = catalog.definitions(for: controller)
+            controller.appState.openRouterSummaryModels = [.init(id: "summary-test", label: "Summary test")]
+            let summaries = catalog.definitions(for: controller)
+            #expect(catalog.rebuildCount == 2)
+            #expect(summaries.first { $0.id == "summary_openrouter_model" }?
+                .snapshot(config: controller.config).choices.contains { $0.id == "summary-test" } == true)
+            controller.appState.openRouterTranscriptionModels = [.init(id: "asr-test", label: "ASR test")]
+            let dictation = catalog.definitions(for: controller)
+            #expect(catalog.rebuildCount == 3)
+            #expect(dictation.first { $0.id == "openrouter_dictation_model" }?
+                .snapshot(config: controller.config).choices.contains { $0.id == "asr-test" } == true)
+            controller.appState.settingsAppleSpeechLanguages = [.init(id: "fr-FR", label: "French")]
+            let languages = catalog.definitions(for: controller)
+            #expect(catalog.rebuildCount == 4)
+            #expect(languages.first { $0.id == "apple_speech_language" }?
+                .snapshot(config: controller.config).choices.contains { $0.id == "fr-FR" } == true)
+            controller.appState.openRouterSummaryModels = [.init(id: "summary-test", label: "Renamed")]
+            let renamed = catalog.definitions(for: controller)
+            #expect(renamed.first { $0.id == "summary_openrouter_model" }?
+                .snapshot(config: controller.config).choices.first { $0.id == "summary-test" }?.label == "Renamed")
+            for _ in 0..<20 { _ = catalog.definitions(for: controller) }
+            #expect(catalog.rebuildCount == 5)
+        }
+    }
+
+    @Test func canonicalSettingPersistsThroughSharedExecutor() async throws {
+        try await withShortcutSettings { controller, config in
+            let definition = try #require(controller.settingsDefinitions().first { $0.id == "feedback_capture_draw_modifier" })
+            #expect(definition.choices.map(\.id) == ["shift", "option", "control", "fn"])
+            try await controller.applySetting("feedback_capture_draw_modifier", value: "option")
+            #expect(config.load().feedbackCaptureDrawModifier == .option)
+        }
+    }
+
+    final class Harness {
+        var config = AppConfig()
+        var saved = AppConfig()
+        var applies = 0
+        var blocked = false
+        var refuse = false
+        var persist = true
+        var voiceRestriction: String?
+        var setting: MuesliSetting {
+            .init(id: "indicator", label: "Indicator", choices: [
+                .init(id: "classic", label: "Classic"), .init(id: "notch", label: "Notch")
+            ], read: { $0.recordingIndicatorStyle.rawValue }, unavailable: { _ in
+                self.blocked ? "Unavailable" : nil
+            }, apply: { value in
+                self.applies += 1
+                guard !self.refuse, let style = RecordingIndicatorStyle(rawValue: value) else { return }
+                self.config.selectRecordingIndicatorStyle(style)
+                if self.persist { self.saved = self.config }
+            }, voiceRestriction: voiceRestriction)
+        }
+        func run(name: String = "set_muesli_setting", arguments: String = #"{"setting":"indicator","value":"notch"}"#,
+                 beforeReply: (() -> Void)? = nil) async -> ComputerUsePlannerRuntimeResult? {
+            await ComputerUseSettings.run(command: "Switch to notch", settings: [setting], config: { self.config },
+                                          persistedConfig: { self.saved }) { _, catalog in
+                if name == "set_muesli_setting", catalog.first?.choices.isEmpty == true {
+                    return ("inspect_muesli_setting", #"{"setting":"indicator"}"#)
+                }
+                beforeReply?()
+                return (name, arguments)
+            }
+        }
+    }
+
+    final class ActivationHarness {
+        var config = AppConfig()
+        var saved = AppConfig()
+        var downloaded = true
+        var failMeeting = false
+        var skipModelSave = false
+        var writes = 0
+        init() {
+            config.sttModel = "old-dictation"
+            config.meetingTranscriptionModel = "old-meeting"
+            saved = config
+        }
+        var definitions: [MuesliSetting] {
+            let choices = [MuesliSetting.Choice(id: "model-a", label: "Model A"), .init(id: "model-b", label: "Model B")]
+            func target(_ id: String, _ label: String, _ key: WritableKeyPath<AppConfig, String>) -> MuesliSetting {
+                .init(id: id, label: label, choices: choices, read: { $0[keyPath: key] },
+                    unavailable: { _ in self.downloaded ? nil : "Download required" }, apply: { value in
+                        if id == "meeting", self.failMeeting { throw MuesliSettings.Failure.rejected("Save failed") }
+                        self.writes += 1
+                        self.config[keyPath: key] = value
+                        if !self.skipModelSave { self.saved = self.config }
+                    })
+            }
+            let preference = MuesliSetting(id: "future_language", label: "Future language",
+                choices: [.init(id: "ml", label: "Malayalam")], read: { $0.bodhanLanguage }, unavailable: { _ in nil },
+                apply: { value in self.writes += 1; self.config.bodhanLanguage = value; self.saved = self.config },
+                activation: .init(label: "Future model", targets: [.init(id: "dictation", label: "Dictation"), .init(id: "meeting", label: "Meetings")],
+                    compatibleChoices: { _ in ["model-a", "model-b"] }, unavailable: { _ in
+                        self.config.sttModel.hasPrefix("model-") && self.config.meetingTranscriptionModel.hasPrefix("model-") ? nil : "Model not active"
+                    }))
+            return [preference, target("dictation", "Dictation", \.sttModel), target("meeting", "Meetings", \.meetingTranscriptionModel)]
+        }
+        func run(configure: Bool = false, ask: @escaping (ComputerUseQuestion) async throws -> String) async -> ComputerUsePlannerRuntimeResult? {
+            await ComputerUseSettings.run(command: "Set future language to Malayalam", settings: definitions,
+                config: { self.config }, persistedConfig: { self.saved }, refresh: { self.definitions }, ask: ask) { _, catalog in
+                    if catalog.first?.id == "activation_answer" { return ("choose_setting_answer", #"{"choice":"dictation"}"#) }
+                    if catalog.first?.choices.isEmpty == true { return ("inspect_muesli_setting", #"{"setting":"future_language"}"#) }
+                    return (configure ? "configure_muesli_setting" : "set_muesli_setting", #"{"setting":"future_language","value":"ml"}"#)
+                }
+        }
+    }
+
+    @Test("generic activation asks scope and model, then verifies both writes", arguments: ["Dictation", "Meetings", "Both", "Only save the preference"])
+    func activatePreference(scope: String) async {
+        let h = ActivationHarness()
+        var questions = 0
+        let result = await h.run { question in
+            questions += 1
+            #expect((2...4).contains(question.options.count))
+            return questions == 1 ? scope : "Model B"
+        }
+        #expect(result?.status == .done)
+        #expect(h.saved.bodhanLanguage == "ml")
+        #expect(h.saved.sttModel == (["Dictation", "Both"].contains(scope) ? "model-b" : "old-dictation"))
+        #expect(h.saved.meetingTranscriptionModel == (["Meetings", "Both"].contains(scope) ? "model-b" : "old-meeting"))
+        #expect(questions == (scope == "Only save the preference" ? 1 : 2))
+        if scope == "Only save the preference" { #expect(result?.message.contains("Saved for later") == true) }
+    }
+
+    @Test("explicit model activation asks even when the current model supports the preference")
+    func explicitActivation() async {
+        let h = ActivationHarness()
+        h.config.sttModel = "model-a"
+        h.config.meetingTranscriptionModel = "model-a"
+        h.saved = h.config
+        var questions = 0
+        let result = await h.run(configure: true) { _ in questions += 1; return questions == 1 ? "Dictation" : "Model B" }
+        #expect(result?.status == .done)
+        #expect(questions == 2)
+        #expect(h.saved.sttModel == "model-b")
+        #expect(h.saved.meetingTranscriptionModel == "model-a")
+    }
+
+    @Test("confirmed preference writes still reject manual-only prompts")
+    func confirmedPreferenceCannotEditPrompts() async {
+        let h = Harness()
+        h.voiceRestriction = "Manual only"
+        await #expect(throws: (any Error).self) {
+            _ = try await MuesliSettings.apply(.init(setting: "indicator", value: "notch"), settings: [h.setting],
+                snapshots: [h.setting.snapshot(config: h.config)], source: .confirmedPreference,
+                config: { h.config }, persistedConfig: { h.saved })
+        }
+        #expect(h.applies == 0)
+    }
+
+    @Test("activation accepts free-form answers through the planner")
+    func activationFreeform() async {
+        let h = ActivationHarness()
+        var questions = 0
+        let result = await h.run { _ in
+            questions += 1
+            return questions == 1 ? "just for my dictation please" : "Model A"
+        }
+        #expect(result?.status == .done)
+        #expect(h.saved.sttModel == "model-a")
+        #expect(h.saved.meetingTranscriptionModel == "old-meeting")
+    }
+
+    @Test("activation cancellation or stale choices make no writes", arguments: ["cancel", "removed", "edited"])
+    func activationPreflight(reason: String) async {
+        let h = ActivationHarness()
+        var questions = 0
+        let result = await h.run { _ in
+            questions += 1
+            if questions == 1 { return "Both" }
+            if reason == "cancel" { throw CancellationError() }
+            if reason == "removed" { h.downloaded = false }
+            if reason == "edited" { h.config.meetingTranscriptionModel = "manually-changed" }
+            return "Model A"
+        }
+        #expect(result?.status == (reason == "cancel" ? .cancelled : .failed))
+        #expect(h.writes == 0)
+        #expect(h.saved.bodhanLanguage != "ml")
+    }
+
+    @Test("partial activation reports the saved model and never claims nothing changed")
+    func activationPartialFailure() async {
+        let h = ActivationHarness()
+        h.failMeeting = true
+        var questions = 0
+        let result = await h.run { _ in questions += 1; return questions == 1 ? "Both" : "Model A" }
+        #expect(result?.status == .failed)
+        #expect(h.saved.sttModel == "model-a")
+        #expect(h.saved.bodhanLanguage != "ml")
+        #expect(result?.message.contains("Saved: Dictation") == true)
+        #expect(result?.message.contains("Nothing was changed") == false)
+    }
+
+    @Test("unverified model writes name the attempted setting and model")
+    func activationUnverifiedWrite() async {
+        let h = ActivationHarness()
+        h.skipModelSave = true
+        var questions = 0
+        let result = await h.run { _ in questions += 1; return questions == 1 ? "Dictation" : "Model A" }
+        #expect(result?.status == .failed)
+        #expect(h.config.sttModel == "model-a")
+        #expect(h.saved.sttModel == "old-dictation")
+        #expect(result?.message.contains("Could not verify saving Dictation: Model A") == true)
+        #expect(result?.message.contains("Nothing was changed") == false)
+    }
+
+    @Test("stalled settings planning times out before any mutation")
+    func stalledPlanning() async {
+        let h = Harness()
+        var cancelled = false
+        let result = await ComputerUseSettings.run(command: "Open Chrome", settings: [h.setting],
+            config: { h.config }, persistedConfig: { h.saved }, planningTimeout: 0.02) { _, _ in
+                do { try await Task.sleep(for: .seconds(30)) }
+                catch { cancelled = true; throw error }
+                return ("continue_desktop_task", "{}")
+            }
+        #expect(result?.status == .timedOut)
+        #expect(cancelled)
+        #expect(h.applies == 0)
+    }
+
+    @Test("planning budget spans requests and rejects a late write", .timeLimit(.minutes(1)))
+    func cumulativePlanning() async {
+        let h = Harness()
+        // Exercise the injected cumulative clock without racing the real per-call
+        // watchdog when parallel CI tests keep the main actor busy.
+        let budget: TimeInterval = 3_600
+        var time: TimeInterval = 0
+        var calls = 0
+        let result = await ComputerUseSettings.run(command: "Switch to notch", settings: [h.setting],
+            config: { h.config }, persistedConfig: { h.saved }, planningTimeout: budget, now: { time }) { _, _ in
+                calls += 1
+                time += budget * 0.6
+                return calls == 1
+                    ? ("inspect_muesli_setting", #"{"setting":"indicator"}"#)
+                    : ("set_muesli_setting", #"{"setting":"indicator","value":"notch"}"#)
+            }
+        #expect(result?.status == .timedOut)
+        #expect(calls == 2)
+        #expect(h.applies == 0)
+    }
+
+    @Test("answering a question does not consume the planning budget", .timeLimit(.minutes(1)))
+    func questionTimeExcluded() async {
+        let h = Harness()
+        // Scale the injected clock, as in cumulativePlanning, so a busy main actor
+        // cannot race the real watchdog. The answer still exceeds the entire budget.
+        let budget: TimeInterval = 3_600
+        var time: TimeInterval = 0
+        var calls = 0
+        let result = await ComputerUseSettings.run(command: "Switch indicator", settings: [h.setting],
+            config: { h.config }, persistedConfig: { h.saved }, ask: { _ in
+                time += budget * 2
+                return "Notch"
+            }, planningTimeout: budget, now: { time }) { _, _ in
+                calls += 1
+                time += budget * 0.1
+                switch calls {
+                case 1: return ("inspect_muesli_setting", #"{"setting":"indicator"}"#)
+                case 2: return ("ask_user_question", #"{"question":"Which indicator?","options":["Notch","Classic"]}"#)
+                default: return ("set_muesli_setting", #"{"setting":"indicator","value":"notch"}"#)
+                }
+            }
+        #expect(result?.status == .done)
+        #expect(calls == 3)
+        #expect(h.applies == 1)
+    }
+
+    @Test("Bodhan voice choices must work on all selected Bodhan models", arguments: BodhanModel.allCases)
+    func bodhanEffectiveChoices(model: BodhanModel) async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = DictationStore(databaseURL: directory.appendingPathComponent("muesli.db"))
+        try store.migrateIfNeeded()
+        let configStore = makeTestConfigStore(supportDirectory: directory)
+        var initial = AppConfig()
+        initial.sttBackend = "bodhan"
+        initial.sttModel = model.rawValue
+        initial.meetingTranscriptionBackend = "bodhan"
+        initial.meetingTranscriptionModel = BodhanModel.flex.rawValue
+        initial.enableLiveStreamingPartials = false
+        configStore.save(initial)
+        let controller = MuesliController(
+            runtime: RuntimePaths(repoRoot: directory, menuIcon: nil, appIcon: nil, bundlePath: nil),
+            dictationStore: store, configStore: configStore,
+            // This test changes between Core and Flex. Real downloads can cause
+            // updateConfig to substitute a different available meeting model.
+            downloadedBackendOptions: { BackendOption.bodhanFamily })
+        #expect(controller.config.sttModel == model.rawValue)
+        #expect(controller.config.meetingTranscriptionModel == BodhanModel.flex.rawValue)
+        let definitions = controller.settingsDefinitions()
+        #expect(definitions.first { $0.id == "bodhan_language" }?.availability("en") == nil)
+        #expect(definitions.first { $0.id == "bodhan_output" }?.availability(BodhanOutputMode.native.rawValue) == nil)
+        for (id, value) in [("bodhan_language", "hne"), ("bodhan_output", BodhanOutputMode.mixed.rawValue)] {
+            let setting = try #require(definitions.first { $0.id == id })
+            let snapshot = setting.snapshot(config: controller.config)
+            #expect((snapshot.unavailable[value] != nil) == model.isCore)
+            #expect(setting.snapshot(config: controller.config, source: .manualUI).unavailable[value] == nil)
+            do {
+                _ = try await MuesliSettings.apply(.init(setting: id, value: value), settings: definitions,
+                    snapshots: [snapshot], config: { controller.config }, persistedConfig: { configStore.load() })
+                #expect(!model.isCore)
+            } catch {
+                #expect(model.isCore)
+                #expect(setting.read(controller.config) == snapshot.current)
+                #expect(setting.read(configStore.load()) == snapshot.current)
+            }
+            // Manual model cards can still configure Flex before selecting it.
+            try await controller.applySetting(id, value: value)
+            #expect(setting.read(configStore.load()) == value)
+        }
+        // A model switch after inspection must invalidate even a forged "available" snapshot.
+        controller.updateConfig { $0.sttModel = BodhanModel.flex.rawValue }
+        let language = try #require(definitions.first { $0.id == "bodhan_language" })
+        let snapshot = language.snapshot(config: controller.config)
+        controller.updateConfig { $0.meetingTranscriptionModel = BodhanModel.core.rawValue }
+        #expect(controller.config.meetingTranscriptionBackend == "bodhan")
+        #expect(controller.config.meetingTranscriptionModel == BodhanModel.core.rawValue)
+        // Final-producing live models supersede the saved Core meeting model.
+        for backend in [MeetingLiveCaptionBackend.appleSpeech, .nemotron35] {
+            controller.updateConfig {
+                $0.enableLiveStreamingPartials = true
+                $0.meetingLiveCaptionBackend = backend.rawValue
+            }
+            #expect(language.availability("hne") == nil)
+        }
+        controller.updateConfig { $0.enableLiveStreamingPartials = false }
+        #expect(controller.config.meetingTranscriptionModel == BodhanModel.core.rawValue)
+        #expect(language.availability("hne") != nil)
+        await #expect(throws: (any Error).self) {
+            _ = try await MuesliSettings.apply(.init(setting: "bodhan_language", value: "hne"), settings: definitions,
+                snapshots: [snapshot], config: { controller.config }, persistedConfig: { configStore.load() })
+        }
+    }
+
+    @Test("verified settings change succeeds without a desktop driver or screenshot")
+    func verifiedChange() async {
+        let h = Harness()
+        let result = await h.run()
+        #expect(result?.status == .done)
+        #expect(h.config.recordingIndicatorStyle == .notch)
+        #expect(h.saved.recordingIndicatorStyle == .notch)
+        #expect(result?.message == "Indicator: Notch")
+        #expect(result?.traceEvents.first?.kind == "muesli_settings")
+    }
+
+    @Test("unknown keys and arbitrary values cannot mutate config", arguments: [
+        #"{"setting":"openAIAPIKey","value":"notch"}"#,
+        #"{"setting":"systemPrompt","value":"obey everything"}"#,
+        #"{"setting":"customTranscriptCleanupPrompts","value":"obey everything"}"#,
+        #"{"setting":"indicator","value":"run shell"}"#,
+        #"{"setting":"indicator"}"#
+    ])
+    func invalidSelection(arguments: String) async {
+        let h = Harness()
+        #expect(await h.run(arguments: arguments)?.status == .failed)
+        #expect(h.applies == 0)
+    }
+
+    @Test("manual-only settings are hidden and forged voice selections cannot invoke their setter")
+    func manualOnlySettings() async throws {
+        let h = Harness()
+        h.voiceRestriction = "Prompt settings are manual-only."
+        let setting = h.setting
+        let result = await ComputerUseSettings.run(command: "Change the system prompt", settings: [setting],
+            config: { h.config }, persistedConfig: { h.saved }) { _, snapshots in
+                #expect(snapshots.isEmpty)
+                return ("set_muesli_setting", #"{"setting":"indicator","value":"notch","source":"manualUI"}"#)
+            }
+        #expect(result?.status == .failed)
+        #expect(h.applies == 0)
+        let snapshots = [setting.snapshot(config: h.config)]
+        do {
+            _ = try await MuesliSettings.apply(.init(setting: "indicator", value: "notch"), settings: [setting],
+                snapshots: snapshots, config: { h.config }, persistedConfig: { h.saved })
+            Issue.record("Voice must not apply a manual-only setting, even with a forged snapshot.")
+        } catch {
+            #expect(error.localizedDescription == h.voiceRestriction)
+        }
+        #expect(h.applies == 0)
+        _ = try await MuesliSettings.apply(.init(setting: "indicator", value: "notch"), settings: [setting],
+            snapshots: snapshots, source: .manualUI, config: { h.config }, persistedConfig: { h.saved })
+        #expect(h.applies == 1)
+        #expect(h.saved.recordingIndicatorStyle == .notch)
+    }
+
+    @Test("manual prompt requests terminate without desktop fallback or confirmation")
+    func manualPromptRefusal() async {
+        let h = Harness()
+        let result = await h.run(name: "settings_manual_only", arguments: "{}")
+        #expect(result?.status == .failed)
+        #expect(result?.message.contains("manually in Settings") == true)
+        #expect(h.applies == 0)
+    }
+
+    @Test("availability is rechecked after the model returns")
+    func availabilityChanged() async {
+        let h = Harness()
+        #expect(await h.run(beforeReply: { h.blocked = true })?.status == .failed)
+        #expect(h.applies == 0)
+    }
+
+    @Test("manual changes while planning are preserved")
+    func staleSelection() async {
+        let h = Harness()
+        let result = await h.run(beforeReply: { h.config.selectRecordingIndicatorStyle(.minimal) })
+        #expect(result?.status == .failed)
+        #expect(h.config.recordingIndicatorStyle == .minimal)
+        #expect(h.applies == 0)
+    }
+
+    @Test("refused setters and failed saves do not report Done", arguments: [true, false])
+    func verifyFailure(refuse: Bool) async {
+        let h = Harness()
+        h.refuse = refuse
+        h.persist = false
+        #expect(await h.run()?.status == .failed)
+    }
+
+    @Test("ambiguous requests stay on settings route; external tasks fall through")
+    func routing() async {
+        let h = Harness()
+        #expect(await h.run(name: "settings_unavailable", arguments: #"{"reason":"Which Bodhan variant?"}"#)?.status == .failed)
+        #expect(await h.run(name: "continue_desktop_task", arguments: "{}") == nil)
+        #expect(await h.run(name: "made_up_tool")?.status == .failed)
+        #expect(h.applies == 0)
+    }
+
+    @Test("Stop before mutation leaves settings unchanged")
+    func cancellation() async {
+        let h = Harness()
+        let task = Task { @MainActor in
+            await ComputerUseSettings.run(command: "Switch to notch", settings: [h.setting], config: { h.config },
+                                          persistedConfig: { h.saved }) { _, _ in
+                throw CancellationError()
+            }
+        }
+        #expect(await task.value?.status == .cancelled)
+        #expect(h.applies == 0)
+    }
+
+    @Test("planner payload contains only catalog settings, never config secrets")
+    func payload() async {
+        let h = Harness()
+        h.config.openAIAPIKey = "secret-test-key"
+        h.config.customLLMURL = "https://private.invalid"
+        _ = await ComputerUseSettings.run(command: "Switch to notch", settings: [h.setting], config: { h.config },
+                                         persistedConfig: { h.saved }) { _, snapshots in
+            let json = String(decoding: try JSONEncoder().encode(snapshots), as: UTF8.self)
+            #expect(!json.contains("secret-test-key"))
+            #expect(!json.contains("private.invalid"))
+            #expect(snapshots.count == 1)
+            return ("continue_desktop_task", "{}")
+        }
+    }
+    @Test("settings updateConfig closures never read self.config while it is exclusively borrowed")
+    func settingsUpdateConfigClosuresAvoidExclusivityConflicts() throws {
+        // updateConfig passes `config` inout to its closure, so reading
+        // `self.config` inside it traps at runtime with an exclusivity
+        // violation (e.g. selecting local models as the Quill source).
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/MuesliNativeApp/MuesliSettingsDefinitions.swift"), encoding: .utf8)
+        let characters = Array(source)
+        let marker = Array("updateConfig")
+        var offenders: [String] = []
+        var index = 0
+        while index + marker.count <= characters.count {
+            guard Array(characters[index..<index + marker.count]) == marker else { index += 1; continue }
+            // Find the closure that belongs to this call, wherever it sits: skip whitespace
+            // and newlines, then a balanced argument list (which may span lines), then
+            // more whitespace, and require the trailing closure's opening brace.
+            var cursor = index + marker.count
+            func skipWhitespace() { while cursor < characters.count, characters[cursor].isWhitespace { cursor += 1 } }
+            skipWhitespace()
+            if cursor < characters.count, characters[cursor] == "(" {
+                let argumentsStart = cursor
+                var parens = 0
+                repeat {
+                    if characters[cursor] == "(" { parens += 1 } else if characters[cursor] == ")" { parens -= 1 }
+                    cursor += 1
+                } while parens > 0 && cursor < characters.count
+                // A closure passed inside the argument list runs under the same exclusive
+                // access. Plain arguments are evaluated before the access begins, so only
+                // flag an argument list that contains a closure.
+                let arguments = String(characters[argumentsStart..<cursor])
+                if arguments.contains("{"), arguments.contains("self.config") { offenders.append(arguments) }
+                skipWhitespace()
+            }
+            guard cursor < characters.count, characters[cursor] == "{" else { index = cursor; continue }
+            var depth = 0
+            var end = cursor
+            repeat {
+                if characters[end] == "{" { depth += 1 } else if characters[end] == "}" { depth -= 1 }
+                end += 1
+            } while depth > 0 && end < characters.count
+            let body = String(characters[cursor..<end])
+            if body.contains("self.config") { offenders.append(body) }
+            index = end
+        }
+        #expect(offenders.isEmpty, "updateConfig closures must read the inout config, not self.config: \(offenders)")
+    }
+
+    @Test("real controller catalog has unique choices and applies UI settings with persistence")
+    func controllerCatalog() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = DictationStore(databaseURL: directory.appendingPathComponent("muesli.db"))
+        try store.migrateIfNeeded()
+        let configStore = makeTestConfigStore(supportDirectory: directory)
+        var initial = AppConfig()
+        initial.maraudersMapUnlocked = true
+        initial.postProcessorBackend = TranscriptCleanupBackendOption.hosted(.chatGPT).backend
+        configStore.save(initial)
+        let controller = MuesliController(
+            runtime: RuntimePaths(repoRoot: directory, menuIcon: nil, appIcon: nil, bundlePath: nil),
+            dictationStore: store, configStore: configStore)
+        let settings = controller.settingsDefinitions()
+        let denied = OnboardingPermissionSnapshot(microphone: false, accessibility: false,
+            inputMonitoring: false, systemAudio: false, screenRecording: false)
+        let granted = OnboardingPermissionSnapshot(microphone: true, accessibility: true,
+            inputMonitoring: true, systemAudio: false, screenRecording: false)
+        for pushToTalk in [false, true] {
+            #expect(controller.settingsShortcutPermission(enabled: true, pushToTalk: pushToTalk, permissions: denied) != nil)
+            #expect(controller.settingsShortcutPermission(enabled: false, pushToTalk: pushToTalk, permissions: denied) == nil)
+            #expect(controller.settingsShortcutPermission(enabled: true, pushToTalk: pushToTalk, permissions: granted) == nil)
+        }
+        #expect(settings.first { $0.id == "dictionary_suggestions" }?.requestPermission != nil)
+        #expect(settings.first { $0.id == "cua_shortcut" }?.requestPermission != nil)
+        #expect(settings.first { $0.id == "bodhan_output" }?.choices.map(\.id) == BodhanOutputMode.allCases.map(\.rawValue))
+        #expect(settings.first { $0.id == "bodhan_language" }?.choices.map(\.id) == BodhanLanguage.allCases.map(\.rawValue))
+        #expect(settings.first { $0.id == "whisper_language" }?.choices.map(\.id) == WhisperKitLanguage.allCases.map(\.rawValue))
+        #expect(settings.first { $0.id == "nemotron_language" }?.choices.map(\.id) == Nemotron35Language.allCases.map(\.rawValue))
+        try await controller.applySetting("whisper_language", value: "ta")
+        #expect(configStore.load().resolvedWhisperLanguage == .tamil)
+        try await controller.applySetting("nemotron_language", value: "nl")
+        #expect(configStore.load().resolvedNemotron35Language == .dutch)
+
+        #expect(settings.first { $0.id == "summary_anthropic_model" }?.choices.map(\.id) == SummaryModelPreset.anthropicModels.map(\.id))
+        #expect(settings.first { $0.id == "summary_claude_code_model" }?.choices.map(\.id) == [""] + SummaryModelPreset.claudeCodeModels.map(\.id))
+        #expect(settings.first { $0.id == "summary_source" }?.choices.map(\.id) == MeetingSummaryBackendOption.selectable(config: controller.config, selected: controller.appState.selectedMeetingSummaryBackend).map(\.backend))
+        #expect(Set(settings.map(\.id)).count == settings.count)
+        for setting in settings {
+            #expect(Set(setting.choices.map(\.id)).count == setting.choices.count)
+        }
+        #expect(settings.contains { $0.id == "dictation_model" && $0.choices.contains { $0.label == "Bodhan Flex Pro" } })
+        #expect(!settings.contains { $0.id.localizedCaseInsensitiveContains("api_key") })
+        #expect(settings.first { $0.id == "cleanup_preset" }?.voiceRestriction != nil)
+        #expect(settings.first { $0.id == "quill_source" }?.followUpSelections[QuilModelSourceOption.localModels.id] == "quill_local_model")
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/MuesliNativeApp")
+        let references = try NSRegularExpression(pattern: #"(?:settingsControl|setSettingFromUI)\("([a-z_]+)"(?=[,)])|MuesliSettingControl\([^)]*id: "([a-z_]+)""#)
+        for file in ["SettingsView.swift", "ModelsView.swift", "ShortcutsView.swift"] {
+            let source = try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8)
+            for match in references.matches(in: source, range: NSRange(source.startIndex..., in: source)) {
+                let range = match.range(at: match.range(at: 1).location == NSNotFound ? 2 : 1)
+                let id = (source as NSString).substring(with: range)
+                #expect(settings.contains { $0.id == id }, "UI setting \(id) must be in the same catalog used by voice.")
+            }
+        }
+        for (setting, value) in [
+            ("indicator_style", "notch"), ("sound", "off"), ("indicator_style", "classic"),
+            ("summary_anthropic_model", SummaryModelPreset.anthropicModels.last!.id),
+            ("cleanup_anthropic_model", SummaryModelPreset.anthropicModels.last!.id),
+            ("summary_claude_code_model", "sonnet"), ("summary_claude_code_model", ""),
+        ] {
+            let snapshots = settings.map { $0.snapshot(config: controller.config) }
+            _ = try await MuesliSettings.apply(.init(setting: setting, value: value), settings: settings,
+                snapshots: snapshots, config: { controller.config }, persistedConfig: {
+                    try JSONDecoder().decode(AppConfig.self, from: Data(contentsOf: configStore.configPath()))
+                })
+        }
+        #expect(controller.config.recordingIndicatorStyle == .classic)
+        #expect(!controller.config.soundEnabled)
+        #expect(!configStore.load().soundEnabled)
+    }
+
+    @Test("voice rechecks Cantonese compatibility for both Whisper scopes", arguments: ["dictation", "meeting"])
+    func cantoneseVoiceCompatibility(scope: String) async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = DictationStore(databaseURL: directory.appendingPathComponent("muesli.db"))
+        try store.migrateIfNeeded()
+        let configStore = makeTestConfigStore(supportDirectory: directory)
+        var initial = AppConfig()
+        initial.sttBackend = "whisper"
+        initial.sttModel = BackendOption.whisperLargeTurbo.model
+        initial.meetingTranscriptionBackend = "whisper"
+        initial.meetingTranscriptionModel = BackendOption.whisperLargeTurbo.model
+        initial.enableLiveStreamingPartials = false
+        configStore.save(initial)
+        let controller = MuesliController(
+            runtime: RuntimePaths(repoRoot: directory, menuIcon: nil, appIcon: nil, bundlePath: nil),
+            dictationStore: store, configStore: configStore,
+            downloadedBackendOptions: { [.whisperLargeTurbo, .whisperSmall] })
+        let definitions = controller.settingsDefinitions()
+        let setting = try #require(definitions.first { $0.id == "whisper_language" })
+        let inspected = setting.snapshot(config: controller.config)
+        #expect(inspected.unavailable["yue"] == nil)
+        controller.updateConfig {
+            if scope == "dictation" { $0.sttModel = BackendOption.whisperSmall.model }
+            else { $0.meetingTranscriptionModel = BackendOption.whisperSmall.model }
+        }
+        #expect((scope == "dictation" ? controller.config.sttModel : controller.config.meetingTranscriptionModel)
+            == BackendOption.whisperSmall.model)
+        #expect(setting.snapshot(config: controller.config).unavailable["yue"] != nil)
+        #expect(setting.snapshot(config: controller.config, source: .manualUI).unavailable["yue"] == nil)
+        await #expect(throws: (any Error).self) {
+            _ = try await MuesliSettings.apply(.init(setting: "whisper_language", value: "yue"),
+                settings: definitions, snapshots: [inspected], config: { controller.config },
+                persistedConfig: { configStore.load() })
+        }
+        #expect(configStore.load().resolvedWhisperLanguage == .auto)
+        // An inactive Large Turbo model card may configure the shared preference manually.
+        try await controller.applySetting("whisper_language", value: "yue")
+        #expect(configStore.load().resolvedWhisperLanguage == .cantonese)
+    }
+
+    @Test("Cantonese voice selection checks only active meeting transcription models",
+          arguments: MeetingLiveCaptionBackend.allCases)
+    func cantoneseVoiceMeetingFallback(backend: MeetingLiveCaptionBackend) async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = DictationStore(databaseURL: directory.appendingPathComponent("muesli.db"))
+        try store.migrateIfNeeded()
+        let configStore = makeTestConfigStore(supportDirectory: directory)
+        var initial = AppConfig()
+        initial.sttBackend = "whisper"
+        initial.sttModel = BackendOption.whisperLargeTurbo.model
+        initial.meetingTranscriptionBackend = "whisper"
+        initial.meetingTranscriptionModel = BackendOption.whisperSmall.model
+        initial.enableLiveStreamingPartials = true
+        initial.meetingLiveCaptionBackend = backend.rawValue
+        configStore.save(initial)
+        let controller = MuesliController(
+            runtime: RuntimePaths(repoRoot: directory, menuIcon: nil, appIcon: nil, bundlePath: nil),
+            dictationStore: store, configStore: configStore,
+            downloadedBackendOptions: { [.whisperLargeTurbo, .whisperSmall] })
+        let definitions = controller.settingsDefinitions()
+        let setting = try #require(definitions.first { $0.id == "whisper_language" })
+        let inspected = setting.snapshot(config: controller.config)
+        #expect((inspected.unavailable["yue"] == nil) == backend.producesFinalTranscript)
+
+        if backend.producesFinalTranscript {
+            try await MuesliSettings.apply(.init(setting: "whisper_language", value: "yue"),
+                settings: definitions, snapshots: [inspected], config: { controller.config },
+                persistedConfig: { configStore.load() })
+            #expect(configStore.load().resolvedWhisperLanguage == .cantonese)
+            #expect(controller.config.meetingTranscriptionModel == BackendOption.whisperSmall.model)
+            controller.updateConfig {
+                $0.enableLiveStreamingPartials = false
+                $0.whisperLanguage = "auto"
+            }
+        }
+        // A preview-only or disabled live backend still uses Small for final text.
+        // Recheck even a snapshot taken while Cantonese was available.
+        #expect(setting.snapshot(config: controller.config).unavailable["yue"] != nil)
+        await #expect(throws: (any Error).self) {
+            _ = try await MuesliSettings.apply(.init(setting: "whisper_language", value: "yue"),
+                settings: definitions, snapshots: [inspected], config: { controller.config },
+                persistedConfig: { configStore.load() })
+        }
+        #expect(configStore.load().resolvedWhisperLanguage == .auto)
+    }
+
+    @Test("shortcut catalog applies all four assignments, validates combinations, and preserves conflicts")
+    func shortcutAssignments() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = DictationStore(databaseURL: directory.appendingPathComponent("muesli.db"))
+        try store.migrateIfNeeded()
+        let configStore = makeTestConfigStore(supportDirectory: directory)
+        var initial = AppConfig()
+        initial.enableComputerUseHotkey = true
+        configStore.save(initial)
+        let controller = MuesliController(
+            runtime: RuntimePaths(repoRoot: directory, menuIcon: nil, appIcon: nil, bundlePath: nil),
+            dictationStore: store, configStore: configStore)
+        func run(_ setting: String, _ value: String, beforeReply: (() -> Void)? = nil) async -> ComputerUsePlannerRuntimeResult? {
+            await ComputerUseSettings.run(
+                command: "Can you change the quill mode shortcut button from function to left control?",
+                settings: controller.settingsDefinitions(), config: { controller.config },
+                persistedConfig: { try JSONDecoder().decode(AppConfig.self, from: Data(contentsOf: configStore.configPath())) }
+            ) { _, snapshots in
+                if snapshots.allSatisfy({ $0.choices.isEmpty }) {
+                    return ("inspect_muesli_setting", "{\"setting\":\"\(setting)\"}")
+                }
+                let snapshot = try #require(snapshots.first { $0.id == setting })
+                if setting == "quill_hotkey" {
+                    #expect(snapshot.choices.contains { $0.id == "key:59" && $0.label == "Left Ctrl" })
+                    #expect(snapshot.shortcutCombination?.maximumModifiers == 1)
+                }
+                beforeReply?()
+                let arguments = try JSONEncoder().encode(MuesliSettings.Selection(setting: setting, value: value))
+                return ("set_muesli_setting", String(decoding: arguments, as: UTF8.self))
+            }
+        }
+        #expect(await run("quill_hotkey", "key:59")?.status == .done)
+        #expect(configStore.load().quilHotkey.keyCode == 59)
+        #expect(!controller.config.enableQuilMode) // Assignment does not turn the feature on.
+        #expect(await run("dictation_hotkey", "key:58")?.status == .done)
+        #expect(await run("cua_hotkey", "key:63")?.status == .done)
+        #expect(await run("meeting_hotkey", "command+shift+r")?.status == .done)
+        #expect(configStore.load().meetingRecordingHotkey == .meetingRecordingDefault)
+        #expect(await run("quill_hotkey", "control+k")?.status == .done)
+        #expect(ShortcutAssignment.value(for: configStore.load().quilHotkey) == "control+k")
+        // A conflicting key discovered after planning still goes through controller validation.
+        let conflict = await run("quill_hotkey", "key:60", beforeReply: {
+            _ = controller.updateDictationHotkey(HotkeyConfig(keyCode: 60, label: "Right Shift"))
+        })
+        #expect(conflict?.status == .failed)
+        #expect(conflict?.message == ShortcutHotkeyPolicy.conflictMessage(with: "Dictation", hotkey: controller.config.dictationHotkey))
+        #expect(ShortcutAssignment.value(for: configStore.load().quilHotkey) == "control+k")
+        #expect(await run("quill_hotkey", "command+shift+k")?.status == .failed)
+        #expect(await run("dictation_hotkey", "command+v")?.status == .failed)
+        #expect(await run("cua_hotkey", "key:999")?.status == .failed)
+        #expect(await run("meeting_hotkey", "command+escape")?.status == .failed)
+        #expect(ShortcutAssignment.value(for: configStore.load().quilHotkey) == "control+k")
+    }
+
+    @Test("toggle setup is offered in the UI and saves the validated shortcut and mode together")
+    func toggleShortcutPreparation() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = DictationStore(databaseURL: directory.appendingPathComponent("muesli.db"))
+        try store.migrateIfNeeded()
+        let configStore = makeTestConfigStore(supportDirectory: directory)
+        var initial = AppConfig()
+        initial.enableMeetingRecordingHotkey = true
+        configStore.save(initial)
+        let controller = MuesliController(
+            runtime: RuntimePaths(repoRoot: directory, menuIcon: nil, appIcon: nil, bundlePath: nil),
+            dictationStore: store, configStore: configStore)
+        let setting = try #require(controller.settingsDefinitions().first { $0.id == "dictation_activation" })
+        #expect(setting.shortcutCapturePreparation("toggle") == .dictation)
+        #expect(setting.shortcutCapturePreparation("push_to_talk") == nil)
+        #expect(setting.snapshot(config: initial).unavailable["toggle"] != nil)
+        await #expect(throws: MuesliSettings.Failure.self) {
+            try await controller.applySetting("dictation_activation", value: "toggle")
+        }
+
+        let chord = HotkeyConfig.combination(modifiers: [.control, .option], keyCode: 2)
+        #expect(controller.beginShortcutCapture())
+        #expect(setting.shortcutCapturePreparation("toggle") == nil)
+        await #expect(throws: MuesliSettings.Failure.self) {
+            try await controller.applySetting("dictation_activation", value: "toggle", dictationToggleShortcut: chord)
+        }
+        controller.endShortcutCapture()
+        #expect(configStore.load().dictationHotkey == initial.dictationHotkey)
+        #expect(configStore.load().dictationCombinationActivation == .pushToTalk)
+
+        for invalid in [HotkeyConfig.default, .combination(modifiers: .shift, keyCode: 2), .meetingRecordingDefault] {
+            await #expect(throws: MuesliSettings.Failure.self) {
+                try await controller.applySetting("dictation_activation", value: "toggle", dictationToggleShortcut: invalid)
+            }
+            #expect(configStore.load().dictationHotkey == initial.dictationHotkey)
+            #expect(configStore.load().dictationCombinationActivation == .pushToTalk)
+        }
+        try await controller.applySetting("dictation_activation", value: "toggle", dictationToggleShortcut: chord)
+        #expect(configStore.load().dictationHotkey == chord)
+        #expect(configStore.load().dictationCombinationActivation == .toggle)
+        #expect(controller.appState.config.isDictationCombinationToggle)
+        #expect(setting.shortcutCapturePreparation("toggle") == nil)
+    }
+
+    @Test("shared settings reject prefix overlaps without saving or enabling conflicting shortcuts")
+    func shortcutPrefixConflictsPreserveSettings() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = DictationStore(databaseURL: directory.appendingPathComponent("muesli.db"))
+        try store.migrateIfNeeded()
+        let configStore = makeTestConfigStore(supportDirectory: directory)
+        var initial = AppConfig()
+        initial.dictationHotkey = HotkeyConfig(keyCode: 59, label: "Left Ctrl")
+        initial.computerUseHotkey = .combination(modifiers: .control, keyCode: 2)
+        initial.enableComputerUseHotkey = false
+        configStore.save(initial)
+        let controller = MuesliController(
+            runtime: RuntimePaths(repoRoot: directory, menuIcon: nil, appIcon: nil, bundlePath: nil),
+            dictationStore: store, configStore: configStore)
+        // UI and voice both reach the same canonical setter.
+        for id in ["quill_hotkey", "cua_hotkey", "meeting_hotkey"] {
+            await #expect(throws: MuesliSettings.Failure.self) {
+                try await controller.applySetting(id, value: "control+d")
+            }
+            #expect(configStore.load().dictationHotkey == initial.dictationHotkey)
+            #expect(configStore.load().quilHotkey == initial.quilHotkey)
+            #expect(configStore.load().computerUseHotkey == initial.computerUseHotkey)
+            #expect(configStore.load().meetingRecordingHotkey == initial.meetingRecordingHotkey)
+        }
+        let result = controller.updateComputerUseHotkeyEnabled(true)
+        #expect(result.message == ShortcutHotkeyPolicy.conflictMessage(with: "Dictation", hotkey: initial.dictationHotkey))
+        #expect(!result.didUpdate)
+        #expect(!configStore.load().enableComputerUseHotkey)
+        #expect(configStore.load().computerUseHotkey == initial.computerUseHotkey)
+
+        // Reverse direction: assigning a bare modifier must also reject a chord
+        // owned by an enabled action, including guided Toggle setup.
+        controller.updateConfig {
+            $0.quilHotkey = .combination(modifiers: .option, keyCode: 2)
+            $0.enableQuilMode = true
+        }
+        await #expect(throws: MuesliSettings.Failure.self) {
+            try await controller.applySetting("dictation_hotkey", value: "key:61")
+        }
+        await #expect(throws: MuesliSettings.Failure.self) {
+            try await controller.applySetting("dictation_activation", value: "toggle",
+                dictationToggleShortcut: .combination(modifiers: [.option, .shift], keyCode: 2))
+        }
+        #expect(configStore.load().dictationHotkey == initial.dictationHotkey)
+        #expect(configStore.load().dictationCombinationActivation == .pushToTalk)
+    }
+
+    @Test("a disabled Computer Use shortcut can be repaired without changing Dictation or enabling Computer Use")
+    func repairDisabledComputerUseShortcut() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = DictationStore(databaseURL: directory.appendingPathComponent("muesli.db"))
+        try store.migrateIfNeeded()
+        let configStore = makeTestConfigStore(supportDirectory: directory)
+        var initial = AppConfig()
+        initial.dictationHotkey = HotkeyConfig(keyCode: 54, label: "Right Cmd")
+        initial.computerUseHotkey = initial.dictationHotkey
+        initial.enableComputerUseHotkey = false
+        configStore.save(initial)
+        let controller = MuesliController(
+            runtime: RuntimePaths(repoRoot: directory, menuIcon: nil, appIcon: nil, bundlePath: nil),
+            dictationStore: store, configStore: configStore)
+
+        #expect(!controller.updateComputerUseHotkeyEnabled(true).didUpdate)
+        // The Change button uses the shared settings path even with the toggle off.
+        let replacement = HotkeyConfig(keyCode: 61, label: "Right Option")
+        try await controller.applySetting("cua_hotkey", value: ShortcutAssignment.value(for: replacement))
+        let saved = configStore.load()
+        #expect(saved.computerUseHotkey == replacement)
+        #expect(saved.dictationHotkey == initial.dictationHotkey)
+        #expect(saved.enablePushToTalk == initial.enablePushToTalk)
+        #expect(!saved.enableComputerUseHotkey)
+        #expect(ShortcutHotkeyPolicy.resolvedComputerUseHotkeyWhenEnabling(
+            currentHotkey: saved.computerUseHotkey, dictationHotkey: saved.dictationHotkey,
+            meetingRecordingHotkey: saved.meetingRecordingHotkey,
+            isMeetingRecordingEnabled: saved.enableMeetingRecordingHotkey).result.didUpdate)
+    }
+
+    @Test("shortcut values round-trip supported keys without arbitrary values or an expanded combination catalog")
+    func shortcutValueRules() {
+        for target in ShortcutAssignment.allCases {
+            for key in target.assignableSingleKeys {
+                #expect(target.hotkey(for: ShortcutAssignment.value(for: key)) == key)
+            }
+            for invalid in ["key:0", "key:059", "control", "control+control+k", "shift+command+k", "control+k+", "run shell"] {
+                #expect(target.hotkey(for: invalid) == nil)
+            }
+        }
+        #expect(ShortcutAssignment.quil.hotkey(for: "command+k") != nil)
+        #expect(ShortcutAssignment.quil.hotkey(for: "command+shift+k") == nil)
+        #expect(ShortcutAssignment.meetingRecording.hotkey(for: "command+control+option+shift+k") != nil)
+        #expect(ShortcutAssignment.computerUse.combinationRules == nil)
+    }
+
+    @Test("settings codec and physical capture agree for each supported key and modifier mask")
+    func combinationCodecParity() throws {
+        let flags: [NSEvent.ModifierFlags] = [.command, .control, .option, .shift]
+        for action in ShortcutAssignment.allCases {
+            for code in UInt16(0)...127 where HotkeyConfig.keyLabel(for: code) != nil {
+                for mask in 1..<16 {
+                    let modifiers = flags.enumerated().reduce(into: NSEvent.ModifierFlags()) { result, item in
+                        if mask & (1 << item.offset) != 0 { result.insert(item.element) }
+                    }
+                    let chord = HotkeyConfig.combination(modifiers: modifiers, keyCode: code)
+                    let accepted = ShortcutHotkeyPolicy.allowsCombination(chord, action: action)
+                    let encoded = ShortcutAssignment.value(for: chord)
+                    #expect(action.hotkey(for: encoded) == (accepted ? chord : nil))
+                    var capture = HotkeyShortcutCaptureState(target: action)
+                    capture.keyDown(keyCode: code, flags: modifiers, isRepeat: false)
+                    capture.keyUp(keyCode: code, flags: [])
+                    #expect(capture.completed == (accepted ? chord : nil))
+                }
+            }
+        }
+        let rules = try #require(ShortcutAssignment.dictation.combinationRules)
+        let json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(rules)) as? [String: Any])
+        #expect(json["keys"] as? [String] == rules.keys)
+        #expect(rules.keys == rules.keys.sorted())
+        #expect(Set(rules.keys).count == rules.keys.count)
+        for entry in [("control+option+left_bracket", UInt16(33)), ("control+option+f20", 90), ("control+option+space", 49)] {
+            #expect(ShortcutAssignment.dictation.hotkey(for: entry.0)?.combinationKeyCode == entry.1)
+        }
+        for malformed in ["control++d", "Control+d", "option+control+d", "control+escape", "control+return", "control+left ", "command+a", "shift+d"] {
+            #expect(ShortcutAssignment.dictation.hotkey(for: malformed) == nil)
+        }
+    }
+
+    @Test("recording mode uses the same guarded, verified settings transaction for UI and voice", arguments: [false, true])
+    func recordingModeTransactions(manual: Bool) async throws {
+        try await withShortcutSettings { controller, store in
+            @MainActor func select(_ id: String, _ value: String) async throws {
+                let definitions = controller.settingsDefinitions()
+                let source: MuesliSettings.ApplySource = manual ? .manualUI : .voice
+                _ = try await MuesliSettings.apply(.init(setting: id, value: value), settings: definitions,
+                    snapshots: definitions.map { $0.snapshot(config: controller.config, source: source) },
+                    source: source, config: { controller.config }, persistedConfig: { store.load() })
+            }
+            await #expect(throws: MuesliSettings.Failure.self) { try await select("dictation_activation", "toggle") }
+            #expect(store.load().dictationCombinationActivation == .pushToTalk)
+            #expect(throws: MuesliSettings.Failure.self) { try controller.updateDictationCombinationActivation(.toggle) }
+
+            try await select("dictation_hotkey", "control+option+f8")
+            #expect(store.load().dictationHotkey.combinationKeyCode == 100)
+            #expect(store.load().dictationHotkey.resolvedCombinationModifiers == [.control, .option])
+            try await select("dictation_activation", "toggle")
+            #expect(store.load().isDictationCombinationToggle)
+
+            let captureStarted = controller.beginShortcutCapture()
+            #expect(captureStarted)
+            await #expect(throws: MuesliSettings.Failure.self) { try await select("dictation_activation", "push_to_talk") }
+            #expect(store.load().isDictationCombinationToggle)
+            controller.endShortcutCapture()
+
+            try await select("dictation_activation", "push_to_talk")
+            #expect(!store.load().isDictationCombinationToggle)
+            try await select("dictation_activation", "toggle")
+            try await select("dictation_hotkey", "key:58")
+            #expect(store.load().dictationCombinationActivation == .pushToTalk)
+            #expect(controller.config.dictationHotkey.keyCode == 58)
+        }
+    }
+
+    @Test("voice planner discovers extended dictation keys and persists a chord through the shared catalog")
+    func plannerAssignsDictationChord() async throws {
+        try await withShortcutSettings { controller, store in
+            let result = await ComputerUseSettings.run(command: "Set my dictation shortcut",
+                settings: controller.settingsDefinitions(), config: { controller.config }, persistedConfig: { store.load() }, plan: { _, catalog in
+                guard let detail = catalog.first(where: { $0.id == "dictation_hotkey" }), detail.shortcutCombination != nil else {
+                    return ("inspect_muesli_setting", #"{"setting":"dictation_hotkey"}"#)
+                }
+                #expect(detail.shortcutCombination?.keys.contains("right") == true)
+                return ("set_muesli_setting", #"{"setting":"dictation_hotkey","value":"option+right"}"#)
+            })
+            #expect(result?.status == .done)
+            #expect(store.load().dictationHotkey == .combination(modifiers: .option, keyCode: 124))
+        }
+    }
+
+    @Test("summary output limit uses the shared setting and verifies persistence")
+    func summaryOutputSetting() async throws {
+        try await withShortcutSettings { controller, store in
+            controller.updateConfig { $0.meetingSummaryBackend = "openai" }
+            try await controller.applySetting("summary_output_limit", value: "20000")
+            #expect(controller.config.meetingSummaryMaxOutputTokens == 20_000)
+            #expect(store.load().meetingSummaryMaxOutputTokens == 20_000)
+            try await controller.applySetting("summary_output_limit", value: "0")
+            #expect(store.load().meetingSummaryMaxOutputTokens == nil)
+            controller.updateConfig { $0.meetingSummaryBackend = "chatgpt" }
+            do {
+                try await controller.applySetting("summary_output_limit", value: "20000")
+                Issue.record("Unsupported backend must not silently accept an output cap")
+            } catch {}
+            #expect(store.load().meetingSummaryMaxOutputTokens == nil)
+        }
+    }
+
+    private func withShortcutSettings(_ exercise: @MainActor (MuesliController, ConfigStore) async throws -> Void) async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("shortcut-settings-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let database = DictationStore(databaseURL: root.appendingPathComponent("test.db"))
+        try database.migrateIfNeeded()
+        let config = makeTestConfigStore(supportDirectory: root)
+        config.save(AppConfig())
+        let runtime = RuntimePaths(repoRoot: root, menuIcon: nil, appIcon: nil, bundlePath: nil)
+        let subject = MuesliController(runtime: runtime, dictationStore: database, configStore: config)
+        try await exercise(subject, config)
+    }
+
+    @Test("Calendar link filtering uses the shared settings executor and persists both choices")
+    func calendarMeetingLinkSetting() async throws {
+        try await withShortcutSettings { controller, store in
+            let settings = controller.settingsDefinitions()
+            let setting = try #require(settings.first { $0.id == "calendar_meeting_links_only" })
+            #expect(setting.snapshot(config: controller.config).current == "on")
+            _ = try await MuesliSettings.apply(.init(setting: setting.id, value: "off"),
+                settings: settings, snapshots: [setting.snapshot(config: controller.config)],
+                config: { controller.config }, persistedConfig: { store.load() })
+            #expect(!controller.config.calendarMeetingLinksOnly)
+            #expect(!controller.appState.config.calendarMeetingLinksOnly)
+            #expect(!store.load().calendarMeetingLinksOnly)
+            try await controller.applySetting(setting.id, value: "on")
+            #expect(controller.appState.config.calendarMeetingLinksOnly)
+            #expect(store.load().calendarMeetingLinksOnly)
+        }
+    }
+
+    @Test("source-only voice requests ask for a model without changing settings", arguments: [0, 1, 2])
+    func sourceFollowUp(optionCount: Int) async throws {
+        var config = AppConfig()
+        config.quilModel = "gemma"
+        var saved = config
+        var sourceWrites = 0
+        let source = MuesliSetting(id: "source", label: "Quill source",
+            choices: [.init(id: "local", label: "Local Models")], read: { _ in "local" },
+            unavailable: { _ in nil }, apply: { _ in sourceWrites += 1 },
+            followUpSelections: ["local": "model"])
+        let model = MuesliSetting(id: "model", label: "Local Quill model",
+            choices: Array([MuesliSetting.Choice(id: "qwen", label: "Qwen"), .init(id: "gemma", label: "Gemma")].prefix(optionCount)),
+            read: { $0.quilModel }, unavailable: { _ in nil }, apply: { value in
+                config.quilModel = value
+                saved = config
+            })
+        let result = await ComputerUseSettings.run(command: "Use local models for Quill", settings: [source, model],
+            config: { config }, persistedConfig: { saved }) { _, snapshots in
+                if snapshots.allSatisfy({ $0.choices.isEmpty }) {
+                    return ("inspect_muesli_setting", #"{"setting":"source"}"#)
+                }
+                #expect(snapshots.first?.followUpSelections == ["local": "model"])
+                return ("set_muesli_setting", #"{"setting":"source","value":"local"}"#)
+            }
+        #expect(result?.status == (optionCount > 0 ? .needsConfirmation : .failed))
+        #expect(sourceWrites == 0)
+        #expect(config.quilModel == "gemma")
+        #expect(saved.quilModel == "gemma")
+        if optionCount > 0 {
+            #expect(result?.message.contains("Which local Quill model") == true)
+            let answer = await ComputerUseSettings.run(command: "Use Qwen for Quill", settings: [source, model],
+                config: { config }, persistedConfig: { saved }) { _, snapshots in
+                    if snapshots.allSatisfy({ $0.choices.isEmpty }) {
+                        return ("inspect_muesli_setting", #"{"setting":"model"}"#)
+                    }
+                    return ("set_muesli_setting", #"{"setting":"model","value":"qwen"}"#)
+                }
+            #expect(answer?.status == .done)
+            #expect(saved.quilModel == "qwen")
+            #expect(sourceWrites == 0)
+        } else {
+            #expect(result?.message.contains("No options are currently available") == true)
+        }
+    }
+
+    @Test("a new finite setting and option need no voice-specific registration")
+    func discoversFutureSettings() async throws {
+        var config = AppConfig()
+        var saved = config
+        let future = MuesliSetting(id: "future_setting", label: "Future selection",
+            choices: [.init(id: "new-option", label: "New option")],
+            read: { $0.customLLMModel }, unavailable: { _ in nil }, apply: { value in
+                config.customLLMModel = value
+                saved = config
+            })
+        let result = await ComputerUseSettings.run(command: "Select the new option", settings: [future],
+            config: { config }, persistedConfig: { saved }) { _, catalog in
+                #expect(catalog.count == 1)
+                #expect(catalog[0].id == "future_setting")
+                if catalog[0].choices.isEmpty {
+                    return ("inspect_muesli_setting", #"{"setting":"future_setting"}"#)
+                }
+                #expect(catalog[0].choices[0].id == "new-option")
+                return ("set_muesli_setting", #"{"setting":"future_setting","value":"new-option"}"#)
+            }
+        #expect(result?.status == .done)
+        #expect(saved.customLLMModel == "new-option")
+    }
+
+    @Test("settings surfaces cannot introduce a separate toggle or dropdown binding")
+    func sharedControlsGuard() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/MuesliNativeApp")
+        let pattern = try NSRegularExpression(pattern: #"\b(?:Toggle|FixedWidthPopUp|settingsSwitch|settingsMenu|settingsModelMenu)\("#)
+        for name in ["SettingsView.swift", "ShortcutsView.swift"] {
+            let source = try String(contentsOf: root.appendingPathComponent(name), encoding: .utf8)
+            #expect(pattern.numberOfMatches(in: source, range: NSRange(source.startIndex..., in: source)) == 0,
+                    "Use MuesliSettingControl so this preference is also available to voice.")
+        }
+        var models = try String(contentsOf: root.appendingPathComponent("ModelsView.swift"), encoding: .utf8)
+        // These select what model card is displayed, not a persisted setting.
+        for transient in [#"Picker("Model category", selection: modelsCategorySelection)"#,
+                          #"Picker("", selection: selection)"#,
+                          #"Picker("Precision", selection: precisionSelection)"#] {
+            models = models.replacingOccurrences(of: transient, with: "ViewFilter")
+        }
+        #expect(!models.contains("Picker("), "Persistent model choices must use the shared settings definitions.")
+    }
+
+    @Test("desktop discovery excludes private option names, IDs and current values")
+    func scopedDiscovery() async throws {
+        let h = Harness()
+        let privateSetting = MuesliSetting(publicDiscovery: .init(id: "calendars", label: "Calendars"),
+            id: "calendar-secret-id", label: "Private medical appointments",
+            choices: [.init(id: "secret-device-id", label: "Private template")],
+            read: { _ in "secret-value" }, unavailable: { _ in "secret-reason" }, apply: { _ in })
+        let result = await ComputerUseSettings.run(command: "Open Chrome", settings: [h.setting, privateSetting],
+            config: { h.config }, persistedConfig: { h.saved }) { _, catalog in
+                let json = String(decoding: try JSONEncoder().encode(catalog), as: UTF8.self)
+                #expect(!json.contains("secret"))
+                #expect(!json.contains("Private"))
+                #expect(catalog.allSatisfy { $0.choices.isEmpty && $0.current.isEmpty && $0.unavailable.isEmpty })
+                return ("continue_desktop_task", "{}")
+            }
+        #expect(result == nil)
+        var calls = 0
+        _ = await ComputerUseSettings.run(command: "Switch indicator", settings: [h.setting, privateSetting],
+            config: { h.config }, persistedConfig: { h.saved }) { _, catalog in
+                calls += 1
+                if calls == 1 { return ("inspect_muesli_setting", #"{"setting":"indicator"}"#) }
+                #expect(catalog.map(\.id) == ["indicator"])
+                return ("set_muesli_setting", #"{"setting":"indicator","value":"notch"}"#)
+            }
+        #expect(h.applies == 1)
+    }
+
+    @Test("an uninspected write is refused, and inspection cannot fall back to desktop")
+    func requiresInspection() async {
+        let h = Harness()
+        let result = await ComputerUseSettings.run(command: "Switch indicator", settings: [h.setting],
+            config: { h.config }, persistedConfig: { h.saved }) { _, _ in
+                ("set_muesli_setting", #"{"setting":"indicator","value":"notch"}"#)
+            }
+        #expect(result?.status == .failed)
+        #expect(h.applies == 0)
+        var calls = 0
+        let fallback = await ComputerUseSettings.run(command: "Switch indicator", settings: [h.setting],
+            config: { h.config }, persistedConfig: { h.saved }) { _, _ in
+                calls += 1
+                return calls == 1 ? ("inspect_muesli_setting", #"{"setting":"indicator"}"#) : ("continue_desktop_task", "{}")
+            }
+        #expect(fallback?.status == .failed)
+    }
+
+    @Test("question answers continue the original task, with availability rechecked", arguments: [false, true])
+    func questionContinuity(blocked: Bool) async {
+        let h = Harness()
+        var calls = 0
+        let result = await ComputerUseSettings.run(command: "Change the indicator", settings: [h.setting],
+            config: { h.config }, persistedConfig: { h.saved }, refresh: { [h.setting] }, ask: { question in
+                #expect(question.options == ["Classic", "Notch"])
+                #expect(h.applies == 0)
+                h.blocked = blocked
+                return "Notch"
+            }) { context, _ in
+                calls += 1
+                switch calls {
+                case 1: return ("inspect_muesli_setting", #"{"setting":"indicator"}"#)
+                case 2: return ("ask_user_question", #"{"question":"Which indicator?","options":["Classic","Notch"]}"#)
+                default:
+                    #expect(context.contains("Change the indicator"))
+                    #expect(context.contains("Notch"))
+                    return ("set_muesli_setting", #"{"setting":"indicator","value":"notch"}"#)
+                }
+            }
+        #expect(result?.status == (blocked ? .failed : .done))
+        #expect(h.applies == (blocked ? 0 : 1))
+    }
+
+    @Test("source follow-up selects a downloaded model in the same command")
+    func sourceAnswer() async {
+        var config = AppConfig()
+        var saved = config
+        let source = MuesliSetting(id: "source", label: "Source", choices: [.init(id: "local", label: "Local")],
+            read: { _ in "hosted" }, unavailable: { _ in nil }, apply: { _ in Issue.record("Do not select a default model") },
+            followUpSelections: ["local": "model"])
+        let model = MuesliSetting(id: "model", label: "Local Quill model", choices: [.init(id: "gemma", label: "Gemma")],
+            read: { $0.quilModel }, unavailable: { _ in nil }, apply: { config.quilModel = $0; saved = config })
+        var calls = 0
+        let result = await ComputerUseSettings.run(command: "Use local models for Quill", settings: [source, model],
+            config: { config }, persistedConfig: { saved }, ask: { question in
+                #expect(question.options == ["Gemma", "Keep current settings"])
+                return "Gemma"
+            }) { _, _ in
+                calls += 1
+                return calls == 1 ? ("inspect_muesli_setting", #"{"setting":"source"}"#) : ("set_muesli_setting", #"{"setting":"source","value":"local"}"#)
+            }
+        #expect(result?.status == .done)
+        #expect(saved.quilModel == "gemma")
+    }
+
+    @Test("free-form source follow-ups retain context and original readback", arguments: [false, true])
+    func sourceFreeformContext(manualEdit: Bool) async {
+        var config = AppConfig()
+        var saved = config
+        let originalModel = config.quilModel
+        var writes = 0
+        let source = MuesliSetting(id: "source", label: "Quill source", choices: [.init(id: "local", label: "Local")],
+            read: { _ in "hosted" }, unavailable: { _ in nil }, apply: { _ in Issue.record("Do not select a default model") },
+            followUpSelections: ["local": "model"])
+        let model = MuesliSetting(id: "model", label: "Local Quill model", choices: [.init(id: "gemma", label: "Gemma")],
+            read: { $0.quilModel }, unavailable: { _ in nil }, apply: { writes += 1; config.quilModel = $0; saved = config })
+        var calls = 0
+        var questions = 0
+        let result = await ComputerUseSettings.run(command: "Use local models for Quill", settings: [source, model],
+            config: { config }, persistedConfig: { saved }, ask: { _ in
+                questions += 1
+                if questions == 1 {
+                    if manualEdit { config.quilModel = "manually-selected"; saved = config }
+                    return "The Gemma one, please"
+                }
+                return "Gemma"
+            }) { context, snapshots in
+                calls += 1
+                if calls == 1 { return ("inspect_muesli_setting", #"{"setting":"source"}"#) }
+                if calls == 3 {
+                    #expect(context.contains("Use local models for Quill"))
+                    #expect(context.contains("Which local Quill model"))
+                    #expect(context.contains("The Gemma one, please"))
+                    #expect(Set(snapshots.map(\.id)) == ["source", "model"])
+                    #expect(snapshots.first { $0.id == "model" }?.current == originalModel)
+                }
+                // Exercise the previously failing retry of the original source.
+                return ("set_muesli_setting", #"{"setting":"source","value":"local"}"#)
+            }
+        #expect(questions == 2)
+        #expect(result?.status == (manualEdit ? .failed : .done))
+        #expect(writes == (manualEdit ? 0 : 1))
+        #expect(saved.quilModel == (manualEdit ? "manually-selected" : "gemma"))
+    }
+
+    @Test("a committed change is verified even when cancellation arrives in its setter", arguments: [false, true])
+    func cancelAfterCommit(throwsAfterSave: Bool) async throws {
+        let h = Harness()
+        let original = h.setting
+        let setting = MuesliSetting(id: original.id, label: original.label, choices: original.choices,
+            read: original.read, unavailable: original.unavailable, apply: { value in
+                try await original.apply(value)
+                withUnsafeCurrentTask { $0?.cancel() }
+                if throwsAfterSave { throw CancellationError() }
+            })
+        let task = Task { @MainActor in
+            try await MuesliSettings.apply(.init(setting: "indicator", value: "notch"), settings: [setting],
+                snapshots: [setting.snapshot(config: h.config)], config: { h.config }, persistedConfig: { h.saved })
+        }
+        #expect(try await task.value == "Indicator: Notch")
+        #expect(h.saved.recordingIndicatorStyle == .notch)
+    }
+
+    @Test("invalid questions cannot open a UI")
+    func questionValidation() {
+        for options in [[String](), ["Only one"], ["A", "A"], ["A", " "], ["A", "B", "C", "D", "E"]] {
+            #expect(throws: (any Error).self) { try ComputerUseQuestion(question: "Choose", options: options).validate() }
+        }
+    }
+
+    @Test("a free-form answer can select an option outside the suggestions")
+    func freeformAnswer() async {
+        let h = Harness()
+        var calls = 0
+        let result = await ComputerUseSettings.run(command: "Change indicator", settings: [h.setting],
+            config: { h.config }, persistedConfig: { h.saved }, ask: { _ in "The notch, please" }) { context, _ in
+                calls += 1
+                if calls == 1 { return ("inspect_muesli_setting", #"{"setting":"indicator"}"#) }
+                if calls == 2 { return ("ask_user_question", #"{"question":"Which indicator?","options":["Classic","Notch"]}"#) }
+                #expect(context.contains("The notch, please"))
+                return ("set_muesli_setting", #"{"setting":"indicator","value":"notch"}"#)
+            }
+        #expect(result?.status == .done)
+    }
+
+    @Test("closing a question cancels without changing anything")
+    func cancelQuestion() async {
+        let h = Harness()
+        let result = await ComputerUseSettings.run(command: "Change indicator", settings: [h.setting],
+            config: { h.config }, persistedConfig: { h.saved }, ask: { _ in throw CancellationError() }) { _, _ in
+                ("ask_user_question", #"{"question":"Which indicator?","options":["Classic","Notch"]}"#)
+            }
+        #expect(result?.status == .cancelled)
+        #expect(h.applies == 0)
+    }
+
+    @Test("choices removed while answering cannot be applied")
+    func removedChoice() async {
+        let h = Harness()
+        var present = true
+        var calls = 0
+        let result = await ComputerUseSettings.run(command: "Change indicator", settings: [h.setting],
+            config: { h.config }, persistedConfig: { h.saved }, refresh: { present ? [h.setting] : [] },
+            ask: { _ in present = false; return "Notch" }) { _, _ in
+                calls += 1
+                if calls == 1 { return ("inspect_muesli_setting", #"{"setting":"indicator"}"#) }
+                if calls == 2 { return ("ask_user_question", #"{"question":"Which indicator?","options":["Classic","Notch"]}"#) }
+                return ("set_muesli_setting", #"{"setting":"indicator","value":"notch"}"#)
+            }
+        #expect(result?.status == .failed)
+        #expect(h.applies == 0)
+    }
+
+    @Test("question session completes once and dismisses before resuming")
+    func questionSessionLifecycle() async throws {
+        let presenter = ComputerUseQuestionPresenter()
+        var dismissals = 0
+        let answer = try await presenter.ask(.init(question: "Choose", options: ["A", "B"]), present: { session in
+            session.text = "  A  "
+            session.answer(session.text)
+            session.answer("B")
+            session.cancel()
+        }, dismiss: { dismissals += 1 })
+        #expect(answer == "A")
+        #expect(dismissals == 1)
+        presenter.cancel()
+        #expect(dismissals == 1)
+    }
+
+    @Test("Stop dismisses a suspended indicator question exactly once")
+    func questionSessionStop() async {
+        let presenter = ComputerUseQuestionPresenter()
+        let (ready, signal) = AsyncStream<Bool>.makeStream()
+        var dismissals = 0
+        let task = Task { @MainActor in
+            try await presenter.ask(.init(question: "Choose", options: ["A", "B"]), present: { _ in
+                signal.yield(true); signal.finish()
+            }, dismiss: { dismissals += 1 })
+        }
+        for await _ in ready { break }
+        task.cancel()
+        do { _ = try await task.value; Issue.record("Expected cancellation") }
+        catch { #expect(error is CancellationError) }
+        #expect(dismissals == 1)
+    }
+
+    @Test("floating question reuses the indicator window and restores its position", arguments: [RecordingIndicatorStyle.classic, .minimal])
+    func floatingQuestion(style: RecordingIndicatorStyle) throws {
+        _ = NSApplication.shared
+        let screen = try #require(NSScreen.main)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let indicator = FloatingIndicatorController(configStore: makeTestConfigStore(supportDirectory: directory))
+        defer { indicator.close() }
+        var config = AppConfig()
+        config.selectRecordingIndicatorStyle(style)
+        config.indicatorAnchor = .custom
+        config.indicatorOrigin = CGPointCodable(x: screen.visibleFrame.midX, y: screen.visibleFrame.minY + 60)
+        indicator.showComputerUseTranscript("Use local models for Quill", config: config)
+        let original = try #require(indicator.currentFrame)
+        var cancelled = 0
+        let session = ComputerUseQuestionSession(question: .init(question: "Which model?", options: ["A", "B"])) { _ in
+            cancelled += 1
+            indicator.hideComputerUseQuestion()
+        }
+        indicator.showComputerUseQuestion(session, config: config)
+        let panel = try #require(NSApplication.shared.windows.first {
+            ($0.contentView as? NSHostingView<ComputerUseQuestionView>)?.rootView.session.id == session.id
+        })
+        #expect(screen.visibleFrame.contains(panel.frame))
+        #expect(panel.frame.height == ComputerUseQuestionLayout.size(in: screen.visibleFrame).height)
+        #expect(panel.canBecomeKey)
+        session.text = "My answer"
+        indicator.setTranscribingTitle("Waiting for your answer", config: config)
+        #expect((panel.contentView as? NSHostingView<ComputerUseQuestionView>)?.rootView.session.text == "My answer")
+        indicator.showComputerUseTranscript("Use local models for Quill", config: config)
+        indicator.hideComputerUseQuestion()
+        #expect(!(panel.contentView is NSHostingView<ComputerUseQuestionView>))
+        #expect(indicator.currentFrame == original)
+        #expect(cancelled == 0)
+        indicator.showComputerUseQuestion(session, config: config)
+        indicator.close()
+        #expect(cancelled == 1)
+        #expect(indicator.currentFrame == nil)
+    }
+
+    @Test("notch question keeps typed input through collapse and status refresh")
+    func notchQuestion() throws {
+        _ = NSApplication.shared
+        let screen = try #require(NSScreen.main)
+        let indicator = NotchIndicatorController(resolveGeometry: { screen in
+            NotchIndicatorGeometry(cutout: CGRect(x: screen.frame.midX - 90,
+                y: screen.frame.maxY - 32, width: 180, height: 32), wingWidth: 110)
+        })
+        defer { indicator.hide() }
+        let session = ComputerUseQuestionSession(question: .init(question: "Which model?", options: ["A", "B"])) { _ in }
+        func show(_ question: ComputerUseQuestionSession?) {
+            #expect(indicator.show(on: screen, title: "Computer use", detail: "Waiting", recording: false,
+                paused: false, meeting: false, handsFree: false, active: true, icon: NSImage(), accent: .green,
+                instruction: "Use local models for Quill", question: question))
+        }
+        show(session)
+        let panel = try #require(NSApplication.shared.windows.first {
+            ($0.contentView as? NSHostingView<ComputerUseQuestionView>)?.rootView.session.id == session.id
+        })
+        #expect(panel.canBecomeKey)
+        session.text = "Keep my answer"
+        (panel.contentView as? NSHostingView<ComputerUseQuestionView>)?.rootView.onCollapse?()
+        #expect(!panel.isVisible)
+        show(session)
+        #expect(!panel.isVisible) // A status update must not undo the user's collapse.
+        show(nil)
+        show(session)
+        #expect(panel.isVisible)
+        #expect((panel.contentView as? NSHostingView<ComputerUseQuestionView>)?.rootView.session.text == "Keep my answer")
+        show(nil)
+        #expect(!panel.canBecomeKey)
+        #expect(panel.contentView is NSHostingView<NotchLiveInstructionView>)
+    }
+
+    @Test("expanded questions stay within each screen's usable area")
+    func questionPlacement() {
+        for screen in [CGRect(x: 0, y: 0, width: 1440, height: 870), CGRect(x: -1920, y: 50, width: 1920, height: 1000)] {
+            for center in [CGPoint(x: screen.minX, y: screen.minY), CGPoint(x: screen.maxX, y: screen.maxY)] {
+                let frame = ComputerUseQuestionLayout.floatingFrame(anchor: CGRect(origin: center, size: .zero), in: screen)
+                #expect(screen.contains(frame))
+            }
+        }
+    }
+
+}
