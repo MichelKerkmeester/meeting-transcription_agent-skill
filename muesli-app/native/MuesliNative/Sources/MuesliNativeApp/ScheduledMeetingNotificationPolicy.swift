@@ -20,6 +20,7 @@ enum ScheduledMeetingNotificationPolicy {
 
     static let defaultLeadTime: TimeInterval = 0
     static let startPromptGracePeriod: TimeInterval = 90
+    static let autoRecordGracePeriod: TimeInterval = 600
 
     static func upcomingCandidates(
         from events: [UnifiedCalendarEvent],
@@ -55,19 +56,38 @@ enum ScheduledMeetingNotificationPolicy {
     static func autoRecordCandidates(
         from events: [UnifiedCalendarEvent],
         now: Date,
-        hiddenEventIDs: Set<String>
+        hiddenEventIDs: Set<String>,
+        gracePeriod: TimeInterval = startPromptGracePeriod
     ) -> [UnifiedCalendarEvent] {
         // Auto-record follows the same joinable-meeting eligibility as scheduled prompts,
         // but it always waits until the event start window instead of using reminder lead time.
+        // A grace period longer than the start prompt window never selects an ended event.
         events
             .filter { event in
                 shouldShowStartTimePrompt(
                     for: event,
                     now: now,
-                    hiddenEventIDs: hiddenEventIDs
-                )
+                    hiddenEventIDs: hiddenEventIDs,
+                    gracePeriod: gracePeriod
+                ) && (gracePeriod <= startPromptGracePeriod || now < event.endDate)
             }
             .sorted { $0.startDate < $1.startDate }
+    }
+
+    static func lateAutoRecordEvents(
+        from events: [UnifiedCalendarEvent],
+        now: Date,
+        hiddenEventIDs: Set<String>
+    ) -> [UnifiedCalendarEvent] {
+        // The recording conflict notice covers events inside the start prompt window. Events that started
+        // before it but inside the auto-record window have no other handler, so a running recording marks them.
+        autoRecordCandidates(
+            from: events,
+            now: now,
+            hiddenEventIDs: hiddenEventIDs,
+            gracePeriod: autoRecordGracePeriod
+        )
+        .filter { $0.startDate <= now.addingTimeInterval(-startPromptGracePeriod) }
     }
 
     static func shouldShowUpcomingPrompt(

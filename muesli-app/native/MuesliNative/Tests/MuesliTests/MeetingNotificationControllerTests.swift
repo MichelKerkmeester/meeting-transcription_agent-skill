@@ -330,6 +330,274 @@ struct MeetingNotificationControllerTests {
         #expect(autoRecordCandidates.map(\.id) == ["started"])
     }
 
+    @Test("Auto-record candidates accept a late start within the auto-record window")
+    func autoRecordCandidatesAcceptLateStart() {
+        let now = Date(timeIntervalSinceReferenceDate: 2_750)
+        let meetingURL = URL(string: "https://meet.google.com/abc-defg-hij")!
+        let late = UnifiedCalendarEvent(
+            id: "late",
+            title: "late",
+            startDate: now.addingTimeInterval(-180),
+            endDate: now.addingTimeInterval(27 * 60),
+            isAllDay: false,
+            source: .eventKit,
+            meetingURL: meetingURL
+        )
+        let noLink = UnifiedCalendarEvent(
+            id: "no-link",
+            title: "no-link",
+            startDate: now.addingTimeInterval(-180),
+            endDate: now.addingTimeInterval(27 * 60),
+            isAllDay: false,
+            source: .eventKit,
+            meetingURL: nil
+        )
+
+        let wide = ScheduledMeetingNotificationPolicy.autoRecordCandidates(
+            from: [late, noLink],
+            now: now,
+            hiddenEventIDs: [],
+            gracePeriod: ScheduledMeetingNotificationPolicy.autoRecordGracePeriod
+        )
+        let narrow = ScheduledMeetingNotificationPolicy.autoRecordCandidates(
+            from: [late, noLink],
+            now: now,
+            hiddenEventIDs: []
+        )
+
+        #expect(wide.map(\.id) == ["late"])
+        #expect(narrow.isEmpty)
+    }
+
+    @Test("Auto-record candidates never include an event that has ended")
+    func autoRecordCandidatesStopAtEventEnd() {
+        let now = Date(timeIntervalSinceReferenceDate: 2_750)
+        let meetingURL = URL(string: "https://meet.google.com/abc-defg-hij")!
+        let ended = UnifiedCalendarEvent(
+            id: "ended",
+            title: "ended",
+            startDate: now.addingTimeInterval(-300),
+            endDate: now.addingTimeInterval(-60),
+            isAllDay: false,
+            source: .eventKit,
+            meetingURL: meetingURL
+        )
+
+        let candidates = ScheduledMeetingNotificationPolicy.autoRecordCandidates(
+            from: [ended],
+            now: now,
+            hiddenEventIDs: [],
+            gracePeriod: ScheduledMeetingNotificationPolicy.autoRecordGracePeriod
+        )
+
+        #expect(candidates.isEmpty)
+    }
+
+    @Test("Auto-record candidates drop an event the second it ends and keep it one second before")
+    func autoRecordCandidatesEndBoundaryIsExclusive() {
+        let now = Date(timeIntervalSinceReferenceDate: 2_750)
+        let meetingURL = URL(string: "https://meet.google.com/abc-defg-hij")!
+        let endsNow = UnifiedCalendarEvent(
+            id: "ends-now",
+            title: "ends-now",
+            startDate: now.addingTimeInterval(-300),
+            endDate: now,
+            isAllDay: false,
+            source: .eventKit,
+            meetingURL: meetingURL
+        )
+        let endsSoon = UnifiedCalendarEvent(
+            id: "ends-soon",
+            title: "ends-soon",
+            startDate: now.addingTimeInterval(-300),
+            endDate: now.addingTimeInterval(1),
+            isAllDay: false,
+            source: .eventKit,
+            meetingURL: meetingURL
+        )
+
+        let candidates = ScheduledMeetingNotificationPolicy.autoRecordCandidates(
+            from: [endsNow, endsSoon],
+            now: now,
+            hiddenEventIDs: [],
+            gracePeriod: ScheduledMeetingNotificationPolicy.autoRecordGracePeriod
+        )
+
+        #expect(candidates.map(\.id) == ["ends-soon"])
+    }
+
+    @Test("Auto-record window excludes an event that started exactly 600 seconds ago")
+    func autoRecordWindowBoundaryIsExclusive() {
+        let now = Date(timeIntervalSinceReferenceDate: 2_750)
+        let meetingURL = URL(string: "https://meet.google.com/abc-defg-hij")!
+        let justInside = UnifiedCalendarEvent(
+            id: "inside",
+            title: "inside",
+            startDate: now.addingTimeInterval(-599),
+            endDate: now.addingTimeInterval(30 * 60),
+            isAllDay: false,
+            source: .eventKit,
+            meetingURL: meetingURL
+        )
+        let atEdge = UnifiedCalendarEvent(
+            id: "edge",
+            title: "edge",
+            startDate: now.addingTimeInterval(-600),
+            endDate: now.addingTimeInterval(30 * 60),
+            isAllDay: false,
+            source: .eventKit,
+            meetingURL: meetingURL
+        )
+
+        let candidates = ScheduledMeetingNotificationPolicy.autoRecordCandidates(
+            from: [justInside, atEdge],
+            now: now,
+            hiddenEventIDs: [],
+            gracePeriod: ScheduledMeetingNotificationPolicy.autoRecordGracePeriod
+        )
+
+        #expect(candidates.map(\.id) == ["inside"])
+    }
+
+    @Test("The start prompt keeps its 90 second window")
+    func startPromptKeepsNinetySecondWindow() {
+        let now = Date(timeIntervalSinceReferenceDate: 2_750)
+        let meetingURL = URL(string: "https://meet.google.com/abc-defg-hij")!
+        let inside = UnifiedCalendarEvent(
+            id: "inside",
+            title: "inside",
+            startDate: now.addingTimeInterval(-89),
+            endDate: now.addingTimeInterval(30 * 60),
+            isAllDay: false,
+            source: .eventKit,
+            meetingURL: meetingURL
+        )
+        let outside = UnifiedCalendarEvent(
+            id: "outside",
+            title: "outside",
+            startDate: now.addingTimeInterval(-91),
+            endDate: now.addingTimeInterval(30 * 60),
+            isAllDay: false,
+            source: .eventKit,
+            meetingURL: meetingURL
+        )
+
+        #expect(ScheduledMeetingNotificationPolicy.shouldShowStartTimePrompt(
+            for: inside, now: now, hiddenEventIDs: []
+        ))
+        #expect(!ScheduledMeetingNotificationPolicy.shouldShowStartTimePrompt(
+            for: outside, now: now, hiddenEventIDs: []
+        ))
+    }
+
+    @Test("Late auto-record events include an event that started after the start prompt window")
+    func lateAutoRecordEventsIncludeLateStart() {
+        let now = Date(timeIntervalSinceReferenceDate: 2_750)
+        let meetingURL = URL(string: "https://meet.google.com/abc-defg-hij")!
+        let late = UnifiedCalendarEvent(
+            id: "late",
+            title: "late",
+            startDate: now.addingTimeInterval(-180),
+            endDate: now.addingTimeInterval(27 * 60),
+            isAllDay: false,
+            source: .eventKit,
+            meetingURL: meetingURL
+        )
+
+        let events = ScheduledMeetingNotificationPolicy.lateAutoRecordEvents(
+            from: [late],
+            now: now,
+            hiddenEventIDs: []
+        )
+
+        #expect(events.map(\.id) == ["late"])
+    }
+
+    @Test("Late auto-record events start at 90 seconds and stop at 600 seconds")
+    func lateAutoRecordEventsBoundaries() {
+        let now = Date(timeIntervalSinceReferenceDate: 2_750)
+        let meetingURL = URL(string: "https://meet.google.com/abc-defg-hij")!
+        func event(_ id: String, startedSecondsAgo: TimeInterval) -> UnifiedCalendarEvent {
+            UnifiedCalendarEvent(
+                id: id,
+                title: id,
+                startDate: now.addingTimeInterval(-startedSecondsAgo),
+                endDate: now.addingTimeInterval(30 * 60),
+                isAllDay: false,
+                source: .eventKit,
+                meetingURL: meetingURL
+            )
+        }
+
+        let events = ScheduledMeetingNotificationPolicy.lateAutoRecordEvents(
+            from: [
+                event("at-89", startedSecondsAgo: 89),
+                event("at-90", startedSecondsAgo: 90),
+                event("at-599", startedSecondsAgo: 599),
+                event("at-600", startedSecondsAgo: 600)
+            ],
+            now: now,
+            hiddenEventIDs: []
+        )
+
+        #expect(events.map(\.id) == ["at-599", "at-90"])
+    }
+
+    @Test("Late auto-record events never include an event that has ended")
+    func lateAutoRecordEventsSkipEndedEvent() {
+        let now = Date(timeIntervalSinceReferenceDate: 2_750)
+        let meetingURL = URL(string: "https://meet.google.com/abc-defg-hij")!
+        let ended = UnifiedCalendarEvent(
+            id: "ended",
+            title: "ended",
+            startDate: now.addingTimeInterval(-300),
+            endDate: now.addingTimeInterval(-60),
+            isAllDay: false,
+            source: .eventKit,
+            meetingURL: meetingURL
+        )
+
+        let events = ScheduledMeetingNotificationPolicy.lateAutoRecordEvents(
+            from: [ended],
+            now: now,
+            hiddenEventIDs: []
+        )
+
+        #expect(events.isEmpty)
+    }
+
+    @Test("Late auto-record events skip events without a join link and hidden events")
+    func lateAutoRecordEventsRequireJoinableEvent() {
+        let now = Date(timeIntervalSinceReferenceDate: 2_750)
+        let meetingURL = URL(string: "https://meet.google.com/abc-defg-hij")!
+        let noLink = UnifiedCalendarEvent(
+            id: "no-link",
+            title: "no-link",
+            startDate: now.addingTimeInterval(-180),
+            endDate: now.addingTimeInterval(27 * 60),
+            isAllDay: false,
+            source: .eventKit,
+            meetingURL: nil
+        )
+        let hidden = UnifiedCalendarEvent(
+            id: "hidden",
+            title: "hidden",
+            startDate: now.addingTimeInterval(-180),
+            endDate: now.addingTimeInterval(27 * 60),
+            isAllDay: false,
+            source: .eventKit,
+            meetingURL: meetingURL
+        )
+
+        let events = ScheduledMeetingNotificationPolicy.lateAutoRecordEvents(
+            from: [noLink, hidden],
+            now: now,
+            hiddenEventIDs: ["hidden"]
+        )
+
+        #expect(events.isEmpty)
+    }
+
     @Test("Starting now scheduled prompts require a join link")
     func startingNowScheduledPromptsRequireJoinLink() {
         #expect(ScheduledMeetingNotificationPolicy.shouldShowStartingNowPrompt(

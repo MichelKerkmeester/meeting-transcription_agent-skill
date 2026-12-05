@@ -4852,6 +4852,11 @@ public final class MuesliController: NSObject {
         if isMeetingRecording() {
             notifyScheduledMeetingDuringRecordingIfNeeded()
             scheduleRecordingConflictNotification()
+            autoRecordedCalendarEventIDs.formUnion(
+                ScheduledMeetingNotificationPolicy.lateAutoRecordEvents(
+                    from: appState.upcomingCalendarEvents, now: Date(), hiddenEventIDs: appState.hiddenCalendarEventIDs
+                ).map { notificationKey(id: $0.id, startDate: $0.startDate) }
+            )
             return
         }
         guard !isStartingMeetingRecording else { return }
@@ -4876,7 +4881,8 @@ public final class MuesliController: NSObject {
             let autoRecordCandidates = ScheduledMeetingNotificationPolicy.autoRecordCandidates(
                 from: appState.upcomingCalendarEvents,
                 now: now,
-                hiddenEventIDs: appState.hiddenCalendarEventIDs
+                hiddenEventIDs: appState.hiddenCalendarEventIDs,
+                gracePeriod: ScheduledMeetingNotificationPolicy.autoRecordGracePeriod
             )
             for event in autoRecordCandidates {
                 let key = notificationKey(id: event.id, startDate: event.startDate)
@@ -4895,7 +4901,8 @@ public final class MuesliController: NSObject {
                             from: self.appState.upcomingCalendarEvents, eventID: event.id,
                             startDate: event.startDate, hiddenEventIDs: self.appState.hiddenCalendarEventIDs
                           ), ScheduledMeetingNotificationPolicy.shouldShowStartTimePrompt(
-                            for: currentEvent, now: Date(), hiddenEventIDs: self.appState.hiddenCalendarEventIDs
+                            for: currentEvent, now: Date(), hiddenEventIDs: self.appState.hiddenCalendarEventIDs,
+                            gracePeriod: ScheduledMeetingNotificationPolicy.autoRecordGracePeriod
                           ), !self.autoRecordedCalendarEventIDs.contains(key) else { return }
                     let activeCandidate = self.recentMeetingActivityCandidate()
                     switch ScheduledMeetingNotificationPolicy.autoRecordDecision(

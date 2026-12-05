@@ -115,6 +115,9 @@ readonly TEST_FILTERS=(
   CustomMeetingTemplateCodecTests
   MeetingTemplateFileOperationsTests
   MeetingTemplatesDefaultFallbackTests
+  MeetingCandidateResolverTests
+  MeetingNotificationControllerTests
+  GoogleCalendarTests
 )
 
 run_tests() {
