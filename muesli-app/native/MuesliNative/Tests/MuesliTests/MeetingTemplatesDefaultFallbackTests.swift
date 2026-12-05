@@ -120,4 +120,33 @@ struct MeetingTemplatesDefaultFallbackTests {
         #expect(snapshot.kind == .auto)
         #expect(snapshot.prompt == storedPrompt)
     }
+
+    @Test("stored prompt survives a missing name")
+    func storedPromptSurvivesMissingName() {
+        let storedPrompt = "Stored body"
+        let meeting = makeMeeting(
+            selectedTemplateID: "custom-1",
+            selectedTemplateKind: .custom,
+            selectedTemplatePrompt: storedPrompt
+        )
+
+        let kept = MeetingTemplates.snapshot(
+            for: meeting,
+            customTemplates: [makeCustom(id: "custom-1", name: "My Notes")],
+            defaultTemplateID: nil
+        )
+        #expect(kept.prompt == storedPrompt)
+        #expect(kept.id == "custom-1")
+        #expect(kept.name == "My Notes")
+        #expect(kept.kind == .custom)
+
+        let deleted = MeetingTemplates.snapshot(
+            for: meeting,
+            customTemplates: [],
+            defaultTemplateID: nil
+        )
+        #expect(deleted.prompt == storedPrompt)
+        #expect(deleted.id == "custom-1")
+        #expect(deleted.name == "Saved template")
+    }
 }

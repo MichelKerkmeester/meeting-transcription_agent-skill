@@ -381,6 +381,14 @@ package enum MeetingTemplates {
                 prompt: storedPrompt
             )
         }
+        if !storedID.isEmpty, !storedPrompt.isEmpty {
+            return MeetingTemplateSnapshot(
+                id: storedID,
+                name: resolveExactSnapshot(id: storedID, customTemplates: customTemplates)?.name ?? "Saved template",
+                kind: meeting.selectedTemplateKind ?? .auto,
+                prompt: storedPrompt
+            )
+        }
         return resolveSnapshot(
             id: storedID.isEmpty ? nil : storedID,
             customTemplates: customTemplates,

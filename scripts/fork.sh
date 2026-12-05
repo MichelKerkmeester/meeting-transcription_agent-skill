@@ -112,6 +112,9 @@ readonly TEST_FILTERS=(
   GlobalSearchWorkerTests
   MuesliCLITests
   ForkQueryPlanTests
+  CustomMeetingTemplateCodecTests
+  MeetingTemplateFileOperationsTests
+  MeetingTemplatesDefaultFallbackTests
 )
 
 run_tests() {

@@ -1,3 +1,5 @@
+import AppKit
+import UniformTypeIdentifiers
 import SwiftUI
 import MuesliCore
 
@@ -45,6 +47,7 @@ struct MeetingTemplatesManagerView: View {
     @State private var showNameValidationError = false
     @State private var showPromptValidationError = false
     @State private var templateToDelete: CustomMeetingTemplate?
+    @State private var transferMessage: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing20) {
@@ -68,6 +71,12 @@ struct MeetingTemplatesManagerView: View {
                             resetTemplateEditor()
                         }
                     } else {
+                        actionButton("Import", systemImage: "square.and.arrow.down") {
+                            importTemplates()
+                        }
+                        actionButton("Export", systemImage: "square.and.arrow.up") {
+                            exportTemplates()
+                        }
                         actionButton("New template", systemImage: "plus") {
                             beginCreatingTemplate()
                         }
@@ -102,6 +111,19 @@ struct MeetingTemplatesManagerView: View {
                     }
                 }
                 .padding(.bottom, MuesliTheme.spacing4)
+            }
+            .alert(
+                "Templates",
+                isPresented: Binding(
+                    get: { transferMessage != nil },
+                    set: { if !$0 { transferMessage = nil } }
+                )
+            ) {
+                Button("OK", role: .cancel) {
+                    transferMessage = nil
+                }
+            } message: {
+                Text(transferMessage ?? "")
             }
         }
         .padding(MuesliTheme.spacing24)
@@ -407,6 +429,53 @@ struct MeetingTemplatesManagerView: View {
 
     private var selectedIconLabel: String {
         MeetingTemplates.customIconOptions.first(where: { $0.symbolName == draftTemplateIcon })?.label ?? "Custom"
+    }
+
+    private func importTemplates() {
+        let panel = NSOpenPanel()
+        panel.title = "Import muesli Templates"
+        panel.message = "Choose a JSON template file"
+        panel.prompt = "Import"
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        panel.canCreateDirectories = false
+
+        presentFilePanel(panel) { url in
+            controller.importTemplates(from: url) { message in
+                transferMessage = message
+            }
+        }
+    }
+
+    private func exportTemplates() {
+        let panel = NSSavePanel()
+        panel.title = "Export muesli Templates"
+        panel.prompt = "Export"
+        panel.nameFieldStringValue = "muesli-templates.json"
+        panel.allowedContentTypes = [.json]
+        panel.canCreateDirectories = true
+
+        presentFilePanel(panel) { url in
+            controller.exportTemplates(to: url) { message in
+                transferMessage = message
+            }
+        }
+    }
+
+    private func presentFilePanel(_ panel: NSSavePanel, onPick: @escaping (URL) -> Void) {
+        NSApp.activate()
+        if let window = NSApp.keyWindow ?? NSApp.mainWindow {
+            panel.beginSheetModal(for: window) { response in
+                guard response == .OK, let url = panel.url else { return }
+                onPick(url)
+            }
+        } else {
+            panel.begin { response in
+                guard response == .OK, let url = panel.url else { return }
+                onPick(url)
+            }
+        }
     }
 
     @ViewBuilder
