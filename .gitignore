@@ -21,6 +21,9 @@
 # Spec folders are tracked; this overrides the global /specs ignore
 !/specs/
 
+# specs/system/context/: cloned competitor repositories for research. Third-party code with its own licences, never committed
+/specs/system/context/
+
 # specs/personal/: spec folders about this one setup stay on this machine. The track, .gitkeep and README.md are tracked
 /specs/personal/*
 !/specs/personal/.gitkeep
