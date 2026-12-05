@@ -34,6 +34,7 @@ Upstream ships under the MIT license, with an Apache-2.0 notice for the vendored
 | [`patches/0001-auto-record-detected-meetings.patch`](./patches/0001-auto-record-detected-meetings.patch) | The behavior change. A detected meeting starts recording at once on the platforms the config lists, instead of waiting for a click on the detection prompt. It touches `Models.swift`, `MuesliController.swift` and `ModelsTests.swift`. |
 | [`patches/0002-drop-link-to-removed-agent-skill.patch`](./patches/0002-drop-link-to-removed-agent-skill.patch) | Drops the sentence in upstream's `README.md` that links to `skills/muesli-agent/SKILL.md`, because the remove list drops that skill. It touches `README.md` only. |
 | [`patches/0003-harden-meeting-hook-runner.patch`](./patches/0003-harden-meeting-hook-runner.patch) | Hardens the meeting hook runner. The log line reports the exit status the process reports, the hook log rotates past 1 MiB into `meeting-hook.log.1`, and the payload gains the optional keys `title`, `startedAt`, `durationSeconds` and `source`. It touches `MeetingHookRunner.swift`, `MuesliController.swift` and the two hook test files. |
+| [`patches/0004-dictionary-threshold-and-import-diagnostics.patch`](./patches/0004-dictionary-threshold-and-import-diagnostics.patch) | Makes the dictionary threshold control honest and the import readable. The slider, the text field and the model share one range of 70 to 95 percent, `CustomWord.thresholdRange`, and the slider end label reads 95%. An import says how many thresholds it adjusted to that range, and a file that cannot be read names the cause: not JSON, the wrong shape, or an entry number with a missing or invalid field. It touches `CustomWordMatcher.swift`, `CustomWordDictionary.swift`, `DictionaryView.swift`, `DictionaryFileOperations.swift` and three test files. |
 | [`settings.json`](./settings.json) | The settings the fork needs in Muesli's config, today `{"auto_record_detected_meeting_platforms": ["slack"]}`. `install` adds a key only when the config does not set it yet, and `build` and `install` check that the binary knows every key. |
 
 Each patch is written with `git diff --full-index`, so a three-way apply can merge around upstream's own changes to the same files. A patch survives a repin in one of two ways. It applies cleanly, or the rehearsal stops and names the files that conflict.
@@ -57,7 +58,7 @@ bash scripts/fork.sh install
 **`status`** reads the pin, the newest upstream release tag and the installed app. It writes nothing. On this repo it prints:
 
 ```text
-pin       v0.8.6 (ecc2af265409), 3 patch(es), 2 removed path(s)
+pin       v0.8.6 (ecc2af265409), 4 patch(es), 2 removed path(s)
 upstream  v0.8.6, up to date
 ```
 

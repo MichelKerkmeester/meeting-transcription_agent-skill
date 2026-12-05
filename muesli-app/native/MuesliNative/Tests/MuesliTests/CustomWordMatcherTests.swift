@@ -183,4 +183,12 @@ struct CustomWordMatcherApplyTests {
         let result = CustomWordMatcher.apply(text: "try open, telemetry now", customWords: words)
         #expect(result == "try open, telemetry now")
     }
+
+    @Test("threshold range is 70 to 95 percent")
+    func thresholdRangeIsSeventyToNinetyFive() {
+        #expect(CustomWord.thresholdRange.lowerBound == 0.70)
+        #expect(CustomWord.thresholdRange.upperBound == 0.95)
+        #expect(CustomWord(word: "x", replacement: nil, matchingThreshold: 0.99).matchingThreshold == 0.95)
+        #expect(CustomWord(word: "x", replacement: nil, matchingThreshold: 0.1).matchingThreshold == 0.70)
+    }
 }

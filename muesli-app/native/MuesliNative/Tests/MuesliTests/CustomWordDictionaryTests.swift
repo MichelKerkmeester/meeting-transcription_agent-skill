@@ -100,4 +100,61 @@ struct CustomWordDictionaryTests {
         #expect(result.words[0].replacement == "")
         #expect(CustomWordMatcher.apply(text: "delete", customWords: result.words) == "")
     }
+
+    @Test("a file that is not JSON is reported as such")
+    func decodeReportsNotJSON() {
+        let data = Data("not json".utf8)
+
+        #expect(throws: CustomWordDictionaryCodec.Error.notJSON) {
+            try CustomWordDictionaryCodec.decode(data)
+        }
+    }
+
+    @Test("valid JSON of the wrong shape is reported as an invalid dictionary")
+    func decodeReportsWrongShape() {
+        let data = Data(#"{"a":1}"#.utf8)
+
+        #expect(throws: CustomWordDictionaryCodec.Error.invalidFormat) {
+            try CustomWordDictionaryCodec.decode(data)
+        }
+    }
+
+    @Test("an entry with a missing word is reported by its index")
+    func decodeReportsEntryIndex() throws {
+        let data = Data(
+            #"[{"word":"a"},{"replacement":"b"}]"#.utf8
+        )
+
+        do {
+            _ = try CustomWordDictionaryCodec.decode(data)
+            Issue.record("expected the decoder to reject the entry")
+        } catch {
+            let reported = try #require(error as? CustomWordDictionaryCodec.Error)
+            #expect(reported == CustomWordDictionaryCodec.Error.invalidEntry(index: 1, field: "word"))
+            #expect(reported.errorDescription == "Entry 2 has a missing or invalid word.")
+        }
+    }
+
+    @Test("only thresholds outside the range are counted as adjusted")
+    func decodeCountsOnlyThresholdsOutsideRange() throws {
+        let data = Data(
+            #"[{"word":"a","matching_threshold":0.70},{"word":"b","matching_threshold":0.95},{"word":"c","matching_threshold":0.99},{"word":"d","matching_threshold":0.5}]"#.utf8
+        )
+
+        let result = try CustomWordDictionaryCodec.decodeReportingAdjustments(data)
+
+        #expect(result.adjustedThresholdCount == 2)
+        #expect(result.words.map(\.matchingThreshold) == [0.70, 0.95, 0.95, 0.70])
+    }
+
+    @Test("a null threshold is read as absent")
+    func decodeTreatsNullThresholdAsAbsent() throws {
+        let data = Data(#"[{"word":"a","matching_threshold":null}]"#.utf8)
+
+        let result = try CustomWordDictionaryCodec.decodeReportingAdjustments(data)
+
+        #expect(result.words.count == 1)
+        #expect(result.words[0].matchingThreshold == 0.85)
+        #expect(result.adjustedThresholdCount == 0)
+    }
 }

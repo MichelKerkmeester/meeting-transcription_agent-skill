@@ -10,8 +10,8 @@ extension MuesliController {
     @discardableResult
     func importDictionary(
         from url: URL,
-        read: @escaping @Sendable (URL) throws -> [CustomWord] = {
-            try CustomWordDictionaryCodec.decode(Data(contentsOf: $0))
+        read: @escaping @Sendable (URL) throws -> CustomWordDictionaryCodec.DecodeResult = {
+            try CustomWordDictionaryCodec.decodeReportingAdjustments(Data(contentsOf: $0))
         }
     ) -> Task<Void, Never>? {
         guard appState.dictionaryFileOperation == nil else { return nil }
@@ -20,18 +20,26 @@ extension MuesliController {
         return Task {
             defer { appState.dictionaryFileOperation = nil }
             do {
-                let imported = try await Task.detached(priority: .userInitiated) { try read(url) }.value
+                let decoded = try await Task.detached(priority: .userInitiated) { try read(url) }.value
+                let imported = decoded.words
                 let result = CustomWordDictionaryCodec.merge(imported, into: config.customWords)
                 updateConfig { $0.customWords = result.words }
+                var message: String
                 if result.addedCount + result.updatedCount == 0 {
-                    appState.dictionaryFileMessage = imported.isEmpty
+                    message = imported.isEmpty
                         ? "The selected dictionary did not contain any entries."
                         : "All dictionary entries were already present."
                 } else {
                     var details = ["Imported \(result.addedCount) new", "updated \(result.updatedCount)"]
                     if result.skippedCount > 0 { details.append("skipped \(result.skippedCount)") }
-                    appState.dictionaryFileMessage = details.joined(separator: ", ") + " dictionary entries."
+                    message = details.joined(separator: ", ") + " dictionary entries."
                 }
+                if decoded.adjustedThresholdCount > 0 {
+                    let count = decoded.adjustedThresholdCount
+                    let noun = count == 1 ? "threshold" : "thresholds"
+                    message += " Adjusted \(count) \(noun) to the 70% to 95% range."
+                }
+                appState.dictionaryFileMessage = message
             } catch {
                 appState.dictionaryFileMessage = "Could not import the dictionary. \(error.localizedDescription)"
             }

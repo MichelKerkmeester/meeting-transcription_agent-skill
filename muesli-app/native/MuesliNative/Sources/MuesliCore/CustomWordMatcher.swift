@@ -41,8 +41,11 @@ public struct CustomWord: Codable, Equatable, Identifiable, Sendable {
         replacement ?? word
     }
 
+    /// The single range the model, the slider and the text field share.
+    public static let thresholdRange: ClosedRange<Double> = 0.70...0.95
+
     private static func clampedThreshold(_ value: Double) -> Double {
-        min(max(value, 0.70), 0.95)
+        min(max(value, thresholdRange.lowerBound), thresholdRange.upperBound)
     }
 }
 

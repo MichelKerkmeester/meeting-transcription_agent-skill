@@ -515,7 +515,7 @@ private struct ThresholdEditor: View {
     @State private var isPresented = false
     @State private var draftPercent = ""
 
-    private static let bounds = 0.70...0.99
+    private static let bounds = CustomWord.thresholdRange
     private static let sliderTint = Color.adaptive(dark: 0xFFFFFF, light: 0x000000)
 
     var body: some View {
@@ -589,7 +589,7 @@ private struct ThresholdEditor: View {
             HStack {
                 Text("70%")
                 Spacer()
-                Text("99%")
+                Text("\(Int(round(CustomWord.thresholdRange.upperBound * 100)))%")
             }
             .font(.system(size: 10, weight: .medium, design: .monospaced))
             .foregroundStyle(MuesliTheme.textTertiary)

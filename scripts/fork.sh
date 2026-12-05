@@ -105,6 +105,9 @@ readonly TEST_FILTERS=(
   AppConfigTests
   MeetingHookRunnerTests
   MeetingHookIntegrationTests
+  CustomWordDictionaryTests
+  CustomWordMatcherTests
+  DictionaryFileOperationsTests
 )
 
 run_tests() {

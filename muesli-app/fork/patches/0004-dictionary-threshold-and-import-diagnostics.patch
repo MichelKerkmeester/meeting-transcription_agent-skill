@@ -1,0 +1,309 @@
+diff --git a/native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift b/native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift
+index 4b9ba52a4ddc0b2633fd90f2361a5e5035cdd512..e3ffb28ee450e43dfc648f1f77496fe18cb154e4 100644
+--- a/native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift
++++ b/native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift
+@@ -22,23 +22,85 @@ public enum CustomWordDictionaryCodec {
+         }
+     }
+ 
++    public struct DecodeResult: Equatable, Sendable {
++        public let words: [CustomWord]
++        public let adjustedThresholdCount: Int
++
++        public init(words: [CustomWord], adjustedThresholdCount: Int) {
++            self.words = words
++            self.adjustedThresholdCount = adjustedThresholdCount
++        }
++    }
++
+     public enum Error: Swift.Error, Equatable, LocalizedError {
+         case invalidFormat
++        case notJSON
++        case invalidEntry(index: Int, field: String)
+ 
+         public var errorDescription: String? {
+-            "The file is not a valid muesli dictionary."
++            switch self {
++            case .invalidFormat:
++                return "The file is not a valid muesli dictionary."
++            case .notJSON:
++                return "The file is not valid JSON."
++            case let .invalidEntry(index, field):
++                return "Entry \(index + 1) has a missing or invalid \(field)."
++            }
+         }
+     }
+ 
+     /// Decodes either a portable dictionary array or an app `config.json`.
+     public static func decode(_ data: Data) throws -> [CustomWord] {
++        try decodeReportingAdjustments(data).words
++    }
++
++    /// Decodes either format and counts entries whose matching threshold sits
++    /// outside the range the app supports.
++    public static func decodeReportingAdjustments(_ data: Data) throws -> DecodeResult {
++        let parsed: Any
++        do {
++            parsed = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
++        } catch {
++            throw Error.notJSON
++        }
++
++        let entries: [Any]
++        if let array = parsed as? [Any] {
++            entries = array
++        } else if let object = parsed as? [String: Any], let array = object["custom_words"] as? [Any] {
++            entries = array
++        } else {
++            throw Error.invalidFormat
++        }
++
++        var adjustedThresholdCount = 0
++        for (index, entry) in entries.enumerated() {
++            guard let object = entry as? [String: Any] else {
++                throw Error.invalidEntry(index: index, field: "entry")
++            }
++            guard object["word"] is String else {
++                throw Error.invalidEntry(index: index, field: "word")
++            }
++            if let replacement = object["replacement"], !(replacement is NSNull), !(replacement is String) {
++                throw Error.invalidEntry(index: index, field: "replacement")
++            }
++            if let threshold = object["matching_threshold"], !(threshold is NSNull) {
++                guard let number = threshold as? NSNumber else {
++                    throw Error.invalidEntry(index: index, field: "matching_threshold")
++                }
++                if !CustomWord.thresholdRange.contains(number.doubleValue) {
++                    adjustedThresholdCount += 1
++                }
++            }
++        }
++
+         let decoder = JSONDecoder()
+         if let words = try? decoder.decode([CustomWord].self, from: data) {
+-            return words
++            return DecodeResult(words: words, adjustedThresholdCount: adjustedThresholdCount)
+         }
+ 
+         if let config = try? decoder.decode(ConfigShape.self, from: data) {
+-            return config.customWords
++            return DecodeResult(words: config.customWords, adjustedThresholdCount: adjustedThresholdCount)
+         }
+ 
+         throw Error.invalidFormat
+diff --git a/native/MuesliNative/Sources/MuesliCore/CustomWordMatcher.swift b/native/MuesliNative/Sources/MuesliCore/CustomWordMatcher.swift
+index d127f63e0f17a74b0e18852ad8961b26775e62b8..dc1ce72ddf7e61ae7e070d9aa838df3be623bd07 100644
+--- a/native/MuesliNative/Sources/MuesliCore/CustomWordMatcher.swift
++++ b/native/MuesliNative/Sources/MuesliCore/CustomWordMatcher.swift
+@@ -41,8 +41,11 @@ public struct CustomWord: Codable, Equatable, Identifiable, Sendable {
+         replacement ?? word
+     }
+ 
++    /// The single range the model, the slider and the text field share.
++    public static let thresholdRange: ClosedRange<Double> = 0.70...0.95
++
+     private static func clampedThreshold(_ value: Double) -> Double {
+-        min(max(value, 0.70), 0.95)
++        min(max(value, thresholdRange.lowerBound), thresholdRange.upperBound)
+     }
+ }
+ 
+diff --git a/native/MuesliNative/Sources/MuesliNativeApp/DictionaryFileOperations.swift b/native/MuesliNative/Sources/MuesliNativeApp/DictionaryFileOperations.swift
+index df8a6fac93714fb86fa7a5cd26b7db159eede655..be025eeb9ce0f7c67b19a882231ffef9afb0257e 100644
+--- a/native/MuesliNative/Sources/MuesliNativeApp/DictionaryFileOperations.swift
++++ b/native/MuesliNative/Sources/MuesliNativeApp/DictionaryFileOperations.swift
+@@ -10,8 +10,8 @@ extension MuesliController {
+     @discardableResult
+     func importDictionary(
+         from url: URL,
+-        read: @escaping @Sendable (URL) throws -> [CustomWord] = {
+-            try CustomWordDictionaryCodec.decode(Data(contentsOf: $0))
++        read: @escaping @Sendable (URL) throws -> CustomWordDictionaryCodec.DecodeResult = {
++            try CustomWordDictionaryCodec.decodeReportingAdjustments(Data(contentsOf: $0))
+         }
+     ) -> Task<Void, Never>? {
+         guard appState.dictionaryFileOperation == nil else { return nil }
+@@ -20,18 +20,26 @@ extension MuesliController {
+         return Task {
+             defer { appState.dictionaryFileOperation = nil }
+             do {
+-                let imported = try await Task.detached(priority: .userInitiated) { try read(url) }.value
++                let decoded = try await Task.detached(priority: .userInitiated) { try read(url) }.value
++                let imported = decoded.words
+                 let result = CustomWordDictionaryCodec.merge(imported, into: config.customWords)
+                 updateConfig { $0.customWords = result.words }
++                var message: String
+                 if result.addedCount + result.updatedCount == 0 {
+-                    appState.dictionaryFileMessage = imported.isEmpty
++                    message = imported.isEmpty
+                         ? "The selected dictionary did not contain any entries."
+                         : "All dictionary entries were already present."
+                 } else {
+                     var details = ["Imported \(result.addedCount) new", "updated \(result.updatedCount)"]
+                     if result.skippedCount > 0 { details.append("skipped \(result.skippedCount)") }
+-                    appState.dictionaryFileMessage = details.joined(separator: ", ") + " dictionary entries."
++                    message = details.joined(separator: ", ") + " dictionary entries."
+                 }
++                if decoded.adjustedThresholdCount > 0 {
++                    let count = decoded.adjustedThresholdCount
++                    let noun = count == 1 ? "threshold" : "thresholds"
++                    message += " Adjusted \(count) \(noun) to the 70% to 95% range."
++                }
++                appState.dictionaryFileMessage = message
+             } catch {
+                 appState.dictionaryFileMessage = "Could not import the dictionary. \(error.localizedDescription)"
+             }
+diff --git a/native/MuesliNative/Sources/MuesliNativeApp/DictionaryView.swift b/native/MuesliNative/Sources/MuesliNativeApp/DictionaryView.swift
+index fc10174426a022535348173de650cd7eca06521d..90b7dd1ddeaf8602018885df1ae9772a1d19b013 100644
+--- a/native/MuesliNative/Sources/MuesliNativeApp/DictionaryView.swift
++++ b/native/MuesliNative/Sources/MuesliNativeApp/DictionaryView.swift
+@@ -515,7 +515,7 @@ private struct ThresholdEditor: View {
+     @State private var isPresented = false
+     @State private var draftPercent = ""
+ 
+-    private static let bounds = 0.70...0.99
++    private static let bounds = CustomWord.thresholdRange
+     private static let sliderTint = Color.adaptive(dark: 0xFFFFFF, light: 0x000000)
+ 
+     var body: some View {
+@@ -589,7 +589,7 @@ private struct ThresholdEditor: View {
+             HStack {
+                 Text("70%")
+                 Spacer()
+-                Text("99%")
++                Text("\(Int(round(CustomWord.thresholdRange.upperBound * 100)))%")
+             }
+             .font(.system(size: 10, weight: .medium, design: .monospaced))
+             .foregroundStyle(MuesliTheme.textTertiary)
+diff --git a/native/MuesliNative/Tests/MuesliTests/CustomWordDictionaryTests.swift b/native/MuesliNative/Tests/MuesliTests/CustomWordDictionaryTests.swift
+index d41457c7f276f62ceb921bdf9609901a37503170..cee7885e62a3a7e5fda4be323665c11aeb23d48a 100644
+--- a/native/MuesliNative/Tests/MuesliTests/CustomWordDictionaryTests.swift
++++ b/native/MuesliNative/Tests/MuesliTests/CustomWordDictionaryTests.swift
+@@ -100,4 +100,61 @@ struct CustomWordDictionaryTests {
+         #expect(result.words[0].replacement == "")
+         #expect(CustomWordMatcher.apply(text: "delete", customWords: result.words) == "")
+     }
++
++    @Test("a file that is not JSON is reported as such")
++    func decodeReportsNotJSON() {
++        let data = Data("not json".utf8)
++
++        #expect(throws: CustomWordDictionaryCodec.Error.notJSON) {
++            try CustomWordDictionaryCodec.decode(data)
++        }
++    }
++
++    @Test("valid JSON of the wrong shape is reported as an invalid dictionary")
++    func decodeReportsWrongShape() {
++        let data = Data(#"{"a":1}"#.utf8)
++
++        #expect(throws: CustomWordDictionaryCodec.Error.invalidFormat) {
++            try CustomWordDictionaryCodec.decode(data)
++        }
++    }
++
++    @Test("an entry with a missing word is reported by its index")
++    func decodeReportsEntryIndex() throws {
++        let data = Data(
++            #"[{"word":"a"},{"replacement":"b"}]"#.utf8
++        )
++
++        do {
++            _ = try CustomWordDictionaryCodec.decode(data)
++            Issue.record("expected the decoder to reject the entry")
++        } catch {
++            let reported = try #require(error as? CustomWordDictionaryCodec.Error)
++            #expect(reported == CustomWordDictionaryCodec.Error.invalidEntry(index: 1, field: "word"))
++            #expect(reported.errorDescription == "Entry 2 has a missing or invalid word.")
++        }
++    }
++
++    @Test("only thresholds outside the range are counted as adjusted")
++    func decodeCountsOnlyThresholdsOutsideRange() throws {
++        let data = Data(
++            #"[{"word":"a","matching_threshold":0.70},{"word":"b","matching_threshold":0.95},{"word":"c","matching_threshold":0.99},{"word":"d","matching_threshold":0.5}]"#.utf8
++        )
++
++        let result = try CustomWordDictionaryCodec.decodeReportingAdjustments(data)
++
++        #expect(result.adjustedThresholdCount == 2)
++        #expect(result.words.map(\.matchingThreshold) == [0.70, 0.95, 0.95, 0.70])
++    }
++
++    @Test("a null threshold is read as absent")
++    func decodeTreatsNullThresholdAsAbsent() throws {
++        let data = Data(#"[{"word":"a","matching_threshold":null}]"#.utf8)
++
++        let result = try CustomWordDictionaryCodec.decodeReportingAdjustments(data)
++
++        #expect(result.words.count == 1)
++        #expect(result.words[0].matchingThreshold == 0.85)
++        #expect(result.adjustedThresholdCount == 0)
++    }
+ }
+diff --git a/native/MuesliNative/Tests/MuesliTests/CustomWordMatcherTests.swift b/native/MuesliNative/Tests/MuesliTests/CustomWordMatcherTests.swift
+index b6beb1e36f64585523580e8e838144b5b746bb86..da34abde4a8a97f44feedd79b7b257ff4a361c87 100644
+--- a/native/MuesliNative/Tests/MuesliTests/CustomWordMatcherTests.swift
++++ b/native/MuesliNative/Tests/MuesliTests/CustomWordMatcherTests.swift
+@@ -183,4 +183,12 @@ struct CustomWordMatcherApplyTests {
+         let result = CustomWordMatcher.apply(text: "try open, telemetry now", customWords: words)
+         #expect(result == "try open, telemetry now")
+     }
++
++    @Test("threshold range is 70 to 95 percent")
++    func thresholdRangeIsSeventyToNinetyFive() {
++        #expect(CustomWord.thresholdRange.lowerBound == 0.70)
++        #expect(CustomWord.thresholdRange.upperBound == 0.95)
++        #expect(CustomWord(word: "x", replacement: nil, matchingThreshold: 0.99).matchingThreshold == 0.95)
++        #expect(CustomWord(word: "x", replacement: nil, matchingThreshold: 0.1).matchingThreshold == 0.70)
++    }
+ }
+diff --git a/native/MuesliNative/Tests/MuesliTests/DictionaryFileOperationsTests.swift b/native/MuesliNative/Tests/MuesliTests/DictionaryFileOperationsTests.swift
+index 1539455bf9569e479aef3661ad7a758be970ea20..dfe6cd9376f9bac19524aef3afc458a32872ff17 100644
+--- a/native/MuesliNative/Tests/MuesliTests/DictionaryFileOperationsTests.swift
++++ b/native/MuesliNative/Tests/MuesliTests/DictionaryFileOperationsTests.swift
+@@ -31,7 +31,10 @@ struct DictionaryFileOperationsTests {
+             #expect(!Thread.isMainThread)
+             started.withLock { $0 = true }
+             _ = release.wait(timeout: .now() + 30)
+-            return [CustomWord(word: "imported", replacement: "Imported")]
++            return CustomWordDictionaryCodec.DecodeResult(
++                words: [CustomWord(word: "imported", replacement: "Imported")],
++                adjustedThresholdCount: 0
++            )
+         })
+         for _ in 0..<500 where !started.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(2)) }
+         #expect(started.withLock { $0 })
+@@ -65,4 +68,32 @@ struct DictionaryFileOperationsTests {
+         #expect(controller.appState.dictionaryFileMessage?.contains("Could not import") == true)
+         #expect(controller.config.customWords.map(\.word) == expected)
+     }
++
++    @Test func importReportsAdjustedThresholds() async throws {
++        let (controller, root) = try fixture()
++        defer { try? FileManager.default.removeItem(at: root) }
++        let task = try #require(controller.importDictionary(from: root.appendingPathComponent("input.json")) { _ in
++            CustomWordDictionaryCodec.DecodeResult(
++                words: [CustomWord(word: "adjusted", replacement: "Adjusted")],
++                adjustedThresholdCount: 1
++            )
++        })
++        await task.value
++        #expect(controller.appState.dictionaryFileMessage?.contains("Adjusted 1 threshold to the 70% to 95% range.") == true)
++        #expect(controller.config.customWords.map(\.word).contains("adjusted"))
++    }
++
++    @Test func importReportsAdjustedThresholdsInThePlural() async throws {
++        let (controller, root) = try fixture()
++        defer { try? FileManager.default.removeItem(at: root) }
++        let task = try #require(controller.importDictionary(from: root.appendingPathComponent("input.json")) { _ in
++            CustomWordDictionaryCodec.DecodeResult(
++                words: [CustomWord(word: "adjusted", replacement: "Adjusted")],
++                adjustedThresholdCount: 10
++            )
++        })
++        await task.value
++        #expect(controller.appState.dictionaryFileMessage?.contains("Adjusted 10 thresholds to the 70% to 95% range.") == true)
++        #expect(controller.appState.dictionaryFileMessage?.contains("Adjusted 10 threshold to") == false)
++    }
+ }

@@ -31,7 +31,10 @@ struct DictionaryFileOperationsTests {
             #expect(!Thread.isMainThread)
             started.withLock { $0 = true }
             _ = release.wait(timeout: .now() + 30)
-            return [CustomWord(word: "imported", replacement: "Imported")]
+            return CustomWordDictionaryCodec.DecodeResult(
+                words: [CustomWord(word: "imported", replacement: "Imported")],
+                adjustedThresholdCount: 0
+            )
         })
         for _ in 0..<500 where !started.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(2)) }
         #expect(started.withLock { $0 })
@@ -64,5 +67,33 @@ struct DictionaryFileOperationsTests {
         #expect(controller.appState.dictionaryFileOperation == nil)
         #expect(controller.appState.dictionaryFileMessage?.contains("Could not import") == true)
         #expect(controller.config.customWords.map(\.word) == expected)
+    }
+
+    @Test func importReportsAdjustedThresholds() async throws {
+        let (controller, root) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let task = try #require(controller.importDictionary(from: root.appendingPathComponent("input.json")) { _ in
+            CustomWordDictionaryCodec.DecodeResult(
+                words: [CustomWord(word: "adjusted", replacement: "Adjusted")],
+                adjustedThresholdCount: 1
+            )
+        })
+        await task.value
+        #expect(controller.appState.dictionaryFileMessage?.contains("Adjusted 1 threshold to the 70% to 95% range.") == true)
+        #expect(controller.config.customWords.map(\.word).contains("adjusted"))
+    }
+
+    @Test func importReportsAdjustedThresholdsInThePlural() async throws {
+        let (controller, root) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let task = try #require(controller.importDictionary(from: root.appendingPathComponent("input.json")) { _ in
+            CustomWordDictionaryCodec.DecodeResult(
+                words: [CustomWord(word: "adjusted", replacement: "Adjusted")],
+                adjustedThresholdCount: 10
+            )
+        })
+        await task.value
+        #expect(controller.appState.dictionaryFileMessage?.contains("Adjusted 10 thresholds to the 70% to 95% range.") == true)
+        #expect(controller.appState.dictionaryFileMessage?.contains("Adjusted 10 threshold to") == false)
     }
 }

@@ -22,23 +22,85 @@ public enum CustomWordDictionaryCodec {
         }
     }
 
+    public struct DecodeResult: Equatable, Sendable {
+        public let words: [CustomWord]
+        public let adjustedThresholdCount: Int
+
+        public init(words: [CustomWord], adjustedThresholdCount: Int) {
+            self.words = words
+            self.adjustedThresholdCount = adjustedThresholdCount
+        }
+    }
+
     public enum Error: Swift.Error, Equatable, LocalizedError {
         case invalidFormat
+        case notJSON
+        case invalidEntry(index: Int, field: String)
 
         public var errorDescription: String? {
-            "The file is not a valid muesli dictionary."
+            switch self {
+            case .invalidFormat:
+                return "The file is not a valid muesli dictionary."
+            case .notJSON:
+                return "The file is not valid JSON."
+            case let .invalidEntry(index, field):
+                return "Entry \(index + 1) has a missing or invalid \(field)."
+            }
         }
     }
 
     /// Decodes either a portable dictionary array or an app `config.json`.
     public static func decode(_ data: Data) throws -> [CustomWord] {
+        try decodeReportingAdjustments(data).words
+    }
+
+    /// Decodes either format and counts entries whose matching threshold sits
+    /// outside the range the app supports.
+    public static func decodeReportingAdjustments(_ data: Data) throws -> DecodeResult {
+        let parsed: Any
+        do {
+            parsed = try JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
+        } catch {
+            throw Error.notJSON
+        }
+
+        let entries: [Any]
+        if let array = parsed as? [Any] {
+            entries = array
+        } else if let object = parsed as? [String: Any], let array = object["custom_words"] as? [Any] {
+            entries = array
+        } else {
+            throw Error.invalidFormat
+        }
+
+        var adjustedThresholdCount = 0
+        for (index, entry) in entries.enumerated() {
+            guard let object = entry as? [String: Any] else {
+                throw Error.invalidEntry(index: index, field: "entry")
+            }
+            guard object["word"] is String else {
+                throw Error.invalidEntry(index: index, field: "word")
+            }
+            if let replacement = object["replacement"], !(replacement is NSNull), !(replacement is String) {
+                throw Error.invalidEntry(index: index, field: "replacement")
+            }
+            if let threshold = object["matching_threshold"], !(threshold is NSNull) {
+                guard let number = threshold as? NSNumber else {
+                    throw Error.invalidEntry(index: index, field: "matching_threshold")
+                }
+                if !CustomWord.thresholdRange.contains(number.doubleValue) {
+                    adjustedThresholdCount += 1
+                }
+            }
+        }
+
         let decoder = JSONDecoder()
         if let words = try? decoder.decode([CustomWord].self, from: data) {
-            return words
+            return DecodeResult(words: words, adjustedThresholdCount: adjustedThresholdCount)
         }
 
         if let config = try? decoder.decode(ConfigShape.self, from: data) {
-            return config.customWords
+            return DecodeResult(words: config.customWords, adjustedThresholdCount: adjustedThresholdCount)
         }
 
         throw Error.invalidFormat
