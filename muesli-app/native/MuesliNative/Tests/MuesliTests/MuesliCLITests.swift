@@ -964,6 +964,153 @@ struct MuesliCLITests {
 
         #expect(try String(contentsOf: outputURL, encoding: .utf8) == "plain transcript\n")
     }
+
+    @Test("meetings search returns no more rows than the limit asks for")
+    func meetingsSearchReturnsBoundedRows() throws {
+        let fixture = try makeSearchDatabase(withIndex: true, meetings: [
+            (id: 1, title: "Budget Planning", transcript: "We reviewed the budget line by line."),
+            (id: 2, title: "Budget Follow Up", transcript: "The budget owner listed open questions."),
+            (id: 3, title: "Budget Retrospective", transcript: "The budget landed under target."),
+        ])
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let context = fixture.context
+
+        #expect(try MeetingsSearchCommand.rows(context: context, query: "budget", limit: 2, from: nil, until: nil).count == 2)
+        #expect(try MeetingsSearchCommand.rows(context: context, query: "budget", limit: 10, from: nil, until: nil).count == 3)
+    }
+
+    @Test("meetings search leaves the database file unchanged")
+    func meetingsSearchLeavesDatabaseUntouched() throws {
+        let fixture = try makeSearchDatabase(withIndex: true, meetings: [
+            (id: 1, title: "Budget Planning", transcript: "We reviewed the budget line by line."),
+            (id: 2, title: "Budget Follow Up", transcript: "The budget owner listed open questions."),
+            (id: 3, title: "Budget Retrospective", transcript: "The budget landed under target."),
+        ])
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let databaseURL = fixture.directory.appendingPathComponent("muesli.db")
+
+        let before = try Data(contentsOf: databaseURL)
+        _ = try MeetingsSearchCommand.rows(context: fixture.context, query: "budget", limit: 10, from: nil, until: nil)
+        let after = try Data(contentsOf: databaseURL)
+
+        #expect(before == after)
+    }
+
+    @Test("meetings search asks for a rebuild when no index exists")
+    func meetingsSearchWithoutIndexReportsFix() throws {
+        let fixture = try makeSearchDatabase(withIndex: false, meetings: [
+            (id: 1, title: "Budget Planning", transcript: "We reviewed the budget line by line."),
+            (id: 2, title: "Budget Follow Up", transcript: "The budget owner listed open questions."),
+            (id: 3, title: "Budget Retrospective", transcript: "The budget landed under target."),
+        ])
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let databaseURL = fixture.directory.appendingPathComponent("muesli.db")
+
+        do {
+            _ = try MeetingsSearchCommand.rows(context: fixture.context, query: "budget", limit: 10, from: nil, until: nil)
+            Issue.record("rows should throw without an index")
+        } catch let error as CLIError {
+            #expect(error.errorBody.fix == "Open Muesli once so it builds the index, then retry.")
+        }
+
+        var readOnly: OpaquePointer?
+        #expect(sqlite3_open_v2(databaseURL.path, &readOnly, SQLITE_OPEN_READONLY, nil) == SQLITE_OK)
+        defer { sqlite3_close(readOnly) }
+        var statement: OpaquePointer?
+        #expect(sqlite3_prepare_v2(readOnly, "SELECT count(*) FROM sqlite_master WHERE name LIKE 'global_search%'", -1, &statement, nil) == SQLITE_OK)
+        defer { sqlite3_finalize(statement) }
+        #expect(sqlite3_step(statement) == SQLITE_ROW)
+        #expect(sqlite3_column_int64(statement, 0) == 0)
+    }
+
+    @Test("the command spec lists meetings search")
+    func specListsMeetingsSearch() {
+        #expect(MuesliCLI.specPayload().commands.contains { $0.name == "meetings search" })
+    }
+
+    @Test("meetings search rejects an empty or blank query with an input error")
+    func meetingsSearchRejectsEmptyQuery() throws {
+        let fixture = try makeSearchDatabase(withIndex: true, meetings: [
+            (id: 1, title: "Budget Planning", transcript: "budget"),
+        ])
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+
+        for query in ["", "   ", "\n\t "] {
+            do {
+                _ = try MeetingsSearchCommand.rows(context: fixture.context, query: query, limit: 10, from: nil, until: nil)
+                Issue.record("rows should throw for a blank query")
+            } catch let error as CLIError {
+                #expect(error.errorBody.code == "invalid_input")
+            }
+        }
+    }
+
+    @Test("meetings search accepts a query of 4096 bytes and returns nothing for 4097")
+    func meetingsSearchQueryByteLimit() throws {
+        let fixture = try makeSearchDatabase(withIndex: true, meetings: [
+            (id: 1, title: "Budget Planning", transcript: "budget x xx"),
+        ])
+        defer { try? FileManager.default.removeItem(at: fixture.directory) }
+        let context = fixture.context
+
+        let atLimit = Array(repeating: "budget", count: 585).joined(separator: " ") + " x"
+        let overLimit = Array(repeating: "budget", count: 585).joined(separator: " ") + " xx"
+        #expect(atLimit.utf8.count == 4096)
+        #expect(overLimit.utf8.count == 4097)
+
+        #expect(try MeetingsSearchCommand.rows(context: context, query: atLimit, limit: 10, from: nil, until: nil).count == 1)
+        #expect(try MeetingsSearchCommand.rows(context: context, query: overLimit, limit: 10, from: nil, until: nil).count == 0)
+    }
+
+    private func makeSearchDatabase(
+        withIndex: Bool,
+        meetings: [(id: Int, title: String, transcript: String)]
+    ) throws -> (directory: URL, context: CLIContext) {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cli-search-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let databaseURL = directory.appendingPathComponent("muesli.db")
+
+        var db: OpaquePointer?
+        guard sqlite3_open(databaseURL.path, &db) == SQLITE_OK else { throw CocoaError(.fileWriteUnknown) }
+        defer { sqlite3_close(db) }
+
+        let schema = """
+            PRAGMA foreign_keys=ON;
+            PRAGMA journal_mode=WAL;
+            CREATE TABLE dictations(id INTEGER PRIMARY KEY,timestamp TEXT,raw_text TEXT,source TEXT,target_app_name TEXT,target_app_bundle_id TEXT,deleted_at REAL);
+            CREATE TABLE computer_use_traces(dictation_id INTEGER,final_message TEXT,trace_json TEXT);
+            CREATE TABLE meetings(id INTEGER PRIMARY KEY,start_time TEXT,title TEXT,raw_transcript TEXT,manual_notes TEXT,formatted_notes TEXT,deleted_at REAL);
+            CREATE TABLE meeting_participants(meeting_id INTEGER,participant_identifier TEXT,display_name TEXT,email_address TEXT,is_suppressed INTEGER NOT NULL DEFAULT 0);
+            CREATE TABLE quill_conversations(id INTEGER PRIMARY KEY,timestamp TEXT,deleted_at REAL);
+            CREATE TABLE quill_conversation_turns(id INTEGER PRIMARY KEY,conversation_id INTEGER REFERENCES quill_conversations(id) ON DELETE CASCADE,body TEXT);
+            CREATE TABLE cotypist_sessions(id INTEGER PRIMARY KEY,timestamp TEXT,target_app_name TEXT,target_app_bundle_id TEXT,deleted_at REAL);
+            CREATE TABLE cotypist_suggestions(id INTEGER PRIMARY KEY,session_id INTEGER REFERENCES cotypist_sessions(id) ON DELETE CASCADE,accepted_text TEXT,suggestion_text TEXT);
+            CREATE TABLE meeting_chat_sessions(id TEXT PRIMARY KEY,body TEXT,updated_at REAL);
+            CREATE TABLE meeting_chat_turns(id TEXT PRIMARY KEY,session_id TEXT REFERENCES meeting_chat_sessions(id) ON DELETE CASCADE,state TEXT,body TEXT);
+            """
+        guard sqlite3_exec(db, schema, nil, nil, nil) == SQLITE_OK else {
+            throw NSError(domain: "MuesliCLITests", code: 1,
+                          userInfo: [NSLocalizedDescriptionKey: String(cString: sqlite3_errmsg(db))])
+        }
+
+        if withIndex {
+            // Installs the index tables and the triggers that pick up later inserts.
+            do { _ = try GlobalSearchIndex(databaseURL: databaseURL) }
+        }
+
+        for meeting in meetings {
+            let insert = """
+                INSERT INTO meetings VALUES(\(meeting.id),'2026-11-0\(meeting.id)T10:00:00Z','\(meeting.title)','\(meeting.transcript)','','',NULL);
+                """
+            guard sqlite3_exec(db, insert, nil, nil, nil) == SQLITE_OK else {
+                throw NSError(domain: "MuesliCLITests", code: 2,
+                              userInfo: [NSLocalizedDescriptionKey: String(cString: sqlite3_errmsg(db))])
+            }
+        }
+
+        return (directory, CLIContext(dbPath: databaseURL.path, supportDir: directory.path))
+    }
 }
 
 private struct TranscribeFixture {

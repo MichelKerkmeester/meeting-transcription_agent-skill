@@ -604,4 +604,57 @@ struct GlobalSearchTests {
         try memory.delete(ids: ["capture"])
         #expect(try service.search(.init(text: "orchid")).isEmpty)
     }
+
+    @Test("A multi word query matches a meeting holding every term out of order")
+    func multiWordQueryMatchesNonAdjacentTerms() throws {
+        let f = try Fixture()
+        try f.sql("""
+            INSERT INTO meetings VALUES(1,'2026-11-01T10:00:00Z','Planning','alpha beta gamma','','',NULL);
+            INSERT INTO meetings VALUES(2,'2026-11-01T11:00:00Z','Planning','alpha','','',NULL);
+            """)
+        let index = try GlobalSearchIndex(databaseURL: f.url)
+        #expect(try index.search(.init(text: "alpha gamma", kinds: [.meeting])).map(\.sourceID) == ["1"])
+    }
+
+    @Test("A quoted query still requires the terms to sit together")
+    func quotedQueryKeepsPhraseMatch() throws {
+        let f = try Fixture()
+        try f.sql("INSERT INTO meetings VALUES(1,'2026-11-01T10:00:00Z','Planning','alpha beta gamma','','',NULL)")
+        let index = try GlobalSearchIndex(databaseURL: f.url)
+        #expect(try index.search(.init(text: "\"alpha gamma\"", kinds: [.meeting])).isEmpty)
+        #expect(try index.search(.init(text: "\"alpha beta\"", kinds: [.meeting])).map(\.sourceID) == ["1"])
+    }
+
+    @Test("Query operators are quoted so they read as text rather than syntax")
+    func operatorCharactersAreEscaped() throws {
+        let f = try Fixture()
+        #expect(GlobalSearchIndex.matchExpression(for: "orchid OR secret") == "\"orchid\" \"OR\" \"secret\"")
+        try f.sql("INSERT INTO meetings VALUES(1,'2026-11-01T10:00:00Z','Planning','orchid secret','','',NULL)")
+        let index = try GlobalSearchIndex(databaseURL: f.url)
+        #expect(try index.search(.init(text: "\"", kinds: [.meeting])).isEmpty)
+        _ = try index.search(.init(text: "orchid*", kinds: [.meeting]))
+        _ = try index.search(.init(text: "-secret", kinds: [.meeting]))
+        _ = try index.search(.init(text: "orchid OR secret", kinds: [.meeting]))
+    }
+
+    @Test("A title holding every term outranks newer transcript matches")
+    func titleTierUsesAllTerms() throws {
+        let f = try Fixture()
+        try f.sql("""
+            INSERT INTO meetings VALUES(1,'2026-10-01T10:00:00Z','Alpha gamma review','','','',NULL);
+            INSERT INTO meetings VALUES(2,'2026-11-01T10:00:00Z','Planning','alpha beta gamma','','',NULL);
+            """)
+        let service = try GlobalSearchService(databaseURL: f.url)
+        #expect(try service.search(.init(text: "alpha gamma", kinds: [.meeting])).map(\.sourceID) == ["1", "2"])
+    }
+
+    @Test("History paging keeps its phrase literal while search widens")
+    func historyIDsKeepLiteralPhrase() throws {
+        let f = try Fixture()
+        try f.sql("INSERT INTO meetings VALUES(1,'2026-11-01T10:00:00Z','Planning','alpha beta gamma','','',NULL)")
+        let index = try GlobalSearchIndex(databaseURL: f.url)
+        #expect(try index.historyIDs(kind: .meeting, phrase: "alpha gamma", from: .distantPast, until: .distantFuture, app: nil, after: nil, limit: 10).map(\.id).isEmpty)
+        #expect(try index.historyIDs(kind: .meeting, phrase: "alpha beta", from: .distantPast, until: .distantFuture, app: nil, after: nil, limit: 10).map(\.id) == ["1"])
+        #expect(try index.search(.init(text: "alpha gamma", kinds: [.meeting])).map(\.sourceID) == ["1"])
+    }
 }

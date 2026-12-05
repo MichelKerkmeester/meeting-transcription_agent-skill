@@ -108,6 +108,10 @@ readonly TEST_FILTERS=(
   CustomWordDictionaryTests
   CustomWordMatcherTests
   DictionaryFileOperationsTests
+  GlobalSearchTests
+  GlobalSearchWorkerTests
+  MuesliCLITests
+  ForkQueryPlanTests
 )
 
 run_tests() {

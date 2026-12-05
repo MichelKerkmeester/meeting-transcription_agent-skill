@@ -235,6 +235,13 @@ struct MeetingListRow: Encodable {
     }
 }
 
+struct MeetingSearchRow: Encodable {
+    let id: Int64
+    let title: String
+    let startTime: String
+    let excerpt: String
+}
+
 struct MeetingDetailPayload: Encodable {
     let id: Int64
     let title: String
@@ -410,6 +417,7 @@ struct MuesliCLI: AsyncParsableCommand {
             .init(name: "transcribe", usage: "muesli-cli transcribe <file> [--format text|json|markdown] [--model \(TranscribeModel.allCases.map(\.rawValue).joined(separator: "|"))] [--summarize] [--save-meeting] [--title <title>] [--output <path>] [--dictionary <path>]", summary: "Transcribe a local mp3, mp4, m4a, or wav file with muesli's bundled local ASR models.", examples: ["muesli-cli transcribe call.mp3", "muesli-cli transcribe call.m4a --format json", "muesli-cli transcribe call.wav --model nemotron35 --dictionary dictionary.json"]),
             .init(name: "meetings list", usage: "muesli-cli meetings list [--limit <n>] [--folder-id <id>]", summary: "List recent meetings.", examples: ["muesli-cli meetings list --limit 5", "muesli-cli meetings list --folder-id 2"]),
             .init(name: "meetings get", usage: "muesli-cli meetings get <id>", summary: "Return a full meeting record.", examples: ["muesli-cli meetings get 42"]),
+            .init(name: "meetings search", usage: "muesli-cli meetings search <query> [--limit <1-50>] [--from <ISO8601>] [--until <ISO8601>]", summary: "Search meetings by words. Read-only.", examples: ["muesli-cli meetings search budget --limit 3"]),
             .init(name: "meetings update-notes", usage: "muesli-cli meetings update-notes <id> (--stdin | --file <path>)", summary: "Replace stored meeting notes only.", examples: ["muesli-cli meetings update-notes 42 --file notes.md", "cat notes.md | muesli-cli meetings update-notes 42 --stdin"]),
             .init(name: "dictations list", usage: "muesli-cli dictations list [--limit <n>]", summary: "List recent dictations.", examples: ["muesli-cli dictations list --limit 10"]),
             .init(name: "dictations get", usage: "muesli-cli dictations get <id>", summary: "Return a full dictation record.", examples: ["muesli-cli dictations get 7"]),
@@ -460,7 +468,7 @@ struct InfoCommand: ParsableCommand {
 }
 
 struct MeetingsCommand: ParsableCommand {
-    static let configuration = CommandConfiguration(commandName: "meetings", abstract: "Inspect and update muesli meetings.", subcommands: [MeetingsListCommand.self, MeetingsGetCommand.self, MeetingsUpdateNotesCommand.self])
+    static let configuration = CommandConfiguration(commandName: "meetings", abstract: "Inspect and update muesli meetings.", subcommands: [MeetingsListCommand.self, MeetingsGetCommand.self, MeetingsUpdateNotesCommand.self, MeetingsSearchCommand.self])
 }
 
 struct MeetingsListCommand: ParsableCommand {
@@ -498,6 +506,94 @@ struct MeetingsGetCommand: ParsableCommand {
             throw CLIError.notFound("No meeting exists with id \(id).", fix: "Run `muesli-cli meetings list` to find a valid ID.")
         }
         emitSuccess(command: "muesli-cli meetings get", data: MeetingDetailPayload(meeting), dbPath: context.databaseURL, warnings: warnings)
+    }
+}
+
+struct MeetingsSearchCommand: ParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "search", abstract: "Search meetings by words. Read-only.")
+    @OptionGroup var global: GlobalOptions
+    @Argument(help: "Words to find. Put a phrase in double quotes.") var query: String
+    @Option(name: .long, help: "Maximum number of meetings to return, 1 to 50.") var limit: Int = 10
+    @Option(name: .long, help: "Only meetings at or after this ISO-8601 time.") var from: String?
+    @Option(name: .long, help: "Only meetings before this ISO-8601 time.") var until: String?
+
+    /// Runs the search without touching the store or the schema, so a read-only
+    /// database and a test-supplied context both work.
+    static func rows(context: CLIContext, query: String, limit: Int, from: Date?, until: Date?) throws -> [MeetingSearchRow] {
+        guard (1...50).contains(limit) else {
+            throw CLIError.invalidInput("--limit must be between 1 and 50.", fix: "Pass a value such as --limit 10.")
+        }
+        let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedQuery.isEmpty else {
+            throw CLIError.invalidInput("The search query is empty.", fix: "Pass the words to find, such as: muesli-cli meetings search budget")
+        }
+        guard FileManager.default.fileExists(atPath: context.databaseURL.path) else {
+            return []
+        }
+
+        let hits: [GlobalSearchResult]
+        do {
+            let index = try GlobalSearchIndex(databaseURL: context.databaseURL, readOnly: true)
+            hits = try index.search(GlobalSearchQuery(
+                text: trimmedQuery,
+                kinds: [.meeting],
+                from: from ?? .distantPast,
+                until: until ?? .distantFuture,
+                limit: 200
+            ))
+        } catch {
+            throw CLIError.notFound("The search index is not available.", fix: "Open Muesli once so it builds the index, then retry.")
+        }
+
+        let terms = GlobalSearchIndex.searchTerms(for: trimmedQuery)
+        func titleMatchesEveryTerm(_ hit: GlobalSearchResult) -> Bool {
+            guard !terms.isEmpty else { return false }
+            return terms.allSatisfy { hit.title.localizedCaseInsensitiveContains($0) }
+        }
+
+        // Full title matches come first, then the newest meeting, then the lowest source ID.
+        let ordered = hits.sorted { lhs, rhs in
+            let lhsTitle = titleMatchesEveryTerm(lhs)
+            let rhsTitle = titleMatchesEveryTerm(rhs)
+            if lhsTitle != rhsTitle { return lhsTitle }
+            if lhs.date != rhs.date { return lhs.date > rhs.date }
+            let lhsID = Int64(lhs.sourceID) ?? Int64.max
+            let rhsID = Int64(rhs.sourceID) ?? Int64.max
+            if lhsID != rhsID { return lhsID < rhsID }
+            return lhs.sourceID < rhs.sourceID
+        }
+
+        return ordered.prefix(limit).compactMap { hit in
+            guard let id = Int64(hit.sourceID) else { return nil }
+            return MeetingSearchRow(id: id, title: hit.title, startTime: timestampString(hit.date), excerpt: hit.excerpt)
+        }
+    }
+
+    func run() throws {
+        let context = CLIContext(options: global)
+
+        let fromDate: Date?
+        if let from {
+            guard let parsed = ISO8601DateFormatter().date(from: from) else {
+                throw CLIError.invalidInput("--from must be an ISO-8601 date and time.", fix: "Use a value such as 2026-11-04T00:00:00Z.")
+            }
+            fromDate = parsed
+        } else {
+            fromDate = nil
+        }
+
+        let untilDate: Date?
+        if let until {
+            guard let parsed = ISO8601DateFormatter().date(from: until) else {
+                throw CLIError.invalidInput("--until must be an ISO-8601 date and time.", fix: "Use a value such as 2026-11-04T00:00:00Z.")
+            }
+            untilDate = parsed
+        } else {
+            untilDate = nil
+        }
+
+        let rows = try Self.rows(context: context, query: query, limit: limit, from: fromDate, until: untilDate)
+        emitSuccess(command: "muesli-cli meetings search", data: rows, dbPath: context.databaseURL)
     }
 }
 

@@ -109,8 +109,12 @@ public final class GlobalSearchService: @unchecked Sendable {
         }
         // BM25 scores from independent corpora cannot be compared. Use shared title-match tiers,
         // then recency and a stable identity. Source-local FTS still bounds the candidate set.
+        let terms = GlobalSearchIndex.searchTerms(for: text)
+        func inTitleTier(_ title: String) -> Bool {
+            !terms.isEmpty && terms.allSatisfy { title.localizedCaseInsensitiveContains($0) }
+        }
         return GlobalSearchResponse(results: Array(results.sorted { lhs, rhs in
-            let a = lhs.title.localizedCaseInsensitiveContains(text), b = rhs.title.localizedCaseInsensitiveContains(text)
+            let a = inTitleTier(lhs.title), b = inTitleTier(rhs.title)
             if a != b { return a }
             if lhs.date != rhs.date { return lhs.date > rhs.date }
             return lhs.id < rhs.id

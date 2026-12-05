@@ -42,18 +42,55 @@ public final class GlobalSearchIndex: @unchecked Sendable {
     private let lock = NSRecursiveLock()
     private var installedSchemaVersion: Int64 = -1
     private let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+    private let readOnly: Bool
 
-    public init(databaseURL: URL) throws {
-        guard sqlite3_open_v2(databaseURL.path, &db, SQLITE_OPEN_READWRITE | SQLITE_OPEN_FULLMUTEX, nil) == SQLITE_OK else {
+    public init(databaseURL: URL, readOnly: Bool = false) throws {
+        self.readOnly = readOnly
+        let flags = (readOnly ? SQLITE_OPEN_READONLY : SQLITE_OPEN_READWRITE) | SQLITE_OPEN_FULLMUTEX
+        guard sqlite3_open_v2(databaseURL.path, &db, flags, nil) == SQLITE_OK else {
             if db != nil { sqlite3_close(db); db = nil }
             throw Self.error
         }
         sqlite3_busy_timeout(db, 5_000)
-        try installAvailableSources()
+        if !readOnly { try installAvailableSources() }
     }
     deinit { sqlite3_close(db) }
     private static var error: NSError { NSError(domain: "GlobalSearch", code: 1,
         userInfo: [NSLocalizedDescriptionKey: "Search history could not be read on this Mac."]) }
+
+    /// Splits a query into the literal terms a reader typed. A quoted run keeps its
+    /// inner whitespace, and an unbalanced quote runs to the end of the query.
+    package static func searchTerms(for query: String) -> [String] {
+        var terms: [String] = []
+        var current = ""
+        var quoted = false
+        func flush() {
+            let term = current.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !term.isEmpty { terms.append(term) }
+            current = ""
+        }
+        for character in query.trimmingCharacters(in: .whitespacesAndNewlines) {
+            if character == "\"" {
+                quoted.toggle()
+                flush()
+            } else if character.isWhitespace, !quoted {
+                flush()
+            } else {
+                current.append(character)
+            }
+        }
+        flush()
+        return terms
+    }
+
+    /// Turns every term into one quoted FTS phrase so operators stay literal.
+    /// An empty term list becomes an empty phrase, which matches no document.
+    package static func matchExpression(for query: String) -> String {
+        let terms = searchTerms(for: query)
+        guard !terms.isEmpty else { return "\"\"" }
+        return terms.map { "\"" + $0 + "\"" }.joined(separator: " ")
+    }
+
     private func execute(_ sql: String) throws {
         guard sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK else { throw Self.error }
     }
@@ -212,7 +249,7 @@ public final class GlobalSearchIndex: @unchecked Sendable {
                             app: String?, after: VisualMemoryCursor?, limit: Int, refreshSchema: Bool = true) throws -> [(id: String, date: Date)] {
         lock.lock(); defer { lock.unlock() }
         guard (1...20).contains(limit), from < until, phrase.utf8.count <= 512 else { throw Self.error }
-        if refreshSchema { try installAvailableSources() }
+        if refreshSchema && !readOnly { try installAvailableSources() }
         let match = phrase.isEmpty ? "" : " AND d.rowid IN (SELECT rowid FROM global_search_fts WHERE global_search_fts MATCH ?)"
         let byApp = app == nil ? "" : " AND (d.app_name=? COLLATE NOCASE OR d.bundle_id=? COLLATE NOCASE)"
         let cursor = after == nil ? "" : " AND (d.timestamp<? OR (d.timestamp=? AND d.source_id>?))"
@@ -257,7 +294,7 @@ public final class GlobalSearchIndex: @unchecked Sendable {
     private func searchSnapshot(_ query: GlobalSearchQuery,
                                 validateDerived: ((GlobalSearchKind, String) throws -> Bool)?) throws -> [GlobalSearchResult] {
         guard !query.kinds.isEmpty, query.from < query.until else { return [] }
-        try installAvailableSources()
+        if !readOnly { try installAvailableSources() }
         let text = query.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard (!text.isEmpty || query.person != nil), text.utf8.count <= 4096 else { return [] }
         let excluded: Set<GlobalSearchKind> = validateDerived == nil ? [.screenHistory, .chat, .recap] : [.screenHistory]
@@ -282,7 +319,7 @@ public final class GlobalSearchIndex: @unchecked Sendable {
                 """)
             defer { sqlite3_finalize(s) }
             var slot: Int32 = 1
-            if !text.isEmpty { bind("\"" + text.replacingOccurrences(of: "\"", with: "\"\"") + "\"", s, slot); slot += 1 }
+            if !text.isEmpty { bind(Self.matchExpression(for: text), s, slot); slot += 1 }
             sqlite3_bind_double(s, slot, query.from.timeIntervalSince1970); slot += 1
             sqlite3_bind_double(s, slot, query.until.timeIntervalSince1970); slot += 1
             for kind in kinds { bind(kind, s, slot); slot += 1 }
