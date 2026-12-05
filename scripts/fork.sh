@@ -119,6 +119,7 @@ readonly TEST_FILTERS=(
   MeetingNotificationControllerTests
   GoogleCalendarTests
   MeetingSummaryClientTests
+  MeetingMarkdownAutoExporterTests
 )
 
 run_tests() {

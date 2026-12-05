@@ -1,0 +1,2347 @@
+diff --git a/native/MuesliNative/Sources/MuesliNativeApp/MeetingMarkdownAutoExporter.swift b/native/MuesliNative/Sources/MuesliNativeApp/MeetingMarkdownAutoExporter.swift
+index 0c6bd6f5d096ff4752109384bfa09fa616597545..1da45812a91ca0303d661c7493c08629f85dd355 100644
+--- a/native/MuesliNative/Sources/MuesliNativeApp/MeetingMarkdownAutoExporter.swift
++++ b/native/MuesliNative/Sources/MuesliNativeApp/MeetingMarkdownAutoExporter.swift
+@@ -3,6 +3,49 @@ import MuesliCore
+ import Darwin
+ import os
+ 
++extension MeetingExportContent: Codable {}
++
++/// One exported file as the index remembers it. The entry keeps file identity only,
++/// never a title or meeting text, so a later export can recognise the file this tool
++/// wrote and leave it alone once anything about it changed.
++struct ExportIndexEntry: Codable, Equatable {
++    var path: String
++    var kind: MeetingExportContent?
++    var size: UInt64?
++    var modified: Double?
++
++    private enum CodingKeys: String, CodingKey {
++        case path
++        case kind
++        case size
++        case modified
++    }
++
++    init(path: String, kind: MeetingExportContent? = nil, size: UInt64? = nil, modified: Double? = nil) {
++        self.path = path
++        self.kind = kind
++        self.size = size
++        self.modified = modified
++    }
++
++    /// Indexes written before an entry carried a kind stored the bare path string, so
++    /// a single string value still decodes as a path with nothing recorded about the
++    /// file beyond its name.
++    init(from decoder: Decoder) throws {
++        if let single = try? decoder.singleValueContainer(), let path = try? single.decode(String.self) {
++            self.init(path: path)
++            return
++        }
++        let container = try decoder.container(keyedBy: CodingKeys.self)
++        self.init(
++            path: try container.decode(String.self, forKey: .path),
++            kind: try container.decodeIfPresent(MeetingExportContent.self, forKey: .kind),
++            size: try container.decodeIfPresent(UInt64.self, forKey: .size),
++            modified: try container.decodeIfPresent(Double.self, forKey: .modified)
++        )
++    }
++}
++
+ /// Automatically writes completed meeting exports to a
+ /// user-configured folder. Mirrors the meeting-hook dispatch pattern by
+ /// dispatching export work away from the meeting persistence path.
+@@ -13,10 +56,12 @@ protocol MeetingMarkdownAutoExporting {
+ 
+ final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
+     private static let logger = Logger(subsystem: "com.muesli.native", category: "MarkdownAutoExport")
++    private static let maxLogBytes: UInt64 = 1_048_576
+ 
+     private let supportDirectory: URL
+     private let fileManager: FileManager
+     private let logQueue = DispatchQueue(label: "com.muesli.native.markdown-auto-export-log")
++    private let indexQueue = DispatchQueue(label: "com.muesli.native.markdown-auto-export-index")
+     private let dateProvider: () -> Date
+ 
+     init(
+@@ -33,6 +78,10 @@ final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
+         supportDirectory.appendingPathComponent("meeting-markdown-export.log")
+     }
+ 
++    var indexURL: URL {
++        supportDirectory.appendingPathComponent("meeting-markdown-export-index.json")
++    }
++
+     func exportIfConfigured(meeting: MeetingRecord, config: AppConfig) {
+         guard config.autoExportMarkdownEnabled else { return }
+         Task.detached(priority: .utility) { [self] in
+@@ -110,27 +159,8 @@ final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
+         meeting: MeetingRecord,
+         content: MeetingExportContent
+     ) throws -> URL {
+-        let baseName = baseFilename(meeting: meeting, content: content, fileExtension: "md")
+         let data = Data(markdown.utf8)
+-        let firstCandidate = folder.appendingPathComponent("\(baseName).md")
+-        if try write(data, toNewFileAt: firstCandidate) {
+-            return firstCandidate
+-        }
+-
+-        for index in 2...Self.maxCollisionAttempts {
+-            let candidate = folder.appendingPathComponent("\(baseName)-\(index).md")
+-            if try write(data, toNewFileAt: candidate) {
+-                return candidate
+-            }
+-        }
+-
+-        // Degenerate case (folder saturated with the same base name): fall back to
+-        // a UUID-suffixed name so we never overwrite and never loop unbounded.
+-        let fallback = folder.appendingPathComponent("\(baseName)-\(UUID().uuidString).md")
+-        guard try write(data, toNewFileAt: fallback) else {
+-            throw CocoaError(.fileWriteFileExists)
+-        }
+-        return fallback
++        return try place(.bytes(data), in: folder, meeting: meeting, content: content, fileExtension: "md")
+     }
+ 
+     private func writePDF(
+@@ -139,60 +169,261 @@ final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
+         meeting: MeetingRecord,
+         content: MeetingExportContent
+     ) async throws -> URL {
+-        return try await writeReservedFile(
+-            in: folder,
+-            meeting: meeting,
+-            content: content,
+-            fileExtension: "pdf"
+-        ) { url in
+-            try await MainActor.run {
+-                let attributed = MeetingExporter.buildAttributedString(from: markdown)
+-                try MeetingExporter.writePDF(attributed: attributed, to: url)
+-            }
++        // The PDF is rendered beside its destination so the finished file can be moved
++        // into place on the same volume instead of being read back into memory.
++        let temporaryFile = folder.appendingPathComponent(".muesli-export-\(UUID().uuidString).pdf.partial")
++        defer { try? fileManager.removeItem(at: temporaryFile) }
++
++        try await MainActor.run {
++            let attributed = MeetingExporter.buildAttributedString(from: markdown)
++            try MeetingExporter.writePDF(attributed: attributed, to: temporaryFile)
+         }
++
++        return try place(.file(temporaryFile), in: folder, meeting: meeting, content: content, fileExtension: "pdf")
++    }
++
++    /// Where the bytes of one export come from. Markdown is written straight to its
++    /// destination, while a rendered PDF arrives as a file so its bytes never have to
++    /// be held in memory.
++    private enum ExportSource {
++        case bytes(Data)
++        case file(URL)
+     }
+ 
+-    private func writeReservedFile(
++    // MARK: - Destination
++
++    /// Writes one export into the destination folder and returns its URL. A meeting
++    /// that was exported before replaces its own earlier file so resuming a meeting
++    /// does not leave a numbered copy behind. Every other case keeps the no-overwrite
++    /// rule, so a file the operator owns is never replaced by another meeting, by a
++    /// different kind of content, or by an export after the operator edited, moved or
++    /// replaced that file.
++    private func place(
++        _ source: ExportSource,
+         in folder: URL,
+         meeting: MeetingRecord,
+         content: MeetingExportContent,
+-        fileExtension: String,
+-        writer: (URL) async throws -> Void
+-    ) async throws -> URL {
+-        let baseName = baseFilename(meeting: meeting, content: content, fileExtension: fileExtension)
+-        let firstCandidate = folder.appendingPathComponent("\(baseName).\(fileExtension)")
+-        if try await write(toReservedFileAt: firstCandidate, writer: writer) {
+-            return firstCandidate
++        fileExtension: String
++    ) throws -> URL {
++        return try indexQueue.sync {
++            let key = "\(meeting.id).\(fileExtension)"
++            let baseName = baseFilename(meeting: meeting, content: content, fileExtension: fileExtension)
++            var index = loadIndex()
++
++            var replaceFailure: (path: String, message: String)?
++            if let entry = index[key],
++               canReplace(entry, content: content, in: folder) {
++                do {
++                    if try replaceFile(at: URL(fileURLWithPath: entry.path), with: source, entry: entry, in: folder) {
++                        record(index: &index, key: key, entry: fingerprintedEntry(path: entry.path, kind: content))
++                        saveIndex(index)
++                        writeLog("replaced: id=\(meeting.id) path=\(entry.path)")
++                        return URL(fileURLWithPath: entry.path)
++                    }
++                } catch {
++                    replaceFailure = (entry.path, error.localizedDescription)
++                }
++            }
++
++            let destination = try claimName(for: source, in: folder, baseName: baseName, fileExtension: fileExtension)
++            if let replaceFailure {
++                // The old entry stays put so the next export retries the file the
++                // operator still holds, while this export survives as a numbered copy.
++                writeLog("replace failed: id=\(meeting.id) old=\(replaceFailure.path) new=\(destination.path) error=\(replaceFailure.message)")
++            } else {
++                record(index: &index, key: key, entry: fingerprintedEntry(path: destination.path, kind: content))
++                saveIndex(index)
++            }
++            return destination
++        }
++    }
++
++    /// True only when the indexed entry was written for the same kind of content and
++    /// the file it names is still exactly the file this tool wrote. An entry without a
++    /// kind predates kind tracking and is never replaceable.
++    private func canReplace(
++        _ entry: ExportIndexEntry,
++        content: MeetingExportContent,
++        in folder: URL
++    ) -> Bool {
++        guard let kind = entry.kind, kind == content else { return false }
++        return matchesRecordedFile(entry, in: folder)
++    }
++
++    /// True only when the entry names a regular file directly inside the folder
++    /// receiving this export and that file still carries the size and modification
++    /// date recorded for it. An operator edit, a moved original, or another file that
++    /// took over the name all fail the check, which keeps the no-overwrite rule.
++    private func matchesRecordedFile(_ entry: ExportIndexEntry, in folder: URL) -> Bool {
++        let parent = URL(fileURLWithPath: entry.path).deletingLastPathComponent().standardizedFileURL.path
++        guard parent == folder.standardizedFileURL.path else { return false }
++        guard let size = entry.size, let modified = entry.modified else { return false }
++        guard let attributes = try? fileManager.attributesOfItem(atPath: entry.path) else { return false }
++        guard (attributes[.type] as? FileAttributeType) == .typeRegular else { return false }
++        guard (attributes[.size] as? NSNumber)?.uint64Value == size else { return false }
++        guard (attributes[.modificationDate] as? Date)?.timeIntervalSince1970 == modified else { return false }
++        return true
++    }
++
++    /// The entry for a file just written, carrying the size and modification time read
++    /// back from disk so a later export can prove nobody touched the file since.
++    private func fingerprintedEntry(path: String, kind: MeetingExportContent) -> ExportIndexEntry {
++        guard let attributes = try? fileManager.attributesOfItem(atPath: path),
++              let size = (attributes[.size] as? NSNumber)?.uint64Value,
++              let modified = (attributes[.modificationDate] as? Date)?.timeIntervalSince1970 else {
++            return ExportIndexEntry(path: path, kind: kind)
++        }
++        return ExportIndexEntry(path: path, kind: kind, size: size, modified: modified)
++    }
++
++    /// Replaces the existing file with the export only while the recorded entry still
++    /// matches it. Bytes are staged in a same-volume replacement directory first, while
++    /// an already written file is swapped in directly because it was rendered beside
++    /// its destination. Returns false when the file stopped matching the recorded entry
++    /// while this export was being built, in which case nothing is replaced.
++    private func replaceFile(
++        at existing: URL,
++        with source: ExportSource,
++        entry: ExportIndexEntry,
++        in folder: URL
++    ) throws -> Bool {
++        switch source {
++        case .bytes(let data):
++            let replacementDirectory = try fileManager.url(
++                for: .itemReplacementDirectory,
++                in: .userDomainMask,
++                appropriateFor: existing,
++                create: true
++            )
++            defer { try? fileManager.removeItem(at: replacementDirectory) }
++
++            let stagedFile = replacementDirectory.appendingPathComponent(existing.lastPathComponent)
++            try data.write(to: stagedFile)
++            return try swapIn(stagedFile, over: existing, entry: entry, in: folder)
++        case .file(let stagedFile):
++            return try swapIn(stagedFile, over: existing, entry: entry, in: folder)
+         }
++    }
++
++    /// Checks the recorded entry one last time and swaps the staged file over the
++    /// existing one. Returns false when the existing file no longer matches.
++    private func swapIn(
++        _ stagedFile: URL,
++        over existing: URL,
++        entry: ExportIndexEntry,
++        in folder: URL
++    ) throws -> Bool {
++        // The operator can move or edit the file while this export is being built, so
++        // the recorded entry is checked again right before the swap claims the name.
++        guard matchesRecordedFile(entry, in: folder) else { return false }
++        _ = try fileManager.replaceItemAt(existing, withItemAt: stagedFile)
++        return true
++    }
+ 
+-        for index in 2...Self.maxCollisionAttempts {
+-            let candidate = folder.appendingPathComponent("\(baseName)-\(index).\(fileExtension)")
+-            if try await write(toReservedFileAt: candidate, writer: writer) {
+-                return candidate
++    /// Puts the export at the first name no other file holds, writing bytes or moving
++    /// an already written file as the source allows.
++    private func claimName(
++        for source: ExportSource,
++        in folder: URL,
++        baseName: String,
++        fileExtension: String
++    ) throws -> URL {
++        try claim(in: folder, baseName: baseName, fileExtension: fileExtension) { candidate in
++            switch source {
++            case .bytes(let data):
++                return try write(data, toNewFileAt: candidate)
++            case .file(let temporaryFile):
++                return try move(temporaryFile, toNewFileAt: candidate)
+             }
+         }
++    }
++
++    /// Walks the candidate names for one export and asks `placeAt` to take one at a
++    /// time. The UUID-suffixed name comes last so a folder saturated with the same name
++    /// still terminates instead of looping.
++    private func claim(
++        in folder: URL,
++        baseName: String,
++        fileExtension: String,
++        placeAt: (URL) throws -> Bool
++    ) throws -> URL {
++        let plain = folder.appendingPathComponent("\(baseName).\(fileExtension)")
++        if try placeAt(plain) { return plain }
++
++        for attempt in 2...Self.maxCollisionAttempts {
++            let numbered = folder.appendingPathComponent("\(baseName)-\(attempt).\(fileExtension)")
++            if try placeAt(numbered) { return numbered }
++        }
+ 
+         let fallback = folder.appendingPathComponent("\(baseName)-\(UUID().uuidString).\(fileExtension)")
+-        guard try await write(toReservedFileAt: fallback, writer: writer) else {
++        guard try placeAt(fallback) else {
+             throw CocoaError(.fileWriteFileExists)
+         }
+         return fallback
+     }
+ 
+-    private func write(toReservedFileAt url: URL, writer: (URL) async throws -> Void) async throws -> Bool {
+-        let descriptor = open(url.path, O_WRONLY | O_CREAT | O_EXCL, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH)
+-        guard descriptor >= 0 else {
++    /// Moves a completed file to a name that does not exist yet, without ever replacing
++    /// one. A name that gained a file since the last check fails the move instead of
++    /// overwriting it.
++    private func move(_ source: URL, toNewFileAt url: URL) throws -> Bool {
++        guard renamex_np(source.path, url.path, UInt32(RENAME_EXCL)) == 0 else {
+             if errno == EEXIST { return false }
+             throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+         }
+-        close(descriptor)
++        return true
++    }
+ 
++    // MARK: - Export Index
++
++    /// Records the entry just written for one meeting and format. A path belongs to
++    /// exactly one meeting, so any other key pointing at it is dropped, and a bounded
++    /// slice of neighbouring keys is swept for files that disappeared. No file on disk
++    /// is touched beyond the swept slice.
++    private func record(index: inout [String: ExportIndexEntry], key: String, entry: ExportIndexEntry) {
++        index[key] = entry
++        let reusedKeys = index
++            .filter { $0.key != key && $0.value.path == entry.path }
++            .map { $0.key }
++        for reusedKey in reusedKeys {
++            index.removeValue(forKey: reusedKey)
++        }
++        for candidate in sweepCandidates(in: index, after: key) where candidate != key {
++            guard let candidateEntry = index[candidate],
++                  !fileManager.fileExists(atPath: candidateEntry.path) else { continue }
++            index.removeValue(forKey: candidate)
++        }
++    }
++
++    /// The keys one export may inspect on disk, in sorted key order starting after the
++    /// key just written. The bound keeps a single export from stat-ing the whole index.
++    private func sweepCandidates(in index: [String: ExportIndexEntry], after key: String) -> [String] {
++        let sortedKeys = index.keys.sorted()
++        guard let position = sortedKeys.firstIndex(of: key) else {
++            return Array(sortedKeys.prefix(Self.indexSweepLimit))
++        }
++        let rotated = sortedKeys[(position + 1)...] + sortedKeys[...position]
++        return Array(rotated.prefix(Self.indexSweepLimit))
++    }
++
++    private func loadIndex() -> [String: ExportIndexEntry] {
++        guard fileManager.fileExists(atPath: indexURL.path) else { return [:] }
+         do {
+-            try await writer(url)
+-            return true
++            let data = try Data(contentsOf: indexURL)
++            return try JSONDecoder().decode([String: ExportIndexEntry].self, from: data)
+         } catch {
+-            try? fileManager.removeItem(at: url)
+-            throw error
++            writeLog("export index unreadable error=\(error.localizedDescription)")
++            return [:]
++        }
++    }
++
++    private func saveIndex(_ index: [String: ExportIndexEntry]) {
++        do {
++            try fileManager.createDirectory(at: supportDirectory, withIntermediateDirectories: true)
++            let encoder = JSONEncoder()
++            encoder.outputFormatting = [.sortedKeys]
++            try encoder.encode(index).write(to: indexURL, options: .atomic)
++        } catch {
++            writeLog("export index not saved error=\(error.localizedDescription)")
+         }
+     }
+ 
+@@ -218,6 +449,9 @@ final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
+ 
+     private static let maxCollisionAttempts = 1000
+ 
++    /// How many other index entries one export may check on disk to prune dead ones.
++    private static let indexSweepLimit = 16
++
+     private func baseFilename(
+         meeting: MeetingRecord,
+         content: MeetingExportContent,
+@@ -244,13 +478,58 @@ final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
+         logQueue.sync {}
+     }
+ 
++    /// Moves an oversized export log aside so it cannot grow for the life of the
++    /// install. The log is the only record of what the exporter wrote, so exactly one
++    /// older generation is kept and any previous rotated copy is replaced. The new
++    /// generation is staged under a temporary name in the same folder and swapped in
++    /// with rename(2), so a failed rotation leaves the log and its previous generation
++    /// untouched. Returns the failure description when the rotation did not complete.
++    private func rotateLogIfNeeded() -> String? {
++        let rotatedURL = supportDirectory.appendingPathComponent("meeting-markdown-export.log.1")
++        let stagedURL = supportDirectory.appendingPathComponent("meeting-markdown-export.log.1.new")
++        var staged = false
++        do {
++            let attributes = try fileManager.attributesOfItem(atPath: logURL.path)
++            guard let size = attributes[.size] as? NSNumber, size.uint64Value > Self.maxLogBytes else {
++                return nil
++            }
++            // An interrupted earlier rotation can leave this name behind and the move
++            // below needs it free. unlink(2) refuses a directory, so a directory at this
++            // name is never removed along with its contents.
++            if fileManager.fileExists(atPath: stagedURL.path), unlink(stagedURL.path) != 0 {
++                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
++            }
++            try fileManager.moveItem(at: logURL, to: stagedURL)
++            staged = true
++            // rename(2) replaces the previous generation in one atomic step and refuses
++            // a destination that is not a regular file, so nothing is lost when the
++            // destination cannot be replaced.
++            guard rename(stagedURL.path, rotatedURL.path) == 0 else {
++                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
++            }
++            return nil
++        } catch {
++            if staged {
++                try? fileManager.moveItem(at: stagedURL, to: logURL)
++            }
++            return error.localizedDescription
++        }
++    }
++
+     private func writeLog(_ message: String) {
+-        let line = "[\(Self.isoFormatter.string(from: dateProvider()))] \(message)\n"
++        let stamp = "[\(Self.isoFormatter.string(from: dateProvider()))] "
++        let line = "\(stamp)\(message)\n"
+         Self.logger.log("\(line, privacy: .private)")
+ 
+         logQueue.async { [self] in
+             do {
+                 try fileManager.createDirectory(at: supportDirectory, withIntermediateDirectories: true)
++                var text = ""
++                if let rotationFailure = rotateLogIfNeeded() {
++                    fputs("[markdown-auto-export] log rotation failed: \(rotationFailure)\n", stderr)
++                    text += "\(stamp)log rotation failed: error=\(rotationFailure)\n"
++                }
++                text += line
+                 if !fileManager.fileExists(atPath: logURL.path) {
+                     guard fileManager.createFile(atPath: logURL.path, contents: nil) else {
+                         throw CocoaError(.fileWriteUnknown)
+@@ -259,7 +538,7 @@ final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
+                 let handle = try FileHandle(forWritingTo: logURL)
+                 defer { try? handle.close() }
+                 try handle.seekToEnd()
+-                try handle.write(contentsOf: Data(line.utf8))
++                try handle.write(contentsOf: Data(text.utf8))
+             } catch {
+                 fputs("[markdown-auto-export] log write failed: \(error)\n", stderr)
+             }
+diff --git a/native/MuesliNative/Tests/MuesliTests/MeetingMarkdownAutoExporterTests.swift b/native/MuesliNative/Tests/MuesliTests/MeetingMarkdownAutoExporterTests.swift
+index 765131011e952785fd9c534ab4a8c23ff475ce37..60af2ef0477f2852be22cdfb58fabf877b15bcb7 100644
+--- a/native/MuesliNative/Tests/MuesliTests/MeetingMarkdownAutoExporterTests.swift
++++ b/native/MuesliNative/Tests/MuesliTests/MeetingMarkdownAutoExporterTests.swift
+@@ -106,7 +106,7 @@ struct MeetingMarkdownAutoExporterTests {
+         #expect(contents.contains("Hello everyone"))
+     }
+ 
+-    @Test("repeated exports do not overwrite, append numeric suffix")
++    @Test("repeated exports of one meeting replace its file, another meeting appends numeric suffix")
+     func collisionAppendsSuffix() async throws {
+         let support = makeTemporaryDirectory()
+         let destination = makeTemporaryDirectory()
+@@ -115,17 +115,1070 @@ struct MeetingMarkdownAutoExporterTests {
+         config.autoExportMarkdownEnabled = true
+         config.autoExportMarkdownFolderPath = destination.path
+ 
+-        let first = try #require(await exporter.performExport(meeting: makeMeeting(), config: config)?.first)
+-        let second = try #require(await exporter.performExport(meeting: makeMeeting(), config: config)?.first)
++        let first = try #require(await exporter.performExport(meeting: makeMeeting(id: 1), config: config)?.first)
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(first.path == second.path)
++        let entriesAfterReplace = try FileManager.default.contentsOfDirectory(atPath: destination.path)
++        #expect(entriesAfterReplace.count == 1)
++        let replacedContents = try String(contentsOf: second, encoding: .utf8)
++        #expect(replacedContents.contains("Second notes"))
++
++        let other = try #require(await exporter.performExport(meeting: makeMeeting(id: 2), config: config)?.first)
++        #expect(other.lastPathComponent == "2026-04-14-weekly-standup-notes-2.md")
++        let entriesAfterOtherMeeting = try FileManager.default.contentsOfDirectory(atPath: destination.path)
++        #expect(entriesAfterOtherMeeting.count == 2)
++    }
++
++    @Test("concurrent exports reserve distinct destinations")
++    func concurrentExportsReserveDistinctDestinations() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let target = exporter
++        let settings = config
++        let urls = await withTaskGroup(of: URL?.self) { group in
++            for id in Int64(1)...Int64(8) {
++                group.addTask {
++                    await target.performExport(meeting: makeMeeting(id: id), config: settings)?.first
++                }
++            }
++
++            var results: [URL] = []
++            for await url in group {
++                if let url { results.append(url) }
++            }
++            return results
++        }
++
++        #expect(urls.count == 8)
++        #expect(Set(urls.map(\.lastPathComponent)).count == 8)
++
++        let repeated = await withTaskGroup(of: URL?.self) { group in
++            for _ in 0..<8 {
++                group.addTask {
++                    await target.performExport(meeting: makeMeeting(id: 1), config: settings)?.first
++                }
++            }
++
++            var results: [URL] = []
++            for await url in group {
++                if let url { results.append(url) }
++            }
++            return results
++        }
++
++        #expect(repeated.count == 8)
++        let entries = try FileManager.default.contentsOfDirectory(atPath: destination.path)
++        #expect(entries.count == 8)
++    }
++
++    @Test("second export of the same meeting replaces its file")
++    func secondExportOfSameMeetingReplacesFile() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let first = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(first.path == second.path)
++        let entries = try FileManager.default.contentsOfDirectory(atPath: destination.path)
++        #expect(entries.count == 1)
++        let contents = try String(contentsOf: second, encoding: .utf8)
++        #expect(contents.contains("Second notes"))
++        #expect(contents.contains("First notes") == false)
++    }
++
++    @Test("different meetings with the same title never overwrite each other")
++    func differentMeetingsNeverOverwrite() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let firstA = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- A first"),
++                config: config
++            )?.first
++        )
++        let firstB = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 2, formattedNotes: "## Key Points\n\n- B notes"),
++                config: config
++            )?.first
++        )
++        let bContents = try Data(contentsOf: firstB)
++
++        let secondA = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- A second"),
++                config: config
++            )?.first
++        )
++
++        #expect(secondA.path == firstA.path)
++        #expect(firstB.path != firstA.path)
++        #expect(try entryNames(in: destination).count == 2)
++        #expect(try String(contentsOf: firstA, encoding: .utf8).contains("A second"))
++        #expect(try Data(contentsOf: firstB) == bContents)
++    }
++
++    @Test("a moved export is left alone and the next export writes a new file")
++    func movedFileFallsBackToNewFile() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let first = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
++
++        let movedFolder = makeTemporaryDirectory()
++        let moved = movedFolder.appendingPathComponent(first.lastPathComponent)
++        try FileManager.default.moveItem(at: first, to: moved)
++        let edited = try String(contentsOf: moved, encoding: .utf8) + "\noperator edit"
++        try edited.write(to: moved, atomically: true, encoding: .utf8)
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(FileManager.default.fileExists(atPath: second.path))
++        #expect(try entryNames(in: destination).count == 1)
++        #expect(try String(contentsOf: second, encoding: .utf8).contains("Second notes"))
++        let movedContents = try String(contentsOf: moved, encoding: .utf8)
++        #expect(movedContents.contains("First notes"))
++        #expect(movedContents.contains("operator edit"))
++        #expect(movedContents.contains("Second notes") == false)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == second.path)
++    }
++
++    @Test("an unreadable index is treated as empty")
++    func unreadableIndexIsTreatedAsEmpty() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        try "not json".write(to: exporter.indexURL, atomically: true, encoding: .utf8)
++
++        let urls = try #require(await exporter.performExport(meeting: makeMeeting(id: 1), config: config))
++        let url = try #require(urls.first)
++
++        #expect(FileManager.default.fileExists(atPath: url.path))
++        exporter.waitForPendingLogWrites()
++        let log = try String(contentsOf: exporter.logURL, encoding: .utf8)
++        let unreadable = log.split(separator: "\n").filter { $0.contains("export index unreadable") }
++        #expect(unreadable.count == 1)
++        let index = try readIndex(exporter)
++        #expect(index.count == 1)
++        #expect(index["1.md"] != nil)
++    }
++
++    @Test("the index holds the meeting id and the path only")
++    func indexRecordsIDAndPathOnly() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let url = try #require(await exporter.performExport(meeting: makeMeeting(id: 7), config: config)?.first)
++
++        let data = try Data(contentsOf: exporter.indexURL)
++        let raw = try #require(String(data: data, encoding: .utf8))
++        let json = try JSONSerialization.jsonObject(with: data)
++        let object = try #require(json as? [String: Any])
++
++        #expect(object.count == 1)
++        let value = try #require(object["7.md"] as? [String: Any])
++        #expect(Set(value.keys) == ["path", "kind", "size", "modified"])
++        #expect(value["path"] as? String == url.path)
++        #expect(raw.contains("Ship export feature") == false)
++        #expect(raw.contains("Hello everyone") == false)
++        #expect(raw.contains("Weekly Standup") == false)
++    }
++
++    @Test("the index file is swapped in whole, never rewritten in place")
++    func exportIndexIsReplacedNotRewritten() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        _ = try #require(await exporter.performExport(meeting: makeMeeting(id: 1), config: config)?.first)
++        let firstIndex = try Data(contentsOf: exporter.indexURL)
++
++        // The link names the same file only while the index is written in place, so it
++        // keeps the earlier bytes once a save swaps in a fresh file.
++        let linkedIndex = support.appendingPathComponent("linked-index.json")
++        try FileManager.default.linkItem(at: exporter.indexURL, to: linkedIndex)
++
++        _ = try #require(await exporter.performExport(meeting: makeMeeting(id: 2), config: config)?.first)
++
++        #expect(try Data(contentsOf: exporter.indexURL) != firstIndex)
++        #expect(try Data(contentsOf: linkedIndex) == firstIndex)
++    }
++
++    @Test("export log rotates past one megabyte")
++    func exportLogRotatesPastOneMegabyte() throws {
++        let support = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++
++        _ = FileManager.default.createFile(
++            atPath: exporter.logURL.path,
++            contents: Data(repeating: 0x61, count: 1_048_577)
++        )
++
++        exporter.recordMeetingLookupFailure(meetingID: 1, error: nil)
++        exporter.waitForPendingLogWrites()
++
++        let rotated = support.appendingPathComponent("meeting-markdown-export.log.1")
++        let attributes = try FileManager.default.attributesOfItem(atPath: rotated.path)
++        let rotatedSize = (attributes[.size] as? NSNumber)?.uint64Value
++        #expect(rotatedSize == 1_048_577)
++
++        let log = try String(contentsOf: exporter.logURL, encoding: .utf8)
++        let lines = log.split(separator: "\n")
++        #expect(lines.count == 1)
++        let matching = lines.filter { $0.contains("persisted meeting not found id=1") }
++        #expect(matching.count == 1)
++    }
++
++    @Test("export log of exactly one megabyte is not rotated")
++    func exportLogAtOneMegabyteIsNotRotated() throws {
++        let support = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++
++        _ = FileManager.default.createFile(
++            atPath: exporter.logURL.path,
++            contents: Data(repeating: 0x61, count: 1_048_576)
++        )
++
++        exporter.recordMeetingLookupFailure(meetingID: 1, error: nil)
++        exporter.waitForPendingLogWrites()
++
++        let rotated = support.appendingPathComponent("meeting-markdown-export.log.1")
++        #expect(FileManager.default.fileExists(atPath: rotated.path) == false)
++        let attributes = try FileManager.default.attributesOfItem(atPath: exporter.logURL.path)
++        let logSize = (attributes[.size] as? NSNumber)?.uint64Value
++        #expect((logSize ?? 0) > 1_048_576)
++    }
++
++    @Test("rotating the export log replaces the previous rotated generation")
++    func exportLogRotationReplacesPreviousGeneration() throws {
++        let support = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++
++        // A rotated copy left by an earlier rotation must not survive as a second
++        // generation, because only the newest older log is kept.
++        let rotated = support.appendingPathComponent("meeting-markdown-export.log.1")
++        _ = FileManager.default.createFile(atPath: rotated.path, contents: Data("old".utf8))
++
++        _ = FileManager.default.createFile(
++            atPath: exporter.logURL.path,
++            contents: Data(repeating: 0x61, count: 1_048_577)
++        )
++
++        exporter.recordMeetingLookupFailure(meetingID: 1, error: nil)
++        exporter.waitForPendingLogWrites()
++
++        let attributes = try FileManager.default.attributesOfItem(atPath: rotated.path)
++        let rotatedSize = (attributes[.size] as? NSNumber)?.uint64Value
++        #expect(rotatedSize == 1_048_577)
++
++        let log = try String(contentsOf: exporter.logURL, encoding: .utf8)
++        let lines = log.split(separator: "\n").filter { !$0.isEmpty }
++        #expect(lines.count == 1)
++        #expect(try entryNames(in: support) == ["meeting-markdown-export.log", "meeting-markdown-export.log.1"])
++    }
++
++    @Test("a blocked export log rotation keeps the previous generation and the log")
++    func exportLogRotationBlockedByDirectoryKeepsPreviousGeneration() throws {
++        let support = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++
++        // A directory at the rotated name cannot be replaced, so the rotation must fail
++        // without touching it, and the log it could not move must stay readable.
++        let rotated = support.appendingPathComponent("meeting-markdown-export.log.1")
++        try FileManager.default.createDirectory(at: rotated, withIntermediateDirectories: true)
++        let child = rotated.appendingPathComponent("kept.txt")
++        try "operator file".write(to: child, atomically: true, encoding: .utf8)
++
++        let logText = String(repeating: "a", count: 1_048_577)
++        _ = FileManager.default.createFile(atPath: exporter.logURL.path, contents: Data(logText.utf8))
++
++        exporter.recordMeetingLookupFailure(meetingID: 1, error: nil)
++        exporter.waitForPendingLogWrites()
++
++        #expect(FileManager.default.fileExists(atPath: rotated.path))
++        #expect(FileManager.default.fileExists(atPath: child.path))
++        #expect(try String(contentsOf: child, encoding: .utf8) == "operator file")
++
++        let log = try String(contentsOf: exporter.logURL, encoding: .utf8)
++        #expect(log.hasPrefix(logText))
++        let failureRange = try #require(log.firstRange(of: "log rotation failed"))
++        let triggerRange = try #require(log.firstRange(of: "persisted meeting not found id=1"))
++        #expect(failureRange.lowerBound < triggerRange.lowerBound)
++        // The earlier log text has no trailing newline, so the rotation report continues
++        // its last line and must still open with the timestamp of this write.
++        #expect(log.dropFirst(logText.count).hasPrefix("[2"))
++        #expect(try entryNames(in: support) == ["meeting-markdown-export.log", "meeting-markdown-export.log.1"])
++    }
++
++    @Test("a leftover rotation file does not block the next rotation")
++    func exportLogRotationClearsLeftoverTemporaryFile() throws {
++        let support = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++
++        // An interrupted earlier rotation can leave the staging name behind.
++        let staged = support.appendingPathComponent("meeting-markdown-export.log.1.new")
++        _ = FileManager.default.createFile(atPath: staged.path, contents: Data("interrupted".utf8))
++
++        let logText = String(repeating: "a", count: 1_048_577)
++        _ = FileManager.default.createFile(atPath: exporter.logURL.path, contents: Data(logText.utf8))
++
++        exporter.recordMeetingLookupFailure(meetingID: 1, error: nil)
++        exporter.waitForPendingLogWrites()
++
++        let rotated = support.appendingPathComponent("meeting-markdown-export.log.1")
++        #expect(try String(contentsOf: rotated, encoding: .utf8) == logText)
++
++        let log = try String(contentsOf: exporter.logURL, encoding: .utf8)
++        let lines = log.split(separator: "\n").filter { !$0.isEmpty }
++        #expect(lines.count == 1)
++        #expect(lines.filter { $0.contains("persisted meeting not found id=1") }.count == 1)
++        #expect(try entryNames(in: support) == ["meeting-markdown-export.log", "meeting-markdown-export.log.1"])
++    }
++
++    @Test("a log line starts with the ISO timestamp of its own write")
++    func logLineStartsWithISOTimestamp() throws {
++        let support = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(
++            supportDirectory: support,
++            dateProvider: { Date(timeIntervalSince1970: 1_700_000_000) }
++        )
++
++        // The log must already exist so this write does not also report the rotation
++        // failure that a missing log produces.
++        _ = FileManager.default.createFile(atPath: exporter.logURL.path, contents: Data())
++
++        exporter.recordMeetingLookupFailure(meetingID: 1, error: nil)
++        exporter.waitForPendingLogWrites()
++
++        // The formatter prints GMT regardless of the machine time zone, so the
++        // expected line does not depend on where the tests run.
++        let log = try String(contentsOf: exporter.logURL, encoding: .utf8)
++        #expect(log == "[2023-11-14T22:13:20Z] export failed: persisted meeting not found id=1\n")
++    }
++
++    @Test("the index drops entries whose file is gone and never touches files")
++    func indexDropsEntriesWhoseFilesAreGone() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let first = try #require(await exporter.performExport(meeting: makeMeeting(id: 1), config: config)?.first)
++
++        let movedFolder = makeTemporaryDirectory()
++        let moved = movedFolder.appendingPathComponent(first.lastPathComponent)
++        try FileManager.default.moveItem(at: first, to: moved)
++
++        let movedBytes = try Data(contentsOf: moved)
++
++        let second = try #require(
++            await exporter.performExport(meeting: makeMeeting(id: 2, title: "Other Meeting"), config: config)?.first
++        )
++
++        let index = try readIndex(exporter)
++        #expect(index.count == 1)
++        #expect(index["2.md"]?.path == second.path)
++
++        #expect(FileManager.default.fileExists(atPath: moved.path))
++        #expect(try Data(contentsOf: moved) == movedBytes)
++        #expect(try entryNames(in: destination).count == 1)
++    }
++
++    @Test("second PDF export of the same meeting replaces its file")
++    func secondPDFExportReplacesFile() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++        config.autoExportFileFormat = MeetingAutoExportFileFormat.pdf.rawValue
++
++        let first = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
++        let firstData = try Data(contentsOf: first)
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(second.path == first.path)
++        #expect(try entryNames(in: destination).count == 1)
++        let secondData = try Data(contentsOf: second)
++        #expect(secondData != firstData)
++        #expect(secondData.starts(with: Data("%PDF".utf8)))
++        let document = try #require(PDFDocument(url: second))
++        #expect(document.string?.contains("Second notes") == true)
++    }
++
++    @Test("a PDF export leaves no temporary file behind")
++    func pdfExportLeavesNoTemporaryFile() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++        config.autoExportFileFormat = MeetingAutoExportFileFormat.pdf.rawValue
++
++        let first = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
++
++        let afterNewExport = try entryNames(in: destination)
++        #expect(afterNewExport.count == 1)
++        #expect(afterNewExport.contains { $0.hasPrefix(".muesli-export-") } == false)
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(second.path == first.path)
++        let afterReplace = try entryNames(in: destination)
++        #expect(afterReplace.count == 1)
++        #expect(afterReplace.contains { $0.hasPrefix(".muesli-export-") } == false)
++        #expect(try Data(contentsOf: second).starts(with: Data("%PDF".utf8)))
++    }
++
++    @Test("an operator edit of an exported PDF keeps it and the next export is numbered")
++    func editedPDFExportIsNotReplaced() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++        config.autoExportFileFormat = MeetingAutoExportFileFormat.pdf.rawValue
++
++        let first = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
++
++        var edited = try Data(contentsOf: first)
++        edited.append(contentsOf: Data("\noperator edit".utf8))
++        try edited.write(to: first)
++        let editedBytes = try Data(contentsOf: first)
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(second.path != first.path)
++        #expect(second.lastPathComponent.hasSuffix("-2.pdf"))
++        #expect(try Data(contentsOf: first) == editedBytes)
++        #expect(try entryNames(in: destination).count == 2)
++        let index = try readIndex(exporter)
++        #expect(index["1.pdf"]?.path == second.path)
++    }
++
++    @Test("a foreign file at the PDF export name is left alone")
++    func foreignFileAtPDFExportNameIsLeftAlone() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++        config.autoExportFileFormat = MeetingAutoExportFileFormat.pdf.rawValue
++
++        let existing = destination.appendingPathComponent("2026-04-14-weekly-standup-notes.pdf")
++        let foreignBytes = Data("operator file at the export name".utf8)
++        try foreignBytes.write(to: existing)
++
++        let url = try #require(await exporter.performExport(meeting: makeMeeting(id: 1), config: config)?.first)
++
++        #expect(url.path != existing.path)
++        #expect(url.lastPathComponent == "2026-04-14-weekly-standup-notes-2.pdf")
++        #expect(try Data(contentsOf: existing) == foreignBytes)
++        #expect(try entryNames(in: destination).count == 2)
++        let index = try readIndex(exporter)
++        #expect(index["1.pdf"]?.path == url.path)
++    }
++
++    @Test("a PDF replace whose second file check fails keeps the unrelated file")
++    func pdfReplaceAfterFileSwapFallsBackToNumberedFile() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++        config.autoExportFileFormat = MeetingAutoExportFileFormat.pdf.rawValue
++
++        let seeded = MeetingMarkdownAutoExporter(supportDirectory: support)
++        let first = try #require(
++            await seeded.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
++
++        let foreignBytes = Data("a different file".utf8)
++        let swapping = SecondLookupFileManager(indexedPath: first.path, foreignContents: foreignBytes)
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support, fileManager: swapping)
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(swapping.didSwap)
++        #expect(second.path != first.path)
++        #expect(second.lastPathComponent.hasSuffix("-2.pdf"))
++        #expect(try Data(contentsOf: first) == foreignBytes)
++        #expect(try entryNames(in: destination).count == 2)
++        let index = try readIndex(exporter)
++        #expect(index["1.pdf"]?.path == second.path)
++    }
++
++    @Test("a name freed by a moved export is not overwritten for the earlier meeting")
++    func pathReusedByAnotherMeetingIsNotOverwritten() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let firstA = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- A first"),
++                config: config
++            )?.first
++        )
++
++        let movedFolder = makeTemporaryDirectory()
++        let moved = movedFolder.appendingPathComponent(firstA.lastPathComponent)
++        try FileManager.default.moveItem(at: firstA, to: moved)
++
++        let firstB = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 2, formattedNotes: "## Key Points\n\n- B notes"),
++                config: config
++            )?.first
++        )
++        #expect(firstB.path == firstA.path)
++        let bContents = try Data(contentsOf: firstB)
++
++        let secondA = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- A second"),
++                config: config
++            )?.first
++        )
++
++        #expect(secondA.path != firstA.path)
++        #expect(secondA.lastPathComponent.hasSuffix("-2.md"))
++        #expect(try Data(contentsOf: firstB) == bContents)
++        #expect(try entryNames(in: destination).count == 2)
++        #expect(try String(contentsOf: moved, encoding: .utf8).contains("A first"))
++    }
++
++    @Test("a changed export folder gets a new file and the old folder is left alone")
++    func changedFolderWritesNewFile() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let first = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
++
++        let secondDestination = makeTemporaryDirectory()
++        config.autoExportMarkdownFolderPath = secondDestination.path
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(second.deletingLastPathComponent().path == secondDestination.standardizedFileURL.path)
++        #expect(try String(contentsOf: second, encoding: .utf8).contains("Second notes"))
++        let firstContents = try String(contentsOf: first, encoding: .utf8)
++        #expect(firstContents.contains("First notes"))
++        #expect(firstContents.contains("Second notes") == false)
++    }
++
++    @Test("a different content kind writes a new file and keeps the notes file")
++    func changedContentKindWritesNewFile() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let notes = try #require(await exporter.performExport(meeting: makeMeeting(id: 1), config: config)?.first)
++
++        config.autoExportMarkdownContent = MeetingExportContent.transcript.rawValue
++        let transcript = try #require(await exporter.performExport(meeting: makeMeeting(id: 1), config: config)?.first)
++
++        #expect(transcript.lastPathComponent.hasSuffix("-transcript.md"))
++        #expect(try entryNames(in: destination).count == 2)
++        let notesContents = try String(contentsOf: notes, encoding: .utf8)
++        #expect(notesContents.contains("## Key Points"))
++        #expect(notesContents.contains("## Raw Transcript") == false)
++    }
++
++    @Test("a full meeting file with a notes-like title is not overwritten by a notes export")
++    func fullMeetingFileWithNotesLikeTitleIsNotOverwritten() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++        config.autoExportMarkdownContent = MeetingExportContent.fullMeeting.rawValue
++
++        let full = try #require(
++            await exporter.performExport(meeting: makeMeeting(id: 1, title: "Team Notes"), config: config)?.first
++        )
++        let fullData = try Data(contentsOf: full)
++
++        config.autoExportMarkdownContent = MeetingExportContent.notes.rawValue
++        let notes = try #require(
++            await exporter.performExport(meeting: makeMeeting(id: 1, title: "Team Notes"), config: config)?.first
++        )
++
++        #expect(notes.path != full.path)
++        #expect(notes.lastPathComponent.hasSuffix("-notes-notes.md"))
++        #expect(try entryNames(in: destination).count == 2)
++        #expect(try Data(contentsOf: full) == fullData)
++    }
++
++    @Test("a symbolic link at the indexed path is never written through")
++    func symlinkAtIndexedPathIsNotReplaced() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let first = try #require(await exporter.performExport(meeting: makeMeeting(id: 1), config: config)?.first)
++
++        let targetFolder = makeTemporaryDirectory()
++        let target = targetFolder.appendingPathComponent("target.txt")
++        try "operator file".write(to: target, atomically: true, encoding: .utf8)
++
++        try FileManager.default.removeItem(at: first)
++        try FileManager.default.createSymbolicLink(at: first, withDestinationURL: target)
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(try String(contentsOf: target, encoding: .utf8) == "operator file")
++        #expect(FileManager.default.fileExists(atPath: second.path))
++        #expect(try String(contentsOf: second, encoding: .utf8).contains("Second notes"))
++        let linkDestination = try FileManager.default.destinationOfSymbolicLink(atPath: first.path)
++        #expect(linkDestination.hasSuffix("target.txt"))
++        #expect(second.path != first.path)
++    }
++
++    @Test("an unwritable index never blocks an export")
++    func unwritableIndexNeverBlocksExport() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        try FileManager.default.createDirectory(at: exporter.indexURL, withIntermediateDirectories: true)
++
++        let url = try #require(await exporter.performExport(meeting: makeMeeting(id: 1), config: config)?.first)
++
++        #expect(FileManager.default.fileExists(atPath: url.path))
++        #expect(try String(contentsOf: url, encoding: .utf8).contains("# Weekly Standup"))
++
++        exporter.waitForPendingLogWrites()
++        let log = try String(contentsOf: exporter.logURL, encoding: .utf8)
++        #expect(log.contains("export index unreadable"))
++        #expect(log.contains("export index not saved"))
++    }
++
++    @Test("a failed replacement is logged and the export is written to a new file")
++    func replaceFailureFallsBackToNewFile() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let first = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
++
++        try FileManager.default.setAttributes([.immutable: true], ofItemAtPath: first.path)
++        defer { try? FileManager.default.setAttributes([.immutable: false], ofItemAtPath: first.path) }
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(second.path != first.path)
++        #expect(second.lastPathComponent.hasSuffix("-2.md"))
++        #expect(try String(contentsOf: second, encoding: .utf8).contains("Second notes"))
++        let firstContents = try String(contentsOf: first, encoding: .utf8)
++        #expect(firstContents.contains("First notes"))
++        #expect(firstContents.contains("Second notes") == false)
++
++        let failedIndex = try readIndex(exporter)
++        #expect(failedIndex["1.md"]?.path == first.path)
++
++        exporter.waitForPendingLogWrites()
++        let log = try String(contentsOf: exporter.logURL, encoding: .utf8)
++        let failureLine = try #require(log.split(separator: "\n").first { $0.contains("replace failed") })
++        #expect(failureLine.contains(first.path))
++        #expect(failureLine.contains(second.path))
++
++        try FileManager.default.setAttributes([.immutable: false], ofItemAtPath: first.path)
++        let third = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Third notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(third.path == first.path)
++        #expect(try String(contentsOf: first, encoding: .utf8).contains("Third notes"))
++        #expect(try entryNames(in: destination).count == 2)
++    }
++
++    @Test("a renamed meeting replaces its file for the same kind only")
++    func renamedMeetingReplacesSameKindOnly() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let first = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(
++                    id: 1,
++                    title: "Weekly Standup",
++                    formattedNotes: "## Key Points\n\n- First notes"
++                ),
++                config: config
++            )?.first
++        )
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(
++                    id: 1,
++                    title: "Renamed Meeting",
++                    formattedNotes: "## Key Points\n\n- Second notes"
++                ),
++                config: config
++            )?.first
++        )
++
++        #expect(second.path == first.path)
++        #expect(try entryNames(in: destination).count == 1)
++        #expect(try String(contentsOf: second, encoding: .utf8).contains("Second notes"))
++
++        config.autoExportMarkdownContent = MeetingExportContent.transcript.rawValue
++        let third = try #require(
++            await exporter.performExport(meeting: makeMeeting(id: 1, title: "Renamed Meeting"), config: config)?.first
++        )
++
++        #expect(third.path != first.path)
++        #expect(third.lastPathComponent.hasSuffix("-transcript.md"))
++        #expect(try entryNames(in: destination).count == 2)
++        let notesContents = try String(contentsOf: first, encoding: .utf8)
++        #expect(notesContents.contains("Second notes"))
++        #expect(notesContents.contains("## Raw Transcript") == false)
++    }
++
++    @Test("a deleted destination folder is created again for the next export")
++    func deletedFolderGetsNewFileOnNextExport() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        _ = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
++        try FileManager.default.removeItem(at: destination)
++
++        let urls = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )
++        )
++        let second = try #require(urls.first)
++
++        #expect(FileManager.default.fileExists(atPath: second.path))
++        #expect(try String(contentsOf: second, encoding: .utf8).contains("Second notes"))
++        #expect(try entryNames(in: destination).count == 1)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == second.path)
++    }
++
++    @Test("meeting lookup failures are written to export log")
++    func lookupFailureWritesLog() throws {
++        let support = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++
++        exporter.recordMeetingLookupFailure(meetingID: 42, error: nil)
++        exporter.waitForPendingLogWrites()
++
++        let log = try String(contentsOf: exporter.logURL, encoding: .utf8)
++        #expect(log.contains("persisted meeting not found id=42"))
++    }
++
++    @Test("creates destination folder when missing")
++    func createsMissingFolder() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory().appendingPathComponent("nested/notes", isDirectory: true)
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let url = try #require(await exporter.performExport(meeting: makeMeeting(), config: config)?.first)
++
++        #expect(FileManager.default.fileExists(atPath: url.path))
++        #expect(url.deletingLastPathComponent().path == destination.standardizedFileURL.path)
++    }
++
++    @Test("PDF format writes a PDF file")
++    func pdfFormatWritesPDF() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++        config.autoExportFileFormat = MeetingAutoExportFileFormat.pdf.rawValue
++
++        let urls = try #require(await exporter.performExport(meeting: makeMeeting(), config: config))
++
++        #expect(urls.count == 1)
++        let url = try #require(urls.first)
++        #expect(url.lastPathComponent == "2026-04-14-weekly-standup-notes.pdf")
++        #expect(try Data(contentsOf: url).starts(with: Data("%PDF".utf8)))
++        let document = try #require(PDFDocument(url: url))
++        #expect(document.string?.contains("Exported with muesli") == true)
++        #expect(document.string?.contains("base64") == false)
++    }
++
++    @Test("Markdown and PDF format writes both files")
++    func markdownAndPDFFormatWritesBothFiles() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++        config.autoExportFileFormat = MeetingAutoExportFileFormat.markdownAndPDF.rawValue
++
++        let urls = try #require(await exporter.performExport(meeting: makeMeeting(), config: config))
++        let extensions = Set(urls.map(\.pathExtension))
++
++        #expect(urls.count == 2)
++        #expect(extensions == ["md", "pdf"])
++        for url in urls {
++            #expect(FileManager.default.fileExists(atPath: url.path))
++            if url.pathExtension == "md" {
++                #expect(try String(contentsOf: url, encoding: .utf8).hasSuffix(MeetingExportBranding.markdownFooter))
++            } else {
++                #expect(PDFDocument(url: url)?.string?.contains("Exported with muesli") == true)
++            }
++        }
++    }
++
++    @Test("a renamed full meeting file is not replaced by a notes export")
++    func renamedFullMeetingIsNotReplacedByNotesExport() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++        config.autoExportMarkdownContent = MeetingExportContent.fullMeeting.rawValue
++
++        let full = try #require(
++            await exporter.performExport(meeting: makeMeeting(id: 1, title: "Team Notes"), config: config)?.first
++        )
++        let fullBytes = try Data(contentsOf: full)
++
++        config.autoExportMarkdownContent = MeetingExportContent.notes.rawValue
++        let notes = try #require(
++            await exporter.performExport(meeting: makeMeeting(id: 1, title: "Team Standup"), config: config)?.first
++        )
++
++        #expect(notes.path != full.path)
++        #expect(try Data(contentsOf: full) == fullBytes)
++        #expect(try entryNames(in: destination).count == 2)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == notes.path)
++        #expect(index["1.md"]?.kind == .notes)
++    }
++
++    @Test("an index in the old string format never replaces the file it points at")
++    func legacyStringIndexIsNotReplaced() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let existing = destination.appendingPathComponent("2026-04-14-weekly-standup-notes.md")
++        try "# Kept by the operator\n".write(to: existing, atomically: true, encoding: .utf8)
++        let existingBytes = try Data(contentsOf: existing)
++        try JSONEncoder().encode(["1.md": existing.path]).write(to: exporter.indexURL, options: .atomic)
++
++        let url = try #require(await exporter.performExport(meeting: makeMeeting(id: 1), config: config)?.first)
++
++        #expect(url.path != existing.path)
++        #expect(url.lastPathComponent.hasSuffix("-2.md"))
++        #expect(try Data(contentsOf: existing) == existingBytes)
++        #expect(try entryNames(in: destination).count == 2)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == url.path)
++        #expect(index["1.md"]?.kind == .notes)
++
++        exporter.waitForPendingLogWrites()
++        let log = try String(contentsOf: exporter.logURL, encoding: .utf8)
++        #expect(log.contains("export index unreadable") == false)
++    }
++
++    @Test("an index entry without a kind never replaces its file")
++    func entryWithoutKindIsNotReplaced() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let existing = destination.appendingPathComponent("2026-04-14-weekly-standup-notes.md")
++        try "# Kept by the operator\n".write(to: existing, atomically: true, encoding: .utf8)
++        let existingBytes = try Data(contentsOf: existing)
++        let kindless: [String: ExportIndexEntry] = ["1.md": ExportIndexEntry(path: existing.path)]
++        try JSONEncoder().encode(kindless).write(to: exporter.indexURL, options: .atomic)
+ 
+-        #expect(first.lastPathComponent == "2026-04-14-weekly-standup-notes.md")
+-        #expect(second.lastPathComponent == "2026-04-14-weekly-standup-notes-2.md")
+-        #expect(FileManager.default.fileExists(atPath: first.path))
+-        #expect(FileManager.default.fileExists(atPath: second.path))
++        let url = try #require(await exporter.performExport(meeting: makeMeeting(id: 1), config: config)?.first)
++
++        #expect(url.path != existing.path)
++        #expect(url.lastPathComponent.hasSuffix("-2.md"))
++        #expect(try Data(contentsOf: existing) == existingBytes)
++        #expect(try entryNames(in: destination).count == 2)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == url.path)
+     }
+ 
+-    @Test("concurrent exports reserve distinct destinations")
+-    func concurrentExportsReserveDistinctDestinations() async throws {
++    @Test("an operator edit stops the next export from replacing the file")
++    func editedExportIsNotReplaced() async throws {
+         let support = makeTemporaryDirectory()
+         let destination = makeTemporaryDirectory()
+         let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
+@@ -133,107 +1186,538 @@ struct MeetingMarkdownAutoExporterTests {
+         config.autoExportMarkdownEnabled = true
+         config.autoExportMarkdownFolderPath = destination.path
+ 
+-        let urls = await withTaskGroup(of: URL?.self) { group in
+-            for _ in 0..<8 {
+-                group.addTask {
+-                    await exporter.performExport(meeting: makeMeeting(), config: config)?.first
+-                }
+-            }
++        let first = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
+ 
+-            var results: [URL] = []
+-            for await url in group {
+-                if let url { results.append(url) }
+-            }
+-            return results
++        let edited = try String(contentsOf: first, encoding: .utf8) + "\n- operator addition"
++        try edited.write(to: first, atomically: true, encoding: .utf8)
++        let editedBytes = try Data(contentsOf: first)
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(second.path != first.path)
++        #expect(second.lastPathComponent.hasSuffix("-2.md"))
++        #expect(try Data(contentsOf: first) == editedBytes)
++        #expect(try entryNames(in: destination).count == 2)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == second.path)
++    }
++
++    @Test("a foreign file that took over the export name is left alone")
++    func foreignFileAtExportNameIsLeftAlone() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let first = try #require(await exporter.performExport(meeting: makeMeeting(id: 1), config: config)?.first)
++
++        let movedFolder = makeTemporaryDirectory()
++        let moved = movedFolder.appendingPathComponent(first.lastPathComponent)
++        try FileManager.default.moveItem(at: first, to: moved)
++        let foreignBytes = Data("# Someone else's file\n".utf8)
++        try foreignBytes.write(to: first)
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(second.path != first.path)
++        #expect(second.lastPathComponent.hasSuffix("-2.md"))
++        #expect(try Data(contentsOf: first) == foreignBytes)
++        #expect(try entryNames(in: destination).count == 2)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == second.path)
++    }
++
++    @Test("a file that vanishes during the replace is left alone")
++    func vanishedFileDuringReplaceIsNotReplaced() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let firstExport = MeetingMarkdownAutoExporter(supportDirectory: support)
++        let first = try #require(await firstExport.performExport(meeting: makeMeeting(id: 1), config: config)?.first)
++
++        let foreignContents = Data("# Unrelated file\n".utf8)
++        let swapping = ReplacingFileManager(indexedPath: first.path, foreignContents: foreignContents)
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support, fileManager: swapping)
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(swapping.didSwap)
++        #expect(second.path != first.path)
++        #expect(second.lastPathComponent.hasSuffix("-2.md"))
++        #expect(try Data(contentsOf: first) == foreignContents)
++        #expect(try entryNames(in: destination).count == 2)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == second.path)
++    }
++
++    @Test("the index sweep touches a bounded number of entries per export")
++    func indexSweepTouchesABoundedNumberOfEntries() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let seedFolder = makeTemporaryDirectory()
++        let seeded = MeetingMarkdownAutoExporter(supportDirectory: support)
++
++        var index: [String: ExportIndexEntry] = [:]
++        var watchedPaths: Set<String> = []
++        for number in 1...100 {
++            let file = seedFolder.appendingPathComponent("seed-\(number).md")
++            try "seed".write(to: file, atomically: true, encoding: .utf8)
++            watchedPaths.insert(file.path)
++            index["\(number).md"] = ExportIndexEntry(path: file.path, kind: .notes, size: 4, modified: 0)
+         }
++        try JSONEncoder().encode(index).write(to: seeded.indexURL, options: .atomic)
+ 
+-        #expect(urls.count == 8)
+-        #expect(Set(urls.map(\.lastPathComponent)).count == 8)
++        let counting = CountingFileManager(watchedPaths: watchedPaths)
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support, fileManager: counting)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        _ = try #require(await exporter.performExport(meeting: makeMeeting(id: 999), config: config)?.first)
++
++        // One sweep of at most 16 entries, plus the lookups this export makes for its
++        // own key, which sorts after every seeded one.
++        let sweepAllowance = 16
++        let ownKeyAllowance = 4
++        #expect(counting.watchedLookups <= sweepAllowance + ownKeyAllowance)
++
++        for number in 1...100 {
++            try FileManager.default.removeItem(at: seedFolder.appendingPathComponent("seed-\(number).md"))
++        }
++        for _ in 0..<10 {
++            _ = try #require(await exporter.performExport(meeting: makeMeeting(id: 999), config: config)?.first)
++        }
++
++        let remaining = try readIndex(exporter)
++        #expect(remaining.count == 1)
++        #expect(remaining["999.md"]?.path != nil)
++    }
++    @Test("an entry without a kind but a valid fingerprint never replaces its file")
++    func entryWithoutKindButValidFingerprintIsNotReplaced() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let first = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
++        let firstBytes = try Data(contentsOf: first)
++        try pinFingerprint(exporter, key: "1.md", file: first)
++        try editIndexEntry(exporter, key: "1.md", removing: ["kind"])
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(second.path != first.path)
++        #expect(second.lastPathComponent.hasSuffix("-2.md"))
++        #expect(try Data(contentsOf: first) == firstBytes)
++        #expect(try entryNames(in: destination).count == 2)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == second.path)
+     }
+ 
+-    @Test("meeting lookup failures are written to export log")
+-    func lookupFailureWritesLog() throws {
++    @Test("an entry whose size does not match the file never replaces it")
++    func entryWithWrongSizeIsNotReplaced() async throws {
+         let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
+         let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
+ 
+-        exporter.recordMeetingLookupFailure(meetingID: 42, error: nil)
+-        exporter.waitForPendingLogWrites()
++        let first = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
++        let firstBytes = try Data(contentsOf: first)
++        let fingerprint = try pinFingerprint(exporter, key: "1.md", file: first)
++        try editIndexEntry(exporter, key: "1.md", setting: ["size": NSNumber(value: fingerprint.size + 1)])
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(second.path != first.path)
++        #expect(second.lastPathComponent.hasSuffix("-2.md"))
++        #expect(try Data(contentsOf: first) == firstBytes)
++        #expect(try entryNames(in: destination).count == 2)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == second.path)
++    }
++
++    @Test("an entry whose modification time does not match the file never replaces it")
++    func entryWithWrongModifiedIsNotReplaced() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let first = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
++        let firstBytes = try Data(contentsOf: first)
++        let fingerprint = try pinFingerprint(exporter, key: "1.md", file: first)
++        try editIndexEntry(exporter, key: "1.md", setting: ["modified": NSNumber(value: fingerprint.modified + 100)])
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
+ 
++        #expect(second.path != first.path)
++        #expect(second.lastPathComponent.hasSuffix("-2.md"))
++        #expect(try Data(contentsOf: first) == firstBytes)
++        #expect(try entryNames(in: destination).count == 2)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == second.path)
++    }
++
++    @Test("an entry missing its size or modification time never replaces its file")
++    func entryMissingSizeOrModifiedIsNotReplaced() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let first = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
++        let firstBytes = try Data(contentsOf: first)
++        try pinFingerprint(exporter, key: "1.md", file: first)
++        try editIndexEntry(exporter, key: "1.md", removing: ["size"])
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(second.path != first.path)
++        #expect(second.lastPathComponent.hasSuffix("-2.md"))
++        #expect(try Data(contentsOf: first) == firstBytes)
++        #expect(try entryNames(in: destination).count == 2)
++        let secondBytes = try Data(contentsOf: second)
++
++        try editIndexEntry(exporter, key: "1.md", removing: ["modified"])
++
++        let third = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Third notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(third.path != second.path)
++        #expect(third.lastPathComponent.hasSuffix("-3.md"))
++        #expect(try Data(contentsOf: second) == secondBytes)
++        #expect(try entryNames(in: destination).count == 3)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == third.path)
++    }
++
++    @Test("an indexed directory is never replaced by an export")
++    func indexedDirectoryIsNeverReplaced() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let folderAtExportName = destination.appendingPathComponent(
++            "2026-04-14-weekly-standup-notes.md",
++            isDirectory: true
++        )
++        try FileManager.default.createDirectory(at: folderAtExportName, withIntermediateDirectories: true)
++        let attributes = try FileManager.default.attributesOfItem(atPath: folderAtExportName.path)
++        let size = try #require((attributes[.size] as? NSNumber)?.uint64Value)
++        let modified = try #require((attributes[.modificationDate] as? Date)?.timeIntervalSince1970)
++        let seeded: [String: ExportIndexEntry] = [
++            "1.md": ExportIndexEntry(
++                path: folderAtExportName.path,
++                kind: .notes,
++                size: size,
++                modified: modified
++            )
++        ]
++        try JSONEncoder().encode(seeded).write(to: exporter.indexURL, options: .atomic)
++
++        let written = try #require(await exporter.performExport(meeting: makeMeeting(id: 1), config: config)?.first)
++
++        #expect(FileManager.default.fileExists(atPath: folderAtExportName.path))
++        let keptAttributes = try FileManager.default.attributesOfItem(atPath: folderAtExportName.path)
++        #expect((keptAttributes[.type] as? FileAttributeType) == .typeDirectory)
++        #expect(try FileManager.default.contentsOfDirectory(atPath: folderAtExportName.path).isEmpty)
++        #expect(written.path != folderAtExportName.path)
++        #expect(written.lastPathComponent.hasSuffix("-2.md"))
++        #expect(try entryNames(in: destination).count == 2)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == written.path)
++
++        exporter.waitForPendingLogWrites()
+         let log = try String(contentsOf: exporter.logURL, encoding: .utf8)
+-        #expect(log.contains("persisted meeting not found id=42"))
++        #expect(log.contains("replaced:") == false)
++        #expect(log.contains("replace failed") == false)
+     }
+ 
+-    @Test("creates destination folder when missing")
+-    func createsMissingFolder() async throws {
++    @Test("a legacy string index value decodes with nothing recorded about the file")
++    func legacyIndexValueDecodesWithNothingRecorded() throws {
++        let json = Data("{\"1.md\":\"/some/old/path.md\"}".utf8)
++        let index = try JSONDecoder().decode([String: ExportIndexEntry].self, from: json)
++        let entry = try #require(index["1.md"])
++
++        #expect(entry.path == "/some/old/path.md")
++        #expect(entry.kind == nil)
++        #expect(entry.size == nil)
++        #expect(entry.modified == nil)
++    }
++
++    @Test("a moved file is followed by a clean replace in place")
++    func movedFileIsFollowedByCleanInPlaceReplace() async throws {
+         let support = makeTemporaryDirectory()
+-        let destination = makeTemporaryDirectory().appendingPathComponent("nested/notes", isDirectory: true)
++        let destination = makeTemporaryDirectory()
+         let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
+         var config = AppConfig()
+         config.autoExportMarkdownEnabled = true
+         config.autoExportMarkdownFolderPath = destination.path
+ 
+-        let url = try #require(await exporter.performExport(meeting: makeMeeting(), config: config)?.first)
++        let first = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
+ 
+-        #expect(FileManager.default.fileExists(atPath: url.path))
+-        #expect(url.deletingLastPathComponent().path == destination.standardizedFileURL.path)
++        let movedFolder = makeTemporaryDirectory()
++        let moved = movedFolder.appendingPathComponent(first.lastPathComponent)
++        try FileManager.default.moveItem(at: first, to: moved)
++        let movedBytes = try Data(contentsOf: moved)
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(second.path == first.path)
++        #expect(try String(contentsOf: second, encoding: .utf8).contains("Second notes"))
++
++        let third = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Third notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(third.path == second.path)
++        let replaced = try String(contentsOf: third, encoding: .utf8)
++        #expect(replaced.contains("Third notes"))
++        #expect(replaced.contains("Second notes") == false)
++        #expect(try entryNames(in: destination).count == 1)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == third.path)
++        #expect(try Data(contentsOf: moved) == movedBytes)
++
++        exporter.waitForPendingLogWrites()
++        let log = try String(contentsOf: exporter.logURL, encoding: .utf8)
++        #expect(log.contains("replace failed") == false)
+     }
+ 
+-    @Test("PDF format writes a PDF file")
+-    func pdfFormatWritesPDF() async throws {
++    @Test("an indexed path that no longer exists is never recreated")
++    func indexedPathThatNoLongerExistsIsNeverRecreated() async throws {
+         let support = makeTemporaryDirectory()
+         let destination = makeTemporaryDirectory()
+         let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
+         var config = AppConfig()
+         config.autoExportMarkdownEnabled = true
+         config.autoExportMarkdownFolderPath = destination.path
+-        config.autoExportFileFormat = MeetingAutoExportFileFormat.pdf.rawValue
+ 
+-        let urls = try #require(await exporter.performExport(meeting: makeMeeting(), config: config))
++        let stale = destination.appendingPathComponent("custom-old-name.md")
++        let seeded: [String: ExportIndexEntry] = [
++            "1.md": ExportIndexEntry(path: stale.path, kind: .notes, size: 10, modified: 1_700_000_000)
++        ]
++        try JSONEncoder().encode(seeded).write(to: exporter.indexURL, options: .atomic)
+ 
+-        #expect(urls.count == 1)
+-        let url = try #require(urls.first)
+-        #expect(url.lastPathComponent == "2026-04-14-weekly-standup-notes.pdf")
+-        #expect(try Data(contentsOf: url).starts(with: Data("%PDF".utf8)))
+-        let document = try #require(PDFDocument(url: url))
+-        #expect(document.string?.contains("Exported with muesli") == true)
+-        #expect(document.string?.contains("base64") == false)
++        let url = try #require(await exporter.performExport(meeting: makeMeeting(id: 1), config: config)?.first)
++
++        #expect(url.lastPathComponent != "custom-old-name.md")
++        #expect(FileManager.default.fileExists(atPath: stale.path) == false)
++        #expect(try entryNames(in: destination).count == 1)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == url.path)
++
++        exporter.waitForPendingLogWrites()
++        let log = try String(contentsOf: exporter.logURL, encoding: .utf8)
++        #expect(log.contains("replaced:") == false)
+     }
+ 
+-    @Test("Markdown and PDF format writes both files")
+-    func markdownAndPDFFormatWritesBothFiles() async throws {
++    @Test("one exported file holds a single index key")
++    func samePathIsOwnedByOneIndexKey() async throws {
+         let support = makeTemporaryDirectory()
+         let destination = makeTemporaryDirectory()
+         let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
+         var config = AppConfig()
+         config.autoExportMarkdownEnabled = true
+         config.autoExportMarkdownFolderPath = destination.path
+-        config.autoExportFileFormat = MeetingAutoExportFileFormat.markdownAndPDF.rawValue
+ 
+-        let urls = try #require(await exporter.performExport(meeting: makeMeeting(), config: config))
+-        let extensions = Set(urls.map(\.pathExtension))
++        let first = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
+ 
+-        #expect(urls.count == 2)
+-        #expect(extensions == ["md", "pdf"])
+-        for url in urls {
+-            #expect(FileManager.default.fileExists(atPath: url.path))
+-            if url.pathExtension == "md" {
+-                #expect(try String(contentsOf: url, encoding: .utf8).hasSuffix(MeetingExportBranding.markdownFooter))
+-            } else {
+-                #expect(PDFDocument(url: url)?.string?.contains("Exported with muesli") == true)
+-            }
++        // Both keys name the same replaceable file, which only one meeting may own once
++        // either of them is written again.
++        let attributes = try FileManager.default.attributesOfItem(atPath: first.path)
++        let size = try #require((attributes[.size] as? NSNumber)?.uint64Value)
++        let modified = try #require((attributes[.modificationDate] as? Date)?.timeIntervalSince1970)
++        let shared = ExportIndexEntry(path: first.path, kind: .notes, size: size, modified: modified)
++        try JSONEncoder().encode(["1.md": shared, "2.md": shared]).write(to: exporter.indexURL, options: .atomic)
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 2, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(second.path == first.path)
++        #expect(try String(contentsOf: second, encoding: .utf8).contains("Second notes"))
++        let index = try readIndex(exporter)
++        #expect(Set(index.keys) == ["2.md"])
++        #expect(index["2.md"]?.path == first.path)
++    }
++
++    @Test("a failed replacement never deletes the earlier export")
++    func failedReplaceNeverDeletesTheOldFile() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++
++        let seeded = MeetingMarkdownAutoExporter(supportDirectory: support)
++        let first = try #require(
++            await seeded.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- First notes"),
++                config: config
++            )?.first
++        )
++        let firstBytes = try Data(contentsOf: first)
++
++        let refusing = RefusingReplaceFileManager()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support, fileManager: refusing)
++
++        let second = try #require(
++            await exporter.performExport(
++                meeting: makeMeeting(id: 1, formattedNotes: "## Key Points\n\n- Second notes"),
++                config: config
++            )?.first
++        )
++
++        #expect(refusing.didRefuseReplace)
++        #expect(second.path != first.path)
++        #expect(second.lastPathComponent.hasSuffix("-2.md"))
++        #expect(try String(contentsOf: second, encoding: .utf8).contains("Second notes"))
++        #expect(FileManager.default.fileExists(atPath: first.path))
++        #expect(try Data(contentsOf: first) == firstBytes)
++        #expect(refusing.removedPaths.contains(first.path) == false)
++        let index = try readIndex(exporter)
++        #expect(index["1.md"]?.path == first.path)
++    }
++
++    @Test("a PDF export always removes its temporary file")
++    func pdfTemporaryFileIsAlwaysCleanedUp() async throws {
++        let support = makeTemporaryDirectory()
++        let destination = makeTemporaryDirectory()
++        var config = AppConfig()
++        config.autoExportMarkdownEnabled = true
++        config.autoExportMarkdownFolderPath = destination.path
++        config.autoExportFileFormat = MeetingAutoExportFileFormat.pdf.rawValue
++
++        // A successful export hides the cleanup because the rendered file is moved to
++        // its destination, so the removal it still asks for is what has to be observed.
++        let recording = RecordingRemovalFileManager()
++        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support, fileManager: recording)
++
++        let url = try #require(await exporter.performExport(meeting: makeMeeting(id: 1), config: config)?.first)
++
++        #expect(url.pathExtension == "pdf")
++        let cleanedPartials = recording.removedPaths.filter { removedPath in
++            let name = (removedPath as NSString).lastPathComponent
++            return name.hasPrefix(".muesli-export-") && name.hasSuffix(".pdf.partial")
+         }
++        #expect(cleanedPartials.isEmpty == false)
++        let entries = try entryNames(in: destination)
++        #expect(entries.contains { $0.hasPrefix(".muesli-export-") } == false)
+     }
+ 
+     // MARK: - Helpers
+ 
+     private func makeMeeting(
++        id: Int64 = 1,
+         title: String = "Weekly Standup",
+         startTime: String = "2026-04-14T10:00:00",
+         rawTranscript: String = "[00:00:05] You: Hello everyone\n[00:00:10] Speaker 1: Hi there",
+         formattedNotes: String = "## Key Points\n\n- Discussed roadmap\n- **Action item:** Ship export feature"
+     ) -> MeetingRecord {
+         MeetingRecord(
+-            id: 1,
++            id: id,
+             title: title,
+             startTime: startTime,
+             durationSeconds: 1800,
+@@ -252,4 +1736,186 @@ struct MeetingMarkdownAutoExporterTests {
+         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+         return url
+     }
++
++    private func readIndex(_ exporter: MeetingMarkdownAutoExporter) throws -> [String: ExportIndexEntry] {
++        let data = try Data(contentsOf: exporter.indexURL)
++        return try JSONDecoder().decode([String: ExportIndexEntry].self, from: data)
++    }
++
++    private func entryNames(in folder: URL) throws -> [String] {
++        try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
++    }
++    /// Rewrites a single index entry on disk so a test can put one recorded field out
++    /// of line while the exported file itself stays untouched.
++    private func editIndexEntry(
++        _ exporter: MeetingMarkdownAutoExporter,
++        key: String,
++        removing removedFields: [String] = [],
++        setting fields: [String: Any] = [:]
++    ) throws {
++        let data = try Data(contentsOf: exporter.indexURL)
++        let json = try JSONSerialization.jsonObject(with: data)
++        var object = try #require(json as? [String: Any])
++        var entry = try #require(object[key] as? [String: Any])
++        for field in removedFields {
++            entry.removeValue(forKey: field)
++        }
++        for (field, value) in fields {
++            entry[field] = value
++        }
++        object[key] = entry
++        try JSONSerialization.data(withJSONObject: object).write(to: exporter.indexURL, options: .atomic)
++    }
++
++    /// Records the fingerprint a file carries right now, resting the modification time
++    /// on a whole second so the recorded value survives a JSON round trip exactly.
++    @discardableResult
++    private func pinFingerprint(
++        _ exporter: MeetingMarkdownAutoExporter,
++        key: String,
++        file: URL
++    ) throws -> (size: UInt64, modified: Double) {
++        try FileManager.default.setAttributes(
++            [.modificationDate: Date(timeIntervalSince1970: 1_700_000_000)],
++            ofItemAtPath: file.path
++        )
++        let attributes = try FileManager.default.attributesOfItem(atPath: file.path)
++        let size = try #require((attributes[.size] as? NSNumber)?.uint64Value)
++        let modified = try #require((attributes[.modificationDate] as? Date)?.timeIntervalSince1970)
++        try editIndexEntry(
++            exporter,
++            key: key,
++            setting: [
++                "size": NSNumber(value: size),
++                "modified": NSNumber(value: modified)
++            ]
++        )
++        return (size, modified)
++    }
++
++
++    /// Deletes the indexed file and puts an unrelated file in its place while the
++    /// exporter is preparing the replacement, which is the window the second file
++    /// check has to survive.
++    private final class ReplacingFileManager: FileManager {
++        private let indexedPath: String
++        private let foreignContents: Data
++        private(set) var didSwap = false
++
++        init(indexedPath: String, foreignContents: Data) {
++            self.indexedPath = indexedPath
++            self.foreignContents = foreignContents
++            super.init()
++        }
++
++        override func url(
++            for directory: FileManager.SearchPathDirectory,
++            in domain: FileManager.SearchPathDomainMask,
++            appropriateFor url: URL?,
++            create: Bool
++        ) throws -> URL {
++            if directory == .itemReplacementDirectory, !didSwap {
++                didSwap = true
++                try? removeItem(atPath: indexedPath)
++                _ = createFile(atPath: indexedPath, contents: foreignContents)
++            }
++            return try super.url(for: directory, in: domain, appropriateFor: url, create: create)
++        }
++    }
++
++    /// Puts an unrelated file of a different size in place of the indexed file on the
++    /// second attribute lookup, which is the window the re-check before the replace has
++    /// to survive. The first lookup is the one that decides whether the file is
++    /// replaceable at all.
++    private final class SecondLookupFileManager: FileManager {
++        private let indexedPath: String
++        private let foreignContents: Data
++        private var lookups = 0
++        private(set) var didSwap = false
++
++        init(indexedPath: String, foreignContents: Data) {
++            self.indexedPath = indexedPath
++            self.foreignContents = foreignContents
++            super.init()
++        }
++
++        override func attributesOfItem(atPath path: String) throws -> [FileAttributeKey: Any] {
++            if path == indexedPath {
++                lookups += 1
++                if lookups == 2 {
++                    try? removeItem(atPath: indexedPath)
++                    didSwap = createFile(atPath: indexedPath, contents: foreignContents)
++                }
++            }
++            return try super.attributesOfItem(atPath: path)
++        }
++    }
++
++    /// Counts the lookups the exporter makes on index paths it does not own.
++    private final class CountingFileManager: FileManager {
++        private let watchedPaths: Set<String>
++        private(set) var watchedLookups = 0
++
++        init(watchedPaths: Set<String>) {
++            self.watchedPaths = watchedPaths
++            super.init()
++        }
++
++        override func fileExists(atPath path: String) -> Bool {
++            if watchedPaths.contains(path) { watchedLookups += 1 }
++            return super.fileExists(atPath: path)
++        }
++
++        override func attributesOfItem(atPath path: String) throws -> [FileAttributeKey: Any] {
++            if watchedPaths.contains(path) { watchedLookups += 1 }
++            return try super.attributesOfItem(atPath: path)
++        }
++    }
++
++    /// Refuses the staging directory a replace needs and records every removal the
++    /// exporter asks for, so a failed replacement can be shown to leave the earlier
++    /// file where it was.
++    private final class RefusingReplaceFileManager: FileManager {
++        private(set) var removedPaths: [String] = []
++        private(set) var didRefuseReplace = false
++
++        override func removeItem(atPath path: String) throws {
++            removedPaths.append(path)
++            try super.removeItem(atPath: path)
++        }
++
++        override func removeItem(at url: URL) throws {
++            removedPaths.append(url.path)
++            try super.removeItem(at: url)
++        }
++
++        override func url(
++            for directory: FileManager.SearchPathDirectory,
++            in domain: FileManager.SearchPathDomainMask,
++            appropriateFor url: URL?,
++            create: Bool
++        ) throws -> URL {
++            guard directory != .itemReplacementDirectory else {
++                didRefuseReplace = true
++                throw CocoaError(.fileWriteUnknown)
++            }
++            return try super.url(for: directory, in: domain, appropriateFor: url, create: create)
++        }
++    }
++
++    /// Records every removal the exporter asks for, so the cleanup of a rendered PDF's
++    /// temporary file is visible even when the export itself succeeds.
++    private final class RecordingRemovalFileManager: FileManager {
++        private(set) var removedPaths: [String] = []
++
++        override func removeItem(atPath path: String) throws {
++            removedPaths.append(path)
++            try super.removeItem(atPath: path)
++        }
++
++        override func removeItem(at url: URL) throws {
++            removedPaths.append(url.path)
++            try super.removeItem(at: url)
++        }
++    }
+ }
