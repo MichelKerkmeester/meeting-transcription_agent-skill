@@ -114,6 +114,171 @@ struct MeetingHookRunnerTests {
         #expect(log.contains("stderr=hook stderr"))
     }
 
+    @Test("non-zero exit logs the reported status")
+    func nonZeroExitLogsReportedStatus() async throws {
+        let directory = makeTemporaryDirectory()
+        let scriptURL = try makeScript(
+            directory: directory,
+            name: "exit-three.sh",
+            body: """
+            #!/bin/sh
+            exit 3
+            """
+        )
+        let runner = MeetingHookRunner(supportDirectory: directory)
+        var config = AppConfig()
+        config.meetingHookEnabled = true
+        config.meetingHookPath = scriptURL.path
+        config.meetingHookTimeoutSeconds = 5
+
+        await Task.detached {
+            runner.executeIfConfigured(event: makeEvent(id: 401), config: config)
+        }.value
+
+        let log = try String(contentsOf: runner.logURL, encoding: .utf8)
+        #expect(log.contains("failed: id=401"))
+        #expect(log.contains("exit=3"))
+    }
+
+    @Test("signal-killed hook logs the signal")
+    func signalKilledHookLogsReason() async throws {
+        let directory = makeTemporaryDirectory()
+        let scriptURL = try makeScript(
+            directory: directory,
+            name: "kill-self.sh",
+            body: """
+            #!/bin/sh
+            kill -9 $$
+            """
+        )
+        let runner = MeetingHookRunner(supportDirectory: directory)
+        var config = AppConfig()
+        config.meetingHookEnabled = true
+        config.meetingHookPath = scriptURL.path
+        config.meetingHookTimeoutSeconds = 5
+
+        await Task.detached {
+            runner.executeIfConfigured(event: makeEvent(id: 402), config: config)
+        }.value
+
+        let log = try String(contentsOf: runner.logURL, encoding: .utf8)
+        #expect(log.contains("failed: id=402"))
+        #expect(log.contains("signal=9"))
+        #expect(log.contains("exit=") == false)
+    }
+
+    @Test("log rotates past one megabyte")
+    func logRotatesPastOneMegabyte() async throws {
+        let directory = makeTemporaryDirectory()
+        let runner = MeetingHookRunner(supportDirectory: directory)
+        try Data(repeating: 0x61, count: 1_048_577).write(to: runner.logURL)
+        var config = AppConfig()
+        config.meetingHookEnabled = true
+
+        await Task.detached {
+            runner.executeIfConfigured(event: makeEvent(id: 400), config: config)
+        }.value
+
+        let rotatedURL = directory.appendingPathComponent("meeting-hook.log.1")
+        #expect(FileManager.default.fileExists(atPath: rotatedURL.path))
+        let rotatedData = try Data(contentsOf: rotatedURL)
+        #expect(rotatedData.count == 1_048_577)
+
+        let log = try String(contentsOf: runner.logURL, encoding: .utf8)
+        let lines = log.split(separator: "\n", omittingEmptySubsequences: true)
+        #expect(lines.count == 1)
+        #expect(lines.first?.contains("skipped") == true)
+    }
+
+    @Test("payload carries meeting details")
+    func payloadCarriesMeetingDetails() async throws {
+        let directory = makeTemporaryDirectory()
+        let outputURL = directory.appendingPathComponent("payload.json")
+        let scriptURL = try makeScript(
+            directory: directory,
+            name: "capture-details.sh",
+            body: """
+            #!/bin/sh
+            cat > "\(outputURL.path)"
+            """
+        )
+        let runner = MeetingHookRunner(supportDirectory: directory)
+        var config = AppConfig()
+        config.meetingHookEnabled = true
+        config.meetingHookPath = scriptURL.path
+        config.meetingHookTimeoutSeconds = 5
+        let event = MeetingHookEvent(
+            schemaVersion: 1,
+            event: "meeting.completed",
+            kind: "meeting",
+            id: 403,
+            completedAt: "2026-04-24T12:34:56Z",
+            title: "Weekly sync",
+            startedAt: "2026-04-24T11:00:00Z",
+            durationSeconds: 3296.5,
+            source: "meeting"
+        )
+
+        await Task.detached {
+            runner.executeIfConfigured(event: event, config: config)
+        }.value
+
+        let data = try Data(contentsOf: outputURL)
+        let decoded = try JSONDecoder().decode(MeetingHookEvent.self, from: data)
+        #expect(decoded == event)
+        #expect(decoded.schemaVersion == 1)
+    }
+
+    @Test("log omits the meeting title")
+    func logOmitsMeetingTitle() async throws {
+        let directory = makeTemporaryDirectory()
+        let successScriptURL = try makeScript(
+            directory: directory,
+            name: "succeed.sh",
+            body: """
+            #!/bin/sh
+            exit 0
+            """
+        )
+        let failureScriptURL = try makeScript(
+            directory: directory,
+            name: "fail-loudly.sh",
+            body: """
+            #!/bin/sh
+            echo boom >&2
+            exit 1
+            """
+        )
+        let runner = MeetingHookRunner(supportDirectory: directory)
+        var config = AppConfig()
+        config.meetingHookEnabled = true
+        config.meetingHookPath = successScriptURL.path
+        config.meetingHookTimeoutSeconds = 5
+        let event = MeetingHookEvent(
+            schemaVersion: 1,
+            event: "meeting.completed",
+            kind: "meeting",
+            id: 404,
+            completedAt: "2026-04-24T12:34:56Z",
+            title: "Secret plan"
+        )
+
+        await Task.detached {
+            runner.executeIfConfigured(event: event, config: config)
+        }.value
+
+        config.meetingHookPath = failureScriptURL.path
+
+        await Task.detached {
+            runner.executeIfConfigured(event: event, config: config)
+        }.value
+
+        let log = try String(contentsOf: runner.logURL, encoding: .utf8)
+        #expect(log.contains("Secret plan") == false)
+        #expect(log.contains("completed: id=404"))
+        #expect(log.contains("failed: id=404"))
+    }
+
     private func makeEvent(id: Int64) -> MeetingHookEvent {
         MeetingHookEvent(
             schemaVersion: 1,

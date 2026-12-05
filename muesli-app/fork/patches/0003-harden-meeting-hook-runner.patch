@@ -1,0 +1,347 @@
+diff --git a/native/MuesliNative/Sources/MuesliNativeApp/MeetingHookRunner.swift b/native/MuesliNative/Sources/MuesliNativeApp/MeetingHookRunner.swift
+index dd4d6b60b178844a60d95c40ff1aef7d71c595c6..f8f95927d81e98cd284f1b0a249a09ed0e40baab 100644
+--- a/native/MuesliNative/Sources/MuesliNativeApp/MeetingHookRunner.swift
++++ b/native/MuesliNative/Sources/MuesliNativeApp/MeetingHookRunner.swift
+@@ -2,7 +2,7 @@ import Foundation
+ import os
+ 
+ protocol MeetingHookDispatching {
+-    func dispatchCompletedMeetingHook(meetingID: Int64, completedAt: Date, config: AppConfig)
++    func dispatchCompletedMeetingHook(meetingID: Int64, completedAt: Date, details: MeetingHookDetails?, config: AppConfig)
+ }
+ 
+ struct MeetingHookEvent: Codable, Equatable {
+@@ -11,6 +11,17 @@ struct MeetingHookEvent: Codable, Equatable {
+     let kind: String
+     let id: Int64
+     let completedAt: String
++    var title: String? = nil
++    var startedAt: String? = nil
++    var durationSeconds: Double? = nil
++    var source: String? = nil
++}
++
++struct MeetingHookDetails: Equatable, Sendable {
++    let title: String
++    let startedAt: Date
++    let durationSeconds: Double
++    let source: String
+ }
+ 
+ private final class BoundedOutputBuffer {
+@@ -43,6 +54,7 @@ private final class BoundedOutputBuffer {
+ final class MeetingHookRunner: MeetingHookDispatching {
+     private static let logger = Logger(subsystem: "com.muesli.native", category: "MeetingHook")
+     private static let maxLoggedStandardErrorBytes = 4096
++    private static let maxLogBytes: UInt64 = 1_048_576
+ 
+     private let supportDirectory: URL
+     private let fileManager: FileManager
+@@ -63,13 +75,17 @@ final class MeetingHookRunner: MeetingHookDispatching {
+         supportDirectory.appendingPathComponent("meeting-hook.log")
+     }
+ 
+-    func dispatchCompletedMeetingHook(meetingID: Int64, completedAt: Date, config: AppConfig) {
++    func dispatchCompletedMeetingHook(meetingID: Int64, completedAt: Date, details: MeetingHookDetails?, config: AppConfig) {
+         let event = MeetingHookEvent(
+             schemaVersion: 1,
+             event: "meeting.completed",
+             kind: "meeting",
+             id: meetingID,
+-            completedAt: Self.iso8601Formatter.string(from: completedAt)
++            completedAt: Self.iso8601Formatter.string(from: completedAt),
++            title: details?.title,
++            startedAt: details.map { Self.iso8601Formatter.string(from: $0.startedAt) },
++            durationSeconds: details?.durationSeconds,
++            source: details?.source
+         )
+ 
+         Task.detached(priority: .utility) { [self] in
+@@ -126,9 +142,7 @@ final class MeetingHookRunner: MeetingHookDispatching {
+         process.standardInput = inputPipe
+ 
+         let terminationSemaphore = DispatchSemaphore(value: 0)
+-        var terminationStatus: Int32 = -1
+-        process.terminationHandler = { terminatedProcess in
+-            terminationStatus = terminatedProcess.terminationStatus
++        process.terminationHandler = { _ in
+             terminationSemaphore.signal()
+         }
+ 
+@@ -166,10 +180,19 @@ final class MeetingHookRunner: MeetingHookDispatching {
+         standardErrorPipe.fileHandleForReading.readabilityHandler = nil
+         drainStandardError(from: standardErrorPipe, into: standardErrorBuffer)
+ 
+-        if terminationStatus == 0 {
+-            writeLog("completed: id=\(event.id) path=\(trimmedPath) exit=0")
+-        } else {
+-            writeLog("failed: id=\(event.id) path=\(trimmedPath) exit=\(terminationStatus)\(standardErrorSuffix(from: standardErrorBuffer))")
++        let status = process.terminationStatus
++        let reason = process.terminationReason
++        switch reason {
++        case .exit:
++            if status == 0 {
++                writeLog("completed: id=\(event.id) path=\(trimmedPath) exit=0")
++            } else {
++                writeLog("failed: id=\(event.id) path=\(trimmedPath) exit=\(status)\(standardErrorSuffix(from: standardErrorBuffer))")
++            }
++        case .uncaughtSignal:
++            writeLog("failed: id=\(event.id) path=\(trimmedPath) signal=\(status)\(standardErrorSuffix(from: standardErrorBuffer))")
++        @unknown default:
++            writeLog("failed: id=\(event.id) path=\(trimmedPath) exit=\(status)\(standardErrorSuffix(from: standardErrorBuffer))")
+         }
+     }
+ 
+@@ -211,6 +234,22 @@ final class MeetingHookRunner: MeetingHookDispatching {
+         return " stderr=\(singleLine)"
+     }
+ 
++    private func rotateLogIfNeeded() {
++        do {
++            let attributes = try fileManager.attributesOfItem(atPath: logURL.path)
++            guard let size = attributes[.size] as? NSNumber, size.uint64Value > Self.maxLogBytes else {
++                return
++            }
++            let rotatedURL = supportDirectory.appendingPathComponent("meeting-hook.log.1")
++            if fileManager.fileExists(atPath: rotatedURL.path) {
++                try fileManager.removeItem(at: rotatedURL)
++            }
++            try fileManager.moveItem(at: logURL, to: rotatedURL)
++        } catch {
++            return
++        }
++    }
++
+     private func writeLog(_ message: String) {
+         let line = "[\(Self.iso8601Formatter.string(from: dateProvider()))] \(message)\n"
+         Self.logger.log("\(line, privacy: .public)")
+@@ -218,6 +257,7 @@ final class MeetingHookRunner: MeetingHookDispatching {
+         logQueue.sync {
+             do {
+                 try fileManager.createDirectory(at: supportDirectory, withIntermediateDirectories: true)
++                rotateLogIfNeeded()
+                 if !fileManager.fileExists(atPath: logURL.path) {
+                     fileManager.createFile(atPath: logURL.path, contents: nil)
+                 }
+diff --git a/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift b/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift
+index 92efc5e5946c4299f396a66336f7125b9576b058..8cb84ee08b9ce85807eecf6f2c9c16b0703df4e0 100644
+--- a/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift
++++ b/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift
+@@ -8779,6 +8779,7 @@ public final class MuesliController: NSObject {
+         meetingHookDispatcher.dispatchCompletedMeetingHook(
+             meetingID: meetingID,
+             completedAt: endTime,
++            details: MeetingHookDetails(title: title, startedAt: startTime, durationSeconds: endTime.timeIntervalSince(startTime), source: MeetingSource.audioImport.rawValue),
+             config: config
+         )
+         return meetingID
+@@ -10055,9 +10056,11 @@ public final class MuesliController: NSObject {
+             existingMeetingID: existingMeetingID,
+             preparedRecordingSave: preparedRecordingSave
+         )
++        let persisted = try? dictationStore.meeting(id: persistenceResult.meetingID)
+         meetingHookDispatcher.dispatchCompletedMeetingHook(
+             meetingID: persistenceResult.meetingID,
+             completedAt: result.endTime,
++            details: MeetingHookDetails(title: persisted?.title ?? result.title, startedAt: result.startTime, durationSeconds: result.durationSeconds, source: (persisted?.source ?? .meeting).rawValue),
+             config: config
+         )
+         if config.autoExportMarkdownEnabled {
+diff --git a/native/MuesliNative/Tests/MuesliTests/MeetingHookIntegrationTests.swift b/native/MuesliNative/Tests/MuesliTests/MeetingHookIntegrationTests.swift
+index 566428b61578dbb91906172f278e09f9c664587d..754d8a22f69ba250503c5a61f9e095fef71e0aaf 100644
+--- a/native/MuesliNative/Tests/MuesliTests/MeetingHookIntegrationTests.swift
++++ b/native/MuesliNative/Tests/MuesliTests/MeetingHookIntegrationTests.swift
+@@ -212,14 +212,15 @@ private final class MeetingHookDispatcherSpy: MeetingHookDispatching {
+     struct Invocation {
+         let meetingID: Int64
+         let completedAt: Date
++        let details: MeetingHookDetails?
+         let config: AppConfig
+     }
+ 
+     private(set) var invocations: [Invocation] = []
+     var onDispatch: ((Invocation) -> Void)?
+ 
+-    func dispatchCompletedMeetingHook(meetingID: Int64, completedAt: Date, config: AppConfig) {
+-        let invocation = Invocation(meetingID: meetingID, completedAt: completedAt, config: config)
++    func dispatchCompletedMeetingHook(meetingID: Int64, completedAt: Date, details: MeetingHookDetails?, config: AppConfig) {
++        let invocation = Invocation(meetingID: meetingID, completedAt: completedAt, details: details, config: config)
+         invocations.append(invocation)
+         onDispatch?(invocation)
+     }
+diff --git a/native/MuesliNative/Tests/MuesliTests/MeetingHookRunnerTests.swift b/native/MuesliNative/Tests/MuesliTests/MeetingHookRunnerTests.swift
+index 227332a76406e673a71e327a3fc907155035235c..1225a5e9208a666dbbfee5f6a5b831f4bfa48ee3 100644
+--- a/native/MuesliNative/Tests/MuesliTests/MeetingHookRunnerTests.swift
++++ b/native/MuesliNative/Tests/MuesliTests/MeetingHookRunnerTests.swift
+@@ -114,6 +114,171 @@ struct MeetingHookRunnerTests {
+         #expect(log.contains("stderr=hook stderr"))
+     }
+ 
++    @Test("non-zero exit logs the reported status")
++    func nonZeroExitLogsReportedStatus() async throws {
++        let directory = makeTemporaryDirectory()
++        let scriptURL = try makeScript(
++            directory: directory,
++            name: "exit-three.sh",
++            body: """
++            #!/bin/sh
++            exit 3
++            """
++        )
++        let runner = MeetingHookRunner(supportDirectory: directory)
++        var config = AppConfig()
++        config.meetingHookEnabled = true
++        config.meetingHookPath = scriptURL.path
++        config.meetingHookTimeoutSeconds = 5
++
++        await Task.detached {
++            runner.executeIfConfigured(event: makeEvent(id: 401), config: config)
++        }.value
++
++        let log = try String(contentsOf: runner.logURL, encoding: .utf8)
++        #expect(log.contains("failed: id=401"))
++        #expect(log.contains("exit=3"))
++    }
++
++    @Test("signal-killed hook logs the signal")
++    func signalKilledHookLogsReason() async throws {
++        let directory = makeTemporaryDirectory()
++        let scriptURL = try makeScript(
++            directory: directory,
++            name: "kill-self.sh",
++            body: """
++            #!/bin/sh
++            kill -9 $$
++            """
++        )
++        let runner = MeetingHookRunner(supportDirectory: directory)
++        var config = AppConfig()
++        config.meetingHookEnabled = true
++        config.meetingHookPath = scriptURL.path
++        config.meetingHookTimeoutSeconds = 5
++
++        await Task.detached {
++            runner.executeIfConfigured(event: makeEvent(id: 402), config: config)
++        }.value
++
++        let log = try String(contentsOf: runner.logURL, encoding: .utf8)
++        #expect(log.contains("failed: id=402"))
++        #expect(log.contains("signal=9"))
++        #expect(log.contains("exit=") == false)
++    }
++
++    @Test("log rotates past one megabyte")
++    func logRotatesPastOneMegabyte() async throws {
++        let directory = makeTemporaryDirectory()
++        let runner = MeetingHookRunner(supportDirectory: directory)
++        try Data(repeating: 0x61, count: 1_048_577).write(to: runner.logURL)
++        var config = AppConfig()
++        config.meetingHookEnabled = true
++
++        await Task.detached {
++            runner.executeIfConfigured(event: makeEvent(id: 400), config: config)
++        }.value
++
++        let rotatedURL = directory.appendingPathComponent("meeting-hook.log.1")
++        #expect(FileManager.default.fileExists(atPath: rotatedURL.path))
++        let rotatedData = try Data(contentsOf: rotatedURL)
++        #expect(rotatedData.count == 1_048_577)
++
++        let log = try String(contentsOf: runner.logURL, encoding: .utf8)
++        let lines = log.split(separator: "\n", omittingEmptySubsequences: true)
++        #expect(lines.count == 1)
++        #expect(lines.first?.contains("skipped") == true)
++    }
++
++    @Test("payload carries meeting details")
++    func payloadCarriesMeetingDetails() async throws {
++        let directory = makeTemporaryDirectory()
++        let outputURL = directory.appendingPathComponent("payload.json")
++        let scriptURL = try makeScript(
++            directory: directory,
++            name: "capture-details.sh",
++            body: """
++            #!/bin/sh
++            cat > "\(outputURL.path)"
++            """
++        )
++        let runner = MeetingHookRunner(supportDirectory: directory)
++        var config = AppConfig()
++        config.meetingHookEnabled = true
++        config.meetingHookPath = scriptURL.path
++        config.meetingHookTimeoutSeconds = 5
++        let event = MeetingHookEvent(
++            schemaVersion: 1,
++            event: "meeting.completed",
++            kind: "meeting",
++            id: 403,
++            completedAt: "2026-04-24T12:34:56Z",
++            title: "Weekly sync",
++            startedAt: "2026-04-24T11:00:00Z",
++            durationSeconds: 3296.5,
++            source: "meeting"
++        )
++
++        await Task.detached {
++            runner.executeIfConfigured(event: event, config: config)
++        }.value
++
++        let data = try Data(contentsOf: outputURL)
++        let decoded = try JSONDecoder().decode(MeetingHookEvent.self, from: data)
++        #expect(decoded == event)
++        #expect(decoded.schemaVersion == 1)
++    }
++
++    @Test("log omits the meeting title")
++    func logOmitsMeetingTitle() async throws {
++        let directory = makeTemporaryDirectory()
++        let successScriptURL = try makeScript(
++            directory: directory,
++            name: "succeed.sh",
++            body: """
++            #!/bin/sh
++            exit 0
++            """
++        )
++        let failureScriptURL = try makeScript(
++            directory: directory,
++            name: "fail-loudly.sh",
++            body: """
++            #!/bin/sh
++            echo boom >&2
++            exit 1
++            """
++        )
++        let runner = MeetingHookRunner(supportDirectory: directory)
++        var config = AppConfig()
++        config.meetingHookEnabled = true
++        config.meetingHookPath = successScriptURL.path
++        config.meetingHookTimeoutSeconds = 5
++        let event = MeetingHookEvent(
++            schemaVersion: 1,
++            event: "meeting.completed",
++            kind: "meeting",
++            id: 404,
++            completedAt: "2026-04-24T12:34:56Z",
++            title: "Secret plan"
++        )
++
++        await Task.detached {
++            runner.executeIfConfigured(event: event, config: config)
++        }.value
++
++        config.meetingHookPath = failureScriptURL.path
++
++        await Task.detached {
++            runner.executeIfConfigured(event: event, config: config)
++        }.value
++
++        let log = try String(contentsOf: runner.logURL, encoding: .utf8)
++        #expect(log.contains("Secret plan") == false)
++        #expect(log.contains("completed: id=404"))
++        #expect(log.contains("failed: id=404"))
++    }
++
+     private func makeEvent(id: Int64) -> MeetingHookEvent {
+         MeetingHookEvent(
+             schemaVersion: 1,

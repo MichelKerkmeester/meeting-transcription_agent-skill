@@ -100,11 +100,21 @@ sync_build_src() {
   rsync -a --delete --filter='P native/MuesliNative/LocalVQE/lib/' --exclude=/fork/ "${APP_SRC}/" "${BUILD_SRC}/"
 }
 
+# Suites the gate runs, one name per line. A patch that adds tests adds its suites here.
+readonly TEST_FILTERS=(
+  AppConfigTests
+  MeetingHookRunnerTests
+  MeetingHookIntegrationTests
+)
+
 run_tests() {
+  local filter
+  filter="$(printf '%s|' "${TEST_FILTERS[@]}")"
+  filter="${filter%|}"
   sync_build_src
-  echo "== tests: AppConfigTests"
+  echo "== tests: ${filter}"
   swift test --package-path "${BUILD_SRC}/native/MuesliNative" \
-    --scratch-path "${CACHE}/spm/test" --filter AppConfigTests
+    --scratch-path "${CACHE}/spm/test" --filter "${filter}"
 }
 
 muesli_running() {

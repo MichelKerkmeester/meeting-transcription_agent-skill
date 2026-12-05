@@ -212,14 +212,15 @@ private final class MeetingHookDispatcherSpy: MeetingHookDispatching {
     struct Invocation {
         let meetingID: Int64
         let completedAt: Date
+        let details: MeetingHookDetails?
         let config: AppConfig
     }
 
     private(set) var invocations: [Invocation] = []
     var onDispatch: ((Invocation) -> Void)?
 
-    func dispatchCompletedMeetingHook(meetingID: Int64, completedAt: Date, config: AppConfig) {
-        let invocation = Invocation(meetingID: meetingID, completedAt: completedAt, config: config)
+    func dispatchCompletedMeetingHook(meetingID: Int64, completedAt: Date, details: MeetingHookDetails?, config: AppConfig) {
+        let invocation = Invocation(meetingID: meetingID, completedAt: completedAt, details: details, config: config)
         invocations.append(invocation)
         onDispatch?(invocation)
     }

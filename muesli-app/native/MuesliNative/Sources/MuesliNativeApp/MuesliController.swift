@@ -8779,6 +8779,7 @@ public final class MuesliController: NSObject {
         meetingHookDispatcher.dispatchCompletedMeetingHook(
             meetingID: meetingID,
             completedAt: endTime,
+            details: MeetingHookDetails(title: title, startedAt: startTime, durationSeconds: endTime.timeIntervalSince(startTime), source: MeetingSource.audioImport.rawValue),
             config: config
         )
         return meetingID
@@ -10055,9 +10056,11 @@ public final class MuesliController: NSObject {
             existingMeetingID: existingMeetingID,
             preparedRecordingSave: preparedRecordingSave
         )
+        let persisted = try? dictationStore.meeting(id: persistenceResult.meetingID)
         meetingHookDispatcher.dispatchCompletedMeetingHook(
             meetingID: persistenceResult.meetingID,
             completedAt: result.endTime,
+            details: MeetingHookDetails(title: persisted?.title ?? result.title, startedAt: result.startTime, durationSeconds: result.durationSeconds, source: (persisted?.source ?? .meeting).rawValue),
             config: config
         )
         if config.autoExportMarkdownEnabled {

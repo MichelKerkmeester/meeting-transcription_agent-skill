@@ -2,7 +2,7 @@ import Foundation
 import os
 
 protocol MeetingHookDispatching {
-    func dispatchCompletedMeetingHook(meetingID: Int64, completedAt: Date, config: AppConfig)
+    func dispatchCompletedMeetingHook(meetingID: Int64, completedAt: Date, details: MeetingHookDetails?, config: AppConfig)
 }
 
 struct MeetingHookEvent: Codable, Equatable {
@@ -11,6 +11,17 @@ struct MeetingHookEvent: Codable, Equatable {
     let kind: String
     let id: Int64
     let completedAt: String
+    var title: String? = nil
+    var startedAt: String? = nil
+    var durationSeconds: Double? = nil
+    var source: String? = nil
+}
+
+struct MeetingHookDetails: Equatable, Sendable {
+    let title: String
+    let startedAt: Date
+    let durationSeconds: Double
+    let source: String
 }
 
 private final class BoundedOutputBuffer {
@@ -43,6 +54,7 @@ private final class BoundedOutputBuffer {
 final class MeetingHookRunner: MeetingHookDispatching {
     private static let logger = Logger(subsystem: "com.muesli.native", category: "MeetingHook")
     private static let maxLoggedStandardErrorBytes = 4096
+    private static let maxLogBytes: UInt64 = 1_048_576
 
     private let supportDirectory: URL
     private let fileManager: FileManager
@@ -63,13 +75,17 @@ final class MeetingHookRunner: MeetingHookDispatching {
         supportDirectory.appendingPathComponent("meeting-hook.log")
     }
 
-    func dispatchCompletedMeetingHook(meetingID: Int64, completedAt: Date, config: AppConfig) {
+    func dispatchCompletedMeetingHook(meetingID: Int64, completedAt: Date, details: MeetingHookDetails?, config: AppConfig) {
         let event = MeetingHookEvent(
             schemaVersion: 1,
             event: "meeting.completed",
             kind: "meeting",
             id: meetingID,
-            completedAt: Self.iso8601Formatter.string(from: completedAt)
+            completedAt: Self.iso8601Formatter.string(from: completedAt),
+            title: details?.title,
+            startedAt: details.map { Self.iso8601Formatter.string(from: $0.startedAt) },
+            durationSeconds: details?.durationSeconds,
+            source: details?.source
         )
 
         Task.detached(priority: .utility) { [self] in
@@ -126,9 +142,7 @@ final class MeetingHookRunner: MeetingHookDispatching {
         process.standardInput = inputPipe
 
         let terminationSemaphore = DispatchSemaphore(value: 0)
-        var terminationStatus: Int32 = -1
-        process.terminationHandler = { terminatedProcess in
-            terminationStatus = terminatedProcess.terminationStatus
+        process.terminationHandler = { _ in
             terminationSemaphore.signal()
         }
 
@@ -166,10 +180,19 @@ final class MeetingHookRunner: MeetingHookDispatching {
         standardErrorPipe.fileHandleForReading.readabilityHandler = nil
         drainStandardError(from: standardErrorPipe, into: standardErrorBuffer)
 
-        if terminationStatus == 0 {
-            writeLog("completed: id=\(event.id) path=\(trimmedPath) exit=0")
-        } else {
-            writeLog("failed: id=\(event.id) path=\(trimmedPath) exit=\(terminationStatus)\(standardErrorSuffix(from: standardErrorBuffer))")
+        let status = process.terminationStatus
+        let reason = process.terminationReason
+        switch reason {
+        case .exit:
+            if status == 0 {
+                writeLog("completed: id=\(event.id) path=\(trimmedPath) exit=0")
+            } else {
+                writeLog("failed: id=\(event.id) path=\(trimmedPath) exit=\(status)\(standardErrorSuffix(from: standardErrorBuffer))")
+            }
+        case .uncaughtSignal:
+            writeLog("failed: id=\(event.id) path=\(trimmedPath) signal=\(status)\(standardErrorSuffix(from: standardErrorBuffer))")
+        @unknown default:
+            writeLog("failed: id=\(event.id) path=\(trimmedPath) exit=\(status)\(standardErrorSuffix(from: standardErrorBuffer))")
         }
     }
 
@@ -211,6 +234,22 @@ final class MeetingHookRunner: MeetingHookDispatching {
         return " stderr=\(singleLine)"
     }
 
+    private func rotateLogIfNeeded() {
+        do {
+            let attributes = try fileManager.attributesOfItem(atPath: logURL.path)
+            guard let size = attributes[.size] as? NSNumber, size.uint64Value > Self.maxLogBytes else {
+                return
+            }
+            let rotatedURL = supportDirectory.appendingPathComponent("meeting-hook.log.1")
+            if fileManager.fileExists(atPath: rotatedURL.path) {
+                try fileManager.removeItem(at: rotatedURL)
+            }
+            try fileManager.moveItem(at: logURL, to: rotatedURL)
+        } catch {
+            return
+        }
+    }
+
     private func writeLog(_ message: String) {
         let line = "[\(Self.iso8601Formatter.string(from: dateProvider()))] \(message)\n"
         Self.logger.log("\(line, privacy: .public)")
@@ -218,6 +257,7 @@ final class MeetingHookRunner: MeetingHookDispatching {
         logQueue.sync {
             do {
                 try fileManager.createDirectory(at: supportDirectory, withIntermediateDirectories: true)
+                rotateLogIfNeeded()
                 if !fileManager.fileExists(atPath: logURL.path) {
                     fileManager.createFile(atPath: logURL.path, contents: nil)
                 }
