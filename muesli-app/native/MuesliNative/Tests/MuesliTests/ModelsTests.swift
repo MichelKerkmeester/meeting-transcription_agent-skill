@@ -1226,6 +1226,8 @@ struct AppConfigTests {
         #expect(config.resolvedOnboardingUseCase == .dictation)
         #expect(config.userName.isEmpty)
         #expect(config.customMeetingTemplates.isEmpty)
+        #expect(config.meetingSummaryOutputLanguage.isEmpty)
+        #expect(config.meetingSummaryMaxTranscriptCharacters == 0)
         #expect(config.meetingHookEnabled == false)
         #expect(config.diarizeMicrophoneAudio == false)
         #expect(config.meetingHookPath.isEmpty)
@@ -1428,6 +1430,8 @@ struct AppConfigTests {
             )
         ]
         config.meetingHookEnabled = true
+        config.meetingSummaryOutputLanguage = "Dutch"
+        config.meetingSummaryMaxTranscriptCharacters = 120_000
         config.diarizeMicrophoneAudio = true
         config.meetingHookPath = "/tmp/meeting-hook.sh"
         config.meetingHookTimeoutSeconds = 45
@@ -1522,6 +1526,8 @@ struct AppConfigTests {
         #expect(decoded.customMeetingTemplates.count == 1)
         #expect(decoded.customMeetingTemplates.first?.name == "Customer Follow-Up")
         #expect(decoded.customMeetingTemplates.first?.icon == "dollarsign.circle")
+        #expect(decoded.meetingSummaryOutputLanguage == "Dutch")
+        #expect(decoded.meetingSummaryMaxTranscriptCharacters == 120_000)
         #expect(decoded.meetingHookEnabled == true)
         #expect(decoded.diarizeMicrophoneAudio == true)
         #expect(decoded.meetingHookPath == "/tmp/meeting-hook.sh")
@@ -1666,6 +1672,8 @@ struct AppConfigTests {
         #expect(json["muted_meeting_detection_app_bundle_ids"] != nil)
         #expect(json["auto_record_detected_meeting_platforms"] != nil)
         #expect(json["custom_meeting_templates"] != nil)
+        #expect(json["meeting_summary_output_language"] != nil)
+        #expect(json["meeting_summary_max_transcript_characters"] != nil)
         #expect(json["meeting_hook_enabled"] != nil)
         #expect(json["diarize_microphone_audio"] != nil)
         #expect(json["meeting_hook_path"] != nil)
@@ -1742,6 +1750,8 @@ struct AppConfigTests {
         #expect(config.mutedMeetingDetectionAppBundleIDs.isEmpty)
         #expect(config.autoRecordDetectedMeetingPlatforms.isEmpty)
         #expect(config.customMeetingTemplates.isEmpty)
+        #expect(config.meetingSummaryOutputLanguage.isEmpty)
+        #expect(config.meetingSummaryMaxTranscriptCharacters == 0)
         #expect(config.computerUseHotkey == .computerUseDefault)
         #expect(config.enableComputerUseHotkey == false)
         #expect(config.computerUseHotkeyDefaultDisabledMigrationApplied == true)

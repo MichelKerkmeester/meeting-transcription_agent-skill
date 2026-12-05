@@ -1965,4 +1965,84 @@ struct MeetingSummaryClientTests {
         #expect(!MeetingSummaryClient.hasNothingToSummarize(transcript: empty, manualNotes: nil))
     }
 
+    @Test("Default summary keys leave the template and the transcript unchanged")
+    func defaultConfigLeavesPromptsUnchanged() {
+        let template = MeetingTemplates.auto.snapshot
+        let config = AppConfig()
+        let transcript = "Alice: ship it\nBob: agreed"
+
+        let snapshot = MeetingSummaryClient.templateSnapshot(template, outputLanguage: config.meetingSummaryOutputLanguage)
+        #expect(snapshot == template)
+        #expect(MeetingSummaryClient.summaryInstructions(for: snapshot) == MeetingSummaryClient.summaryInstructions(for: template))
+
+        let capped = MeetingSummaryClient.cappedTranscript(transcript, maxCharacters: config.meetingSummaryMaxTranscriptCharacters)
+        #expect(capped == transcript)
+        #expect(MeetingSummaryClient.summaryUserPrompt(transcript: capped, meetingTitle: "Sync") == MeetingSummaryClient.summaryUserPrompt(transcript: transcript, meetingTitle: "Sync"))
+    }
+
+    @Test("A set output language adds one closing sentence to the system prompt")
+    func outputLanguageAppendsOneSentence() {
+        let template = MeetingTemplates.auto.snapshot
+        let snapshot = MeetingSummaryClient.templateSnapshot(template, outputLanguage: "Dutch")
+        #expect(snapshot.id == template.id)
+        #expect(snapshot.name == template.name)
+        #expect(snapshot.kind == template.kind)
+        let instructions = MeetingSummaryClient.summaryInstructions(for: snapshot)
+
+        #expect(instructions.hasSuffix("Write the notes in Dutch."))
+        #expect(instructions == MeetingSummaryClient.summaryInstructions(for: template) + "\n\nWrite the notes in Dutch.")
+        #expect(instructions.components(separatedBy: "Write the notes in").count == 2)
+    }
+
+    @Test("The language value is trimmed and cut to forty characters")
+    func outputLanguageIsTrimmedAndCutToForty() {
+        let template = MeetingTemplates.auto.snapshot
+
+        #expect(MeetingSummaryClient.templateSnapshot(template, outputLanguage: "  Dutch \n").prompt ==
+            template.prompt + "\n\nWrite the notes in Dutch.")
+
+        let long = String(repeating: "a", count: 60)
+        #expect(MeetingSummaryClient.templateSnapshot(template, outputLanguage: long).prompt ==
+            template.prompt + "\n\nWrite the notes in " + String(repeating: "a", count: 40) + ".")
+
+        let cutOnSpace = String(repeating: "b", count: 39) + " tail"
+        #expect(MeetingSummaryClient.templateSnapshot(template, outputLanguage: cutOnSpace).prompt ==
+            template.prompt + "\n\nWrite the notes in " + String(repeating: "b", count: 39) + ".")
+
+        for emptyLanguage in ["", "   \n "] {
+            #expect(MeetingSummaryClient.templateSnapshot(template, outputLanguage: emptyLanguage) == template)
+        }
+    }
+
+    @Test("A cap keeps the leading 60 percent and trailing 40 percent around one marker line")
+    func transcriptCapKeepsHeadAndTail() {
+        let transcript = String(repeating: "a", count: 300) + String(repeating: "m", count: 500) + String(repeating: "z", count: 200)
+        let expected = String(repeating: "a", count: 300) + "\n[... 500 characters omitted ...]\n" + String(repeating: "z", count: 200)
+        #expect(MeetingSummaryClient.cappedTranscript(transcript, maxCharacters: 500) == expected)
+
+        let longTranscript = String(repeating: "h", count: 600) + String(repeating: "m", count: 4000) + String(repeating: "t", count: 400)
+        let longExpected = String(repeating: "h", count: 600) + "\n[... 4000 characters omitted ...]\n" + String(repeating: "t", count: 400)
+        #expect(MeetingSummaryClient.cappedTranscript(longTranscript, maxCharacters: 1000) == longExpected)
+    }
+
+    @Test("A transcript at the cap or under no cap is sent unchanged")
+    func transcriptAtCapIsUnchanged() {
+        let transcript = String(repeating: "x", count: 500)
+        for cap in [500, 0, -1, 1_000] {
+            #expect(MeetingSummaryClient.cappedTranscript(transcript, maxCharacters: cap) == transcript)
+        }
+
+        let longer = transcript + "y"
+        let result = MeetingSummaryClient.cappedTranscript(longer, maxCharacters: 500)
+        #expect(result != longer)
+        #expect(result.contains("[... 1 characters omitted ...]"))
+    }
+
+    @Test("A cap below two hundred characters is raised to two hundred")
+    func transcriptCapBelowTwoHundredIsRaised() {
+        let transcript = String(repeating: "a", count: 120) + String(repeating: "m", count: 800) + String(repeating: "z", count: 80)
+        let expected = String(repeating: "a", count: 120) + "\n[... 800 characters omitted ...]\n" + String(repeating: "z", count: 80)
+        #expect(MeetingSummaryClient.cappedTranscript(transcript, maxCharacters: 50) == expected)
+    }
+
 }

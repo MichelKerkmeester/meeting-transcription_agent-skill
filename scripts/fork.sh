@@ -118,6 +118,7 @@ readonly TEST_FILTERS=(
   MeetingCandidateResolverTests
   MeetingNotificationControllerTests
   GoogleCalendarTests
+  MeetingSummaryClientTests
 )
 
 run_tests() {
