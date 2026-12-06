@@ -155,6 +155,8 @@ readonly TEST_FILTERS=(
   MeetingRecordingTranscriberTests
   CustomWordMetadataTests
   DictionaryBrowserTests
+  CustomWordCorpusTests
+  MeetingVocabularyCorpusTests
 )
 
 run_tests() {
