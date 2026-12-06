@@ -22,6 +22,8 @@ final class StreamingVadController: @unchecked Sendable {
         var pendingChunks: [[Float]] = []
         var streamState: VadStreamState?
         var lastRotationTime: Date?
+        var isSpeechActive = false
+        var rotationPending = false
     }
 
     private let lock = OSAllocatedUnfairLock(initialState: State())
@@ -31,8 +33,12 @@ final class StreamingVadController: @unchecked Sendable {
 
     /// Minimum chunk duration before allowing rotation (prevents rapid flipping).
     private let minChunkDuration: TimeInterval
-    /// Maximum chunk duration before forcing rotation (safety cap).
+    /// Maximum chunk duration before a cut is forced. A cut that falls inside speech
+    /// waits for the end of speech for up to hardLimitExtension more.
     private let maxChunkDuration: TimeInterval
+    /// Extra time a cut may wait for the end of speech once the maximum
+    /// duration has passed (the hard limit is max plus this value).
+    private let hardLimitExtension: TimeInterval
     private var maxDurationTimer: Timer?
 
     convenience init(vadManager: VadManager) {
@@ -50,11 +56,13 @@ final class StreamingVadController: @unchecked Sendable {
     internal init(
         minChunkDuration: TimeInterval,
         maxChunkDuration: TimeInterval,
+        hardLimitExtension: TimeInterval = 3.0,
         makeInitialState: @escaping @Sendable () async -> VadStreamState,
         processStreamChunk: @escaping @Sendable ([Float], VadStreamState) async throws -> VadStreamResult
     ) {
         self.minChunkDuration = minChunkDuration
         self.maxChunkDuration = maxChunkDuration
+        self.hardLimitExtension = hardLimitExtension
         self.makeInitialState = makeInitialState
         self.processStreamChunk = processStreamChunk
     }
@@ -68,6 +76,8 @@ final class StreamingVadController: @unchecked Sendable {
             state.pendingChunks.removeAll(keepingCapacity: true)
             state.streamState = nil
             state.lastRotationTime = Date()
+            state.isSpeechActive = false
+            state.rotationPending = false
             return state.generation
         }
         guard let startGeneration else { return }
@@ -98,6 +108,8 @@ final class StreamingVadController: @unchecked Sendable {
     func stop() {
         let stopGeneration = lock.withLock { state in
             state.isActive = false
+            state.isSpeechActive = false
+            state.rotationPending = false
             state.pendingChunks.removeAll(keepingCapacity: false)
             state.streamState = nil
             return state.generation
@@ -129,6 +141,7 @@ final class StreamingVadController: @unchecked Sendable {
     func notifyRotation() {
         lock.withLock { state in
             state.lastRotationTime = Date()
+            state.rotationPending = false
         }
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
@@ -136,19 +149,42 @@ final class StreamingVadController: @unchecked Sendable {
         }
     }
 
+    private enum TimerOutcome {
+        case none
+        case deferCut
+        case rotate
+    }
+
     private func handleMaxDurationTimer() {
-        let shouldRotate = lock.withLock { state in
-            guard state.isActive else { return false }
+        let outcome = lock.withLock { state -> TimerOutcome in
+            guard state.isActive else { return .none }
             let now = Date()
             let elapsed = now.timeIntervalSince(state.lastRotationTime ?? now)
-            guard elapsed >= self.minChunkDuration else { return false }
-            state.lastRotationTime = now
-            return true
+            guard elapsed >= self.minChunkDuration else { return .none }
+            guard state.isSpeechActive, !state.rotationPending else {
+                state.rotationPending = false
+                state.lastRotationTime = now
+                return .rotate
+            }
+            state.rotationPending = true
+            return .deferCut
         }
-        guard shouldRotate else { return }
-        fputs("[vad] max chunk duration reached, forcing rotation\n", stderr)
-        DispatchQueue.main.async { [weak self] in
-            self?.onChunkBoundary?()
+
+        switch outcome {
+        case .none:
+            return
+        case .deferCut:
+            // A forced cut mid-speech splits a word, so wait for the end of speech
+            // and only cut anyway once the hard limit passes.
+            maxDurationTimer?.fireDate = Date().addingTimeInterval(hardLimitExtension)
+            fputs("[vad] max chunk duration reached during speech, waiting for speech end\n", stderr)
+        case .rotate:
+            fputs("[vad] max chunk duration reached, forcing rotation\n", stderr)
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.onChunkBoundary?()
+                self.maxDurationTimer?.fireDate = Date().addingTimeInterval(self.maxChunkDuration)
+            }
         }
     }
 
@@ -197,8 +233,20 @@ final class StreamingVadController: @unchecked Sendable {
                     guard state.isActive, state.generation == next.generation else { return false }
                     state.streamState = result.state
 
+                    if result.event?.kind == .speechStart {
+                        state.isSpeechActive = true
+                        return false
+                    }
+
                     guard let event = result.event, event.kind == .speechEnd else {
                         return false
+                    }
+
+                    state.isSpeechActive = false
+                    if state.rotationPending {
+                        state.rotationPending = false
+                        state.lastRotationTime = Date()
+                        return true
                     }
 
                     let now = Date()

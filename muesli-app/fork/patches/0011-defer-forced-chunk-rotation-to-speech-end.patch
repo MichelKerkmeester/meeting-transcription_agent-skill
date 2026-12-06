@@ -1,0 +1,443 @@
+diff --git a/native/MuesliNative/Sources/MuesliNativeApp/StreamingVadController.swift b/native/MuesliNative/Sources/MuesliNativeApp/StreamingVadController.swift
+index 8080195975de2470511ab7ff65f3e4d80521682f..224db7e99d68bc108891dfd4efe7163aaf8f9b46 100644
+--- a/native/MuesliNative/Sources/MuesliNativeApp/StreamingVadController.swift
++++ b/native/MuesliNative/Sources/MuesliNativeApp/StreamingVadController.swift
+@@ -22,6 +22,8 @@ final class StreamingVadController: @unchecked Sendable {
+         var pendingChunks: [[Float]] = []
+         var streamState: VadStreamState?
+         var lastRotationTime: Date?
++        var isSpeechActive = false
++        var rotationPending = false
+     }
+ 
+     private let lock = OSAllocatedUnfairLock(initialState: State())
+@@ -31,8 +33,12 @@ final class StreamingVadController: @unchecked Sendable {
+ 
+     /// Minimum chunk duration before allowing rotation (prevents rapid flipping).
+     private let minChunkDuration: TimeInterval
+-    /// Maximum chunk duration before forcing rotation (safety cap).
++    /// Maximum chunk duration before a cut is forced. A cut that falls inside speech
++    /// waits for the end of speech for up to hardLimitExtension more.
+     private let maxChunkDuration: TimeInterval
++    /// Extra time a cut may wait for the end of speech once the maximum
++    /// duration has passed (the hard limit is max plus this value).
++    private let hardLimitExtension: TimeInterval
+     private var maxDurationTimer: Timer?
+ 
+     convenience init(vadManager: VadManager) {
+@@ -50,11 +56,13 @@ final class StreamingVadController: @unchecked Sendable {
+     internal init(
+         minChunkDuration: TimeInterval,
+         maxChunkDuration: TimeInterval,
++        hardLimitExtension: TimeInterval = 3.0,
+         makeInitialState: @escaping @Sendable () async -> VadStreamState,
+         processStreamChunk: @escaping @Sendable ([Float], VadStreamState) async throws -> VadStreamResult
+     ) {
+         self.minChunkDuration = minChunkDuration
+         self.maxChunkDuration = maxChunkDuration
++        self.hardLimitExtension = hardLimitExtension
+         self.makeInitialState = makeInitialState
+         self.processStreamChunk = processStreamChunk
+     }
+@@ -68,6 +76,8 @@ final class StreamingVadController: @unchecked Sendable {
+             state.pendingChunks.removeAll(keepingCapacity: true)
+             state.streamState = nil
+             state.lastRotationTime = Date()
++            state.isSpeechActive = false
++            state.rotationPending = false
+             return state.generation
+         }
+         guard let startGeneration else { return }
+@@ -98,6 +108,8 @@ final class StreamingVadController: @unchecked Sendable {
+     func stop() {
+         let stopGeneration = lock.withLock { state in
+             state.isActive = false
++            state.isSpeechActive = false
++            state.rotationPending = false
+             state.pendingChunks.removeAll(keepingCapacity: false)
+             state.streamState = nil
+             return state.generation
+@@ -129,6 +141,7 @@ final class StreamingVadController: @unchecked Sendable {
+     func notifyRotation() {
+         lock.withLock { state in
+             state.lastRotationTime = Date()
++            state.rotationPending = false
+         }
+         DispatchQueue.main.async { [weak self] in
+             guard let self else { return }
+@@ -136,19 +149,42 @@ final class StreamingVadController: @unchecked Sendable {
+         }
+     }
+ 
++    private enum TimerOutcome {
++        case none
++        case deferCut
++        case rotate
++    }
++
+     private func handleMaxDurationTimer() {
+-        let shouldRotate = lock.withLock { state in
+-            guard state.isActive else { return false }
++        let outcome = lock.withLock { state -> TimerOutcome in
++            guard state.isActive else { return .none }
+             let now = Date()
+             let elapsed = now.timeIntervalSince(state.lastRotationTime ?? now)
+-            guard elapsed >= self.minChunkDuration else { return false }
+-            state.lastRotationTime = now
+-            return true
++            guard elapsed >= self.minChunkDuration else { return .none }
++            guard state.isSpeechActive, !state.rotationPending else {
++                state.rotationPending = false
++                state.lastRotationTime = now
++                return .rotate
++            }
++            state.rotationPending = true
++            return .deferCut
+         }
+-        guard shouldRotate else { return }
+-        fputs("[vad] max chunk duration reached, forcing rotation\n", stderr)
+-        DispatchQueue.main.async { [weak self] in
+-            self?.onChunkBoundary?()
++
++        switch outcome {
++        case .none:
++            return
++        case .deferCut:
++            // A forced cut mid-speech splits a word, so wait for the end of speech
++            // and only cut anyway once the hard limit passes.
++            maxDurationTimer?.fireDate = Date().addingTimeInterval(hardLimitExtension)
++            fputs("[vad] max chunk duration reached during speech, waiting for speech end\n", stderr)
++        case .rotate:
++            fputs("[vad] max chunk duration reached, forcing rotation\n", stderr)
++            DispatchQueue.main.async { [weak self] in
++                guard let self else { return }
++                self.onChunkBoundary?()
++                self.maxDurationTimer?.fireDate = Date().addingTimeInterval(self.maxChunkDuration)
++            }
+         }
+     }
+ 
+@@ -197,10 +233,22 @@ final class StreamingVadController: @unchecked Sendable {
+                     guard state.isActive, state.generation == next.generation else { return false }
+                     state.streamState = result.state
+ 
++                    if result.event?.kind == .speechStart {
++                        state.isSpeechActive = true
++                        return false
++                    }
++
+                     guard let event = result.event, event.kind == .speechEnd else {
+                         return false
+                     }
+ 
++                    state.isSpeechActive = false
++                    if state.rotationPending {
++                        state.rotationPending = false
++                        state.lastRotationTime = Date()
++                        return true
++                    }
++
+                     let now = Date()
+                     let elapsed = now.timeIntervalSince(state.lastRotationTime ?? now)
+                     guard elapsed >= self.minChunkDuration else { return false }
+diff --git a/native/MuesliNative/Tests/MuesliTests/StreamingVadControllerTests.swift b/native/MuesliNative/Tests/MuesliTests/StreamingVadControllerTests.swift
+index cd1cb3fc007fb91c5820a8e73dcd3a08bd8cc4bf..3c12c80c64c2e3845aa4b04e889770bf8181bb5a 100644
+--- a/native/MuesliNative/Tests/MuesliTests/StreamingVadControllerTests.swift
++++ b/native/MuesliNative/Tests/MuesliTests/StreamingVadControllerTests.swift
+@@ -39,6 +39,26 @@ private final class StreamingVadBoundaryProbe: @unchecked Sendable {
+     }
+ }
+ 
++private final class StreamingVadEventScript: @unchecked Sendable {
++    private let lock = NSLock()
++    private var queue: [VadStreamEvent.Kind] = []
++
++    var remaining: Int {
++        lock.withLock { queue.count }
++    }
++
++    func push(_ kind: VadStreamEvent.Kind) {
++        lock.withLock { queue.append(kind) }
++    }
++
++    func next() -> VadStreamEvent? {
++        lock.withLock {
++            guard !queue.isEmpty else { return nil }
++            return VadStreamEvent(kind: queue.removeFirst(), sampleIndex: VadManager.chunkSize)
++        }
++    }
++}
++
+ @Suite("StreamingVadController", .serialized)
+ struct StreamingVadControllerTests {
+     @Test("serializes streaming VAD processing to a single in-flight chunk")
+@@ -223,4 +243,269 @@ struct StreamingVadControllerTests {
+ 
+         #expect(await probe.processedCount == 4)
+     }
++
++    @Test("a forced rotation during speech waits for the end of speech")
++    func forcedRotationWaitsForSpeechEnd() async throws {
++        let script = StreamingVadEventScript()
++        let boundaryProbe = StreamingVadBoundaryProbe()
++        let controller = StreamingVadController(
++            minChunkDuration: 0,
++            maxChunkDuration: 0.2,
++            makeInitialState: { VadStreamState.initial() },
++            processStreamChunk: { _, state in
++                VadStreamResult(state: state, event: script.next(), probability: 0.5)
++            }
++        )
++
++        controller.onChunkBoundary = {
++            boundaryProbe.boundaryTriggered()
++        }
++
++        controller.start()
++        script.push(.speechStart)
++        controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
++
++        let speechDeadline = ContinuousClock.now + .milliseconds(500)
++        while ContinuousClock.now < speechDeadline {
++            await MainActor.run {}
++            try? await Task.sleep(for: .milliseconds(20))
++        }
++
++        // Speech is still active, so the forced cut at the maximum must wait.
++        #expect(boundaryProbe.count == 0)
++
++        script.push(.speechEnd)
++        controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
++
++        let boundaryDeadline = ContinuousClock.now + .seconds(1)
++        while boundaryProbe.count < 1, ContinuousClock.now < boundaryDeadline {
++            await MainActor.run {}
++            try? await Task.sleep(for: .milliseconds(20))
++        }
++        controller.stop()
++
++        #expect(boundaryProbe.count >= 1)
++    }
++
++    @Test("a pending rotation is forced at the hard limit when speech never ends")
++    func pendingRotationIsForcedAtHardLimit() async throws {
++        let script = StreamingVadEventScript()
++        let boundaryProbe = StreamingVadBoundaryProbe()
++        let controller = StreamingVadController(
++            minChunkDuration: 0,
++            maxChunkDuration: 0.2,
++            hardLimitExtension: 0.3,
++            makeInitialState: { VadStreamState.initial() },
++            processStreamChunk: { _, state in
++                VadStreamResult(state: state, event: script.next(), probability: 0.5)
++            }
++        )
++
++        controller.onChunkBoundary = {
++            boundaryProbe.boundaryTriggered()
++        }
++
++        let startedAt = ContinuousClock.now
++        controller.start()
++        script.push(.speechStart)
++        controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
++
++        let holdDeadline = startedAt + .milliseconds(350)
++        while ContinuousClock.now < holdDeadline {
++            await MainActor.run {}
++            try? await Task.sleep(for: .milliseconds(20))
++        }
++
++        // Speech never ends, so the pending cut is still held short of the hard limit.
++        #expect(boundaryProbe.count == 0)
++
++        let hardLimitDeadline = startedAt + .milliseconds(900)
++        while ContinuousClock.now < hardLimitDeadline {
++            await MainActor.run {}
++            try? await Task.sleep(for: .milliseconds(20))
++        }
++        controller.stop()
++
++        #expect(boundaryProbe.count >= 1)
++    }
++
++    @Test("a forced rotation during silence is immediate")
++    func forcedRotationDuringSilenceIsImmediate() async throws {
++        let script = StreamingVadEventScript()
++        let boundaryProbe = StreamingVadBoundaryProbe()
++        let controller = StreamingVadController(
++            minChunkDuration: 0,
++            maxChunkDuration: 0.2,
++            makeInitialState: { VadStreamState.initial() },
++            processStreamChunk: { _, state in
++                VadStreamResult(state: state, event: script.next(), probability: 0.5)
++            }
++        )
++
++        controller.onChunkBoundary = {
++            boundaryProbe.boundaryTriggered()
++        }
++
++        let startedAt = ContinuousClock.now
++        controller.start()
++
++        let silenceDeadline = startedAt + .milliseconds(350)
++        while ContinuousClock.now < silenceDeadline {
++            await MainActor.run {}
++            try? await Task.sleep(for: .milliseconds(20))
++        }
++        controller.stop()
++
++        // Nothing is speaking, so the forced cut was free to fire without waiting.
++        #expect(boundaryProbe.count >= 1)
++    }
++
++    @Test("a pending rotation does not survive stop and start")
++    func pendingRotationDoesNotSurviveRestart() async throws {
++        let script = StreamingVadEventScript()
++        let boundaryProbe = StreamingVadBoundaryProbe()
++        let controller = StreamingVadController(
++            minChunkDuration: 0.15,
++            maxChunkDuration: 0.2,
++            hardLimitExtension: 5,
++            makeInitialState: { VadStreamState.initial() },
++            processStreamChunk: { _, state in
++                VadStreamResult(state: state, event: script.next(), probability: 0.5)
++            }
++        )
++
++        controller.onChunkBoundary = {
++            boundaryProbe.boundaryTriggered()
++        }
++
++        controller.start()
++        script.push(.speechStart)
++        controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
++
++        let pendingDeadline = ContinuousClock.now + .milliseconds(300)
++        while ContinuousClock.now < pendingDeadline {
++            await MainActor.run {}
++            try? await Task.sleep(for: .milliseconds(20))
++        }
++
++        controller.stop()
++        controller.start()
++        script.push(.speechEnd)
++        controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
++
++        let drainedDeadline = ContinuousClock.now + .seconds(1)
++        while script.remaining > 0, ContinuousClock.now < drainedDeadline {
++            await MainActor.run {}
++            try? await Task.sleep(for: .milliseconds(20))
++        }
++
++        let settleDeadline = ContinuousClock.now + .milliseconds(100)
++        while ContinuousClock.now < settleDeadline {
++            await MainActor.run {}
++            try? await Task.sleep(for: .milliseconds(20))
++        }
++        controller.stop()
++
++        // The restarted session is younger than the minimum duration, so a pending flag that survived would cut here.
++        #expect(boundaryProbe.count == 0)
++    }
++
++    @Test("a speech end clears the speech state so the next cut in silence is immediate")
++    func speechEndClearsSpeechState() async throws {
++        let script = StreamingVadEventScript()
++        let boundaryProbe = StreamingVadBoundaryProbe()
++        let controller = StreamingVadController(
++            minChunkDuration: 0,
++            maxChunkDuration: 0.2,
++            hardLimitExtension: 5,
++            makeInitialState: { VadStreamState.initial() },
++            processStreamChunk: { _, state in
++                VadStreamResult(state: state, event: script.next(), probability: 0.5)
++            }
++        )
++
++        controller.onChunkBoundary = {
++            boundaryProbe.boundaryTriggered()
++        }
++
++        controller.start()
++        script.push(.speechStart)
++        controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
++
++        let pendingDeadline = ContinuousClock.now + .milliseconds(300)
++        while ContinuousClock.now < pendingDeadline {
++            await MainActor.run {}
++            try? await Task.sleep(for: .milliseconds(20))
++        }
++
++        script.push(.speechEnd)
++        controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
++
++        let speechEndDeadline = ContinuousClock.now + .seconds(1)
++        while boundaryProbe.count < 1, ContinuousClock.now < speechEndDeadline {
++            await MainActor.run {}
++            try? await Task.sleep(for: .milliseconds(20))
++        }
++
++        let silenceDeadline = ContinuousClock.now + .milliseconds(600)
++        while ContinuousClock.now < silenceDeadline {
++            await MainActor.run {}
++            try? await Task.sleep(for: .milliseconds(20))
++        }
++        controller.stop()
++
++        // With no speech the timer must cut again at once, a speech state that stayed set would defer for the whole hard limit.
++        #expect(boundaryProbe.count >= 2)
++    }
++
++    @Test("a speech end consumes the pending cut so a later speech is not cut at once")
++    func speechEndConsumesPendingCut() async throws {
++        let script = StreamingVadEventScript()
++        let boundaryProbe = StreamingVadBoundaryProbe()
++        let controller = StreamingVadController(
++            minChunkDuration: 0,
++            maxChunkDuration: 0.2,
++            hardLimitExtension: 5,
++            makeInitialState: { VadStreamState.initial() },
++            processStreamChunk: { _, state in
++                VadStreamResult(state: state, event: script.next(), probability: 0.5)
++            }
++        )
++
++        controller.onChunkBoundary = {
++            boundaryProbe.boundaryTriggered()
++        }
++
++        controller.start()
++        script.push(.speechStart)
++        controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
++
++        let pendingDeadline = ContinuousClock.now + .milliseconds(300)
++        while ContinuousClock.now < pendingDeadline {
++            await MainActor.run {}
++            try? await Task.sleep(for: .milliseconds(20))
++        }
++
++        script.push(.speechEnd)
++        controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
++
++        let speechEndDeadline = ContinuousClock.now + .seconds(1)
++        while boundaryProbe.count < 1, ContinuousClock.now < speechEndDeadline {
++            await MainActor.run {}
++            try? await Task.sleep(for: .milliseconds(20))
++        }
++
++        script.push(.speechStart)
++        controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
++
++        let newSpeechDeadline = ContinuousClock.now + .milliseconds(350)
++        while ContinuousClock.now < newSpeechDeadline {
++            await MainActor.run {}
++            try? await Task.sleep(for: .milliseconds(20))
++        }
++        controller.stop()
++
++        // The pending flag was spent by the speech end, so the timer defers again instead of cutting inside the new speech.
++        #expect(boundaryProbe.count == 1)
++    }
+ }

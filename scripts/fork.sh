@@ -146,6 +146,7 @@ readonly TEST_FILTERS=(
   MeetingMarkdownAutoExporterTests
   MeetingSessionDiagnosticsTests
   TranscriptFormatterTests
+  StreamingVadControllerTests
 )
 
 run_tests() {
