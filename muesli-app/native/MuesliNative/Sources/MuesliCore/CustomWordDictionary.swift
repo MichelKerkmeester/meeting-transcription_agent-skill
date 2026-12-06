@@ -118,7 +118,7 @@ public enum CustomWordDictionaryCodec {
 
     /// Merges imported entries into the current dictionary by normalized match
     /// word. Existing IDs are preserved when an entry is updated.
-    public static func merge(_ imported: [CustomWord], into existing: [CustomWord]) -> MergeResult {
+    public static func merge(_ imported: [CustomWord], into existing: [CustomWord], now: Date = Date()) -> MergeResult {
         var words = existing
         var indicesByWord: [String: Int] = [:]
         for (index, word) in words.enumerated() {
@@ -143,7 +143,9 @@ public enum CustomWordDictionaryCodec {
                 id: importedWord.id,
                 word: word,
                 replacement: replacement,
-                matchingThreshold: importedWord.matchingThreshold
+                matchingThreshold: importedWord.matchingThreshold,
+                addedAt: importedWord.addedAt,
+                tags: importedWord.tags
             )
             let key = normalizedWordKey(word)
 
@@ -155,7 +157,9 @@ public enum CustomWordDictionaryCodec {
                     id: existingWord.id,
                     word: normalizedWord.word,
                     replacement: normalizedWord.replacement ?? existingWord.replacement,
-                    matchingThreshold: normalizedWord.matchingThreshold
+                    matchingThreshold: normalizedWord.matchingThreshold,
+                    addedAt: existingWord.addedAt ?? normalizedWord.addedAt,
+                    tags: existingWord.tags + normalizedWord.tags
                 )
                 if existingWord == updated {
                     skippedCount += 1
@@ -172,7 +176,9 @@ public enum CustomWordDictionaryCodec {
                     CustomWord(
                         word: normalizedWord.word,
                         replacement: normalizedWord.replacement,
-                        matchingThreshold: normalizedWord.matchingThreshold
+                        matchingThreshold: normalizedWord.matchingThreshold,
+                        addedAt: normalizedWord.addedAt ?? now,
+                        tags: normalizedWord.tags
                     )
                 )
                 addedCount += 1
@@ -199,17 +205,23 @@ public enum CustomWordDictionaryCodec {
         let word: String
         let replacement: String?
         let matchingThreshold: Double
+        let addedAt: String?
+        let tags: [String]?
 
         enum CodingKeys: String, CodingKey {
             case word
             case replacement
             case matchingThreshold = "matching_threshold"
+            case addedAt = "added_at"
+            case tags
         }
 
         init(_ word: CustomWord) {
             self.word = word.word
             self.replacement = word.replacement
             self.matchingThreshold = word.matchingThreshold
+            self.addedAt = word.addedAt.map(CustomWord.addedAtString(from:))
+            self.tags = word.tags.isEmpty ? nil : word.tags
         }
     }
 

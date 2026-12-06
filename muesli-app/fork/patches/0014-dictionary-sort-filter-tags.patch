@@ -1,0 +1,1397 @@
+diff --git a/native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift b/native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift
+index 454b81be4c1a1d367411406f5a08e024f18d12e5..871a61fe0d7947295ebe831a790a9e69e81d4312 100644
+--- a/native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift
++++ b/native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift
+@@ -118,7 +118,7 @@ public enum CustomWordDictionaryCodec {
+ 
+     /// Merges imported entries into the current dictionary by normalized match
+     /// word. Existing IDs are preserved when an entry is updated.
+-    public static func merge(_ imported: [CustomWord], into existing: [CustomWord]) -> MergeResult {
++    public static func merge(_ imported: [CustomWord], into existing: [CustomWord], now: Date = Date()) -> MergeResult {
+         var words = existing
+         var indicesByWord: [String: Int] = [:]
+         for (index, word) in words.enumerated() {
+@@ -143,7 +143,9 @@ public enum CustomWordDictionaryCodec {
+                 id: importedWord.id,
+                 word: word,
+                 replacement: replacement,
+-                matchingThreshold: importedWord.matchingThreshold
++                matchingThreshold: importedWord.matchingThreshold,
++                addedAt: importedWord.addedAt,
++                tags: importedWord.tags
+             )
+             let key = normalizedWordKey(word)
+ 
+@@ -155,7 +157,9 @@ public enum CustomWordDictionaryCodec {
+                     id: existingWord.id,
+                     word: normalizedWord.word,
+                     replacement: normalizedWord.replacement ?? existingWord.replacement,
+-                    matchingThreshold: normalizedWord.matchingThreshold
++                    matchingThreshold: normalizedWord.matchingThreshold,
++                    addedAt: existingWord.addedAt ?? normalizedWord.addedAt,
++                    tags: existingWord.tags + normalizedWord.tags
+                 )
+                 if existingWord == updated {
+                     skippedCount += 1
+@@ -172,7 +176,9 @@ public enum CustomWordDictionaryCodec {
+                     CustomWord(
+                         word: normalizedWord.word,
+                         replacement: normalizedWord.replacement,
+-                        matchingThreshold: normalizedWord.matchingThreshold
++                        matchingThreshold: normalizedWord.matchingThreshold,
++                        addedAt: normalizedWord.addedAt ?? now,
++                        tags: normalizedWord.tags
+                     )
+                 )
+                 addedCount += 1
+@@ -199,17 +205,23 @@ public enum CustomWordDictionaryCodec {
+         let word: String
+         let replacement: String?
+         let matchingThreshold: Double
++        let addedAt: String?
++        let tags: [String]?
+ 
+         enum CodingKeys: String, CodingKey {
+             case word
+             case replacement
+             case matchingThreshold = "matching_threshold"
++            case addedAt = "added_at"
++            case tags
+         }
+ 
+         init(_ word: CustomWord) {
+             self.word = word.word
+             self.replacement = word.replacement
+             self.matchingThreshold = word.matchingThreshold
++            self.addedAt = word.addedAt.map(CustomWord.addedAtString(from:))
++            self.tags = word.tags.isEmpty ? nil : word.tags
+         }
+     }
+ 
+diff --git a/native/MuesliNative/Sources/MuesliCore/CustomWordMatcher.swift b/native/MuesliNative/Sources/MuesliCore/CustomWordMatcher.swift
+index dc1ce72ddf7e61ae7e070d9aa838df3be623bd07..620d9a939f2b42d244a5441148fb1596a4dbe565 100644
+--- a/native/MuesliNative/Sources/MuesliCore/CustomWordMatcher.swift
++++ b/native/MuesliNative/Sources/MuesliCore/CustomWordMatcher.swift
+@@ -7,19 +7,25 @@ public struct CustomWord: Codable, Equatable, Identifiable, Sendable {
+     public var word: String
+     public var replacement: String?
+     public var matchingThreshold: Double = 0.85
++    public var addedAt: Date?
++    public var tags: [String] = []
+ 
+     enum CodingKeys: String, CodingKey {
+         case id
+         case word
+         case replacement
+         case matchingThreshold = "matching_threshold"
++        case addedAt = "added_at"
++        case tags
+     }
+ 
+-    public init(id: UUID = UUID(), word: String, replacement: String?, matchingThreshold: Double = 0.85) {
++    public init(id: UUID = UUID(), word: String, replacement: String?, matchingThreshold: Double = 0.85, addedAt: Date? = nil, tags: [String] = []) {
+         self.id = id
+         self.word = word
+         self.replacement = replacement
+         self.matchingThreshold = Self.clampedThreshold(matchingThreshold)
++        self.addedAt = addedAt.map(Self.wholeSecond)
++        self.tags = Self.normalizedTags(tags)
+     }
+ 
+     public init(from decoder: Decoder) throws {
+@@ -28,6 +34,18 @@ public struct CustomWord: Codable, Equatable, Identifiable, Sendable {
+         word = try c.decode(String.self, forKey: .word)
+         replacement = try c.decodeIfPresent(String.self, forKey: .replacement)
+         matchingThreshold = Self.clampedThreshold(try c.decodeIfPresent(Double.self, forKey: .matchingThreshold) ?? 0.85)
++        addedAt = (try? c.decode(String.self, forKey: .addedAt)).flatMap(Self.date(fromAddedAt:))
++        tags = Self.normalizedTags((try? c.decode([String].self, forKey: .tags)) ?? [])
++    }
++
++    public func encode(to encoder: Encoder) throws {
++        var c = encoder.container(keyedBy: CodingKeys.self)
++        try c.encode(id, forKey: .id)
++        try c.encode(word, forKey: .word)
++        try c.encodeIfPresent(replacement, forKey: .replacement)
++        try c.encode(matchingThreshold, forKey: .matchingThreshold)
++        try c.encodeIfPresent(addedAt.map(Self.addedAtString(from:)), forKey: .addedAt)
++        if !tags.isEmpty { try c.encode(tags, forKey: .tags) }
+     }
+ 
+     public var displayLabel: String {
+diff --git a/native/MuesliNative/Sources/MuesliCore/CustomWordMetadata.swift b/native/MuesliNative/Sources/MuesliCore/CustomWordMetadata.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..5eb69ea2f5ac1683d2a18a34128902dd4f6aca6d
+--- /dev/null
++++ b/native/MuesliNative/Sources/MuesliCore/CustomWordMetadata.swift
+@@ -0,0 +1,33 @@
++import Foundation
++
++public extension CustomWord {
++    static func normalizedTags(_ tags: [String]) -> [String] {
++        var seen = Set<String>()
++        var result: [String] = []
++        for tag in tags {
++            let cleaned = tag.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
++            guard !cleaned.isEmpty, seen.insert(cleaned.lowercased()).inserted else { continue }
++            result.append(cleaned)
++        }
++        return result
++    }
++
++    static func wholeSecond(_ date: Date) -> Date {
++        Date(timeIntervalSince1970: date.timeIntervalSince1970.rounded(.down))
++    }
++
++    static func addedAtString(from date: Date) -> String {
++        wholeSecond(date).formatted(.iso8601)
++    }
++
++    static func date(fromAddedAt string: String) -> Date? {
++        try? Date(string, strategy: .iso8601)
++    }
++
++    func stamped(at now: Date) -> CustomWord {
++        guard addedAt == nil else { return self }
++        var copy = self
++        copy.addedAt = Self.wholeSecond(now)
++        return copy
++    }
++}
+diff --git a/native/MuesliNative/Sources/MuesliNativeApp/DictionaryBrowser.swift b/native/MuesliNative/Sources/MuesliNativeApp/DictionaryBrowser.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..cee82bd42c17b6cf9748723a984ca125a1d41131
+--- /dev/null
++++ b/native/MuesliNative/Sources/MuesliNativeApp/DictionaryBrowser.swift
+@@ -0,0 +1,220 @@
++import Foundation
++import MuesliCore
++
++enum DictionarySort: String, CaseIterable, Identifiable, Sendable {
++    case newest, oldest, alphabetical, reverseAlphabetical
++
++    var id: String { rawValue }
++
++    var title: String {
++        switch self {
++        case .newest: return "Recently added"
++        case .oldest: return "Oldest first"
++        case .alphabetical: return "A to Z"
++        case .reverseAlphabetical: return "Z to A"
++        }
++    }
++}
++
++enum DictionaryReplacementFilter: String, CaseIterable, Identifiable, Sendable {
++    case all, withReplacement, plain
++
++    var id: String { rawValue }
++
++    var title: String {
++        switch self {
++        case .all: return "All words"
++        case .withReplacement: return "With replacement"
++        case .plain: return "Plain words"
++        }
++    }
++}
++
++enum DictionaryThresholdFilter: String, CaseIterable, Identifiable, Sendable {
++    case all, strict, standard, loose
++
++    var id: String { rawValue }
++
++    var title: String {
++        switch self {
++        case .all: return "Any threshold"
++        case .strict: return "Strict, above 85%"
++        case .standard: return "Default, 85%"
++        case .loose: return "Loose, below 85%"
++        }
++    }
++}
++
++enum DictionaryTagFilter: Hashable, Sendable {
++    case all
++    case untagged
++    case tag(String)
++}
++
++struct DictionaryTagCount: Equatable, Sendable {
++    let tag: String
++    let count: Int
++}
++
++struct DictionaryQuery: Equatable, Sendable {
++    var search = ""
++    var sort: DictionarySort = .newest
++    var replacement: DictionaryReplacementFilter = .all
++    var threshold: DictionaryThresholdFilter = .all
++    var tag: DictionaryTagFilter = .all
++
++    var isFiltering: Bool {
++        !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
++            || replacement != .all || threshold != .all || tag != .all
++    }
++
++    mutating func clearFilters() {
++        search = ""
++        replacement = .all
++        threshold = .all
++        tag = .all
++    }
++
++    func resolved(against words: [CustomWord]) -> DictionaryQuery {
++        guard case let .tag(name) = tag else { return self }
++        let key = name.lowercased()
++        guard !words.contains(where: { $0.tags.contains { $0.lowercased() == key } }) else { return self }
++        var copy = self
++        copy.tag = .all
++        return copy
++    }
++}
++
++enum DictionaryBrowser {
++    static let defaultThresholdPercent = 85
++
++    static func foldedKey(_ text: String) -> String {
++        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
++    }
++
++    static func matches(_ word: CustomWord, query: DictionaryQuery) -> Bool {
++        let needle = foldedKey(query.search.trimmingCharacters(in: .whitespacesAndNewlines))
++        if !needle.isEmpty,
++           !foldedKey(word.word).contains(needle),
++           !foldedKey(word.replacement ?? "").contains(needle) {
++            return false
++        }
++        let hasReplacement = !(word.replacement ?? "").isEmpty
++        switch query.replacement {
++        case .all: break
++        case .withReplacement: if !hasReplacement { return false }
++        case .plain: if hasReplacement { return false }
++        }
++        let percent = Int((word.matchingThreshold * 100).rounded())
++        switch query.threshold {
++        case .all: break
++        case .strict: if percent <= defaultThresholdPercent { return false }
++        case .standard: if percent != defaultThresholdPercent { return false }
++        case .loose: if percent >= defaultThresholdPercent { return false }
++        }
++        switch query.tag {
++        case .all: break
++        case .untagged: if !word.tags.isEmpty { return false }
++        case let .tag(name):
++            let key = name.lowercased()
++            if !word.tags.contains(where: { $0.lowercased() == key }) { return false }
++        }
++        return true
++    }
++
++    static func sorted(_ words: [CustomWord], by sort: DictionarySort) -> [CustomWord] {
++        let indexed = Array(words.enumerated())
++        switch sort {
++        case .oldest, .newest:
++            let oldest = indexed.sorted { a, b in
++                switch (a.element.addedAt, b.element.addedAt) {
++                case (nil, nil): return a.offset < b.offset
++                case (nil, _): return true
++                case (_, nil): return false
++                case let (x?, y?): return x == y ? a.offset < b.offset : x < y
++                }
++            }.map(\.element)
++            return sort == .oldest ? oldest : Array(oldest.reversed())
++        case .alphabetical, .reverseAlphabetical:
++            let ascending = sort == .alphabetical
++            let keyed = indexed.map { (offset: $0.offset, element: $0.element, key: foldedKey($0.element.word)) }
++            return keyed.sorted { a, b in
++                if a.key == b.key { return a.offset < b.offset }
++                return ascending ? a.key < b.key : a.key > b.key
++            }.map(\.element)
++        }
++    }
++
++    static func visible(_ words: [CustomWord], query: DictionaryQuery) -> [CustomWord] {
++        let resolved = query.resolved(against: words)
++        return sorted(words.filter { matches($0, query: resolved) }, by: resolved.sort)
++    }
++
++    static func tagCounts(in words: [CustomWord]) -> [DictionaryTagCount] {
++        var spelling: [String: String] = [:]
++        var counts: [String: Int] = [:]
++        for word in words {
++            for tag in word.tags {
++                let key = tag.lowercased()
++                if spelling[key] == nil { spelling[key] = tag }
++                counts[key, default: 0] += 1
++            }
++        }
++        return counts.keys
++            .sorted { foldedKey($0) < foldedKey($1) }
++            .map { DictionaryTagCount(tag: spelling[$0] ?? $0, count: counts[$0] ?? 0) }
++    }
++
++    static func displayedTagFilter(_ filter: DictionaryTagFilter, tagCounts: [DictionaryTagCount]) -> DictionaryTagFilter {
++        guard case let .tag(name) = filter else { return filter }
++        let key = name.lowercased()
++        guard let match = tagCounts.first(where: { $0.tag.lowercased() == key }) else { return .all }
++        return .tag(match.tag)
++    }
++
++    static func canonicalTag(_ raw: String, existing: [String]) -> String? {
++        guard let cleaned = CustomWord.normalizedTags([raw]).first else { return nil }
++        let key = cleaned.lowercased()
++        return existing.first { $0.lowercased() == key } ?? cleaned
++    }
++
++    static func countLabel(visible: Int, total: Int) -> String {
++        let noun = total == 1 ? "word" : "words"
++        return visible == total ? "\(total) \(noun)" : "\(visible) of \(total) \(noun)"
++    }
++
++    static func effectiveSelection(_ selection: Set<UUID>, visible: [CustomWord]) -> Set<UUID> {
++        selection.intersection(visible.map(\.id))
++    }
++
++    static func deleteTitle(count: Int) -> String {
++        count == 1 ? "Delete 1 word?" : "Delete \(count) words?"
++    }
++}
++
++enum DictionaryEdits {
++    static func adding(tag: String, to ids: Set<UUID>, in words: [CustomWord]) -> [CustomWord] {
++        let existing = DictionaryBrowser.tagCounts(in: words).map(\.tag)
++        guard let canonical = DictionaryBrowser.canonicalTag(tag, existing: existing) else { return words }
++        return words.map { word in
++            guard ids.contains(word.id) else { return word }
++            var copy = word
++            copy.tags = CustomWord.normalizedTags(word.tags + [canonical])
++            return copy
++        }
++    }
++
++    static func removing(tag: String, from ids: Set<UUID>, in words: [CustomWord]) -> [CustomWord] {
++        let key = tag.lowercased()
++        return words.map { word in
++            guard ids.contains(word.id) else { return word }
++            var copy = word
++            copy.tags = word.tags.filter { $0.lowercased() != key }
++            return copy
++        }
++    }
++
++    static func removing(ids: Set<UUID>, from words: [CustomWord]) -> [CustomWord] {
++        words.filter { !ids.contains($0.id) }
++    }
++}
+diff --git a/native/MuesliNative/Sources/MuesliNativeApp/DictionaryBrowserViews.swift b/native/MuesliNative/Sources/MuesliNativeApp/DictionaryBrowserViews.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..d2654172b9bb648c1c2d18644acf0733722e70b8
+--- /dev/null
++++ b/native/MuesliNative/Sources/MuesliNativeApp/DictionaryBrowserViews.swift
+@@ -0,0 +1,322 @@
++import SwiftUI
++import MuesliCore
++
++enum DictionaryBrowserMetrics {
++    static let selectionWidth: CGFloat = 22
++    static let tagsWidth: CGFloat = 150
++    static let visibleChipLimit = 2
++}
++
++@MainActor
++final class DictionaryBrowserState: ObservableObject {
++    static let shared = DictionaryBrowserState()
++    @Published var query = DictionaryQuery()
++}
++
++@MainActor
++extension MuesliController {
++    func removeCustomWords(ids: Set<UUID>) {
++        guard !ids.isEmpty else { return }
++        updateConfig { $0.customWords = DictionaryEdits.removing(ids: ids, from: $0.customWords) }
++    }
++
++    func addTag(_ tag: String, toCustomWords ids: Set<UUID>) {
++        guard !ids.isEmpty else { return }
++        updateConfig { $0.customWords = DictionaryEdits.adding(tag: tag, to: ids, in: $0.customWords) }
++    }
++
++    func removeTag(_ tag: String, fromCustomWords ids: Set<UUID>) {
++        guard !ids.isEmpty else { return }
++        updateConfig { $0.customWords = DictionaryEdits.removing(tag: tag, from: ids, in: $0.customWords) }
++    }
++}
++
++struct DictionaryBrowserBar: View {
++    @Binding var query: DictionaryQuery
++    let tagCounts: [DictionaryTagCount]
++    let visibleCount: Int
++    let totalCount: Int
++    let selectedCount: Int
++    let onAddTagToSelection: (String) -> Void
++    let onDeleteSelection: () -> Void
++    let onClearSelection: () -> Void
++
++    @State private var isAddingTag = false
++
++    private var tagSelection: Binding<DictionaryTagFilter> {
++        Binding(
++            get: { DictionaryBrowser.displayedTagFilter(query.tag, tagCounts: tagCounts) },
++            set: { query.tag = $0 }
++        )
++    }
++
++    private func barButton(_ title: String, tint: Color = MuesliTheme.textPrimary, action: @escaping () -> Void) -> some View {
++        Button(action: action) {
++            Text(title)
++                .font(MuesliTheme.caption())
++                .foregroundStyle(tint)
++                .padding(.horizontal, MuesliTheme.spacing8)
++                .padding(.vertical, MuesliTheme.spacing4)
++        }
++        .buttonStyle(.muesli(.secondary))
++    }
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
++            HStack(spacing: MuesliTheme.spacing8) {
++                Image(systemName: "magnifyingglass")
++                    .font(.system(size: 12, weight: .medium))
++                    .foregroundStyle(MuesliTheme.textTertiary)
++                    .accessibilityHidden(true)
++                TextField("Search words and replacements", text: $query.search)
++                    .textFieldStyle(.roundedBorder)
++                    .frame(maxWidth: .infinity)
++                Picker("Sort", selection: $query.sort) {
++                    ForEach(DictionarySort.allCases) { sort in
++                        Text(sort.title).tag(sort)
++                    }
++                }
++                .fixedSize()
++            }
++            HStack(spacing: MuesliTheme.spacing8) {
++                Picker("Replacement", selection: $query.replacement) {
++                    ForEach(DictionaryReplacementFilter.allCases) { filter in
++                        Text(filter.title).tag(filter)
++                    }
++                }
++                .labelsHidden()
++                .fixedSize()
++                Picker("Threshold", selection: $query.threshold) {
++                    ForEach(DictionaryThresholdFilter.allCases) { filter in
++                        Text(filter.title).tag(filter)
++                    }
++                }
++                .labelsHidden()
++                .fixedSize()
++                Picker("Tag", selection: tagSelection) {
++                    Text("All tags").tag(DictionaryTagFilter.all)
++                    Text("Untagged").tag(DictionaryTagFilter.untagged)
++                    ForEach(tagCounts, id: \.tag) { entry in
++                        Text("\(entry.tag) (\(entry.count))").tag(DictionaryTagFilter.tag(entry.tag))
++                    }
++                }
++                .labelsHidden()
++                .fixedSize()
++                if query.isFiltering {
++                    barButton("Clear filters") { query.clearFilters() }
++                }
++                Spacer(minLength: MuesliTheme.spacing8)
++                Text(DictionaryBrowser.countLabel(visible: visibleCount, total: totalCount))
++                    .font(MuesliTheme.caption())
++                    .foregroundStyle(MuesliTheme.textSecondary)
++                    .lineLimit(1)
++            }
++            if selectedCount > 0 {
++                HStack(spacing: MuesliTheme.spacing8) {
++                    Text("\(selectedCount) selected")
++                        .font(MuesliTheme.captionMedium())
++                        .foregroundStyle(MuesliTheme.textPrimary)
++                    barButton("Add tag") { isAddingTag = true }
++                        .popover(isPresented: $isAddingTag, arrowEdge: .bottom) {
++                            DictionaryTagEditor(
++                                tags: [],
++                                allTags: tagCounts.map(\.tag),
++                                onAdd: { tag in
++                                    onAddTagToSelection(tag)
++                                    isAddingTag = false
++                                },
++                                onRemove: { _ in }
++                            )
++                        }
++                    barButton("Delete", tint: MuesliTheme.recording, action: onDeleteSelection)
++                    barButton("Clear selection", action: onClearSelection)
++                    Spacer(minLength: 0)
++                }
++            }
++        }
++        .padding(.horizontal, MuesliTheme.spacing16)
++        .padding(.vertical, MuesliTheme.spacing12)
++    }
++}
++
++struct DictionarySelectionToggle: View {
++    let isOn: Bool
++    let label: String
++    let action: () -> Void
++
++    var body: some View {
++        Button(action: action) {
++            Image(systemName: isOn ? "checkmark.square.fill" : "square")
++                .font(.system(size: 14))
++                .foregroundStyle(isOn ? MuesliTheme.accent : MuesliTheme.textTertiary)
++                .frame(width: DictionaryBrowserMetrics.selectionWidth, height: DictionaryBrowserMetrics.selectionWidth)
++                .contentShape(Rectangle())
++        }
++        .buttonStyle(.plain)
++        .help(label)
++        .accessibilityLabel(label)
++        .accessibilityValue(isOn ? "Selected" : "Not selected")
++    }
++}
++
++struct DictionaryTagsCell: View {
++    let tags: [String]
++    let allTags: [String]
++    let onAdd: (String) -> Void
++    let onRemove: (String) -> Void
++
++    @State private var isPresented = false
++
++    var body: some View {
++        Button {
++            isPresented = true
++        } label: {
++            HStack(spacing: MuesliTheme.spacing4) {
++                if tags.isEmpty {
++                    Image(systemName: "tag")
++                        .font(.system(size: 11))
++                        .foregroundStyle(MuesliTheme.textTertiary)
++                } else {
++                    ForEach(Array(tags.prefix(DictionaryBrowserMetrics.visibleChipLimit)), id: \.self) { tag in
++                        Text(tag)
++                            .font(MuesliTheme.metadata())
++                            .foregroundStyle(MuesliTheme.textSecondary)
++                            .lineLimit(1)
++                            .truncationMode(.tail)
++                            .padding(.horizontal, 6)
++                            .padding(.vertical, 3)
++                            .background(MuesliTheme.surfacePrimary)
++                            .clipShape(Capsule())
++                    }
++                    if tags.count > DictionaryBrowserMetrics.visibleChipLimit {
++                        Text("+\(tags.count - DictionaryBrowserMetrics.visibleChipLimit)")
++                            .font(MuesliTheme.metadata())
++                            .foregroundStyle(MuesliTheme.textTertiary)
++                            .fixedSize()
++                    }
++                }
++                Spacer(minLength: 0)
++            }
++            .frame(width: DictionaryBrowserMetrics.tagsWidth, alignment: .leading)
++            .frame(minHeight: 28)
++            .contentShape(Rectangle())
++        }
++        .buttonStyle(.plain)
++        .popover(isPresented: $isPresented, arrowEdge: .bottom) {
++            DictionaryTagEditor(tags: tags, allTags: allTags, onAdd: onAdd, onRemove: onRemove)
++        }
++        .help("Edit tags")
++        .accessibilityLabel("Edit tags")
++        .accessibilityValue(tags.isEmpty ? "No tags" : tags.joined(separator: ", "))
++    }
++}
++
++struct DictionaryTagEditor: View {
++    let tags: [String]
++    let allTags: [String]
++    let onAdd: (String) -> Void
++    let onRemove: (String) -> Void
++
++    @State private var draft = ""
++
++    private var unusedTags: [String] {
++        let carried = Set(tags.map { $0.lowercased() })
++        return allTags.filter { !carried.contains($0.lowercased()) }
++    }
++
++    private func submitDraft() {
++        let cleaned = draft.trimmingCharacters(in: .whitespacesAndNewlines)
++        draft = ""
++        guard !cleaned.isEmpty else { return }
++        onAdd(cleaned)
++    }
++
++    var body: some View {
++        VStack(alignment: .leading, spacing: MuesliTheme.spacing12) {
++            if !tags.isEmpty {
++                VStack(alignment: .leading, spacing: MuesliTheme.spacing4) {
++                    ForEach(tags, id: \.self) { tag in
++                        HStack(spacing: MuesliTheme.spacing4) {
++                            Text(tag)
++                                .font(MuesliTheme.caption())
++                                .foregroundStyle(MuesliTheme.textPrimary)
++                                .lineLimit(1)
++                            Button {
++                                onRemove(tag)
++                            } label: {
++                                Image(systemName: "xmark")
++                                    .font(.system(size: 9, weight: .bold))
++                                    .foregroundStyle(MuesliTheme.textTertiary)
++                            }
++                            .buttonStyle(.plain)
++                            .help("Remove tag \(tag)")
++                            .accessibilityLabel("Remove tag \(tag)")
++                        }
++                        .padding(.horizontal, 8)
++                        .padding(.vertical, 4)
++                        .background(MuesliTheme.surfacePrimary)
++                        .clipShape(Capsule())
++                    }
++                }
++            }
++            TextField("New tag", text: $draft)
++                .textFieldStyle(.roundedBorder)
++                .onSubmit(submitDraft)
++            if !unusedTags.isEmpty {
++                Text("Existing tags")
++                    .font(MuesliTheme.caption())
++                    .foregroundStyle(MuesliTheme.textTertiary)
++                ScrollView {
++                    VStack(alignment: .leading, spacing: 2) {
++                        ForEach(unusedTags, id: \.self) { tag in
++                            Button {
++                                onAdd(tag)
++                            } label: {
++                                Text(tag)
++                                    .font(MuesliTheme.caption())
++                                    .foregroundStyle(MuesliTheme.textPrimary)
++                                    .lineLimit(1)
++                                    .frame(maxWidth: .infinity, alignment: .leading)
++                                    .padding(.vertical, 3)
++                                    .contentShape(Rectangle())
++                            }
++                            .buttonStyle(.plain)
++                            .accessibilityLabel("Add tag \(tag)")
++                        }
++                    }
++                }
++                .frame(height: min(CGFloat(unusedTags.count) * 24, 168))
++            }
++        }
++        .padding(MuesliTheme.spacing16)
++        .frame(width: 240)
++    }
++}
++
++struct DictionaryFilterEmptyState: View {
++    let onClear: () -> Void
++
++    var body: some View {
++        VStack(spacing: MuesliTheme.spacing8) {
++            Image(systemName: "line.3.horizontal.decrease.circle")
++                .font(.system(size: 28))
++                .foregroundStyle(MuesliTheme.textTertiary)
++            Text("No words match")
++                .font(MuesliTheme.body())
++                .foregroundStyle(MuesliTheme.textSecondary)
++            Text("Change the search or clear the filters.")
++                .font(MuesliTheme.caption())
++                .foregroundStyle(MuesliTheme.textTertiary)
++            Button(action: onClear) {
++                Text("Clear filters")
++                    .font(MuesliTheme.caption())
++                    .foregroundStyle(MuesliTheme.textPrimary)
++                    .padding(.horizontal, MuesliTheme.spacing8)
++                    .padding(.vertical, MuesliTheme.spacing4)
++            }
++            .buttonStyle(.muesli(.secondary))
++        }
++        .frame(maxWidth: .infinity)
++        .padding(MuesliTheme.spacing32)
++    }
++}
+diff --git a/native/MuesliNative/Sources/MuesliNativeApp/DictionaryView.swift b/native/MuesliNative/Sources/MuesliNativeApp/DictionaryView.swift
+index 90b7dd1ddeaf8602018885df1ae9772a1d19b013..9f7dc1aeeacfa52127a1c565bb55080c0d330179 100644
+--- a/native/MuesliNative/Sources/MuesliNativeApp/DictionaryView.swift
++++ b/native/MuesliNative/Sources/MuesliNativeApp/DictionaryView.swift
+@@ -21,6 +21,9 @@ struct DictionaryView: View {
+     @State private var newThreshold = 0.85
+     @State private var isShowingAccessibilityPrompt = false
+     @State private var suggestionPage = 0
++    @ObservedObject private var browser = DictionaryBrowserState.shared
++    @State private var selection: Set<UUID> = []
++    @State private var isConfirmingBulkDelete = false
+     var body: some View {
+         ScrollView {
+             VStack(alignment: .leading, spacing: MuesliTheme.spacing24) {
+@@ -60,6 +63,35 @@ struct DictionaryView: View {
+         } message: {
+             Text(appState.dictionaryFileMessage ?? "")
+         }
++        .confirmationDialog(
++            DictionaryBrowser.deleteTitle(count: shownSelection.count),
++            isPresented: $isConfirmingBulkDelete
++        ) {
++            Button("Delete", role: .destructive) {
++                controller.removeCustomWords(ids: shownSelection)
++                selection = []
++            }
++            Button("Cancel", role: .cancel) {}
++        } message: {
++            Text("This removes the selected words from the dictionary. Export the dictionary first to keep a copy.")
++        }
++    }
++
++    private var shownWords: [CustomWord] {
++        DictionaryBrowser.visible(appState.config.customWords, query: browser.query)
++    }
++
++    private var shownSelection: Set<UUID> {
++        guard !selection.isEmpty else { return [] }
++        return DictionaryBrowser.effectiveSelection(selection, visible: shownWords)
++    }
++
++    private func toggleSelection(_ id: UUID) {
++        if selection.contains(id) {
++            selection.remove(id)
++        } else {
++            selection.insert(id)
++        }
+     }
+ 
+     private var header: some View {
+@@ -272,8 +304,26 @@ struct DictionaryView: View {
+     }
+ 
+     private var wordList: some View {
+-        VStack(spacing: 0) {
+-            columnHeader
++        let words = appState.config.customWords
++        let shown = shownWords
++        let chosen = DictionaryBrowser.effectiveSelection(selection, visible: shown)
++        let tagCounts = DictionaryBrowser.tagCounts(in: words)
++        let allTags = tagCounts.map(\.tag)
++        return VStack(spacing: 0) {
++            if !words.isEmpty {
++                DictionaryBrowserBar(
++                    query: $browser.query,
++                    tagCounts: tagCounts,
++                    visibleCount: shown.count,
++                    totalCount: words.count,
++                    selectedCount: chosen.count,
++                    onAddTagToSelection: { controller.addTag($0, toCustomWords: chosen) },
++                    onDeleteSelection: { isConfirmingBulkDelete = true },
++                    onClearSelection: { selection = [] }
++                )
++                Divider().background(MuesliTheme.surfaceBorder)
++            }
++            columnHeader(shown: shown, chosen: chosen)
+             Divider().background(MuesliTheme.surfaceBorder)
+ 
+             if isAdding {
+@@ -281,11 +331,19 @@ struct DictionaryView: View {
+                 Divider().background(MuesliTheme.surfaceBorder)
+             }
+ 
+-            if appState.config.customWords.isEmpty && !isAdding {
++            if words.isEmpty && !isAdding {
+                 emptyState
++            } else if shown.isEmpty && !isAdding {
++                DictionaryFilterEmptyState { browser.query.clearFilters() }
+             } else {
+-                ForEach(appState.config.customWords) { word in
+-                    DictionaryWordEditorRow(word: word, controller: controller)
++                ForEach(shown) { word in
++                    DictionaryWordEditorRow(
++                        word: word,
++                        controller: controller,
++                        allTags: allTags,
++                        isSelected: chosen.contains(word.id),
++                        onToggleSelection: { toggleSelection(word.id) }
++                    )
+                     Divider().background(MuesliTheme.surfaceBorder)
+                 }
+             }
+@@ -314,8 +372,15 @@ struct DictionaryView: View {
+         .padding(MuesliTheme.spacing32)
+     }
+ 
+-    private var columnHeader: some View {
++    private func columnHeader(shown: [CustomWord], chosen: Set<UUID>) -> some View {
+         HStack(spacing: MuesliTheme.spacing8) {
++            DictionarySelectionToggle(
++                isOn: !shown.isEmpty && chosen.count == shown.count,
++                label: "Select all shown words"
++            ) {
++                selection = chosen.count == shown.count ? [] : Set(shown.map(\.id))
++            }
++            .disabled(shown.isEmpty)
+             Text("Match")
+                 .frame(maxWidth: .infinity, alignment: .leading)
+             Color.clear
+@@ -324,6 +389,8 @@ struct DictionaryView: View {
+                 .frame(maxWidth: .infinity, alignment: .leading)
+             Text("Threshold")
+                 .frame(width: DictionaryRowMetrics.thresholdWidth, alignment: .leading)
++            Text("Tags")
++                .frame(width: DictionaryBrowserMetrics.tagsWidth, alignment: .leading)
+             Color.clear
+                 .frame(width: DictionaryRowMetrics.actionsWidth)
+         }
+@@ -335,6 +402,7 @@ struct DictionaryView: View {
+ 
+     private var addWordRow: some View {
+         HStack(spacing: MuesliTheme.spacing8) {
++            Color.clear.frame(width: DictionaryBrowserMetrics.selectionWidth)
+             TextField("Word", text: $newWord)
+                 .textFieldStyle(.roundedBorder)
+                 .frame(maxWidth: .infinity)
+@@ -346,6 +414,7 @@ struct DictionaryView: View {
+                 .textFieldStyle(.roundedBorder)
+                 .frame(maxWidth: .infinity)
+             ThresholdEditor(value: $newThreshold)
++            Color.clear.frame(width: DictionaryBrowserMetrics.tagsWidth)
+             DictionaryIconButton(
+                 systemName: "checkmark",
+                 label: "Add word",
+@@ -359,9 +428,11 @@ struct DictionaryView: View {
+                     CustomWord(
+                         word: trimmedWord,
+                         replacement: replacement.isEmpty ? nil : replacement,
+-                        matchingThreshold: newThreshold
++                        matchingThreshold: newThreshold,
++                        addedAt: Date()
+                     )
+                 )
++                browser.query.clearFilters()
+                 isAdding = false
+                 newWord = ""
+                 newReplacement = ""
+@@ -440,14 +511,20 @@ private struct DictionarySuggestionRow: View {
+ private struct DictionaryWordEditorRow: View {
+     let word: CustomWord
+     let controller: MuesliController
++    let allTags: [String]
++    let isSelected: Bool
++    let onToggleSelection: () -> Void
+ 
+     @State private var draftWord: String
+     @State private var draftReplacement: String
+     @State private var draftThreshold: Double
+ 
+-    init(word: CustomWord, controller: MuesliController) {
++    init(word: CustomWord, controller: MuesliController, allTags: [String], isSelected: Bool, onToggleSelection: @escaping () -> Void) {
+         self.word = word
+         self.controller = controller
++        self.allTags = allTags
++        self.isSelected = isSelected
++        self.onToggleSelection = onToggleSelection
+         _draftWord = State(initialValue: word.word)
+         _draftReplacement = State(initialValue: word.replacement ?? "")
+         _draftThreshold = State(initialValue: word.matchingThreshold)
+@@ -469,6 +546,7 @@ private struct DictionaryWordEditorRow: View {
+ 
+     var body: some View {
+         HStack(spacing: MuesliTheme.spacing8) {
++            DictionarySelectionToggle(isOn: isSelected, label: "Select \(word.word)", action: onToggleSelection)
+             TextField("Word", text: $draftWord)
+                 .textFieldStyle(.roundedBorder)
+                 .frame(maxWidth: .infinity)
+@@ -480,6 +558,12 @@ private struct DictionaryWordEditorRow: View {
+                 .textFieldStyle(.roundedBorder)
+                 .frame(maxWidth: .infinity)
+             ThresholdEditor(value: $draftThreshold)
++            DictionaryTagsCell(
++                tags: word.tags,
++                allTags: allTags,
++                onAdd: { controller.addTag($0, toCustomWords: [word.id]) },
++                onRemove: { controller.removeTag($0, fromCustomWords: [word.id]) }
++            )
+             DictionaryIconButton(
+                 systemName: "checkmark",
+                 label: "Save word",
+@@ -491,7 +575,9 @@ private struct DictionaryWordEditorRow: View {
+                         id: word.id,
+                         word: trimmedWord,
+                         replacement: trimmedReplacement.isEmpty ? nil : trimmedReplacement,
+-                        matchingThreshold: draftThreshold
++                        matchingThreshold: draftThreshold,
++                        addedAt: word.addedAt,
++                        tags: word.tags
+                     )
+                 )
+             }
+diff --git a/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift b/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift
+index 994af5da5b53aedccc3f76732fb988b5a995ef8c..be00390c5374b859dd7b2a0df434ec0a5fd01f8c 100644
+--- a/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift
++++ b/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift
+@@ -5299,7 +5299,7 @@ public final class MuesliController: NSObject {
+             if !config.customWords.contains(where: {
+                 DictionarySuggestion.key(observed: $0.word, replacement: $0.targetWord) == key
+             }) {
+-                config.customWords.append(suggestion.customWord)
++                config.customWords.append(suggestion.customWord.stamped(at: Date()))
+             }
+             config.dictionarySuggestions.removeAll { $0.key == key }
+             config.dismissedDictionarySuggestionKeys.removeAll { $0 == key }
+diff --git a/native/MuesliNative/Tests/MuesliTests/CustomWordMetadataTests.swift b/native/MuesliNative/Tests/MuesliTests/CustomWordMetadataTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..0fe065433be56bad9cb806f45ece4dc7d760f5f7
+--- /dev/null
++++ b/native/MuesliNative/Tests/MuesliTests/CustomWordMetadataTests.swift
+@@ -0,0 +1,249 @@
++import Foundation
++import Testing
++@testable import MuesliCore
++
++@Suite("Custom word metadata")
++struct CustomWordMetadataTests {
++    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
++    private let one = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
++
++    @Test("A legacy entry decodes with no date and no tags")
++    func legacyEntryDecodesWithoutMetadata() throws {
++        let word = try JSONDecoder().decode(CustomWord.self, from: Data(#"{"word":"a"}"#.utf8))
++
++        #expect(word.addedAt == nil)
++        #expect(word.tags == [])
++    }
++
++    @Test("Metadata decodes and its tags are normalized")
++    func metadataDecodesAndNormalizes() throws {
++        let text = #"{"word":"a","added_at":"2027-01-15T08:00:00Z","tags":[" Client ","client","Food  Drink",""]}"#
++
++        let word = try JSONDecoder().decode(CustomWord.self, from: Data(text.utf8))
++
++        #expect(word.addedAt == t0)
++        #expect(word.tags == ["Client", "Food Drink"])
++    }
++
++    @Test("Bad metadata is read as absent instead of failing")
++    func badMetadataNeverFailsDecoding() throws {
++        let texts = [
++            #"{"word":"a","added_at":12,"tags":"client"}"#,
++            #"{"word":"a","added_at":"yesterday","tags":[1,2]}"#,
++            #"{"word":"a","added_at":null,"tags":null}"#,
++        ]
++
++        for text in texts {
++            let word = try JSONDecoder().decode(CustomWord.self, from: Data(text.utf8))
++
++            #expect(word.addedAt == nil)
++            #expect(word.tags == [])
++        }
++
++        let listText = #"[{"word":"a","tags":7},{"word":"b","added_at":false}]"#
++        let list = try JSONDecoder().decode([CustomWord].self, from: Data(listText.utf8))
++
++        #expect(list.map(\.word) == ["a", "b"])
++    }
++
++    @Test("A legacy entry still encodes to the same three keys")
++    func legacyEntryEncodesAsBefore() throws {
++        let sorted = JSONEncoder()
++        sorted.outputFormatting = [.sortedKeys]
++        let word = CustomWord(id: one, word: "a", replacement: nil)
++
++        let json = String(decoding: try sorted.encode(word), as: UTF8.self)
++
++        #expect(json == #"{"id":"00000000-0000-0000-0000-000000000001","matching_threshold":0.85,"word":"a"}"#)
++    }
++
++    @Test("Metadata encodes as an ISO string and a tag list")
++    func metadataEncodesAsStringAndList() throws {
++        let rich = CustomWord(
++            id: one,
++            word: "a",
++            replacement: "b",
++            addedAt: Date(timeIntervalSince1970: 1_800_000_000.75),
++            tags: ["Client"]
++        )
++        let sorted = JSONEncoder()
++        sorted.outputFormatting = [.sortedKeys]
++
++        #expect(rich.addedAt == t0)
++
++        let json = String(decoding: try sorted.encode(rich), as: UTF8.self)
++        #expect(
++            json
++                == #"{"added_at":"2027-01-15T08:00:00Z","id":"00000000-0000-0000-0000-000000000001","matching_threshold":0.85,"replacement":"b","tags":["Client"],"word":"a"}"#
++        )
++
++        let decoded = try JSONDecoder().decode(CustomWord.self, from: Data(json.utf8))
++        #expect(decoded == rich)
++    }
++
++    @Test("A reader with fixed keys writes the entry back without metadata")
++    func readerWithFixedKeysDropsMetadata() throws {
++        struct PinShaped: Codable {
++            var id: UUID
++            var word: String
++            var replacement: String?
++            var matching_threshold: Double
++        }
++
++        let text = #"{"added_at":"2027-01-15T08:00:00Z","id":"00000000-0000-0000-0000-000000000001","matching_threshold":0.85,"replacement":"b","tags":["Client"],"word":"a"}"#
++        let pin = try JSONDecoder().decode(PinShaped.self, from: Data(text.utf8))
++        let sorted = JSONEncoder()
++        sorted.outputFormatting = [.sortedKeys]
++
++        let json = String(decoding: try sorted.encode(pin), as: UTF8.self)
++
++        #expect(
++            json
++                == #"{"id":"00000000-0000-0000-0000-000000000001","matching_threshold":0.85,"replacement":"b","word":"a"}"#
++        )
++    }
++
++    @Test("A portable export carries metadata only when it is present")
++    func portableExportCarriesMetadataOnlyWhenPresent() throws {
++        let expected = [
++            "[",
++            "  {",
++            #"    "matching_threshold" : 0.9,"#,
++            #"    "replacement" : "muesli","#,
++            #"    "word" : "museli""#,
++            "  }",
++            "]",
++        ].joined(separator: "\n") + "\n"
++
++        let plain = [CustomWord(word: "museli", replacement: "muesli", matchingThreshold: 0.9)]
++        let plainText = String(decoding: try CustomWordDictionaryCodec.encode(plain), as: UTF8.self)
++
++        #expect(plainText == expected)
++
++        let rich = CustomWord(
++            id: one,
++            word: "a",
++            replacement: "b",
++            addedAt: Date(timeIntervalSince1970: 1_800_000_000.75),
++            tags: ["Client"]
++        )
++        let richText = String(decoding: try CustomWordDictionaryCodec.encode([rich]), as: UTF8.self)
++
++        #expect(richText.contains(#""added_at" : "2027-01-15T08:00:00Z""#))
++        #expect(richText.contains(#""tags""#))
++        #expect(!richText.contains(#""id""#))
++    }
++
++    @Test("Portable and config shapes both carry metadata")
++    func portableAndConfigShapesCarryMetadata() throws {
++        let rich = CustomWord(
++            id: one,
++            word: "a",
++            replacement: "b",
++            addedAt: Date(timeIntervalSince1970: 1_800_000_000.75),
++            tags: ["Client"]
++        )
++
++        let exported = try CustomWordDictionaryCodec.decode(CustomWordDictionaryCodec.encode([rich]))
++
++        #expect(exported.count == 1)
++        #expect(exported[0].addedAt == t0)
++        #expect(exported[0].tags == ["Client"])
++        #expect(exported[0].word == "a")
++        #expect(exported[0].replacement == "b")
++
++        let config = #"{"custom_words":[{"word":"a","tags":["t"],"added_at":"2027-01-15T08:00:00Z"}],"other":true}"#
++        let configured = try CustomWordDictionaryCodec.decode(Data(config.utf8))
++
++        #expect(configured[0].tags == ["t"])
++        #expect(configured[0].addedAt == t0)
++
++        let adjustments = #"[{"word":"a","tags":"x","added_at":5,"matching_threshold":0.99}]"#
++        let reported = try CustomWordDictionaryCodec.decodeReportingAdjustments(Data(adjustments.utf8))
++
++        #expect(reported.adjustedThresholdCount == 1)
++        #expect(reported.words[0].tags == [])
++    }
++
++    @Test("A merge stamps new entries and keeps the metadata of existing ones")
++    func mergeStampsNewEntriesAndKeepsExistingMetadata() {
++        let x = UUID()
++        let existing = [CustomWord(id: x, word: "Muesli", replacement: "Muesli", tags: ["Brand"])]
++        let imported = [
++            CustomWord(word: " muesli ", replacement: "Muesli", addedAt: t0, tags: ["brand", "Food"]),
++            CustomWord(word: "kubernete", replacement: "Kubernetes"),
++            CustomWord(word: "dated", replacement: nil, addedAt: t0.addingTimeInterval(-50), tags: ["Old"]),
++        ]
++
++        let result = CustomWordDictionaryCodec.merge(imported, into: existing, now: t0.addingTimeInterval(500.9))
++
++        #expect(result.addedCount == 2)
++        #expect(result.updatedCount == 1)
++        #expect(result.skippedCount == 0)
++        #expect(result.words[0].id == x)
++        #expect(result.words[0].addedAt == t0)
++        #expect(result.words[0].tags == ["Brand", "Food"])
++        #expect(result.words[1].addedAt == t0.addingTimeInterval(500))
++        #expect(result.words[1].tags == [])
++        #expect(result.words[2].addedAt == t0.addingTimeInterval(-50))
++        #expect(result.words[2].tags == ["Old"])
++    }
++
++    @Test("A legacy reimport leaves the existing metadata alone")
++    func legacyReimportKeepsMetadata() {
++        let x = UUID()
++        let kept = [CustomWord(id: x, word: "a", replacement: nil, addedAt: t0, tags: ["x"])]
++
++        let reimported = CustomWordDictionaryCodec.merge([CustomWord(word: "a", replacement: nil)], into: kept)
++
++        #expect(reimported.skippedCount == 1)
++        #expect(reimported.updatedCount == 0)
++        #expect(reimported.words == kept)
++
++        let dated = [CustomWord(word: "a", replacement: nil, addedAt: t0.addingTimeInterval(900))]
++        let restamped = CustomWordDictionaryCodec.merge(dated, into: kept)
++
++        #expect(restamped.skippedCount == 1)
++        #expect(restamped.words[0].addedAt == t0)
++    }
++
++    @Test("The matcher gives the same text whatever the metadata says")
++    func matcherIgnoresMetadata() {
++        let plain = [
++            CustomWord(word: "Caivex", replacement: "Caivex"),
++            CustomWord(word: "muesli native", replacement: "Muesli Native", matchingThreshold: 0.9),
++        ]
++        let tagged = [
++            CustomWord(
++                word: "Caivex",
++                replacement: "Caivex",
++                matchingThreshold: 0.85,
++                addedAt: t0,
++                tags: ["Caivex", "muesli"]
++            ),
++            CustomWord(
++                word: "muesli native",
++                replacement: "Muesli Native",
++                matchingThreshold: 0.9,
++                addedAt: t0,
++                tags: ["Caivex", "muesli"]
++            ),
++        ]
++        let text = "we talked to caivex, Kvex and museli native today."
++        let expected = "we talked to Caivex, Kvex and Muesli Native today."
++
++        #expect(CustomWordMatcher.apply(text: text, customWords: plain) == expected)
++        #expect(CustomWordMatcher.apply(text: text, customWords: tagged) == expected)
++    }
++
++    @Test("A stamp fills a missing date and nothing else")
++    func stampSetsOnlyAMissingDate() {
++        let stamped = CustomWord(word: "a", replacement: nil).stamped(at: t0.addingTimeInterval(500.9))
++        #expect(stamped.addedAt == t0.addingTimeInterval(500))
++
++        let dated = CustomWord(word: "a", replacement: nil, addedAt: t0)
++        #expect(dated.stamped(at: t0.addingTimeInterval(900)).addedAt == t0)
++
++        #expect(CustomWord.normalizedTags(["  a  b ", "A B", "", "c"]) == ["a b", "c"])
++    }
++}
+diff --git a/native/MuesliNative/Tests/MuesliTests/DictionaryBrowserTests.swift b/native/MuesliNative/Tests/MuesliTests/DictionaryBrowserTests.swift
+new file mode 100644
+index 0000000000000000000000000000000000000000..5edc584b2cb2ae682bd5504138c347a8aa1ea54c
+--- /dev/null
++++ b/native/MuesliNative/Tests/MuesliTests/DictionaryBrowserTests.swift
+@@ -0,0 +1,199 @@
++import Foundation
++import Testing
++import MuesliCore
++@testable import MuesliNativeApp
++
++@MainActor
++@Suite("Dictionary browser")
++struct DictionaryBrowserTests {
++    private let t0 = Date(timeIntervalSince1970: 1_800_000_000)
++
++    private func id(_ n: Int) -> UUID {
++        UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", n))!
++    }
++
++    private var words: [CustomWord] {
++        [
++            CustomWord(id: id(1), word: "zebra", replacement: nil),
++            CustomWord(id: id(2), word: "Caivex", replacement: "Caivex", matchingThreshold: 0.92, tags: ["Client"]),
++            CustomWord(id: id(3), word: "éclair", replacement: "Eclair", matchingThreshold: 0.70, addedAt: t0.addingTimeInterval(100), tags: ["Food"]),
++            CustomWord(id: id(4), word: "barter deal", replacement: "Barter", addedAt: t0, tags: ["client"]),
++            CustomWord(id: id(5), word: "Barter", replacement: "", addedAt: t0.addingTimeInterval(100)),
++        ]
++    }
++
++    private func shown(_ change: (inout DictionaryQuery) -> Void) -> [String] {
++        var query = DictionaryQuery()
++        query.sort = .oldest
++        change(&query)
++        return DictionaryBrowser.visible(words, query: query).map(\.word)
++    }
++
++    private func fixture() throws -> (MuesliController, ConfigStore, URL) {
++        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
++        let database = DictationStore(databaseURL: root.appendingPathComponent("test.db"))
++        try database.migrateIfNeeded()
++        let store = makeTestConfigStore(supportDirectory: root)
++        store.save(AppConfig())
++        return (MuesliController(runtime: .init(repoRoot: root, menuIcon: nil, appIcon: nil, bundlePath: nil),
++                                dictationStore: database, configStore: store), store, root)
++    }
++
++    @Test("Sorting by date treats undated words as the oldest")
++    func sortByDateTreatsUndatedWordsAsOldest() {
++        #expect(DictionaryBrowser.sorted(words, by: .oldest).map(\.word) == ["zebra", "Caivex", "barter deal", "éclair", "Barter"])
++        #expect(DictionaryBrowser.sorted(words, by: .newest).map(\.word) == ["Barter", "éclair", "barter deal", "Caivex", "zebra"])
++        #expect(DictionaryQuery().sort == .newest)
++        #expect(DictionarySort.allCases.map(\.title) == ["Recently added", "Oldest first", "A to Z", "Z to A"])
++    }
++
++    @Test("Letter sorts ignore case and diacritics")
++    func sortByLetterIgnoresCaseAndDiacritics() {
++        #expect(shown { $0.sort = .alphabetical } == ["Barter", "barter deal", "Caivex", "éclair", "zebra"])
++        #expect(shown { $0.sort = .reverseAlphabetical } == ["zebra", "éclair", "Caivex", "barter deal", "Barter"])
++        let echo = [CustomWord(word: "Echo", replacement: nil), CustomWord(word: "echo", replacement: nil)]
++        #expect(DictionaryBrowser.sorted(echo, by: .alphabetical).map(\.word) == ["Echo", "echo"])
++        #expect(DictionaryBrowser.sorted(echo, by: .reverseAlphabetical).map(\.word) == ["Echo", "echo"])
++    }
++
++    @Test("Search matches the word and the replacement")
++    func searchMatchesWordAndReplacement() {
++        #expect(shown { $0.search = "BART" } == ["barter deal", "Barter"])
++        #expect(shown { $0.search = " eclair " } == ["éclair"])
++        #expect(shown { $0.search = "Barter" } == ["barter deal", "Barter"])
++        #expect(shown { $0.search = "   " }.count == 5)
++        #expect(shown { $0.search = "nomatch" }.isEmpty)
++        let renamed = [CustomWord(word: "kvex", replacement: "Caivex"), CustomWord(word: "other", replacement: nil)]
++        var renamedQuery = DictionaryQuery()
++        renamedQuery.search = " CAIVEX "
++        #expect(DictionaryBrowser.visible(renamed, query: renamedQuery).map(\.word) == ["kvex"])
++    }
++
++    @Test("The replacement filter splits plain words")
++    func replacementFilterSplitsPlainWords() {
++        #expect(shown { $0.replacement = .withReplacement } == ["Caivex", "barter deal", "éclair"])
++        #expect(shown { $0.replacement = .plain } == ["zebra", "Barter"])
++        var plainQuery = DictionaryQuery()
++        plainQuery.replacement = .plain
++        #expect(DictionaryBrowser.matches(CustomWord(word: "empty", replacement: ""), query: plainQuery))
++    }
++
++    @Test("The threshold filter compares with the default")
++    func thresholdFilterComparesWithTheDefault() {
++        #expect(shown { $0.threshold = .strict } == ["Caivex"])
++        #expect(shown { $0.threshold = .standard } == ["zebra", "barter deal", "Barter"])
++        #expect(shown { $0.threshold = .loose } == ["éclair"])
++        #expect(Int((CustomWord(word: "x", replacement: nil).matchingThreshold * 100).rounded()) == DictionaryBrowser.defaultThresholdPercent)
++    }
++
++    @Test("The tag filter ignores case and drops a stale tag")
++    func tagFilterIgnoresCaseAndDropsAStaleTag() {
++        #expect(shown { $0.tag = .tag("CLIENT") } == ["Caivex", "barter deal"])
++        #expect(shown { $0.tag = .untagged } == ["zebra", "Barter"])
++        #expect(shown { $0.tag = .tag("gone") }.count == 5)
++        let counts = DictionaryBrowser.tagCounts(in: words)
++        #expect(counts == [DictionaryTagCount(tag: "Client", count: 2), DictionaryTagCount(tag: "Food", count: 1)])
++        #expect(DictionaryBrowser.displayedTagFilter(.tag("CLIENT"), tagCounts: counts) == .tag("Client"))
++        #expect(DictionaryBrowser.displayedTagFilter(.tag("gone"), tagCounts: counts) == .all)
++        #expect(DictionaryBrowser.displayedTagFilter(.untagged, tagCounts: counts) == .untagged)
++    }
++
++    @Test("Filters combine and clearing keeps the sort")
++    func filtersCombineAndClearKeepsTheSort() {
++        let combined = shown {
++            $0.search = "bar"
++            $0.replacement = .withReplacement
++            $0.threshold = .standard
++            $0.tag = .tag("client")
++        }
++        #expect(combined == ["barter deal"])
++        #expect(!DictionaryQuery().isFiltering)
++        var query = DictionaryQuery()
++        query.sort = .alphabetical
++        #expect(!query.isFiltering)
++        query.search = " x "
++        query.tag = .untagged
++        #expect(query.isFiltering)
++        query.clearFilters()
++        #expect(!query.isFiltering)
++        #expect(query.sort == .alphabetical)
++    }
++
++    @Test("The count and delete labels read as expected")
++    func countAndDeleteLabels() {
++        #expect(DictionaryBrowser.countLabel(visible: 5, total: 5) == "5 words")
++        #expect(DictionaryBrowser.countLabel(visible: 1, total: 1) == "1 word")
++        #expect(DictionaryBrowser.countLabel(visible: 2, total: 5) == "2 of 5 words")
++        #expect(DictionaryBrowser.countLabel(visible: 0, total: 0) == "0 words")
++        #expect(DictionaryBrowser.deleteTitle(count: 1) == "Delete 1 word?")
++        #expect(DictionaryBrowser.deleteTitle(count: 3) == "Delete 3 words?")
++    }
++
++    @Test("Selection covers only the shown words")
++    func selectionCoversOnlyShownWords() {
++        var query = DictionaryQuery()
++        query.tag = .tag("client")
++        let visible = DictionaryBrowser.visible(words, query: query)
++        #expect(DictionaryBrowser.effectiveSelection([id(1), id(2), id(99)], visible: visible) == [id(2)])
++        #expect(DictionaryEdits.removing(ids: [id(1), id(5)], from: words).map(\.id) == [id(2), id(3), id(4)])
++        #expect(DictionaryEdits.removing(ids: [], from: words) == words)
++    }
++
++    @Test("Tag edits reuse the existing spelling")
++    func tagEditsReuseTheExistingSpelling() {
++        let added = DictionaryEdits.adding(tag: " client ", to: [id(1), id(3)], in: words)
++        #expect(added[0].tags == ["Client"])
++        #expect(added[0].id == id(1))
++        #expect(added[0].addedAt == nil)
++        #expect(added[2].tags == ["Food", "Client"])
++        #expect(added[2].addedAt == t0.addingTimeInterval(100))
++        #expect(added[1] == words[1])
++        #expect(added[3] == words[3])
++        #expect(DictionaryEdits.adding(tag: "  ", to: [id(1)], in: words) == words)
++        #expect(DictionaryEdits.adding(tag: "Client", to: [id(2)], in: words) == words)
++        let stripped = DictionaryEdits.removing(tag: "CLIENT", from: [id(2)], in: words)
++        #expect(stripped[1].tags.isEmpty)
++        #expect(stripped[3].tags == ["client"])
++        #expect(DictionaryBrowser.canonicalTag("  food   drink ", existing: ["Food Drink"]) == "Food Drink")
++        #expect(DictionaryBrowser.canonicalTag("new", existing: []) == "new")
++        #expect(DictionaryBrowser.canonicalTag(" ", existing: ["a"]) == nil)
++    }
++
++    @Test("bulk edits persist through the config store")
++    func bulkEditsPersistThroughTheConfigStore() throws {
++        let (controller, store, root) = try fixture()
++        defer { try? FileManager.default.removeItem(at: root) }
++        let kept = CustomWord(word: "kept", replacement: "Kept", addedAt: t0, tags: ["Food"])
++        let plain = CustomWord(word: "plain", replacement: nil)
++        let doomed = CustomWord(word: "doomed", replacement: nil)
++        controller.addCustomWord(kept)
++        controller.addCustomWord(plain)
++        controller.addCustomWord(doomed)
++        controller.addTag(" client ", toCustomWords: [kept.id, plain.id])
++        controller.removeTag("FOOD", fromCustomWords: [kept.id])
++        controller.removeCustomWords(ids: [doomed.id])
++        let saved = store.load().customWords
++        #expect(saved.first { $0.id == kept.id }?.tags == ["client"])
++        #expect(saved.first { $0.id == kept.id }?.addedAt == t0)
++        #expect(saved.first { $0.id == plain.id }?.tags == ["client"])
++        #expect(saved.first { $0.id == plain.id }?.addedAt == nil)
++        #expect(!saved.contains { $0.id == doomed.id })
++        #expect(controller.appState.config.customWords == controller.config.customWords)
++    }
++
++    @Test("an accepted suggestion gets an added date")
++    func acceptedSuggestionGetsAnAddedDate() throws {
++        let (controller, _, root) = try fixture()
++        defer { try? FileManager.default.removeItem(at: root) }
++        let suggestion = DictionarySuggestion(observed: "kvex", replacement: "Caivex")
++        controller.updateConfig { $0.dictionarySuggestions = [suggestion] }
++        let before = Date()
++        controller.acceptDictionarySuggestion(id: suggestion.id)
++        let added = try #require(controller.config.customWords.first { $0.word == "kvex" })
++        let stamp = try #require(added.addedAt)
++        #expect(stamp.timeIntervalSince(before) > -1)
++        #expect(stamp.timeIntervalSince(before) < 60)
++        #expect(controller.config.dictionarySuggestions.isEmpty)
++    }
++}

@@ -5299,7 +5299,7 @@ public final class MuesliController: NSObject {
             if !config.customWords.contains(where: {
                 DictionarySuggestion.key(observed: $0.word, replacement: $0.targetWord) == key
             }) {
-                config.customWords.append(suggestion.customWord)
+                config.customWords.append(suggestion.customWord.stamped(at: Date()))
             }
             config.dictionarySuggestions.removeAll { $0.key == key }
             config.dismissedDictionarySuggestionKeys.removeAll { $0 == key }

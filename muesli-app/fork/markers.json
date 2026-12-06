@@ -8,5 +8,6 @@
   "0010-system-diarization-failure-signal.patch": "meeting-diarization-failures.log",
   "0011-defer-forced-chunk-rotation-to-speech-end.patch": "waiting for speech end",
   "0012-meeting-chat-excerpt-cap-and-stop-words.patch": "aan als bij dan dat de die dit",
-  "0013-meeting-custom-words.patch": "custom words changed"
+  "0013-meeting-custom-words.patch": "custom words changed",
+  "0014-dictionary-sort-filter-tags.patch": "Search words and replacements"
 }

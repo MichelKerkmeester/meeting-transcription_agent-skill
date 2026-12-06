@@ -21,6 +21,9 @@ struct DictionaryView: View {
     @State private var newThreshold = 0.85
     @State private var isShowingAccessibilityPrompt = false
     @State private var suggestionPage = 0
+    @ObservedObject private var browser = DictionaryBrowserState.shared
+    @State private var selection: Set<UUID> = []
+    @State private var isConfirmingBulkDelete = false
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MuesliTheme.spacing24) {
@@ -59,6 +62,35 @@ struct DictionaryView: View {
             Button("OK", role: .cancel) { appState.dictionaryFileMessage = nil }
         } message: {
             Text(appState.dictionaryFileMessage ?? "")
+        }
+        .confirmationDialog(
+            DictionaryBrowser.deleteTitle(count: shownSelection.count),
+            isPresented: $isConfirmingBulkDelete
+        ) {
+            Button("Delete", role: .destructive) {
+                controller.removeCustomWords(ids: shownSelection)
+                selection = []
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This removes the selected words from the dictionary. Export the dictionary first to keep a copy.")
+        }
+    }
+
+    private var shownWords: [CustomWord] {
+        DictionaryBrowser.visible(appState.config.customWords, query: browser.query)
+    }
+
+    private var shownSelection: Set<UUID> {
+        guard !selection.isEmpty else { return [] }
+        return DictionaryBrowser.effectiveSelection(selection, visible: shownWords)
+    }
+
+    private func toggleSelection(_ id: UUID) {
+        if selection.contains(id) {
+            selection.remove(id)
+        } else {
+            selection.insert(id)
         }
     }
 
@@ -272,8 +304,26 @@ struct DictionaryView: View {
     }
 
     private var wordList: some View {
-        VStack(spacing: 0) {
-            columnHeader
+        let words = appState.config.customWords
+        let shown = shownWords
+        let chosen = DictionaryBrowser.effectiveSelection(selection, visible: shown)
+        let tagCounts = DictionaryBrowser.tagCounts(in: words)
+        let allTags = tagCounts.map(\.tag)
+        return VStack(spacing: 0) {
+            if !words.isEmpty {
+                DictionaryBrowserBar(
+                    query: $browser.query,
+                    tagCounts: tagCounts,
+                    visibleCount: shown.count,
+                    totalCount: words.count,
+                    selectedCount: chosen.count,
+                    onAddTagToSelection: { controller.addTag($0, toCustomWords: chosen) },
+                    onDeleteSelection: { isConfirmingBulkDelete = true },
+                    onClearSelection: { selection = [] }
+                )
+                Divider().background(MuesliTheme.surfaceBorder)
+            }
+            columnHeader(shown: shown, chosen: chosen)
             Divider().background(MuesliTheme.surfaceBorder)
 
             if isAdding {
@@ -281,11 +331,19 @@ struct DictionaryView: View {
                 Divider().background(MuesliTheme.surfaceBorder)
             }
 
-            if appState.config.customWords.isEmpty && !isAdding {
+            if words.isEmpty && !isAdding {
                 emptyState
+            } else if shown.isEmpty && !isAdding {
+                DictionaryFilterEmptyState { browser.query.clearFilters() }
             } else {
-                ForEach(appState.config.customWords) { word in
-                    DictionaryWordEditorRow(word: word, controller: controller)
+                ForEach(shown) { word in
+                    DictionaryWordEditorRow(
+                        word: word,
+                        controller: controller,
+                        allTags: allTags,
+                        isSelected: chosen.contains(word.id),
+                        onToggleSelection: { toggleSelection(word.id) }
+                    )
                     Divider().background(MuesliTheme.surfaceBorder)
                 }
             }
@@ -314,8 +372,15 @@ struct DictionaryView: View {
         .padding(MuesliTheme.spacing32)
     }
 
-    private var columnHeader: some View {
+    private func columnHeader(shown: [CustomWord], chosen: Set<UUID>) -> some View {
         HStack(spacing: MuesliTheme.spacing8) {
+            DictionarySelectionToggle(
+                isOn: !shown.isEmpty && chosen.count == shown.count,
+                label: "Select all shown words"
+            ) {
+                selection = chosen.count == shown.count ? [] : Set(shown.map(\.id))
+            }
+            .disabled(shown.isEmpty)
             Text("Match")
                 .frame(maxWidth: .infinity, alignment: .leading)
             Color.clear
@@ -324,6 +389,8 @@ struct DictionaryView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text("Threshold")
                 .frame(width: DictionaryRowMetrics.thresholdWidth, alignment: .leading)
+            Text("Tags")
+                .frame(width: DictionaryBrowserMetrics.tagsWidth, alignment: .leading)
             Color.clear
                 .frame(width: DictionaryRowMetrics.actionsWidth)
         }
@@ -335,6 +402,7 @@ struct DictionaryView: View {
 
     private var addWordRow: some View {
         HStack(spacing: MuesliTheme.spacing8) {
+            Color.clear.frame(width: DictionaryBrowserMetrics.selectionWidth)
             TextField("Word", text: $newWord)
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: .infinity)
@@ -346,6 +414,7 @@ struct DictionaryView: View {
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: .infinity)
             ThresholdEditor(value: $newThreshold)
+            Color.clear.frame(width: DictionaryBrowserMetrics.tagsWidth)
             DictionaryIconButton(
                 systemName: "checkmark",
                 label: "Add word",
@@ -359,9 +428,11 @@ struct DictionaryView: View {
                     CustomWord(
                         word: trimmedWord,
                         replacement: replacement.isEmpty ? nil : replacement,
-                        matchingThreshold: newThreshold
+                        matchingThreshold: newThreshold,
+                        addedAt: Date()
                     )
                 )
+                browser.query.clearFilters()
                 isAdding = false
                 newWord = ""
                 newReplacement = ""
@@ -440,14 +511,20 @@ private struct DictionarySuggestionRow: View {
 private struct DictionaryWordEditorRow: View {
     let word: CustomWord
     let controller: MuesliController
+    let allTags: [String]
+    let isSelected: Bool
+    let onToggleSelection: () -> Void
 
     @State private var draftWord: String
     @State private var draftReplacement: String
     @State private var draftThreshold: Double
 
-    init(word: CustomWord, controller: MuesliController) {
+    init(word: CustomWord, controller: MuesliController, allTags: [String], isSelected: Bool, onToggleSelection: @escaping () -> Void) {
         self.word = word
         self.controller = controller
+        self.allTags = allTags
+        self.isSelected = isSelected
+        self.onToggleSelection = onToggleSelection
         _draftWord = State(initialValue: word.word)
         _draftReplacement = State(initialValue: word.replacement ?? "")
         _draftThreshold = State(initialValue: word.matchingThreshold)
@@ -469,6 +546,7 @@ private struct DictionaryWordEditorRow: View {
 
     var body: some View {
         HStack(spacing: MuesliTheme.spacing8) {
+            DictionarySelectionToggle(isOn: isSelected, label: "Select \(word.word)", action: onToggleSelection)
             TextField("Word", text: $draftWord)
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: .infinity)
@@ -480,6 +558,12 @@ private struct DictionaryWordEditorRow: View {
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: .infinity)
             ThresholdEditor(value: $draftThreshold)
+            DictionaryTagsCell(
+                tags: word.tags,
+                allTags: allTags,
+                onAdd: { controller.addTag($0, toCustomWords: [word.id]) },
+                onRemove: { controller.removeTag($0, fromCustomWords: [word.id]) }
+            )
             DictionaryIconButton(
                 systemName: "checkmark",
                 label: "Save word",
@@ -491,7 +575,9 @@ private struct DictionaryWordEditorRow: View {
                         id: word.id,
                         word: trimmedWord,
                         replacement: trimmedReplacement.isEmpty ? nil : trimmedReplacement,
-                        matchingThreshold: draftThreshold
+                        matchingThreshold: draftThreshold,
+                        addedAt: word.addedAt,
+                        tags: word.tags
                     )
                 )
             }

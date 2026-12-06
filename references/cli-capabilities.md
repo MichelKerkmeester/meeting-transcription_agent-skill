@@ -104,7 +104,7 @@ Which is best for this library is measured, not assumed: compare on a clip per [
 
 ### Dictionary
 
-`--dictionary` takes either a JSON array of `{word, replacement, matching_threshold}` or a config object with `custom_words`. Never pass `config.json`: it holds API keys. Export the key-free array with `python3 -I scripts/vocabulary.py export --output "$TMPDIR/muesli-dictionary.json"`.
+`--dictionary` takes either a JSON array of `{word, replacement, matching_threshold}` or a config object with `custom_words`. Never pass `config.json`: it holds API keys. Export the key-free array with `python3 -I scripts/vocabulary.py export --output "$TMPDIR/muesli-dictionary.json"`. A dictionary file from the app's export can also carry `added_at` and `tags`, and the CLI ignores both.
 
 Measured on 2026-12-01: the same clip read "Michelle" twice without the dictionary and "Michel" twice with it. The app does not apply custom words to meeting transcripts (upstream issue #414), so `transcribe --dictionary` is the one way to get them into a meeting's text.
 

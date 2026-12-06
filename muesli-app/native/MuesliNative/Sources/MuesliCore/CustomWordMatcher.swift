@@ -7,19 +7,25 @@ public struct CustomWord: Codable, Equatable, Identifiable, Sendable {
     public var word: String
     public var replacement: String?
     public var matchingThreshold: Double = 0.85
+    public var addedAt: Date?
+    public var tags: [String] = []
 
     enum CodingKeys: String, CodingKey {
         case id
         case word
         case replacement
         case matchingThreshold = "matching_threshold"
+        case addedAt = "added_at"
+        case tags
     }
 
-    public init(id: UUID = UUID(), word: String, replacement: String?, matchingThreshold: Double = 0.85) {
+    public init(id: UUID = UUID(), word: String, replacement: String?, matchingThreshold: Double = 0.85, addedAt: Date? = nil, tags: [String] = []) {
         self.id = id
         self.word = word
         self.replacement = replacement
         self.matchingThreshold = Self.clampedThreshold(matchingThreshold)
+        self.addedAt = addedAt.map(Self.wholeSecond)
+        self.tags = Self.normalizedTags(tags)
     }
 
     public init(from decoder: Decoder) throws {
@@ -28,6 +34,18 @@ public struct CustomWord: Codable, Equatable, Identifiable, Sendable {
         word = try c.decode(String.self, forKey: .word)
         replacement = try c.decodeIfPresent(String.self, forKey: .replacement)
         matchingThreshold = Self.clampedThreshold(try c.decodeIfPresent(Double.self, forKey: .matchingThreshold) ?? 0.85)
+        addedAt = (try? c.decode(String.self, forKey: .addedAt)).flatMap(Self.date(fromAddedAt:))
+        tags = Self.normalizedTags((try? c.decode([String].self, forKey: .tags)) ?? [])
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id)
+        try c.encode(word, forKey: .word)
+        try c.encodeIfPresent(replacement, forKey: .replacement)
+        try c.encode(matchingThreshold, forKey: .matchingThreshold)
+        try c.encodeIfPresent(addedAt.map(Self.addedAtString(from:)), forKey: .addedAt)
+        if !tags.isEmpty { try c.encode(tags, forKey: .tags) }
     }
 
     public var displayLabel: String {
