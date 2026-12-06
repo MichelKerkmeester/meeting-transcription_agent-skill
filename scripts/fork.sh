@@ -157,6 +157,10 @@ readonly TEST_FILTERS=(
   DictionaryBrowserTests
   CustomWordCorpusTests
   MeetingVocabularyCorpusTests
+  ComputerUseSettingsTests
+  UpdateFailureGuidanceTests
+  FeedbackCaptureTranscriptTests
+  MeetingRecordingWriterTests
 )
 
 run_tests() {

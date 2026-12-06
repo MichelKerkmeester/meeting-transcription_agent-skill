@@ -1,0 +1,7 @@
+# Paths that convention_check.py skips: vendored, ported and generated sources
+# outside the conventions. One path per line; a trailing slash marks a folder.
+native/MuesliNative/Sources/MuesliCore/Qwen3ASR/
+native/MuesliNative/Sources/MuesliLLM/
+native/MuesliNative/Sources/GemmaAudioEvaluation/
+native/AIElementsSwift/Sources/AIElementsSwift/AIIcon.swift
+native/MuesliNative/Sources/MuesliNativeApp/WhisperPreviewSegmentSeeker.swift
