@@ -6,7 +6,11 @@
 
 Usage: python3 -I logic_diff.py --repo <folder> --base <rev> (--head <rev> | --worktree)
        python3 -I logic_diff.py --old-dir <folder> --new-dir <folder>
-Output: changed paths followed by the comparison totals.
+Output: one line per file whose logic differs. Repository mode ends with
+    `logic_changes=<n> files_checked=<m>`. Folder mode prints the paths alone
+    and ends with `delta=same files=<n>` or `delta=changed` under --expect.
+    A file that cannot be scanned counts as a logic change, with the reason
+    on stderr. Exit 2 is kept for an input that cannot be read.
 """
 
 from __future__ import annotations
@@ -32,6 +36,13 @@ NUMBER_PATTERN = re.compile(
     r"|0[bB][01_]+|0[oO][0-7_]+"
     r"|[0-9][0-9_]*(?:\.[0-9][0-9_]*)(?:[eE][+-]?[0-9_]+)?"
     r"|[0-9][0-9_]*(?:[eE][+-]?[0-9_]+)?)"
+)
+
+
+# A slash after one of these words starts an expression, so it may open a bare
+# regex literal.
+REGEX_PREFIX_KEYWORDS = frozenset(
+    {"return", "case", "in", "where", "is", "as", "try", "await", "throw", "else"}
 )
 
 
@@ -123,14 +134,52 @@ def _scan_regex(text: str, start: int) -> int:
     raise DiffError("unterminated extended regex literal")
 
 
+def _bare_regex_end(source: str, start: int, tokens: Sequence[SwiftToken]) -> int | None:
+    """Find the end of a span that Swift may read as a bare regex literal.
+
+    Args:
+        source: Source text to scan.
+        start: Offset of a slash that opens no comment.
+        tokens: Tokens found in front of the slash.
+
+    Returns:
+        The offset past the closing slash, or None when the slash is an operator.
+        The answer leans toward a literal: a span kept as one token is compared
+        byte for byte, which can only make the comparison stricter.
+    """
+    opener = source[start + 1:start + 2]
+    if not opener or opener in " \t\r\n":
+        return None
+    if tokens:
+        previous = tokens[-1]
+        if previous.kind in {"number", "string", "regex"}:
+            return None
+        if previous.kind == "word" and previous.text not in REGEX_PREFIX_KEYWORDS:
+            return None
+        if previous.kind == "punctuation" and previous.text in ")]}":
+            return None
+    index = start + 1
+    while index < len(source) and source[index] not in "\r\n":
+        if source[index] == "\\":
+            index += 2
+            continue
+        if source[index] == "/":
+            return None if source[index - 1] in " \t" else index + 1
+        index += 1
+    return None
+
+
 def swift_tokens(source: str, *, c_mode: bool = False) -> tuple[SwiftToken, ...]:
-    """Return Swift-like lexical tokens with trivia removed.
+    """Return Swift-like lexical tokens with comments removed.
 
     Args:
         source: Source text to scan.
 
     Returns:
-        Tokens that preserve literal bytes and omit whitespace and comments.
+        Tokens that preserve literal bytes. Whitespace and comments are not
+        tokens, but each token records whether any stood in front of it and
+        whether that gap held a line break, because Swift reads `a +b` and
+        `a + b` differently.
     """
     tokens: list[SwiftToken] = []
     index = 0
@@ -253,6 +302,12 @@ def swift_tokens(source: str, *, c_mode: bool = False) -> tuple[SwiftToken, ...]
             add("word", end)
             index = end
             continue
+        if char == "/" and not c_mode:
+            regex_end = _bare_regex_end(source, index, tokens)
+            if regex_end is not None:
+                add("regex", regex_end)
+                index = regex_end
+                continue
         if char in OPERATOR_CHARS:
             end = index + 1
             while end < len(source) and source[end] in OPERATOR_CHARS:

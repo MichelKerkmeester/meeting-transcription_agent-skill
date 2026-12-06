@@ -653,6 +653,28 @@ class LogicDiffTests(unittest.TestCase):
         self.assertEqual(self._logic_count(result), 1)
 
 
+    def test_logic_bare_regex_whitespace_edit_is_a_change(self) -> None:
+        self._assert_logic_change("let pattern = /a b/\n", "let pattern = /a  b/\n")
+        self._assert_logic_change(
+            "let found = text.firstMatch(of: /x y/)\n",
+            "let found = text.firstMatch(of: /x   y/)\n",
+        )
+
+    def test_logic_division_is_not_read_as_a_regex(self) -> None:
+        self._assert_no_logic_change(
+            "let share = total / parts / 2\nlet half = (total) / 2 + rest / 3\n",
+            "// A note\nlet share = total  /  parts  /  2\nlet half = (total) / 2 + rest / 3\n",
+            "sample.swift",
+        )
+
+    def test_logic_folder_mode_prints_paths_without_a_totals_line(self) -> None:
+        result = self._run_folder_files(
+            {"sample.swift": "let value = 1\n"}, {"sample.swift": "let value = 2\n"}
+        )
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertEqual(result.stdout, "sample.swift\n")
+
+
 class SwiftEscapedBackslashTests(unittest.TestCase):
     def _assert_tokenizes_and_ignores_comment(self, source: str) -> None:
         import pathlib

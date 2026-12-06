@@ -570,6 +570,10 @@ class CommandTest(unittest.TestCase):
             def fake_run(
                 root: Path, arguments: List[str]
             ) -> subprocess.CompletedProcess:
+                if arguments[0] == "ls-files":
+                    return subprocess.CompletedProcess(
+                        ["git"], 0, "Sources/App/Models.swift\0", ""
+                    )
                 calls.append(list(arguments))
                 return subprocess.CompletedProcess(
                     ["git", "-C", str(root), *arguments], 0, "", ""
@@ -617,6 +621,10 @@ class CommandTest(unittest.TestCase):
             def fake_run(
                 root: Path, arguments: List[str]
             ) -> subprocess.CompletedProcess:
+                if arguments[0] == "ls-files":
+                    return subprocess.CompletedProcess(
+                        ["git"], 0, "Sources/App/Models.swift\0", ""
+                    )
                 calls.append(list(arguments))
                 status = statuses[len(calls) - 1]
                 error = "target already exists" if status else ""
@@ -667,6 +675,69 @@ class CommandTest(unittest.TestCase):
                 r"^renames=\d+ collisions=0 case-only=\d+$",
             )
             self.assertEqual(0, checked.returncode, checked.stdout)
+
+    def test_rewrite_keeps_crlf_line_endings(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary) / "repo"
+            make_repo(repo, {"Sources/App/AppState.swift": ""})
+            script = repo / "build.sh"
+            script.write_bytes(b"echo AppState.swift\r\necho done\r\n")
+            mapped = run_cli("map", str(repo))
+            map_path = write_map(repo, json.loads(mapped.stdout))
+            file_list = Path(temporary) / "files.txt"
+            file_list.write_text(str(script), encoding="utf-8")
+            rewritten = run_cli("rewrite", str(map_path), str(file_list))
+            self.assertEqual(0, rewritten.returncode, rewritten.stderr)
+            self.assertEqual(
+                b"echo app-state.swift\r\necho done\r\n", script.read_bytes()
+            )
+
+    def test_untracked_file_at_a_new_name_is_a_collision(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary) / "repo"
+            make_repo(
+                repo,
+                {"Sources/App/Alpha.swift": "", "Sources/App/BetaFile.swift": ""},
+            )
+            (repo / "Sources/App/beta-file.swift").write_text("", encoding="utf-8")
+            mapped = run_cli("map", str(repo))
+            map_path = Path(temporary) / "rename-map.json"
+            map_path.write_text(mapped.stdout, encoding="utf-8")
+
+            checked = run_cli("check", str(map_path), str(repo))
+            self.assertEqual(1, checked.returncode, checked.stderr)
+            self.assertIn(
+                "collision untracked Sources/App/BetaFile.swift"
+                " -> Sources/App/beta-file.swift",
+                checked.stdout,
+            )
+            self.assertEqual(
+                "renames=2 collisions=1 case-only=1", last_line(checked.stdout)
+            )
+
+            applied = run_cli("apply", str(map_path), str(repo))
+            self.assertEqual(2, applied.returncode, applied.stdout)
+            self.assertIn("collision untracked", applied.stderr)
+            self.assertNotIn("moved ", applied.stdout)
+            self.assertEqual(
+                ["Sources/App/Alpha.swift", "Sources/App/BetaFile.swift"],
+                tracked_paths(repo),
+            )
+
+    def test_map_renames_a_path_the_exclusion_list_names(self) -> None:
+        folder = next(
+            line.strip()
+            for line in (HERE / "exclusions.txt").read_text(encoding="utf-8").splitlines()
+            if line.strip().endswith("/") and not line.startswith("#")
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary) / "repo"
+            make_repo(repo, {folder + "VendoredPart.swift": ""})
+            mapped = run_cli("map", str(repo))
+            self.assertEqual(
+                {folder + "VendoredPart.swift": folder + "vendored-part.swift"},
+                json.loads(mapped.stdout),
+            )
 
 
 if __name__ == "__main__":

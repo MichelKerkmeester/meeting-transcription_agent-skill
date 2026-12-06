@@ -474,6 +474,28 @@ class RoundTripTest(PlanSlicesTest):
         self.assertEqual(result.stdout.strip(), "slices-ok")
 
 
+class EmptyListTest(PlanSlicesTest):
+    def test_verify_rejects_an_empty_file_list(self) -> None:
+        self.write("files.txt", "\n")
+        self.write("slices.txt", "")
+
+        result = self.run_tool("verify", "slices.txt", "files.txt")
+
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertNotIn("slices-ok", result.stdout)
+        self.assertIn("file list is empty", result.stderr)
+
+    def test_slices_rejects_an_empty_file_list(self) -> None:
+        self.write("files.txt", "")
+
+        result = self.run_tool(
+            "slices", "files.txt", "--max-lines", "10", "--executors", "vibe"
+        )
+
+        self.assertEqual(result.returncode, 2, result.stdout)
+        self.assertIn("file list is empty", result.stderr)
+
+
 class HeaderTest(unittest.TestCase):
     def test_module_carries_the_component_header(self) -> None:
         lines = TOOL.read_text(encoding="utf-8").splitlines()

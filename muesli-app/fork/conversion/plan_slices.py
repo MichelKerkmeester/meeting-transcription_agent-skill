@@ -13,7 +13,11 @@ Usage:
 Output:
     list    one in scope path per line, sorted
     slices  one row per slice: <id>\t<executor>\t<lines>\t<path> <path> ...
-    verify  slices-ok on an exact plan, else one line per problem and exit 1
+    verify  slices-ok when every listed file sits in exactly one slice, else
+            one line per problem and exit 1. The executor and line columns
+            are not checked
+
+`slices` and `verify` exit 2 on a file list that holds no path.
 
 Options:
     --max-lines   line budget of one slice
@@ -241,6 +245,25 @@ def read_path_list(path: Path) -> List[str]:
     return paths
 
 
+def require_paths(paths: List[str], source: str) -> List[str]:
+    """
+    Refuse a file list that holds no path, so an empty plan cannot pass.
+
+    Args:
+        paths: the paths read from a file list
+        source: the file list, as it was named on the command line
+
+    Returns:
+        The paths, unchanged
+
+    Raises:
+        PlanError: when the list holds no path
+    """
+    if not paths:
+        raise PlanError(f"file list is empty: {source}")
+    return paths
+
+
 def count_lines(path: Path) -> int:
     """
     Count the lines of a file without decoding it.
@@ -435,7 +458,7 @@ def command_slices(
         return 2
 
     try:
-        paths = read_path_list(Path(file_list))
+        paths = require_paths(read_path_list(Path(file_list)), file_list)
         root = Path(root_argument)
         line_counts = [count_lines(root / path) for path in paths]
     except PlanError as error:
@@ -450,7 +473,7 @@ def command_slices(
 def command_verify(slices_argument: str, file_list: str) -> int:
     try:
         slices_text = read_text_file(Path(slices_argument))
-        listed = read_path_list(Path(file_list))
+        listed = require_paths(read_path_list(Path(file_list)), file_list)
     except PlanError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2

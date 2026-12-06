@@ -525,6 +525,14 @@ def _expected_header_start(
             index = 1
         if index < len(lines) and ENCODING_RE.match(lines[index]):
             index += 1
+        elif (
+            index == 0
+            and len(lines) > 1
+            and lines[0].lstrip().startswith("#")
+            and ENCODING_RE.match(lines[1])
+        ):
+            # An encoding line may stand on line 2 below a comment line.
+            index = 2
         return index, True
     if filename == "Package.swift":
         ready = bool(lines) and lines[0].startswith("// swift-tools-version")
@@ -545,6 +553,20 @@ def _header_ok(
     )
 
 
+def _starts_with_directive(raw: str) -> bool:
+    """Return True when the first word of a comment is a tool directive."""
+    words = raw.split()
+    if not words:
+        return False
+    first = words[0].lower()
+    head, separator, _ = first.partition(":")
+    return (
+        first in DIRECTIVES
+        or head in DIRECTIVES
+        or (bool(separator) and head in COLON_DIRECTIVES)
+    )
+
+
 def _lowercase_violation(raw: str, previous: str | None) -> bool:
     stripped = raw.strip()
     if not stripped or not ("a" <= stripped[0] <= "z"):
@@ -556,10 +578,7 @@ def _lowercase_violation(raw: str, previous: str | None) -> bool:
         return False
     if first in {"http", "https"} or first.startswith("www."):
         return False
-    head, separator, _ = first.partition(":")
-    if first in DIRECTIVES or (
-        separator and (head in DIRECTIVES or head in COLON_DIRECTIVES)
-    ):
+    if _starts_with_directive(stripped):
         return False
     if previous is not None and not previous.rstrip().endswith((".", "!", "?", ":")):
         return False
@@ -598,7 +617,13 @@ def _check_file(path: Path, display: str, language: str) -> FileReport:
         if comment.kind == "line" and comment.plain:
             if _lowercase_violation(comment.text, previous.get(comment.line - 1)):
                 report.findings.append((comment.line, "comment-lowercase"))
-            if comment.trailing:
+            # A directive acts on the line it stands on, so it stays there.
+            # A Python trailing comment is never moved, so it is not a violation.
+            if (
+                comment.trailing
+                and language != "python"
+                and not _starts_with_directive(comment.text)
+            ):
                 report.findings.append((comment.line, "comment-trailing"))
         if ISSUE_RE.search(comment.text):
             report.findings.append((comment.line, "comment-issue-id"))

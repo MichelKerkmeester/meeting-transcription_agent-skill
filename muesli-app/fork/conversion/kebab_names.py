@@ -19,8 +19,8 @@ Usage:
 
 Output:
     map prints a JSON object from old path to new path.
-    check prints any collision and ends with
-    `renames=<n> collisions=<n> case-only=<n>`.
+    check prints any collision, an untracked file at a new name included,
+    and ends with `renames=<n> collisions=<n> case-only=<n>`.
     refs prints `<path>:<line>` for every line that names an old file.
     dangling prints each missing file name and ends with `dangling=<n>`.
     rewrite and apply print what they changed.
@@ -437,6 +437,36 @@ def _occupied_collisions(
     return count, lines
 
 
+def _untracked_collisions(
+    mapping: Dict[str, str], tracked: Sequence[str], root: Path
+) -> Tuple[int, List[str]]:
+    """Count new names that an untracked file on disk already holds."""
+    tracked_set = set(tracked)
+    holders = {path.lower(): path for path in tracked}
+    count = 0
+    lines: List[str] = []
+    for old, new in sorted(mapping.items()):
+        if old == new or new in tracked_set:
+            continue
+        target = root / new
+        if not (target.exists() or target.is_symlink()):
+            continue
+        # On a disk that ignores case the target can be a tracked file under
+        # another spelling: the source itself in a case-only rename, or a
+        # holder the occupied audit already judges.
+        holder = holders.get(new.lower())
+        try:
+            if target.samefile(root / old) or (
+                holder is not None and target.samefile(root / holder)
+            ):
+                continue
+        except OSError:
+            pass
+        count += 1
+        lines.append(f"collision untracked {old} -> {new}")
+    return count, lines
+
+
 def _temporary_name(new: str, root: Path) -> str:
     """Pick a free temporary name beside a case-only rename target."""
     candidate = f"{new}.kebab-tmp"
@@ -519,12 +549,16 @@ def _command_map(args: argparse.Namespace) -> int:
 def _command_check(args: argparse.Namespace) -> int:
     """Audit a rename map for duplicate names and occupied targets."""
     mapping = _load_map(Path(args.path_map))
-    tracked = _tracked_files(Path(args.root))
+    root = Path(args.root)
+    tracked = _tracked_files(root)
     finals = _final_swift_paths(mapping, tracked)
     folder_count, folder_lines = _folder_collisions(finals)
     target_count, target_lines = _target_collisions(finals)
     occupied_count, occupied_lines = _occupied_collisions(mapping, tracked)
-    for line in sorted(folder_lines + target_lines + occupied_lines):
+    untracked_count, untracked_lines = _untracked_collisions(mapping, tracked, root)
+    for line in sorted(
+        folder_lines + target_lines + occupied_lines + untracked_lines
+    ):
         print(line)
     renames = sum(1 for old, new in mapping.items() if old != new)
     case_only = sum(
@@ -532,7 +566,7 @@ def _command_check(args: argparse.Namespace) -> int:
         for old, new in mapping.items()
         if old != new and old.lower() == new.lower()
     )
-    collisions = folder_count + target_count + occupied_count
+    collisions = folder_count + target_count + occupied_count + untracked_count
     print(
         f"renames={renames} collisions={collisions} case-only={case_only}"
     )
@@ -625,10 +659,13 @@ def _command_rewrite(args: argparse.Namespace) -> int:
         return replacements[match.group(0)]
 
     for path in paths:
-        text = path.read_text(encoding="utf-8")
+        # An empty newline argument keeps every line ending as it stands on disk.
+        with path.open("r", encoding="utf-8", newline="") as handle:
+            text = handle.read()
         new_text = pattern.sub(_replace, text)
         if new_text != text:
-            path.write_text(new_text, encoding="utf-8")
+            with path.open("w", encoding="utf-8", newline="") as handle:
+                handle.write(new_text)
             changed += 1
     print(f"rewritten={changed} replacements={counted}")
     return 0
@@ -638,6 +675,12 @@ def _command_apply(args: argparse.Namespace) -> int:
     """Run git mv for every entry, in two steps when only case changes."""
     mapping = _load_map(Path(args.path_map))
     root = Path(args.root)
+    # Refuse before the first move, so a blocked target leaves no half rename.
+    _count, blocked = _untracked_collisions(mapping, _tracked_files(root), root)
+    if blocked:
+        for line in blocked:
+            print(f"error: {line}", file=sys.stderr)
+        return 2
     applied = 0
     for old, new in mapping.items():
         if old == new:

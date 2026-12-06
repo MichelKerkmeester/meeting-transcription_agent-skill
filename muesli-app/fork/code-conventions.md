@@ -17,7 +17,7 @@ Read the section that matches your file: Swift, Objective-C and C, shell or Pyth
 
 **No logic change.** A conversion changes comments, header lines and file names. It never changes what the code does.
 
-The check is mechanical and it is the gate. For a `.swift`, `.m`, `.h` or `.c` file both versions are split into tokens. Line comments, block comments with nesting and whitespace are dropped. A string literal is one token with its exact bytes. That covers a multi-line string, a raw string with `#` and a string with interpolation as one opaque token. An extended regex literal `#/.../#` is one token. The two token lists must be equal.
+The check is mechanical and it is the gate. For a `.swift`, `.m`, `.h` or `.c` file both versions are split into tokens. Line comments and block comments with nesting are dropped. Whitespace is no token, but the check keeps whether a gap or a line break stood between two tokens, because Swift reads `a +b` and `a + b` differently. So never add or remove the space between two code tokens. A string literal is one token with its exact bytes. That covers a multi-line string, a raw string with `#` and a string with interpolation as one opaque token. An extended regex literal `#/.../#` is one token, and so is a span that may be a bare regex literal `/.../`. A number is compared by its spelling, so `1_000` and `1000` differ. The two token lists must be equal.
 
 | File | What must hold |
 |------|----------------|
@@ -26,7 +26,7 @@ The check is mechanical and it is the gate. For a `.swift`, `.m`, `.h` or `.c` f
 | `.sh` | The old file is a subsequence of the new one. Every inserted line is blank or starts with `#` |
 | any other file | Byte-identical |
 
-The tool prints one line per file that differs in logic. Its last line is `logic_changes=<n> files_checked=<m>` and it exits 0 only when `n` is 0.
+The tool prints one line per file that differs in logic. A file it cannot scan counts as one. When it compares two revisions its last line is `logic_changes=<n> files_checked=<m>` and it exits 0 only when `n` is 0.
 
 If a comment edit would need a code change to compile, the edit is wrong. Put the line back and report the file.
 
@@ -107,23 +107,24 @@ A file of 200 lines or more takes numbered ALL-CAPS dividers, one line each.
 - A file under 200 lines keeps its `// MARK:` lines as they are.
 - A file of 200 lines or more with no `// MARK:` line gets dividers for the groups it already has, such as imports, types and extensions. A divider goes above a group. No declaration moves to fit a label.
 - A test source takes the header and the comment rules and no section dividers, whatever its length.
+- No tool writes or checks a divider. You write them, and the logic check is their only gate.
 
 ### The comment rules
 
 | Rule | Verdict | Swift form |
 |------|---------|------------|
 | WHY not WHAT | Applies as written | A comment that repeats the code is deleted. A reason is never invented |
-| Capital first letter | Applies as written | 1,233 lines lack one. A comment that starts with an identifier or a directive is left alone |
-| Comment on the line before | Applies as written | 226 trailing comments move up |
+| Capital first letter | Applies as written | 122 lines lack one. A comment that starts with an identifier or a directive is left alone |
+| Comment on the line before | Applies as written | 336 trailing comments move up |
 | No commented-out code | Applies as written | Deleted |
 | No ephemeral pointers | Applies as written | 12 lines name an issue or a PR number. The number goes and the reason stays |
-| Current behavior, not history | Applies as written | 89 candidate lines |
+| Current behavior, not history | Applies as written | 94 candidate lines |
 | Three comments per ten lines | Applies as an upper bound only | The app holds about 3 comment lines per 100. No comment is added to reach a count |
 | Doc comment form | Left to the surface | 3,630 `///` lines stay. No doc comment is added in bulk |
 
 **Only real comments count.** A `//` inside a string literal, a raw string, a multi-line string or a regex literal is not a comment. Leave it alone. A `// MARK:` line, a `///` line and a `//!` line are not plain line comments, so the capital rule and the placement rule do not reach them.
 
-The checker names a missing or wrong header `header-missing`. It checks the form of the header and not the name in it. It counts three comment rules: `comment-lowercase`, `comment-trailing` and `comment-issue-id`. It prints `comment-history` as advice and does not count it.
+The checker names a missing or wrong header `header-missing`. It checks the form of the header and not the name in it. It counts three comment rules: `comment-lowercase`, `comment-trailing` and `comment-issue-id`. It prints `comment-history` as advice and does not count it. The counts of those four rules in the table are the totals of `convention_check.py muesli-app` before the conversion.
 
 **Why, not what.** A comment that repeats the code is deleted, whole line. Never invent a reason. You may delete a comment and you may not write a new one.
 
@@ -134,7 +135,7 @@ The checker names a missing or wrong header `header-missing`. It checks the form
 - one of the directives `swiftlint`, `swift-tools-version`, `sourcery`, `swiftformat`, `periphery`, `nolint`, `shellcheck`, `pylint`, `noqa`, `type:`, `fmt:`, `pragma` or `eslint`
 - a line whose previous line is a plain line comment that does not end with `.`, `!`, `?` or `:`, so the two lines are one sentence
 
-**Placement.** A comment sits on the line before the code it describes. A trailing comment moves to its own line directly above, at the indentation of the code line, with the spaces before the comment stripped. Do not move it when the code line sits inside a multi-line string or when the line above ends with a backslash.
+**Placement.** A comment sits on the line before the code it describes. A trailing comment moves to its own line directly above, at the indentation of the code line, with the spaces before the comment stripped. Do not move it when the code line sits inside a multi-line string or when the line above ends with a backslash. Do not move a comment that starts with a directive either, such as `// swiftlint:disable:this`, because a directive acts on the line it stands on. The checker does not count it.
 
 **Pointers and history.** A comment never names an ephemeral tracking artifact. An issue number or a PR number goes and the reason stays. The check is `(#\d{2,}|\bPR \d+|\bissue \d+)`, without case. A comment describes what the code does now, never how it got there. The history words are `used to`, `previously`, `no longer`, `was changed`, `legacy` and `originally`. Rewrite the sentence in the present tense and keep the fact it carries.
 
@@ -197,7 +198,7 @@ The header of a shell script is three `#` lines below line 1.
 - A file whose line 1 does not start with `#` is skipped and reported as `skipped <path>: line 1 is code`.
 - The name is the stem in capitals by the steps of section 2. `build_native_app.sh` gives `BUILD NATIVE APP`.
 - Strict mode does not apply. Do not add `set -euo pipefail` and do not change the shebang. Either would change what 6 of the 41 scripts do.
-- Dividers apply and take one `#` line in the numbered ALL-CAPS form: `# 1. IMPORTS`.
+- Dividers apply and take one `#` line in the numbered ALL-CAPS form: `# 1. IMPORTS`. No tool writes or checks them.
 - An existing line of a shell script never changes, a comment line included. The logic comparison holds every shell line byte for byte, so the checker reads only the header of a shell file.
 - A `#` comment line that you add is a plain line comment. The capital rule, the why rule, the no-commented-out-code rule, the no-pointer rule and the current-behavior rule apply to it as written.
 - A trailing `#` comment is not moved. It is reported as `kept-trailing <path>:<line>`.
@@ -220,7 +221,7 @@ The header applies and the module docstring does not.
 - The name comes from the stem by the steps of section 2. `build_native_app.py` gives `Build Native App`.
 - The docstring does not apply. Do not add one and do not edit one. A new docstring changes `__doc__`, which a script can print. The `ast` holds the string too, so the check fails.
 - A `#` comment that is not the shebang is a plain line comment and takes the comment rules of section 2.
-- A trailing `#` comment is not moved. It is reported as `kept-trailing <path>:<line>`.
+- A trailing `#` comment is not moved. It is reported as `kept-trailing <path>:<line>`, and the checker does not count it.
 - The logic check is `ast.dump`, so a comment or a blank line may change and a string may not.
 
 ---
@@ -253,7 +254,7 @@ A brand word that splits at its own word border is not on the list. `OpenRouterA
 
 - The `.swift` ending stays. Type names do not change, because a renamed identifier is an API change.
 - A new name must not collide. Two files in one folder may not share a name when case is ignored, two files in one SwiftPM target may not share a base name and a new name may not be one another tracked file already holds.
-- A build file, a script or a test string that holds an old base name is rewritten as a whole word. The app holds 710 renames and 262 references.
+- A build file, a script or a test string that holds an old base name is rewritten as a whole word. The app holds 712 renames and 262 references.
 - A rename that changes case only takes two steps on a case-insensitive disk.
 
 ---
@@ -277,7 +278,8 @@ A brand word that splits at its own word border is not on the list. `OpenRouterA
 ### Files
 
 - A file that is not `.swift`, `.m`, `.h`, `.c`, `.sh` or `.py` is not a conversion target. YAML and config files stay byte-identical.
-- These excluded paths, the ones `exclusions.txt` holds, are skipped by the checker, by the mechanical tool and by you. Their content never changes. The naming tool still renames them, because the rename covers every Swift file. They are 12 Swift files with 5,335 lines, vendored or ported with license lines, plus one generated file that upstream's CI diffs against its generator.
+- The folder `fork/` holds the fork's own tools and is no conversion target. The checker never walks into `fork/`, `.git/` or `.build/`.
+- These excluded paths, the ones `exclusions.txt` holds, are skipped by the checker, by the mechanical tool, by the slice lister and by you. Their content never changes. The naming tool still renames them, because the rename covers every Swift file. They are 12 Swift files with 5,335 lines, vendored or ported with license lines, plus one generated file that upstream's CI diffs against its generator.
   - `native/MuesliNative/Sources/MuesliCore/Qwen3ASR/`
   - `native/MuesliNative/Sources/MuesliLLM/`
   - `native/MuesliNative/Sources/GemmaAudioEvaluation/`

@@ -21,6 +21,7 @@ from pathlib import Path
 from unittest import mock
 
 import apply_mechanical
+import convention_check
 
 RULE = "\u2500" * 63
 TOOL = Path(__file__).resolve().parent / "apply_mechanical.py"
@@ -1218,6 +1219,87 @@ class ApplyMechanicalTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines()[-1], "changed=1 headers=1 capitalized=0 moved=0 skipped=0")
         self.assertEqual(self.read("Sample.swift"), "import Foundation\n")
+
+    def test_listed_path_outside_the_repo_stops_the_run(self) -> None:
+        """A path that leaves the repo folder fails the run before any write."""
+        outside = Path(tempfile.mkdtemp(prefix="apply-mechanical-outside-"))
+        self.addCleanup(shutil.rmtree, outside, True)
+        (outside / "Out.swift").write_text("let a = 1\n", encoding="utf-8")
+        self.write("repo/Inside.swift", "let b = 2\n")
+        repo = self.root / "repo"
+        for entry in ("../" + outside.name + "/Out.swift", str(outside / "Out.swift")):
+            listing = self.root / "files.txt"
+            listing.write_text(f"Inside.swift\n{entry}\n", encoding="utf-8")
+            errors = io.StringIO()
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+                code = apply_mechanical.main(["--repo", str(repo), "--files", str(listing)])
+            self.assertEqual(code, 2, entry)
+            self.assertIn("is outside", errors.getvalue())
+            self.assertEqual(self.read("repo/Inside.swift"), "let b = 2\n")
+            self.assertEqual((outside / "Out.swift").read_text(encoding="utf-8"), "let a = 1\n")
+
+    def test_trailing_directive_keeps_its_line(self) -> None:
+        """A directive acts on its own line, so it is never moved off it."""
+        body = (
+            "let first = compute() // swiftlint:disable:this force_cast\n"
+            "let second = other() // periphery:ignore\n"
+        )
+        self.write("Sample.swift", body)
+
+        _, lines = self.run_tool(["Sample.swift"])
+
+        self.assert_summary(lines, 1, 1, 0, 0)
+        self.assertIn("kept-trailing Sample.swift:1", lines)
+        self.assertIn("kept-trailing Sample.swift:2", lines)
+        self.assertEqual(self.read("Sample.swift"), "".join(header("Sample")) + body)
+
+    def test_division_after_a_postfix_mark_is_scanned(self) -> None:
+        """`total! / 2` is a division, so the comments of the file are handled."""
+        self.write("Sample.swift", "let ratio = total! / 2 // half\nlet rest = left?.count ?? 0 / 2 // none\n")
+
+        _, lines = self.run_tool(["Sample.swift"])
+
+        # The first comment follows the header rule line, which keeps its case.
+        self.assert_summary(lines, 1, 1, 1, 2)
+        self.assertFalse([line for line in lines if line.startswith("kept ")], lines)
+
+    def test_slash_after_a_marked_keyword_still_stops_the_scan(self) -> None:
+        """`try! /a/` may open a regex literal, so only the header is written."""
+        self.write("Sample.swift", "let found = try! /abc/.firstMatch(in: text) // result\n")
+
+        _, lines = self.run_tool(["Sample.swift"])
+
+        self.assert_summary(lines, 1, 1, 0, 0)
+        self.assertIn("kept Sample.swift: cannot scan a bare regex literal", lines)
+
+    def test_checker_finds_nothing_after_the_mechanical_layer(self) -> None:
+        """Both tools read the same rules, so the checker passes what this tool wrote."""
+        self.write(
+            "App.swift",
+            "import Foundation\n\n// httpd settings live here.\n"
+            "let count = 1 // one value\n"
+            "let half = total! / 2 // half of it\n"
+            "let loaded = load() // swiftlint:disable:this force_try\n",
+        )
+        self.write(
+            "tool.py",
+            "# A small tool\n# -*- coding: utf-8 -*-\nimport os\n\n# lower case note.\nvalue = 1\n",
+        )
+        self.write("Package.swift", "// swift-tools-version: 5.9\nimport PackageDescription\n")
+        self.write("bridge.m", "#import <Foundation/Foundation.h>\nint count = 1; // the count\n")
+        self.write("run.sh", "#!/bin/bash\necho hi\n")
+        files = ["App.swift", "tool.py", "Package.swift", "bridge.m", "run.sh"]
+
+        code, _ = self.run_tool(files)
+        self.assertEqual(code, 0)
+
+        report = io.StringIO()
+        with contextlib.redirect_stdout(report):
+            checked = convention_check.main(
+                [str(self.root), "--scope", str(self.file_list(files)), "--verbose"]
+            )
+        self.assertEqual(checked, 0, report.getvalue())
+        self.assertEqual(report.getvalue().splitlines()[-1], "violations=0")
 
 
 if __name__ == "__main__":

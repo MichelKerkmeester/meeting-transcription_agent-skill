@@ -21,11 +21,13 @@ block comment, a doc comment, a `// MARK:` line and every code token are left
 alone, so a second run changes nothing. A shell file gets the header and nothing
 else. A Python file gets the header and the capital letter of a whole line
 comment, which is found with `tokenize`; a line that holds code is never touched.
-A trailing comment that holds an issue id, sits in shell or Python, or stands on
-a line that starts or ends inside a multi-line string or a block comment keeps
-its line and is reported as kept-trailing; its first letter is still capitalized
+A trailing comment that holds an issue id, starts with a directive such as
+`swiftlint:disable:this`, sits in shell or Python, or stands on a line that
+starts or ends inside a multi-line string or a block comment keeps its line and
+is reported as kept-trailing; its first letter is still capitalized
 in place outside Python. A file whose literals cannot be scanned with certainty
-gets the header and nothing else, reported as kept. A byte order mark stays the
+gets the header and nothing else, reported as kept. A listed path that leaves
+the --repo folder stops the run before any file is written. A byte order mark stays the
 first bytes, every line ending is kept and a file without a final newline stays
 without one. Line numbers in the reports are those of the file as it was read.
 """
@@ -67,7 +69,7 @@ DIRECTIVES = frozenset(
         "eslint",
     }
 )
-URL_PREFIXES = ("http", "https", "www.")
+URL_WORDS = frozenset({"http", "https"})
 IDENTIFIER_CHARS = "_.(:/="
 ISSUE_ID = re.compile(r"(#\d{2,}|\bPR \d+|\bissue \d+)", re.IGNORECASE)
 MARK_LINE = re.compile(r"//\s*MARK:")
@@ -80,6 +82,9 @@ EXPRESSION_END = ")]}\"'"
 REGEX_PREFIX_KEYWORDS = frozenset(
     {"return", "case", "in", "where", "is", "as", "try", "await", "throw", "else"}
 )
+# In `try! /a/` and `as? /a/` the mark belongs to the keyword, so the slash
+# after it can still open a regex literal.
+MARKED_KEYWORDS = frozenset({"try", "as"})
 
 LANGUAGES = {
     ".swift": "swift",
@@ -466,7 +471,36 @@ def _starts_bare_regex(text: str, index: int, previous: str) -> bool:
         return False
     if previous.isalnum() or previous == "_":
         return _word_before(text, index) in REGEX_PREFIX_KEYWORDS
+    if previous in "!?":
+        return not _follows_postfix_mark(text, index)
     return True
+
+
+def _follows_postfix_mark(text: str, index: int) -> bool:
+    """Report whether a slash follows a postfix `!` or `?`, as in `total! / 2`.
+
+    Args:
+        text: file content
+        index: offset of the slash
+
+    Returns:
+        True when the marks in front of the slash sit directly on an operand, so
+        they end an expression and the slash is the division operator
+    """
+    cursor = index - 1
+    while cursor >= 0 and text[cursor] in " \t":
+        cursor -= 1
+    last_mark = cursor
+    while cursor >= 0 and text[cursor] in "!?":
+        cursor -= 1
+    if cursor == last_mark or cursor < 0:
+        return False
+    operand = text[cursor]
+    if operand in ")]}":
+        return True
+    if operand.isalnum() or operand == "_":
+        return _word_before(text, cursor + 1) not in MARKED_KEYWORDS
+    return False
 
 
 def _line_comment(text: str, start: int, end: int, line: int) -> Comment:
@@ -879,7 +913,22 @@ def _exempt_word(word: str) -> bool:
     lowered = word.lower()
     if lowered in DIRECTIVES:
         return True
-    return lowered.startswith(URL_PREFIXES)
+    return lowered in URL_WORDS or lowered.startswith("www.")
+
+
+def _is_directive(word: str) -> bool:
+    """Report whether a first word is a tool directive.
+
+    Args:
+        word: the first word of a comment
+
+    Returns:
+        True for a directive word, alone or with a colon suffix, such as
+        `swiftlint:disable:this`, `noqa` or `type:`
+    """
+    lowered = word.lower()
+    head, colon, _ = lowered.partition(":")
+    return lowered in DIRECTIVES or head in DIRECTIVES or (bool(colon) and head + ":" in DIRECTIVES)
 
 
 def _is_open_comment(line: str, language: str) -> bool:
@@ -954,9 +1003,13 @@ def _is_protected(comment: str, language: str) -> bool:
         language: c, swift or python
 
     Returns:
-        True when the comment holds an issue id, which is never moved
+        True when the comment holds an issue id or starts with a directive. A
+        directive such as `swiftlint:disable:this` acts on the line it stands on
     """
-    return bool(ISSUE_ID.search(_comment_text(comment, language)))
+    text = _comment_text(comment, language)
+    if ISSUE_ID.search(text):
+        return True
+    return bool(text) and _is_directive(text.split()[0])
 
 
 def plan_file(text: str, language: str, page_name: str, is_package: bool) -> Plan:
@@ -1200,8 +1253,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         argv: the arguments, the command line when None
 
     Returns:
-        0 on success, 1 when a listed file could not be read, 2 on bad input or
-        when the exclusion list cannot be read
+        0 on success, 1 when a listed file could not be read, 2 on bad input,
+        when a listed path leaves the repo folder or when the exclusion list
+        cannot be read
     """
     parser = argparse.ArgumentParser(
         prog="apply_mechanical.py",
@@ -1226,6 +1280,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         exclusions = _load_exclusions(Path(__file__).resolve().parent)
     except (OSError, UnicodeError) as error:
         print(f"error: cannot read exclusions.txt: {error}", file=sys.stderr)
+        return 2
+
+    # Check every path before the first write, so a bad list changes no file.
+    resolved_repo = repo.resolve()
+    outside = []
+    for relative in listed:
+        try:
+            (repo / relative).resolve().relative_to(resolved_repo)
+        except (OSError, ValueError):
+            outside.append(relative)
+    if outside:
+        for relative in outside:
+            print(f"error: {relative} is outside {repo}", file=sys.stderr)
         return 2
 
     changed = headers = capitalized = moved = skipped = 0

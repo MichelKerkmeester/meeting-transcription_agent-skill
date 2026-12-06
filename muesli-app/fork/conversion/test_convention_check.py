@@ -373,11 +373,11 @@ class ConventionCheckTest(unittest.TestCase):
         code, output = run_tool(self.root, "--verbose")
         counts = summary(output)
         self.assertEqual(counts["comment-lowercase"], 1, output)
-        self.assertEqual(counts["comment-trailing"], 1, output)
+        self.assertEqual(counts["comment-trailing"], 0, output)
         self.assertEqual(counts["comment-issue-id"], 1, output)
         self.assertEqual(counts["comment-history"], 1, output)
         self.assertIn("a.py:5: comment-lowercase", output)
-        self.assertIn("a.py:6: comment-trailing", output)
+        self.assertNotIn("a.py:6: comment-trailing", output)
         self.assertIn("a.py:7: comment-issue-id", output)
         self.assertEqual(code, 1, output)
 
@@ -788,6 +788,33 @@ class ConventionCheckTest(unittest.TestCase):
         self.assertEqual(counts["header-missing"], 0, output)
         self.assertEqual(counts["violations"], 0, output)
         self.assertEqual(code, 0, output)
+
+    def test_python_encoding_on_line_two_below_a_comment_is_accepted(self) -> None:
+        write_file(
+            self.root,
+            "a.py",
+            f"# A small tool\n# -*- coding: utf-8 -*-\n{RULE_HASH}\n# MODULE: Demo\n"
+            f"{RULE_HASH}\n\nvalue = 1\n",
+        )
+        code, output = run_tool(self.root)
+        counts = summary(output)
+        self.assertEqual(counts["header-missing"], 0, output)
+        self.assertEqual(code, 0, output)
+
+    def test_trailing_directive_is_not_counted(self) -> None:
+        write_file(
+            self.root,
+            "a.swift",
+            swift_with_header(
+                "let first = compute() // swiftlint:disable:this force_cast\n"
+                "let second = 2 // Plain remark\n"
+            ),
+        )
+        code, output = run_tool(self.root, "--verbose")
+        counts = summary(output)
+        self.assertEqual(counts["comment-trailing"], 1, output)
+        self.assertIn("a.swift:6: comment-trailing", output)
+        self.assertEqual(code, 1, output)
 
 
 if __name__ == "__main__":

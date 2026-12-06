@@ -19,7 +19,7 @@ version: 1.0.0.0
 
 `muesli-app/fork/conversion/` holds five Python tools that convert the source of a Swift app fork to written code conventions without changing logic. Each tool runs on its own from the command line. The tools that read comments each carry their own small tokenizer.
 
-`exclusions.txt` holds the paths that `convention_check.py`, `apply_mechanical.py` and `plan_slices.py list` leave out. `kebab_names.py` holds the kebab rule as one constant. Every tool runs with `python3 -I` from the repository root.
+`exclusions.txt` holds the paths that `convention_check.py`, `apply_mechanical.py` and `plan_slices.py list` leave out. `kebab_names.py` does not read that list: it renames the excluded Swift files too and leaves their content alone. It holds the kebab rule as one constant. Every tool runs with `python3 -I` from the repository root.
 
 ---
 
@@ -66,11 +66,11 @@ python3 -I muesli-app/fork/conversion/logic_diff.py --old-dir <folder> --new-dir
 python3 -I muesli-app/fork/conversion/logic_diff.py --old-dir <folder> --new-dir <folder> [--renames <json>] --expect <file>
 ```
 
-The last line is `logic_changes=<n> files_checked=<m>` in repository mode. In folder mode with `--expect` the last line is `delta=same files=<n>` or `delta=changed`.
+The last line is `logic_changes=<n> files_checked=<m>` in repository mode. Folder mode prints the paths alone and no totals line. In folder mode with `--expect` the last line is `delta=same files=<n>` or `delta=changed`.
 
-It prints one line per file that differs in logic. The comparison rule depends on the suffix.
+It prints one line per file that differs in logic. A file that cannot be scanned, such as one with an unterminated string, counts as a logic change and its reason goes to stderr. The comparison rule depends on the suffix.
 
-- `.swift`, `.m`, `.h` and `.c`: both versions are split into tokens. Line comments, block comments with nesting and whitespace are dropped. A string literal is one token with its exact bytes. An extended regex literal `#/.../#` is one token. The token lists must be equal.
+- `.swift`, `.m`, `.h` and `.c`: both versions are split into tokens. Line comments and block comments with nesting are dropped. Whitespace is no token, but each token records whether a gap or a line break stood in front of it, so `x=1` and `x = 1` differ while `x = 1` and `x  =  1` do not. Swift reads `a +b` and `a + b` differently, which is why the gap counts. A string literal is one token with its exact bytes. An extended regex literal `#/.../#` is one token. In Swift a span that may be a bare regex literal `/.../` is one token too, so an edit inside it is always seen. A number is compared by its spelling, so `1_000` and `1000` differ. The token lists must be equal.
 - `.py`: `ast.dump` of both versions must be equal.
 - `.sh`: the old file must be a subsequence of the new one. Every inserted line is blank or starts with `#`, none sits inside a heredoc, none follows a line that ends with a backslash and line 1 is unchanged.
 - Any other file must be byte-identical.
@@ -89,7 +89,7 @@ python3 -I muesli-app/fork/conversion/convention_check.py <root> --scope <file l
 
 The last line is `violations=<n>`.
 
-Only real comments count. A `//` inside a string literal, a raw string, a multi-line string or a regex literal is not a comment. The rules are `header-missing`, `comment-lowercase`, `comment-trailing` and `comment-issue-id`. `comment-history` is printed as advice and is not counted. An exempt comment starts with an identifier, a URL or a directive. It can also continue a sentence from the line above. `--verbose` prints `<path>:<line>: <rule>` before the totals.
+Only real comments count. A `//` inside a string literal, a raw string, a multi-line string or a regex literal is not a comment. The rules are `header-missing`, `comment-lowercase`, `comment-trailing` and `comment-issue-id`. `comment-history` is printed as advice and is not counted. An exempt comment starts with an identifier, a URL or a directive. It can also continue a sentence from the line above. A trailing comment that starts with a directive, such as `// swiftlint:disable:this`, is not counted as `comment-trailing`. A trailing `#` comment in a Python file is not counted either, because the mechanical tool keeps it in place. `--verbose` prints `<path>:<line>: <rule>` before the totals.
 
 Without `--scope` the tool walks `<root>` and takes `.swift`, `.m`, `.h`, `.c`, `.sh` and `.py` files, never under `.git/`, `.build/` or `fork/`. Paths in `exclusions.txt` are skipped. A shell file is checked for its header only. A shell file whose line 1 does not start with `#` is reported as `skipped <path>: line 1 is code`.
 
@@ -102,7 +102,7 @@ python3 -I muesli-app/fork/conversion/apply_mechanical.py --repo <folder> --file
 
 The last line is `changed=<n> headers=<n> capitalized=<n> moved=<n> skipped=<n>`.
 
-It inserts the header with a name derived from the file name. It capitalizes the first letter of a comment sentence unless the comment starts with an identifier, a directive or a URL. It moves a trailing comment to its own line above at the same indent. It never touches a string. It keeps a trailing comment in place when the code line is inside a multi-line string, when the line above ends with a backslash, when the comment holds an issue id or when the file is Python. It reports that as `kept-trailing <path>:<line>`. A shell file gets the header and nothing else. A shell file whose line 1 does not start with `#` is skipped and reported as `skipped <path>: line 1 is code`. It skips excluded paths. A second run changes nothing. `--dry-run` prints the same line and writes nothing.
+It inserts the header with a name derived from the file name. It capitalizes the first letter of a comment sentence unless the comment starts with an identifier, a directive or a URL. It moves a trailing comment to its own line above at the same indent. It never touches a string. It keeps a trailing comment in place when the code line is inside a multi-line string, when the line above ends with a backslash, when the comment holds an issue id, when it starts with a directive or when the file is Python. It reports that as `kept-trailing <path>:<line>`. A shell file gets the header and nothing else. A shell file whose line 1 does not start with `#` is skipped and reported as `skipped <path>: line 1 is code`. It skips excluded paths. A listed path that leaves `--repo` stops the run with exit 2 before any file is written. A second run changes nothing. `--dry-run` prints the same line and writes nothing.
 
 **`plan_slices.py`**
 
@@ -112,7 +112,7 @@ python3 -I muesli-app/fork/conversion/plan_slices.py slices <file list> --max-li
 python3 -I muesli-app/fork/conversion/plan_slices.py verify <slices> <file list>
 ```
 
-The last line of `verify` is `slices-ok` when every file sits in exactly one slice. Otherwise the command prints one line per problem.
+The last line of `verify` is `slices-ok` when every file sits in exactly one slice. Otherwise the command prints one line per problem. `verify` reads the paths of each row only. It does not check the executor or the line total. `slices` and `verify` exit 2 on a file list that holds no path.
 
 `list` prints one in scope path per line, sorted. A glob follows `fnmatch` rules, except that `*`, `?` and `[...]` never match a folder separator. `**` alone matches across folders. `slices` prints one row per slice with the id, executor, line total and paths. The identifiers run from `s001` upward and the executors are assigned round robin.
 
@@ -132,7 +132,7 @@ The last line of `check` is `renames=<n> collisions=<n> case-only=<n>`. The last
 
 `name` prints the kebab-case stem. For example, `name MuesliController+DictationFormatting` prints `muesli-controller+dictation-formatting`. A `+` splits the stem into parts and stays. An underscore becomes a hyphen. A run of capitals is one word. A capital after a lowercase letter or a digit starts a new word. A digit stays with the letters before it. The six brand words `ICloud`, `ChatGPT`, `CoreML`, `OpenAI`, `LiteRT` and `RoPE` stay whole. `main.swift` and `Package.swift` keep their names.
 
-`map` prints a JSON object from old path to new path for every tracked Swift file but `main.swift` and `Package.swift`. `check` counts two files that would share a name in one folder when case is ignored, two that would share a base name in one SwiftPM target and a new name that another tracked file holds. `refs` prints every path and line that holds an old base name outside `fork/patches`, as `<path>:<line>`. `rewrite` replaces each old base name with the new one as a whole word. `apply` runs `git mv` for each entry, in two steps for a rename that changes case only.
+`map` prints a JSON object from old path to new path for every tracked Swift file but `main.swift` and `Package.swift`. `check` counts two files that would share a name in one folder when case is ignored, two that would share a base name in one SwiftPM target, a new name that another tracked file holds and a new name that an untracked file on disk holds. `refs` prints every path and line that holds an old base name outside `fork/patches`, as `<path>:<line>`. `rewrite` replaces each old base name with the new one as a whole word and keeps every line ending. It takes its paths as given and has no root to hold them to, so the caller owns the list. `apply` runs `git mv` for each entry, in two steps for a rename that changes case only. It refuses with exit 2 before the first move when an untracked file holds a new name.
 
 ---
 
@@ -140,11 +140,11 @@ The last line of `check` is `renames=<n> collisions=<n> case-only=<n>`. The last
 
 | Tool | 0 | 1 | 2 |
 |---|---|---|---|
-| `logic_diff.py` | No logic change. A `--write` run also returns 0. | One or more logic changes. `--expect` returns 1 on `delta=changed`. | A file cannot be read. |
-| `convention_check.py` | `violations=0`. | One or more violations. A root or scope file that cannot be used also returns 1. | |
-| `apply_mechanical.py` | Every listed file was processed. | A listed file cannot be read or written. | Bad input, a missing repo folder, an unreadable file list or an unreadable `exclusions.txt`. |
-| `plan_slices.py` | The command finished. | `verify` found a missing, duplicate, unknown or bad row. | An input cannot be used. |
-| `kebab_names.py` | The command finished. | `check` counted a collision or `dangling` found a missing name. | An input cannot be used. |
+| `logic_diff.py` | No logic change. A `--write` run also returns 0. | One or more logic changes. A file that cannot be scanned counts as one. `--expect` returns 1 on `delta=changed`. | An input cannot be read: a revision, a folder, a rename map or a file. |
+| `convention_check.py` | `violations=0`. | One or more violations. A root or scope file that cannot be used also returns 1. | A scope list that is empty or names a path that is no file under the root. |
+| `apply_mechanical.py` | Every listed file was processed. | A listed file cannot be read or written. | Bad input, a missing repo folder, a listed path outside the repo folder, an unreadable file list or an unreadable `exclusions.txt`. |
+| `plan_slices.py` | The command finished. | `verify` found a missing, duplicate, unknown or bad row. | An input cannot be used. A file list holds no path. |
+| `kebab_names.py` | The command finished. | `check` counted a collision or `dangling` found a missing name. | An input cannot be used. `apply` found an untracked file at a new name. |
 
 ---
 
