@@ -159,6 +159,29 @@ struct MeetingHookIntegrationTests {
         }
     }
 
+    @Test("the hook dispatcher receives the meeting details")
+    func controllerHandsTheMeetingDetailsToTheHookDispatcher() throws {
+        let store = try makeStore()
+        let spy = MeetingHookDispatcherSpy()
+        let controller = makeController(store: store, dispatcher: spy)
+        let result = makeMeetingResult()
+
+        let persistence = try controller.persistCompletedMeetingResultAndDispatchHook(
+            result,
+            preparedRecordingSave: .none
+        )
+
+        let record = try #require(try store.meeting(id: persistence.meetingID))
+        let details = try #require(spy.invocations.first?.details)
+        let expected = MeetingHookDetails(
+            title: record.title,
+            startedAt: result.startTime,
+            durationSeconds: result.durationSeconds,
+            source: record.source.rawValue
+        )
+        #expect(details == expected)
+    }
+
     private func makeController(store: DictationStore, dispatcher: MeetingHookDispatching) -> MuesliController {
         MuesliController(
             runtime: RuntimePaths(

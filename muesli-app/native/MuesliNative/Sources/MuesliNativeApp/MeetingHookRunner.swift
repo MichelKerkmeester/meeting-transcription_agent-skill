@@ -54,6 +54,7 @@ private final class BoundedOutputBuffer {
 final class MeetingHookRunner: MeetingHookDispatching {
     private static let logger = Logger(subsystem: "com.muesli.native", category: "MeetingHook")
     private static let maxLoggedStandardErrorBytes = 4096
+    private static let stderrDrainSeconds = 1
     private static let maxLogBytes: UInt64 = 1_048_576
 
     private let supportDirectory: URL
@@ -128,10 +129,12 @@ final class MeetingHookRunner: MeetingHookDispatching {
         process.standardOutput = FileHandle.nullDevice
         let standardErrorPipe = Pipe()
         let standardErrorBuffer = BoundedOutputBuffer(capacity: Self.maxLoggedStandardErrorBytes)
+        let standardErrorDrained = DispatchSemaphore(value: 0)
         standardErrorPipe.fileHandleForReading.readabilityHandler = { handle in
             let chunk = handle.availableData
             if chunk.isEmpty {
                 handle.readabilityHandler = nil
+                standardErrorDrained.signal()
                 return
             }
             standardErrorBuffer.append(chunk)
@@ -157,28 +160,27 @@ final class MeetingHookRunner: MeetingHookDispatching {
         let timeoutSeconds = max(config.meetingHookTimeoutSeconds, 1)
         writeLog("started: id=\(event.id) path=\(trimmedPath) timeout=\(timeoutSeconds)s")
 
-        do {
-            try inputPipe.fileHandleForWriting.write(contentsOf: payloadData)
-        } catch {
-            writeLog("stdin write failed: id=\(event.id) path=\(trimmedPath) error=\(error.localizedDescription)")
-            closeInputPipe(inputPipe, event: event, path: trimmedPath)
-            standardErrorPipe.fileHandleForReading.readabilityHandler = nil
-            terminate(process: process, semaphore: terminationSemaphore)
-            drainStandardError(from: standardErrorPipe, into: standardErrorBuffer)
-            return
+        let writeHandle = inputPipe.fileHandleForWriting
+        DispatchQueue.global(qos: .utility).async { [self] in
+            // A hook that stops reading its input must see a broken pipe so the
+            // app is never taken down by SIGPIPE.
+            _ = fcntl(writeHandle.fileDescriptor, F_SETNOSIGPIPE, 1)
+            do {
+                try writeHandle.write(contentsOf: payloadData)
+            } catch {
+                self.writeLog("stdin write failed: id=\(event.id) path=\(trimmedPath) error=\(error.localizedDescription)")
+            }
+            self.closeInputPipe(inputPipe, event: event, path: trimmedPath)
         }
-        closeInputPipe(inputPipe, event: event, path: trimmedPath)
 
         if terminationSemaphore.wait(timeout: .now() + .seconds(timeoutSeconds)) == .timedOut {
-            standardErrorPipe.fileHandleForReading.readabilityHandler = nil
             terminate(process: process, semaphore: terminationSemaphore)
-            drainStandardError(from: standardErrorPipe, into: standardErrorBuffer)
             writeLog("timed out: id=\(event.id) path=\(trimmedPath) timeout=\(timeoutSeconds)s\(standardErrorSuffix(from: standardErrorBuffer))")
+            drainStandardError(from: standardErrorPipe, drained: standardErrorDrained)
             return
         }
 
-        standardErrorPipe.fileHandleForReading.readabilityHandler = nil
-        drainStandardError(from: standardErrorPipe, into: standardErrorBuffer)
+        drainStandardError(from: standardErrorPipe, drained: standardErrorDrained)
 
         let status = process.terminationStatus
         let reason = process.terminationReason
@@ -196,11 +198,28 @@ final class MeetingHookRunner: MeetingHookDispatching {
         }
     }
 
+    /// The target a signal goes to when the hook overruns its timeout: the group
+    /// the hook leads, so a child that ignores the signal cannot outlive it, and
+    /// otherwise the hook alone. Pid 1 never becomes a negative target, which
+    /// would signal every process the app is allowed to signal.
+    static func groupKillTarget(pid: pid_t, processGroup: pid_t) -> pid_t {
+        guard pid > 1, processGroup == pid else { return pid }
+        return -pid
+    }
+
     private func terminate(process: Process, semaphore: DispatchSemaphore) {
         guard process.isRunning else { return }
-        process.terminate()
-        if semaphore.wait(timeout: .now() + .seconds(1)) == .timedOut, process.isRunning {
-            kill(process.processIdentifier, SIGKILL)
+        let identifier = process.processIdentifier
+        let target = Self.groupKillTarget(pid: identifier, processGroup: getpgid(identifier))
+        kill(target, SIGTERM)
+        let leaderExited = semaphore.wait(timeout: .now() + .seconds(1)) == .success
+        if target < 0 {
+            // A child that survived SIGTERM would keep the hook's work alive.
+            kill(target, SIGKILL)
+        } else if !leaderExited, process.isRunning {
+            kill(identifier, SIGKILL)
+        }
+        if !leaderExited {
             _ = semaphore.wait(timeout: .now() + .seconds(1))
         }
     }
@@ -213,11 +232,12 @@ final class MeetingHookRunner: MeetingHookDispatching {
         }
     }
 
-    private func drainStandardError(from pipe: Pipe, into buffer: BoundedOutputBuffer) {
+    /// Stops reading after a bounded wait so a child that still holds the pipe
+    /// gets a broken pipe on its next write instead of stalling the caller.
+    private func drainStandardError(from pipe: Pipe, drained: DispatchSemaphore) {
+        _ = drained.wait(timeout: .now() + .seconds(Self.stderrDrainSeconds))
+        pipe.fileHandleForReading.readabilityHandler = nil
         do {
-            if let trailingData = try pipe.fileHandleForReading.readToEnd(), !trailingData.isEmpty {
-                buffer.append(trailingData)
-            }
             try pipe.fileHandleForReading.close()
         } catch {
             writeLog("stderr capture failed: error=\(error.localizedDescription)")

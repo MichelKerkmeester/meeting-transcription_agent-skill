@@ -42,6 +42,8 @@ readonly FORK_DIR="${APP_SRC}/fork"
 readonly PIN_FILE="${FORK_DIR}/UPSTREAM.json"
 readonly PATCH_DIR="${FORK_DIR}/patches"
 readonly SETTINGS_FILE="${FORK_DIR}/settings.json"
+# One literal per patch, a literal only that patch adds: a built app proves its patches landed.
+readonly MARKERS_FILE="${FORK_DIR}/markers.json"
 readonly CACHE="${MUESLI_FORK_CACHE:-${HOME}/Library/Caches/muesli-fork}"
 # Builds run from a copy in the cache: upstream's scripts write into their own
 # tree (dist-native/, LocalVQE/lib/), and muesli-app/ sits in a synced folder.
@@ -100,9 +102,31 @@ sync_build_src() {
   rsync -a --delete --filter='P native/MuesliNative/LocalVQE/lib/' --exclude=/fork/ "${APP_SRC}/" "${BUILD_SRC}/"
 }
 
+swap_tree() {
+  local new="$1" dest="$2" aside="$3"
+  # A missing new tree leaves the live one alone, before anything moves.
+  [[ -d "${new}" ]] || return 1
+  rm -rf "${aside}"
+  if [[ -e "${dest}" ]]; then
+    mv "${dest}" "${aside}"
+  fi
+  # The old tree waits at aside until the new one is in place, so a failed move can undo itself.
+  if ! mv "${new}" "${dest}"; then
+    rm -rf "${dest}"
+    if [[ -e "${aside}" ]]; then
+      mv "${aside}" "${dest}"
+    fi
+    return 1
+  fi
+}
+
 # Suites the gate runs, one name per line. A patch that adds tests adds its suites here.
 readonly TEST_FILTERS=(
   AppConfigTests
+  AppConfigAppearanceTests
+  MeetingSummaryBackendTests
+  MeetingResummarizationPolicyTests
+  MeetingTemplateResolutionTests
   MeetingHookRunnerTests
   MeetingHookIntegrationTests
   CustomWordDictionaryTests
@@ -136,6 +160,34 @@ muesli_running() {
   pgrep -f "${APP}/Contents/MacOS/Muesli" >/dev/null 2>&1
 }
 
+verify_markers() {
+  local app="$1" file="$2" name marker found path entries
+  [[ -f "${file}" ]] || die "missing ${file}"
+  # Parse into a variable first: a failing parser behind a process substitution would
+  # end the loop with no entry and let the check print ok over nothing.
+  entries="$(python3 -c '
+import json, sys
+for name, marker in json.load(open(sys.argv[1])).items():
+    print(name + "\t" + marker)
+' "${file}")" || die "cannot read the marker map ${file}"
+  [[ -n "${entries}" ]] || die "the marker map ${file} holds no entry, so no patch is proven"
+  # Every entry counts, whether or not its patch sits in the folder: the app is the evidence.
+  while IFS=$'\t' read -r name marker; do
+    # A short literal is in the app with or without the patch, so it proves nothing.
+    (( ${#marker} >= 16 )) || die "${name} has a marker under 16 bytes: ${marker}"
+    found=0
+    for path in "${app}/Contents/MacOS/"*; do
+      [[ -f "${path}" ]] || continue
+      # Read each file directly: piping strings into grep -q dies of SIGPIPE under pipefail.
+      if grep -qaF -- "${marker}" "${path}"; then
+        found=1
+        break
+      fi
+    done
+    (( found == 1 )) || die "${name} adds a marker that is in no file of ${app}/Contents/MacOS/: ${marker}"
+  done <<< "${entries}"
+}
+
 verify_app() {
   local app="$1" feed bundle key
   codesign --verify --deep --strict "${app}" || die "signature check failed: ${app}"
@@ -152,7 +204,8 @@ verify_app() {
     # Read the binary directly: piping strings into grep -q dies of SIGPIPE under pipefail.
     grep -qaF -- "${key}" "${app}/Contents/MacOS/Muesli" || die "binary does not know setting ${key}"
   done < <(python3 -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))))' "${SETTINGS_FILE}")
-  echo "ok    ${app}: signature, ${BUNDLE_ID}, no update feed, LocalVQE, fork settings"
+  verify_markers "${app}" "${MARKERS_FILE}"
+  echo "ok    ${app}: signature, ${BUNDLE_ID}, no update feed, LocalVQE, fork settings, fork markers"
 }
 
 # ───────────────────────────────────────────────────────────────
@@ -184,10 +237,21 @@ cmd_status() {
 }
 
 cmd_repin() {
-  local target="${1:-latest}" no_test="${2:-}" url old_tag work src new_commit patch rev
+  local target="${1:-latest}" no_test="${2:-}" url old_tag work src new_commit patch rev patch_drift dirty
   # A patch may be dirty: resolving a conflict means saving a new patch and rerunning.
-  [[ -z "$(git -C "${SKILL_ROOT}" status --porcelain -- muesli-app ':!muesli-app/fork/patches')" ]] \
+  # A failed git call must stop the repin: its empty answer would read as a clean tree.
+  dirty="$(git -C "${SKILL_ROOT}" status --porcelain -- muesli-app ':!muesli-app/fork/patches')" \
+    || die "git status failed in ${SKILL_ROOT}"
+  [[ -z "${dirty}" ]] \
     || refuse "uncommitted changes under muesli-app/. Commit them first; source changes belong in a patch."
+  # The committed set is the expected set: a patch file added or dropped on disk would
+  # rebuild muesli-app/ from a patch set that no commit explains. A changed patch is fine.
+  patch_drift="$(git -C "${SKILL_ROOT}" ls-files --others --exclude-standard --deleted -- muesli-app/fork/patches)" \
+    || die "git ls-files failed in ${SKILL_ROOT}"
+  if [[ -n "${patch_drift}" ]]; then
+    refuse "patch folder differs from the committed set:
+${patch_drift//$'\n'/$'\n'  }"
+  fi
   url="$(pin_get repository)"
   old_tag="$(pin_get tag)"
   [[ "${target}" == "latest" ]] && target="$(latest_release_tag "${url}")"
@@ -249,8 +313,8 @@ pin = json.load(open(path))
 pin.update(tag=tag, commit=commit, pinned_on=datetime.date.today().isoformat())
 open(path, "w").write(json.dumps(pin, indent=2) + "\n")
 PY
-  rm -rf "${APP_SRC}"
-  mv "${work}/tree" "${APP_SRC}"
+  swap_tree "${work}/tree" "${APP_SRC}" "${work}/previous-tree" \
+    || die "could not swap the new tree into muesli-app/"
   echo "Pinned ${old_tag} -> ${target} (${new_commit:0:12})."
 
   if [[ "${no_test}" != "--no-test" ]]; then

@@ -203,6 +203,8 @@ enum MeetingSummaryClient {
     private static let participantPromptNameCharacterLimit = 200
     private static let participantPromptCharacterLimit = 4_000
     private static let titlePromptCharacterLimit = 6_000
+    // A shorter cap cannot hold the marker plus a usable excerpt.
+    static let minimumTranscriptCap = 200
     private static let ollamaSummaryTimeout: TimeInterval = 300
     private static let ollamaTitleTimeout: TimeInterval = 120
     private static let lmStudioSummaryTimeout: TimeInterval = 300
@@ -239,16 +241,39 @@ enum MeetingSummaryClient {
         )
     }
 
-    static func cappedTranscript(_ transcript: String, maxCharacters: Int) -> String {
-        guard maxCharacters > 0 else { return transcript }
-        let cap = max(maxCharacters, 200)
-        guard transcript.count > cap else { return transcript }
-        let headCount = cap * 60 / 100
-        let tailCount = cap - headCount
-        let omitted = transcript.count - cap
-        return String(transcript.prefix(headCount))
+    static func transcriptCap(_ transcript: String, maxCharacters: Int) -> (text: String, omittedCharacters: Int) {
+        guard maxCharacters > 0 else { return (text: transcript, omittedCharacters: 0) }
+        let cap = max(maxCharacters, minimumTranscriptCap)
+        let length = transcript.count
+        guard length > cap else { return (text: transcript, omittedCharacters: 0) }
+        // The marker counts against the cap, so size it from the digit count of the full transcript.
+        let digits = String(length).count
+        let markerLength = "\n[... \(String(repeating: "0", count: digits)) characters omitted ...]\n".count
+        let budget = cap - markerLength
+        let headCount = budget * 60 / 100
+        let tailCount = budget - headCount
+        let omitted = length - headCount - tailCount
+        let text = String(transcript.prefix(headCount))
             + "\n[... \(omitted) characters omitted ...]\n"
             + String(transcript.suffix(tailCount))
+        return (text: text, omittedCharacters: omitted)
+    }
+
+    static func cappedTranscript(_ transcript: String, maxCharacters: Int) -> String {
+        transcriptCap(transcript, maxCharacters: maxCharacters).text
+    }
+
+    static func notesWithCapNotice(_ notes: String, omittedCharacters: Int) -> String {
+        guard omittedCharacters > 0 else { return notes }
+        // A re-summary can repeat an older notice in the generated notes.
+        let noticePrefix = "> Summary made from a capped transcript:"
+        var kept = notes.split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { !$0.hasPrefix(noticePrefix) }
+        while let last = kept.last, last.trimmingCharacters(in: .whitespaces).isEmpty {
+            kept.removeLast()
+        }
+        return kept.joined(separator: "\n")
+            + "\n\n> Summary made from a capped transcript: \(omittedCharacters) characters were not sent to the model."
     }
 
     static func summarize(
@@ -267,11 +292,11 @@ enum MeetingSummaryClient {
             visualContext: visualContext, existingNotes: existingNotes, previousMeetingNotes: previousMeetingNotes)
         else { return emptyRecordingNotes }
         let template = templateSnapshot(template, outputLanguage: config.meetingSummaryOutputLanguage)
-        let cappedText = cappedTranscript(transcript, maxCharacters: config.meetingSummaryMaxTranscriptCharacters)
-        if cappedText != transcript {
-            fputs("[summary] transcript capped: \(transcript.count - max(config.meetingSummaryMaxTranscriptCharacters, 200)) characters omitted\n", stderr)
+        let capped = transcriptCap(transcript, maxCharacters: config.meetingSummaryMaxTranscriptCharacters)
+        if capped.omittedCharacters > 0 {
+            fputs("[summary] transcript capped: \(capped.omittedCharacters) characters omitted\n", stderr)
         }
-        let transcript = cappedText
+        let transcript = capped.text
         let analytics = AnalyticsAttempt(.meeting_summary, model: .summary(config))
         defer { analytics.finish(Task.isCancelled ? .cancelled : .failed) }
         let isClaudeCode = config.meetingSummaryBackend.lowercased() == MeetingSummaryBackendOption.claudeCode.backend
@@ -294,7 +319,7 @@ enum MeetingSummaryClient {
             )
         }
         analytics.finish(.success)
-        return result
+        return notesWithCapNotice(result, omittedCharacters: capped.omittedCharacters)
     }
 
     static func withSummaryRetries(

@@ -96,4 +96,22 @@ struct DictionaryFileOperationsTests {
         #expect(controller.appState.dictionaryFileMessage?.contains("Adjusted 10 thresholds to the 70% to 95% range.") == true)
         #expect(controller.appState.dictionaryFileMessage?.contains("Adjusted 10 threshold to") == false)
     }
+
+    @Test("an import that cannot be saved is reported as unsaved")
+    func importReportsAFailedSave() async throws {
+        let (controller, root) = try fixture()
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path)
+            try? FileManager.default.removeItem(at: root)
+        }
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: root.path)
+        let task = try #require(controller.importDictionary(from: root.appendingPathComponent("input.json")) { _ in
+            CustomWordDictionaryCodec.DecodeResult(
+                words: [CustomWord(word: "unsaved", replacement: "Unsaved")],
+                adjustedThresholdCount: 0
+            )
+        })
+        await task.value
+        #expect(controller.appState.dictionaryFileMessage?.hasPrefix("Could not save the imported dictionary to config.json.") == true)
+    }
 }

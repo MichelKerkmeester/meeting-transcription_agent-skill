@@ -149,10 +149,12 @@ public enum CustomWordDictionaryCodec {
 
             if let index = indicesByWord[key] {
                 let existingWord = words[index]
+                // An omitted imported replacement leaves the existing one
+                // unchanged, while an empty replacement still clears it.
                 let updated = CustomWord(
                     id: existingWord.id,
                     word: normalizedWord.word,
-                    replacement: normalizedWord.replacement,
+                    replacement: normalizedWord.replacement ?? existingWord.replacement,
                     matchingThreshold: normalizedWord.matchingThreshold
                 )
                 if existingWord == updated {

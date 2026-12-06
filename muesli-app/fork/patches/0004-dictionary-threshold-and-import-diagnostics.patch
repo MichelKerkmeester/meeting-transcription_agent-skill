@@ -1,5 +1,5 @@
 diff --git a/native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift b/native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift
-index 4b9ba52a4ddc0b2633fd90f2361a5e5035cdd512..e3ffb28ee450e43dfc648f1f77496fe18cb154e4 100644
+index 4b9ba52a4ddc0b2633fd90f2361a5e5035cdd512..454b81be4c1a1d367411406f5a08e024f18d12e5 100644
 --- a/native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift
 +++ b/native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift
 @@ -22,23 +22,85 @@ public enum CustomWordDictionaryCodec {
@@ -91,6 +91,20 @@ index 4b9ba52a4ddc0b2633fd90f2361a5e5035cdd512..e3ffb28ee450e43dfc648f1f77496fe1
          }
  
          throw Error.invalidFormat
+@@ -87,10 +149,12 @@ public enum CustomWordDictionaryCodec {
+ 
+             if let index = indicesByWord[key] {
+                 let existingWord = words[index]
++                // An omitted imported replacement leaves the existing one
++                // unchanged, while an empty replacement still clears it.
+                 let updated = CustomWord(
+                     id: existingWord.id,
+                     word: normalizedWord.word,
+-                    replacement: normalizedWord.replacement,
++                    replacement: normalizedWord.replacement ?? existingWord.replacement,
+                     matchingThreshold: normalizedWord.matchingThreshold
+                 )
+                 if existingWord == updated {
 diff --git a/native/MuesliNative/Sources/MuesliCore/CustomWordMatcher.swift b/native/MuesliNative/Sources/MuesliCore/CustomWordMatcher.swift
 index d127f63e0f17a74b0e18852ad8961b26775e62b8..dc1ce72ddf7e61ae7e070d9aa838df3be623bd07 100644
 --- a/native/MuesliNative/Sources/MuesliCore/CustomWordMatcher.swift
@@ -109,7 +123,7 @@ index d127f63e0f17a74b0e18852ad8961b26775e62b8..dc1ce72ddf7e61ae7e070d9aa838df3b
  }
  
 diff --git a/native/MuesliNative/Sources/MuesliNativeApp/DictionaryFileOperations.swift b/native/MuesliNative/Sources/MuesliNativeApp/DictionaryFileOperations.swift
-index df8a6fac93714fb86fa7a5cd26b7db159eede655..be025eeb9ce0f7c67b19a882231ffef9afb0257e 100644
+index df8a6fac93714fb86fa7a5cd26b7db159eede655..ecadf0d99833252e95fd6ed17494e696297cb317 100644
 --- a/native/MuesliNative/Sources/MuesliNativeApp/DictionaryFileOperations.swift
 +++ b/native/MuesliNative/Sources/MuesliNativeApp/DictionaryFileOperations.swift
 @@ -10,8 +10,8 @@ extension MuesliController {
@@ -123,7 +137,7 @@ index df8a6fac93714fb86fa7a5cd26b7db159eede655..be025eeb9ce0f7c67b19a882231ffef9
          }
      ) -> Task<Void, Never>? {
          guard appState.dictionaryFileOperation == nil else { return nil }
-@@ -20,18 +20,26 @@ extension MuesliController {
+@@ -20,18 +20,28 @@ extension MuesliController {
          return Task {
              defer { appState.dictionaryFileOperation = nil }
              do {
@@ -131,7 +145,8 @@ index df8a6fac93714fb86fa7a5cd26b7db159eede655..be025eeb9ce0f7c67b19a882231ffef9
 +                let decoded = try await Task.detached(priority: .userInitiated) { try read(url) }.value
 +                let imported = decoded.words
                  let result = CustomWordDictionaryCodec.merge(imported, into: config.customWords)
-                 updateConfig { $0.customWords = result.words }
+-                updateConfig { $0.customWords = result.words }
++                let saved = updateConfig { $0.customWords = result.words }
 +                var message: String
                  if result.addedCount + result.updatedCount == 0 {
 -                    appState.dictionaryFileMessage = imported.isEmpty
@@ -144,7 +159,9 @@ index df8a6fac93714fb86fa7a5cd26b7db159eede655..be025eeb9ce0f7c67b19a882231ffef9
 -                    appState.dictionaryFileMessage = details.joined(separator: ", ") + " dictionary entries."
 +                    message = details.joined(separator: ", ") + " dictionary entries."
                  }
-+                if decoded.adjustedThresholdCount > 0 {
++                if !saved {
++                    message = "Could not save the imported dictionary to config.json. The entries stay active until Muesli quits."
++                } else if decoded.adjustedThresholdCount > 0 {
 +                    let count = decoded.adjustedThresholdCount
 +                    let noun = count == 1 ? "threshold" : "thresholds"
 +                    message += " Adjusted \(count) \(noun) to the 70% to 95% range."
@@ -175,11 +192,75 @@ index fc10174426a022535348173de650cd7eca06521d..90b7dd1ddeaf8602018885df1ae9772a
              }
              .font(.system(size: 10, weight: .medium, design: .monospaced))
              .foregroundStyle(MuesliTheme.textTertiary)
+diff --git a/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift b/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift
+index 8cb84ee08b9ce85807eecf6f2c9c16b0703df4e0..0636418b4f1df46b566f5308f09af0faf6ec6cc1 100644
+--- a/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift
++++ b/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift
+@@ -2257,10 +2257,11 @@ public final class MuesliController: NSObject {
+         normalizeMeetingTranscriptionSelectionForAvailability()
+     }
+ 
++    @discardableResult
+     func updateConfig(
+         iCloudDisableCompletionStatus: String? = nil,
+         _ mutate: (inout AppConfig) -> Void
+-    ) {
++    ) -> Bool {
+         let previousFeedbackCaptureEnabled = config.enableFeedbackCapture
+         let previousFeedbackCaptureHotkey = config.feedbackCaptureHotkey
+         let wasICloudSyncEnabled = config.iCloudSyncEnabled
+@@ -2366,7 +2367,7 @@ public final class MuesliController: NSObject {
+                 }
+             }
+         }
+-        configStore.save(config)
++        let saved = configStore.save(config)
+         selectedMeetingSummaryBackend = MeetingSummaryBackendOption.all.first(where: {
+             $0.backend == config.meetingSummaryBackend
+         }) ?? .chatGPT
+@@ -2380,6 +2381,7 @@ public final class MuesliController: NSObject {
+             dictationAudioRoutingController.selectedMeetingInputDeviceUID = config.meetingInputDeviceUID
+             applyMeetingInputDevice(dictationAudioRoutingController.preferredInputDeviceIDForMeeting())
+         }
++        return saved
+     }
+ 
+     /// Applies the configured theme to app-level chrome. The fullscreen
 diff --git a/native/MuesliNative/Tests/MuesliTests/CustomWordDictionaryTests.swift b/native/MuesliNative/Tests/MuesliTests/CustomWordDictionaryTests.swift
-index d41457c7f276f62ceb921bdf9609901a37503170..cee7885e62a3a7e5fda4be323665c11aeb23d48a 100644
+index d41457c7f276f62ceb921bdf9609901a37503170..f3c4ffb3ed9ac5ec0cdfa6d33e325f466306c9e1 100644
 --- a/native/MuesliNative/Tests/MuesliTests/CustomWordDictionaryTests.swift
 +++ b/native/MuesliNative/Tests/MuesliTests/CustomWordDictionaryTests.swift
-@@ -100,4 +100,61 @@ struct CustomWordDictionaryTests {
+@@ -87,6 +87,29 @@ struct CustomWordDictionaryTests {
+         #expect(result.words[0].id != importedID)
+     }
+ 
++    @Test("a merge keeps an existing replacement when the import carries none")
++    func mergeKeepsTheExistingReplacement() {
++        let existing = CustomWord(word: "museli", replacement: "muesli", matchingThreshold: 0.9)
++
++        let withoutReplacement = [
++            CustomWord(word: "museli", replacement: nil, matchingThreshold: 0.9),
++        ]
++
++        let kept = CustomWordDictionaryCodec.merge(withoutReplacement, into: [existing])
++
++        #expect(kept.words.count == 1)
++        #expect(kept.words[0].replacement == "muesli")
++
++        let withEmptyReplacement = [
++            CustomWord(word: "museli", replacement: "", matchingThreshold: 0.9),
++        ]
++
++        let cleared = CustomWordDictionaryCodec.merge(withEmptyReplacement, into: [existing])
++
++        #expect(cleared.words.count == 1)
++        #expect(cleared.words[0].replacement == "")
++    }
++
+     @Test("preserves explicit empty replacements through app import")
+     func preservesExplicitEmptyReplacement() throws {
+         let data = Data(
+@@ -100,4 +123,61 @@ struct CustomWordDictionaryTests {
          #expect(result.words[0].replacement == "")
          #expect(CustomWordMatcher.apply(text: "delete", customWords: result.words) == "")
      }
@@ -259,7 +340,7 @@ index b6beb1e36f64585523580e8e838144b5b746bb86..da34abde4a8a97f44feedd79b7b257ff
 +    }
  }
 diff --git a/native/MuesliNative/Tests/MuesliTests/DictionaryFileOperationsTests.swift b/native/MuesliNative/Tests/MuesliTests/DictionaryFileOperationsTests.swift
-index 1539455bf9569e479aef3661ad7a758be970ea20..dfe6cd9376f9bac19524aef3afc458a32872ff17 100644
+index 1539455bf9569e479aef3661ad7a758be970ea20..297908bc1989ebed958b6c4719802cad6bd41550 100644
 --- a/native/MuesliNative/Tests/MuesliTests/DictionaryFileOperationsTests.swift
 +++ b/native/MuesliNative/Tests/MuesliTests/DictionaryFileOperationsTests.swift
 @@ -31,7 +31,10 @@ struct DictionaryFileOperationsTests {
@@ -274,7 +355,7 @@ index 1539455bf9569e479aef3661ad7a758be970ea20..dfe6cd9376f9bac19524aef3afc458a3
          })
          for _ in 0..<500 where !started.withLock({ $0 }) { try await Task.sleep(for: .milliseconds(2)) }
          #expect(started.withLock { $0 })
-@@ -65,4 +68,32 @@ struct DictionaryFileOperationsTests {
+@@ -65,4 +68,50 @@ struct DictionaryFileOperationsTests {
          #expect(controller.appState.dictionaryFileMessage?.contains("Could not import") == true)
          #expect(controller.config.customWords.map(\.word) == expected)
      }
@@ -305,5 +386,23 @@ index 1539455bf9569e479aef3661ad7a758be970ea20..dfe6cd9376f9bac19524aef3afc458a3
 +        await task.value
 +        #expect(controller.appState.dictionaryFileMessage?.contains("Adjusted 10 thresholds to the 70% to 95% range.") == true)
 +        #expect(controller.appState.dictionaryFileMessage?.contains("Adjusted 10 threshold to") == false)
++    }
++
++    @Test("an import that cannot be saved is reported as unsaved")
++    func importReportsAFailedSave() async throws {
++        let (controller, root) = try fixture()
++        defer {
++            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path)
++            try? FileManager.default.removeItem(at: root)
++        }
++        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: root.path)
++        let task = try #require(controller.importDictionary(from: root.appendingPathComponent("input.json")) { _ in
++            CustomWordDictionaryCodec.DecodeResult(
++                words: [CustomWord(word: "unsaved", replacement: "Unsaved")],
++                adjustedThresholdCount: 0
++            )
++        })
++        await task.value
++        #expect(controller.appState.dictionaryFileMessage?.hasPrefix("Could not save the imported dictionary to config.json.") == true)
 +    }
  }

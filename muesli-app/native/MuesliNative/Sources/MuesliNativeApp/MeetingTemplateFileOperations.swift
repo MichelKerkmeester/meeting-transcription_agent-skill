@@ -5,6 +5,10 @@ import MuesliCore
 /// message run on the main actor because callers refresh UI from them.
 @MainActor
 extension MuesliController {
+    /// Controllers whose import has not finished yet. A second import would
+    /// merge into a config the first one is about to replace, so it is refused.
+    private static var runningImports: Set<ObjectIdentifier> = []
+
     @discardableResult
     func importTemplates(
         from url: URL,
@@ -12,12 +16,22 @@ extension MuesliController {
             try CustomMeetingTemplateCodec.decode(Data(contentsOf: $0))
         },
         completion: @escaping @MainActor (String) -> Void
-    ) -> Task<Void, Never> {
-        Task {
+    ) -> Task<Void, Never>? {
+        let id = ObjectIdentifier(self)
+        // The claim is set before the task starts, so a caller in the same turn
+        // is refused too.
+        guard Self.runningImports.insert(id).inserted else { return nil }
+
+        return Task {
+            defer { Self.runningImports.remove(id) }
             do {
                 let imported = try await Task.detached(priority: .userInitiated) { try read(url) }.value
                 let result = CustomMeetingTemplateCodec.merge(imported, into: config.customMeetingTemplates)
-                updateConfig { $0.customMeetingTemplates = result.templates }
+                let saved = updateConfig { $0.customMeetingTemplates = result.templates }
+                if !saved {
+                    completion("Could not save the imported templates to config.json. They stay active until Muesli quits.")
+                    return
+                }
                 let message: String
                 if result.addedCount + result.updatedCount == 0 {
                     message = imported.isEmpty
@@ -25,12 +39,22 @@ extension MuesliController {
                         : "All templates were already present."
                 } else {
                     message = "Imported \(result.addedCount) new, updated \(result.updatedCount), skipped \(result.skippedCount) templates."
+                        + Self.replacedNamesSentence(result.updatedNames)
                 }
                 completion(message)
             } catch {
                 completion("Could not import the templates. \(error.localizedDescription)")
             }
         }
+    }
+
+    private static func replacedNamesSentence(_ names: [String]) -> String {
+        guard !names.isEmpty else { return "" }
+        var list = names.prefix(5).joined(separator: ", ")
+        if names.count > 5 {
+            list += " and \(names.count - 5) more"
+        }
+        return " Replaced the prompt or icon of: \(list)."
     }
 
     @discardableResult

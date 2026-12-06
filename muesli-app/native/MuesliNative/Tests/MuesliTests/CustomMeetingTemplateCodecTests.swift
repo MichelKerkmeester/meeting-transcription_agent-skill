@@ -179,4 +179,34 @@ struct CustomMeetingTemplateCodecTests {
         #expect(second.skippedCount == 2)
         #expect(second.templates == existing)
     }
+
+    @Test("merge reports the names of the templates it replaced")
+    func mergeReportsTheNamesItReplaced() {
+        let existing = [
+            CustomMeetingTemplate(id: "id-1", name: "Weekly", prompt: "old", icon: "square.and.pencil"),
+            CustomMeetingTemplate(id: "id-2", name: "Retro", prompt: "keep", icon: "square.and.pencil"),
+            CustomMeetingTemplate(id: "id-3", name: "Focus", prompt: "old", icon: "square.and.pencil"),
+            CustomMeetingTemplate(id: "id-4", name: "Standup", prompt: "old", icon: "square.and.pencil"),
+        ]
+        let imported = [
+            makeTemplate(name: "Standup", prompt: "new"),
+            makeTemplate(name: "Weekly", prompt: "new"),
+            makeTemplate(name: "Focus", prompt: "old", icon: "calendar"),
+            makeTemplate(name: "Retro", prompt: "keep", icon: "square.and.pencil"),
+        ]
+
+        let result = CustomMeetingTemplateCodec.merge(imported, into: existing)
+
+        #expect(result.addedCount == 0)
+        #expect(result.updatedCount == 3)
+        #expect(result.skippedCount == 1)
+        // The replaced names follow the imported file and not the stored list.
+        #expect(result.updatedNames == ["Standup", "Weekly", "Focus"])
+        #expect(result.templates.map(\.name) == ["Weekly", "Retro", "Focus", "Standup"])
+
+        // An entry whose prompt and icon already match changes nothing, so it names nothing.
+        let repeated = CustomMeetingTemplateCodec.merge(imported, into: result.templates)
+        #expect(repeated.updatedCount == 0)
+        #expect(repeated.updatedNames.isEmpty)
+    }
 }

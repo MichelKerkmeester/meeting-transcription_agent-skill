@@ -23,7 +23,7 @@ extension MuesliController {
                 let decoded = try await Task.detached(priority: .userInitiated) { try read(url) }.value
                 let imported = decoded.words
                 let result = CustomWordDictionaryCodec.merge(imported, into: config.customWords)
-                updateConfig { $0.customWords = result.words }
+                let saved = updateConfig { $0.customWords = result.words }
                 var message: String
                 if result.addedCount + result.updatedCount == 0 {
                     message = imported.isEmpty
@@ -34,7 +34,9 @@ extension MuesliController {
                     if result.skippedCount > 0 { details.append("skipped \(result.skippedCount)") }
                     message = details.joined(separator: ", ") + " dictionary entries."
                 }
-                if decoded.adjustedThresholdCount > 0 {
+                if !saved {
+                    message = "Could not save the imported dictionary to config.json. The entries stay active until Muesli quits."
+                } else if decoded.adjustedThresholdCount > 0 {
                     let count = decoded.adjustedThresholdCount
                     let noun = count == 1 ? "threshold" : "thresholds"
                     message += " Adjusted \(count) \(noun) to the 70% to 95% range."

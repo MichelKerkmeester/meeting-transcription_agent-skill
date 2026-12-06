@@ -1,4 +1,5 @@
 import Foundation
+import os
 import Testing
 @testable import MuesliCore
 @testable import MuesliNativeApp
@@ -53,16 +54,16 @@ struct MeetingTemplateFileOperationsTests {
         ]).write(to: url)
 
         let box = MessageBox()
-        let first = controller.importTemplates(from: url, completion: { box.text = $0 })
+        let first = try #require(controller.importTemplates(from: url, completion: { box.text = $0 }))
         await first.value
-        #expect(box.text == "Imported 1 new, updated 1, skipped 0 templates.")
+        #expect(box.text == "Imported 1 new, updated 1, skipped 0 templates. Replaced the prompt or icon of: Weekly.")
         #expect(controller.config.customMeetingTemplates.count == 2)
         let weekly = try #require(controller.config.customMeetingTemplates.first { $0.id == "keep-me" })
         #expect(weekly.name == "Weekly")
         #expect(weekly.prompt == "new")
 
         box.text = nil
-        let repeated = controller.importTemplates(from: url, completion: { box.text = $0 })
+        let repeated = try #require(controller.importTemplates(from: url, completion: { box.text = $0 }))
         await repeated.value
         #expect(box.text == "All templates were already present.")
         #expect(controller.config.customMeetingTemplates.count == 2)
@@ -70,7 +71,7 @@ struct MeetingTemplateFileOperationsTests {
         let emptyURL = root.appendingPathComponent("empty.json")
         try Data("[]".utf8).write(to: emptyURL)
         box.text = nil
-        let empty = controller.importTemplates(from: emptyURL, completion: { box.text = $0 })
+        let empty = try #require(controller.importTemplates(from: emptyURL, completion: { box.text = $0 }))
         await empty.value
         #expect(box.text == "The selected file did not contain any templates.")
     }
@@ -124,7 +125,7 @@ struct MeetingTemplateFileOperationsTests {
         let invalid = root.appendingPathComponent("invalid.json")
         try Data(#"{"foo":1}"#.utf8).write(to: invalid)
         let box = MessageBox()
-        let rejected = controller.importTemplates(from: invalid, completion: { box.text = $0 })
+        let rejected = try #require(controller.importTemplates(from: invalid, completion: { box.text = $0 }))
         await rejected.value
         let message = try #require(box.text)
         #expect(message.hasPrefix("Could not import the templates."))
@@ -132,10 +133,10 @@ struct MeetingTemplateFileOperationsTests {
         #expect(controller.config.customMeetingTemplates == seeded)
 
         box.text = nil
-        let missing = controller.importTemplates(
+        let missing = try #require(controller.importTemplates(
             from: root.appendingPathComponent("missing.json"),
             completion: { box.text = $0 }
-        )
+        ))
         await missing.value
         #expect(box.text?.hasPrefix("Could not import the templates.") == true)
         #expect(controller.config.customMeetingTemplates == seeded)
@@ -157,7 +158,7 @@ struct MeetingTemplateFileOperationsTests {
         try CustomMeetingTemplateCodec.encode(templates).write(to: url)
 
         let box = MessageBox()
-        let importTask = controller.importTemplates(from: url, completion: { box.text = $0 })
+        let importTask = try #require(controller.importTemplates(from: url, completion: { box.text = $0 }))
         await importTask.value
         #expect(box.text == "Imported 500 new, updated 0, skipped 0 templates.")
         #expect(controller.config.customMeetingTemplates.count == 500)
@@ -182,5 +183,114 @@ struct MeetingTemplateFileOperationsTests {
 
         #expect(box.text?.hasPrefix("Could not export the templates.") == true)
         #expect(FileManager.default.fileExists(atPath: output.path) == false)
+    }
+
+    @Test("An import names the templates whose prompt or icon changed")
+    func importNamesTheReplacedTemplates() async throws {
+        let (controller, root) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        controller.updateConfig {
+            $0.customMeetingTemplates = [
+                CustomMeetingTemplate(
+                    id: "standup",
+                    name: "Standup",
+                    prompt: "old",
+                    icon: "square.and.pencil"
+                ),
+            ]
+        }
+
+        let url = root.appendingPathComponent("templates.json")
+        try CustomMeetingTemplateCodec.encode([makeTemplate("Standup", prompt: "new")]).write(to: url)
+
+        let box = MessageBox()
+        let replaced = try #require(controller.importTemplates(from: url, completion: { box.text = $0 }))
+        await replaced.value
+        #expect(box.text == "Imported 0 new, updated 1, skipped 0 templates. Replaced the prompt or icon of: Standup.")
+
+        let names = ["One", "Two", "Three", "Four", "Five", "Six"]
+        controller.updateConfig {
+            $0.customMeetingTemplates = names.map { name in
+                CustomMeetingTemplate(id: name, name: name, prompt: "old", icon: "square.and.pencil")
+            }
+        }
+        let sixURL = root.appendingPathComponent("six.json")
+        try CustomMeetingTemplateCodec.encode(names.map { makeTemplate($0, prompt: "new") }).write(to: sixURL)
+
+        box.text = nil
+        let six = try #require(controller.importTemplates(from: sixURL, completion: { box.text = $0 }))
+        await six.value
+        let message = try #require(box.text)
+        #expect(message.hasPrefix("Imported 0 new, updated 6, skipped 0 templates."))
+        #expect(message.hasSuffix("Replaced the prompt or icon of: One, Two, Three, Four, Five and 1 more."))
+        #expect(!message.contains("Six"))
+    }
+
+    @Test("A second import is refused while one runs")
+    func secondImportWhileOneRunsIsRefused() async throws {
+        let (controller, root) = try fixture()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let firstURL = root.appendingPathComponent("first.json")
+        try CustomMeetingTemplateCodec.encode([makeTemplate("Gated", prompt: "Wait for the gate")]).write(to: firstURL)
+        let laterURL = root.appendingPathComponent("later.json")
+        try CustomMeetingTemplateCodec.encode([makeTemplate("Later", prompt: "Arrives later")]).write(to: laterURL)
+
+        let started = OSAllocatedUnfairLock(initialState: false)
+        let release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        let firstBox = MessageBox()
+        let firstTask = controller.importTemplates(
+            from: firstURL,
+            read: { url in
+                started.withLock { $0 = true }
+                _ = release.wait(timeout: .now() + 30)
+                return try CustomMeetingTemplateCodec.decode(Data(contentsOf: url))
+            },
+            completion: { firstBox.text = $0 }
+        )
+        let first = try #require(firstTask)
+        for _ in 0..<500 where !started.withLock({ $0 }) {
+            try await Task.sleep(for: .milliseconds(2))
+        }
+        #expect(started.withLock { $0 })
+
+        let secondBox = MessageBox()
+        let second = controller.importTemplates(from: laterURL, completion: { secondBox.text = $0 })
+        #expect(second == nil)
+        if let second {
+            await second.value
+        }
+        #expect(secondBox.text == nil)
+
+        release.signal()
+        await first.value
+        #expect(firstBox.text == "Imported 1 new, updated 0, skipped 0 templates.")
+
+        // The same controller accepts an import once the first one has ended.
+        let thirdBox = MessageBox()
+        let third = try #require(controller.importTemplates(from: laterURL, completion: { thirdBox.text = $0 }))
+        await third.value
+        #expect(thirdBox.text == "Imported 1 new, updated 0, skipped 0 templates.")
+    }
+
+    @Test("A failed save is reported and the templates stay active")
+    func templateImportReportsAFailedSave() async throws {
+        let (controller, root) = try fixture()
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path)
+            try? FileManager.default.removeItem(at: root)
+        }
+        let url = root.appendingPathComponent("templates.json")
+        try CustomMeetingTemplateCodec.encode([makeTemplate("Weekly", prompt: "Review the week")]).write(to: url)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: root.path)
+
+        let box = MessageBox()
+        let task = try #require(controller.importTemplates(from: url, completion: { box.text = $0 }))
+        await task.value
+
+        let message = try #require(box.text)
+        #expect(message.hasPrefix("Could not save the imported templates to config.json."))
+        #expect(controller.config.customMeetingTemplates.map(\.name) == ["Weekly"])
     }
 }

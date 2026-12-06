@@ -87,6 +87,29 @@ struct CustomWordDictionaryTests {
         #expect(result.words[0].id != importedID)
     }
 
+    @Test("a merge keeps an existing replacement when the import carries none")
+    func mergeKeepsTheExistingReplacement() {
+        let existing = CustomWord(word: "museli", replacement: "muesli", matchingThreshold: 0.9)
+
+        let withoutReplacement = [
+            CustomWord(word: "museli", replacement: nil, matchingThreshold: 0.9),
+        ]
+
+        let kept = CustomWordDictionaryCodec.merge(withoutReplacement, into: [existing])
+
+        #expect(kept.words.count == 1)
+        #expect(kept.words[0].replacement == "muesli")
+
+        let withEmptyReplacement = [
+            CustomWord(word: "museli", replacement: "", matchingThreshold: 0.9),
+        ]
+
+        let cleared = CustomWordDictionaryCodec.merge(withEmptyReplacement, into: [existing])
+
+        #expect(cleared.words.count == 1)
+        #expect(cleared.words[0].replacement == "")
+    }
+
     @Test("preserves explicit empty replacements through app import")
     func preservesExplicitEmptyReplacement() throws {
         let data = Data(

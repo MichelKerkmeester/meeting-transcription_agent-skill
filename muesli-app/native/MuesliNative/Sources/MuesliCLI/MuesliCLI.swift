@@ -528,7 +528,10 @@ struct MeetingsSearchCommand: ParsableCommand {
             throw CLIError.invalidInput("The search query is empty.", fix: "Pass the words to find, such as: muesli-cli meetings search budget")
         }
         guard FileManager.default.fileExists(atPath: context.databaseURL.path) else {
-            return []
+            throw CLIError.databaseUnavailable(
+                "No Muesli database exists at \(context.databaseURL.path).",
+                fix: "Check the --db path, or open Muesli once so it creates the library."
+            )
         }
 
         let hits: [GlobalSearchResult]

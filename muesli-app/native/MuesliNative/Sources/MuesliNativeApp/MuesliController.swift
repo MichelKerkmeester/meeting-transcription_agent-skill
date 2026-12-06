@@ -546,7 +546,7 @@ public final class MuesliController: NSObject {
     private var calendarMonitoringStarted = false
     private var meetingStartingNowTimers = [String: Timer]()
     private var notifiedUpcomingEventIDs = Set<String>()
-    private var autoRecordedCalendarEventIDs = Set<String>()
+    private(set) var autoRecordedCalendarEventIDs = Set<String>()
     private var meetingFeatureMonitorsAllowed = false
     private var meetingDetectionMonitorStarted = false
     private let pushToTalkEnablementIntentStore = PushToTalkEnablementIntentStore()
@@ -2257,10 +2257,11 @@ public final class MuesliController: NSObject {
         normalizeMeetingTranscriptionSelectionForAvailability()
     }
 
+    @discardableResult
     func updateConfig(
         iCloudDisableCompletionStatus: String? = nil,
         _ mutate: (inout AppConfig) -> Void
-    ) {
+    ) -> Bool {
         let previousFeedbackCaptureEnabled = config.enableFeedbackCapture
         let previousFeedbackCaptureHotkey = config.feedbackCaptureHotkey
         let wasICloudSyncEnabled = config.iCloudSyncEnabled
@@ -2366,7 +2367,7 @@ public final class MuesliController: NSObject {
                 }
             }
         }
-        configStore.save(config)
+        let saved = configStore.save(config)
         selectedMeetingSummaryBackend = MeetingSummaryBackendOption.all.first(where: {
             $0.backend == config.meetingSummaryBackend
         }) ?? .chatGPT
@@ -2380,6 +2381,7 @@ public final class MuesliController: NSObject {
             dictationAudioRoutingController.selectedMeetingInputDeviceUID = config.meetingInputDeviceUID
             applyMeetingInputDevice(dictationAudioRoutingController.preferredInputDeviceIDForMeeting())
         }
+        return saved
     }
 
     /// Applies the configured theme to app-level chrome. The fullscreen
@@ -4847,16 +4849,20 @@ public final class MuesliController: NSObject {
     private func notificationKey(id: String, startDate: Date) -> String {
         "\(id)|\(Int(startDate.timeIntervalSince1970))"
     }
+    // A running recording owns the calendar surface, so late events are marked without a prompt.
+    func markLateAutoRecordEventsHandled(now: Date) {
+        autoRecordedCalendarEventIDs.formUnion(
+            ScheduledMeetingNotificationPolicy.lateAutoRecordEvents(
+                from: appState.upcomingCalendarEvents, now: now, hiddenEventIDs: appState.hiddenCalendarEventIDs
+            ).map { notificationKey(id: $0.id, startDate: $0.startDate) }
+        )
+    }
 
     private func checkUpcomingCalendarNotifications() {
         if isMeetingRecording() {
             notifyScheduledMeetingDuringRecordingIfNeeded()
             scheduleRecordingConflictNotification()
-            autoRecordedCalendarEventIDs.formUnion(
-                ScheduledMeetingNotificationPolicy.lateAutoRecordEvents(
-                    from: appState.upcomingCalendarEvents, now: Date(), hiddenEventIDs: appState.hiddenCalendarEventIDs
-                ).map { notificationKey(id: $0.id, startDate: $0.startDate) }
-            )
+            markLateAutoRecordEventsHandled(now: Date())
             return
         }
         guard !isStartingMeetingRecording else { return }

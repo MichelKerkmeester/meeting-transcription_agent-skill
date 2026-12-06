@@ -2017,11 +2017,11 @@ struct MeetingSummaryClientTests {
     @Test("A cap keeps the leading 60 percent and trailing 40 percent around one marker line")
     func transcriptCapKeepsHeadAndTail() {
         let transcript = String(repeating: "a", count: 300) + String(repeating: "m", count: 500) + String(repeating: "z", count: 200)
-        let expected = String(repeating: "a", count: 300) + "\n[... 500 characters omitted ...]\n" + String(repeating: "z", count: 200)
+        let expected = String(repeating: "a", count: 279) + "\n[... 535 characters omitted ...]\n" + String(repeating: "z", count: 186)
         #expect(MeetingSummaryClient.cappedTranscript(transcript, maxCharacters: 500) == expected)
 
         let longTranscript = String(repeating: "h", count: 600) + String(repeating: "m", count: 4000) + String(repeating: "t", count: 400)
-        let longExpected = String(repeating: "h", count: 600) + "\n[... 4000 characters omitted ...]\n" + String(repeating: "t", count: 400)
+        let longExpected = String(repeating: "h", count: 579) + "\n[... 4035 characters omitted ...]\n" + String(repeating: "t", count: 386)
         #expect(MeetingSummaryClient.cappedTranscript(longTranscript, maxCharacters: 1000) == longExpected)
     }
 
@@ -2035,14 +2035,175 @@ struct MeetingSummaryClientTests {
         let longer = transcript + "y"
         let result = MeetingSummaryClient.cappedTranscript(longer, maxCharacters: 500)
         #expect(result != longer)
-        #expect(result.contains("[... 1 characters omitted ...]"))
+        #expect(result.contains("[... 35 characters omitted ...]"))
     }
 
     @Test("A cap below two hundred characters is raised to two hundred")
     func transcriptCapBelowTwoHundredIsRaised() {
         let transcript = String(repeating: "a", count: 120) + String(repeating: "m", count: 800) + String(repeating: "z", count: 80)
-        let expected = String(repeating: "a", count: 120) + "\n[... 800 characters omitted ...]\n" + String(repeating: "z", count: 80)
+        let expected = String(repeating: "a", count: 99) + "\n[... 835 characters omitted ...]\n" + String(repeating: "z", count: 66)
         #expect(MeetingSummaryClient.cappedTranscript(transcript, maxCharacters: 50) == expected)
     }
 
+    @Test("A capped transcript never grows past the cap")
+    func cappedTranscriptNeverExceedsTheCap() {
+        for cap in [200, 1_000, 1_001] {
+            for length in [cap + 1, cap + 7, cap * 2, cap * 5, cap * 10] {
+                let transcript = repeatedTranscript(length)
+                let capped = MeetingSummaryClient.transcriptCap(transcript, maxCharacters: cap)
+                #expect(capped.text.count <= cap)
+            }
+        }
+    }
+
+    @Test("The marker names exactly the characters that were not sent")
+    func markerNamesTheCharactersNotSent() {
+        for cap in [200, 1_000, 1_001] {
+            for length in [cap + 1, cap + 7, cap * 2, cap * 5, cap * 10] {
+                let transcript = repeatedTranscript(length)
+                let capped = MeetingSummaryClient.transcriptCap(transcript, maxCharacters: cap)
+                guard let marker = transcriptCapMarker(in: capped.text) else {
+                    Issue.record("No marker in a capped transcript of \(transcript.count) characters at cap \(cap)")
+                    continue
+                }
+                let sentCharacters = capped.text.count - marker.length
+                #expect(marker.number == capped.omittedCharacters)
+                #expect(marker.number == transcript.count - sentCharacters)
+            }
+        }
+
+        let transcript = String(repeating: "h", count: 579)
+            + String(repeating: "m", count: 4_035)
+            + String(repeating: "t", count: 386)
+        let capped = MeetingSummaryClient.transcriptCap(transcript, maxCharacters: 1_000)
+        #expect(capped.text.count == 1_000)
+        #expect(capped.text.hasPrefix(String(repeating: "h", count: 579) + "\n[... "))
+        #expect(capped.text.hasSuffix("]\n" + String(repeating: "t", count: 386)))
+        #expect(capped.omittedCharacters == 4_035)
+        #expect(capped.text.contains("[... 4035 characters omitted ...]"))
+    }
+
+    @Test("A capped summary ends with one notice line")
+    func cappedSummaryEndsWithANotice() {
+        let notice = "\n\n> Summary made from a capped transcript: 4000 characters were not sent to the model."
+        #expect(MeetingSummaryClient.notesWithCapNotice("Notes", omittedCharacters: 4_000) == "Notes" + notice)
+        #expect(MeetingSummaryClient.notesWithCapNotice("Notes", omittedCharacters: 0) == "Notes")
+
+        let stale = "## Summary\n\nAlice owns the rollout.\n\n"
+            + "> Summary made from a capped transcript: 12 characters were not sent to the model.\n\n"
+            + "Bob reviews the draft."
+        let repeated = MeetingSummaryClient.notesWithCapNotice(stale, omittedCharacters: 4_000)
+        let noticeLines = repeated
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .filter { $0.hasPrefix("> Summary made from a capped transcript:") }
+        #expect(noticeLines.count == 1)
+        #expect(repeated.hasSuffix(notice))
+        #expect(repeated.contains("Alice owns the rollout."))
+        #expect(repeated.contains("Bob reviews the draft."))
+    }
+
+}
+
+private func repeatedTranscript(_ length: Int) -> String {
+    String(String(repeating: "abcdefghij", count: length / 10 + 1).prefix(length))
+}
+
+private func transcriptCapMarker(in text: String) -> (number: Int, length: Int)? {
+    guard let start = text.range(of: "\n[... "),
+          let end = text.range(of: " characters omitted ...]\n", range: start.upperBound..<text.endIndex),
+          let number = Int(text[start.upperBound..<end.lowerBound])
+    else { return nil }
+    return (number: number, length: text[start.lowerBound..<end.upperBound].count)
+}
+
+private enum SummaryCapOutcome: Sendable {
+    case notes(String)
+    case failed
+    case deadlinePassed
+}
+
+private final class SummaryCapURLProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool {
+        request.url?.host == "summary-cap.example.test"
+    }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badURL))
+            return
+        }
+        let body = Data(#"{"choices":[{"message":{"content":"OK"}}]}"#.utf8)
+        let response = HTTPURLResponse(
+            url: url,
+            statusCode: 200,
+            httpVersion: "HTTP/1.1",
+            headerFields: ["Content-Type": "application/json"]
+        )!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: body)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
+
+private func summarizeCappedTranscript(
+    transcript: String,
+    config: AppConfig,
+    deadlineSeconds: UInt64 = 20
+) async -> SummaryCapOutcome {
+    return await withTaskGroup(of: SummaryCapOutcome.self) { group in
+        group.addTask {
+            do {
+                return .notes(try await MeetingSummaryClient.summarize(
+                    transcript: transcript,
+                    meetingTitle: "Cap notice",
+                    config: config
+                ))
+            } catch {
+                return .failed
+            }
+        }
+        group.addTask {
+            try? await Task.sleep(nanoseconds: deadlineSeconds * 1_000_000_000)
+            return .deadlinePassed
+        }
+        let first = await group.next() ?? .failed
+        group.cancelAll()
+        return first
+    }
+}
+
+@Suite("Meeting summary capped transcript notice", .serialized)
+struct MeetingSummaryCapNoticeTests {
+    @Test("A capped summary from the stubbed backend ends with the notice")
+    func summarizeEndsCappedNotesWithTheNotice() async {
+        URLProtocol.registerClass(SummaryCapURLProtocol.self)
+        defer { URLProtocol.unregisterClass(SummaryCapURLProtocol.self) }
+
+        var config = AppConfig()
+        config.meetingSummaryBackend = MeetingSummaryBackendOption.customLLM.backend
+        config.customLLMURL = "https://summary-cap.example.test/v1"
+        config.customLLMModel = "custom-model"
+        config.customLLMFormat = CustomLLMFormat.openAI.rawValue
+        config.meetingSummaryMaxTranscriptCharacters = 1_000
+
+        // The cap counts the marker, so this transcript loses 4035 characters.
+        let transcript = String(repeating: "h", count: 579)
+            + String(repeating: "m", count: 4_035)
+            + String(repeating: "t", count: 386)
+        #expect(transcript.count == 5_000)
+
+        let outcome = await summarizeCappedTranscript(transcript: transcript, config: config)
+        switch outcome {
+        case .notes(let notes):
+            #expect(notes == "OK\n\n> Summary made from a capped transcript: 4035 characters were not sent to the model.")
+        case .failed:
+            Issue.record("The stubbed custom LLM backend did not return notes")
+        case .deadlinePassed:
+            Issue.record("The stubbed summary did not finish within its deadline")
+        }
+    }
 }

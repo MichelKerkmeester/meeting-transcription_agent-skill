@@ -1,5 +1,5 @@
 diff --git a/native/MuesliNative/Sources/MuesliCLI/MuesliCLI.swift b/native/MuesliNative/Sources/MuesliCLI/MuesliCLI.swift
-index c0409b1f02f962548fcfb82d2a9db5b19fdda21a..1be71ef70f2be53fa3c17d260031e745a20fc04a 100644
+index c0409b1f02f962548fcfb82d2a9db5b19fdda21a..8ab8a10399af82b4ad808d52f1d9d05bc593350a 100644
 --- a/native/MuesliNative/Sources/MuesliCLI/MuesliCLI.swift
 +++ b/native/MuesliNative/Sources/MuesliCLI/MuesliCLI.swift
 @@ -235,6 +235,13 @@ struct MeetingListRow: Encodable {
@@ -33,7 +33,7 @@ index c0409b1f02f962548fcfb82d2a9db5b19fdda21a..1be71ef70f2be53fa3c17d260031e745
  }
  
  struct MeetingsListCommand: ParsableCommand {
-@@ -501,6 +509,94 @@ struct MeetingsGetCommand: ParsableCommand {
+@@ -501,6 +509,97 @@ struct MeetingsGetCommand: ParsableCommand {
      }
  }
  
@@ -56,7 +56,10 @@ index c0409b1f02f962548fcfb82d2a9db5b19fdda21a..1be71ef70f2be53fa3c17d260031e745
 +            throw CLIError.invalidInput("The search query is empty.", fix: "Pass the words to find, such as: muesli-cli meetings search budget")
 +        }
 +        guard FileManager.default.fileExists(atPath: context.databaseURL.path) else {
-+            return []
++            throw CLIError.databaseUnavailable(
++                "No Muesli database exists at \(context.databaseURL.path).",
++                fix: "Check the --db path, or open Muesli once so it creates the library."
++            )
 +        }
 +
 +        let hits: [GlobalSearchResult]
@@ -238,15 +241,19 @@ index dd4f901886fa6ec267392b8268a8128e98b38ba7..4638b11798c34139d8139330c4acd548
              return lhs.id < rhs.id
 diff --git a/native/MuesliNative/Tests/MuesliTests/ForkQueryPlanTests.swift b/native/MuesliNative/Tests/MuesliTests/ForkQueryPlanTests.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..0da49114325b874889760a74284d2e600d868bc5
+index 0000000000000000000000000000000000000000..413af498b874eb38b8fc25c73affff3140c01f3a
 --- /dev/null
 +++ b/native/MuesliNative/Tests/MuesliTests/ForkQueryPlanTests.swift
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,82 @@
 +import Foundation
 +import SQLite3
 +import Testing
 +import MuesliCore
 +@testable import MuesliCLI
++
++// The two folder list clauses live here so the plan query and the source check read the same text.
++private let folderListWhere = "WHERE folder_id = f.id AND deleted_at IS NULL"
++private let folderListOrderBy = "ORDER BY julianday(start_time) DESC, id DESC"
 +
 +@Suite("Fork query plan")
 +struct ForkQueryPlanTests {
@@ -265,12 +272,18 @@ index 0000000000000000000000000000000000000000..0da49114325b874889760a74284d2e60
 +        #expect(sqlite3_open(databaseURL.path, &db) == SQLITE_OK)
 +        defer { sqlite3_close(db) }
 +
++        // The plan query mirrors the store's correlated subquery, so one folder row joins the
++        // meetings read that carries the clause text the store ships.
 +        let sql = """
 +            EXPLAIN QUERY PLAN
-+            SELECT id FROM meetings
-+            WHERE folder_id = 1 AND deleted_at IS NULL
-+            ORDER BY julianday(start_time) DESC, id DESC
-+            LIMIT 10
++            WITH f(id) AS (SELECT 1)
++            SELECT candidate.id FROM f
++            JOIN meetings candidate ON candidate.id IN (
++                SELECT id FROM meetings
++                \(folderListWhere)
++                \(folderListOrderBy)
++                LIMIT 10
++            )
 +            """
 +
 +        var statement: OpaquePointer?
@@ -284,6 +297,34 @@ index 0000000000000000000000000000000000000000..0da49114325b874889760a74284d2e60
 +        sqlite3_finalize(statement)
 +
 +        #expect(plan.contains("idx_meetings_folder_chronological"), "query plan: \(plan)")
++
++        // The plan text alone would still pass if a repin rewrote the clauses, and the store
++        // holds the ORDER BY text three times, so anchor the search on the WHERE line.
++        let storeDirectory = URL(fileURLWithPath: #filePath)
++            .deletingLastPathComponent()
++            .deletingLastPathComponent()
++            .deletingLastPathComponent()
++            .appendingPathComponent("Sources/MuesliCore", isDirectory: true)
++        let storeURL = storeDirectory
++            .appendingPathComponent(["DictationStore", "swift"].joined(separator: "."))
++        guard let source = try? String(contentsOf: storeURL, encoding: .utf8) else {
++            Issue.record("Could not read the store source at \(storeURL.path)")
++            return
++        }
++        let lines = source.components(separatedBy: "\n")
++        let whereLines = lines.indices.filter { index in
++            lines[index].contains(folderListWhere) && lines[index].contains("folder_id = f.id")
++        }
++        guard whereLines.count == 1, let whereLine = whereLines.first else {
++            Issue.record("Expected one store line with the folder list WHERE clause, found \(whereLines.count)")
++            return
++        }
++        guard lines.indices.contains(whereLine + 1) else {
++            Issue.record("The folder list WHERE line has no following line")
++            return
++        }
++        let orderByLine = lines[whereLine + 1].trimmingCharacters(in: .whitespaces)
++        #expect(orderByLine == folderListOrderBy, "store ORDER BY line: \(orderByLine)")
 +    }
 +}
 diff --git a/native/MuesliNative/Tests/MuesliTests/GlobalSearchTests.swift b/native/MuesliNative/Tests/MuesliTests/GlobalSearchTests.swift
@@ -349,10 +390,10 @@ index 567135943b026d0904cf1c72b25cac797cab4ccd..bb31a315b3bea1d054950d4d1c134ca5
 +    }
  }
 diff --git a/native/MuesliNative/Tests/MuesliTests/MuesliCLITests.swift b/native/MuesliNative/Tests/MuesliTests/MuesliCLITests.swift
-index ea94d11502281d7e2421845a3cb417c74ecbfc1f..47d79963d3e5bb2344ce330cddb405760ddabab2 100644
+index ea94d11502281d7e2421845a3cb417c74ecbfc1f..c46bfaa6d2f92a8adbad4ea1621cd174f005b187 100644
 --- a/native/MuesliNative/Tests/MuesliTests/MuesliCLITests.swift
 +++ b/native/MuesliNative/Tests/MuesliTests/MuesliCLITests.swift
-@@ -964,6 +964,153 @@ struct MuesliCLITests {
+@@ -964,6 +964,172 @@ struct MuesliCLITests {
  
          #expect(try String(contentsOf: outputURL, encoding: .utf8) == "plain transcript\n")
      }
@@ -413,6 +454,25 @@ index ea94d11502281d7e2421845a3cb417c74ecbfc1f..47d79963d3e5bb2344ce330cddb40576
 +        defer { sqlite3_finalize(statement) }
 +        #expect(sqlite3_step(statement) == SQLITE_ROW)
 +        #expect(sqlite3_column_int64(statement, 0) == 0)
++    }
++
++    @Test("meetings search reports a missing database instead of an empty result")
++    func meetingsSearchReportsAMissingDatabase() throws {
++        let folder = FileManager.default.temporaryDirectory
++            .appendingPathComponent("cli-search-missing-\(UUID().uuidString)", isDirectory: true)
++        defer { try? FileManager.default.removeItem(at: folder) }
++        let databaseURL = folder.appendingPathComponent("muesli.db")
++        let context = CLIContext(dbPath: databaseURL.path, supportDir: nil)
++        #expect(!FileManager.default.fileExists(atPath: context.databaseURL.path))
++
++        do {
++            _ = try MeetingsSearchCommand.rows(context: context, query: "budget", limit: 10, from: nil, until: nil)
++            Issue.record("rows should throw when the database file is missing")
++        } catch let error as CLIError {
++            #expect(error.errorBody.code == "database_unavailable")
++            #expect(error.errorBody.message == "No Muesli database exists at \(context.databaseURL.path).")
++            #expect(error.errorBody.fix == "Check the --db path, or open Muesli once so it creates the library.")
++        }
 +    }
 +
 +    @Test("the command spec lists meetings search")

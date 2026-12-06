@@ -598,6 +598,35 @@ struct MeetingNotificationControllerTests {
         #expect(events.isEmpty)
     }
 
+    @Test("A running recording marks only late events as handled")
+    @MainActor
+    func runningRecordingMarksLateEventsHandled() {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = makeTestConfigStore(supportDirectory: directory)
+        let controller = MuesliController(
+            runtime: RuntimePaths(repoRoot: directory, menuIcon: nil, appIcon: nil, bundlePath: nil),
+            dictationStore: DictationStore(databaseURL: directory.appendingPathComponent("test.db")),
+            configStore: store
+        )
+        let now = Date(timeIntervalSinceReferenceDate: 3_000)
+        let meetingURL = URL(string: "https://meet.google.com/abc-defg-hij")!
+        let late = unifiedCalendarEvent(
+            id: "late", startDate: now.addingTimeInterval(-300), meetingURL: meetingURL
+        )
+        let insidePromptWindow = unifiedCalendarEvent(
+            id: "inside-window", startDate: now.addingTimeInterval(-60), meetingURL: meetingURL
+        )
+        controller.appState.upcomingCalendarEvents = [late, insidePromptWindow]
+
+        controller.markLateAutoRecordEventsHandled(now: now)
+
+        let lateKey = "\(late.id)|\(Int(late.startDate.timeIntervalSince1970))"
+        let insideKey = "\(insidePromptWindow.id)|\(Int(insidePromptWindow.startDate.timeIntervalSince1970))"
+        #expect(controller.autoRecordedCalendarEventIDs.contains(lateKey))
+        #expect(!controller.autoRecordedCalendarEventIDs.contains(insideKey))
+    }
+
     @Test("Starting now scheduled prompts require a join link")
     func startingNowScheduledPromptsRequireJoinLink() {
         #expect(ScheduledMeetingNotificationPolicy.shouldShowStartingNowPrompt(

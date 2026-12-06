@@ -1,20 +1,38 @@
 diff --git a/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift b/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift
-index 8cb84ee08b9ce85807eecf6f2c9c16b0703df4e0..b530c13c7c95fe31edc35a9b8b9410cf7b2d57d3 100644
+index 0636418b4f1df46b566f5308f09af0faf6ec6cc1..47bc0a7819843cf8928cb984b2ad8d1e44e139d8 100644
 --- a/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift
 +++ b/native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift
-@@ -4852,6 +4852,11 @@ public final class MuesliController: NSObject {
+@@ -546,7 +546,7 @@ public final class MuesliController: NSObject {
+     private var calendarMonitoringStarted = false
+     private var meetingStartingNowTimers = [String: Timer]()
+     private var notifiedUpcomingEventIDs = Set<String>()
+-    private var autoRecordedCalendarEventIDs = Set<String>()
++    private(set) var autoRecordedCalendarEventIDs = Set<String>()
+     private var meetingFeatureMonitorsAllowed = false
+     private var meetingDetectionMonitorStarted = false
+     private let pushToTalkEnablementIntentStore = PushToTalkEnablementIntentStore()
+@@ -4849,11 +4849,20 @@ public final class MuesliController: NSObject {
+     private func notificationKey(id: String, startDate: Date) -> String {
+         "\(id)|\(Int(startDate.timeIntervalSince1970))"
+     }
++    // A running recording owns the calendar surface, so late events are marked without a prompt.
++    func markLateAutoRecordEventsHandled(now: Date) {
++        autoRecordedCalendarEventIDs.formUnion(
++            ScheduledMeetingNotificationPolicy.lateAutoRecordEvents(
++                from: appState.upcomingCalendarEvents, now: now, hiddenEventIDs: appState.hiddenCalendarEventIDs
++            ).map { notificationKey(id: $0.id, startDate: $0.startDate) }
++        )
++    }
+ 
+     private func checkUpcomingCalendarNotifications() {
          if isMeetingRecording() {
              notifyScheduledMeetingDuringRecordingIfNeeded()
              scheduleRecordingConflictNotification()
-+            autoRecordedCalendarEventIDs.formUnion(
-+                ScheduledMeetingNotificationPolicy.lateAutoRecordEvents(
-+                    from: appState.upcomingCalendarEvents, now: Date(), hiddenEventIDs: appState.hiddenCalendarEventIDs
-+                ).map { notificationKey(id: $0.id, startDate: $0.startDate) }
-+            )
++            markLateAutoRecordEventsHandled(now: Date())
              return
          }
          guard !isStartingMeetingRecording else { return }
-@@ -4876,7 +4881,8 @@ public final class MuesliController: NSObject {
+@@ -4878,7 +4887,8 @@ public final class MuesliController: NSObject {
              let autoRecordCandidates = ScheduledMeetingNotificationPolicy.autoRecordCandidates(
                  from: appState.upcomingCalendarEvents,
                  now: now,
@@ -24,7 +42,7 @@ index 8cb84ee08b9ce85807eecf6f2c9c16b0703df4e0..b530c13c7c95fe31edc35a9b8b9410cf
              )
              for event in autoRecordCandidates {
                  let key = notificationKey(id: event.id, startDate: event.startDate)
-@@ -4895,7 +4901,8 @@ public final class MuesliController: NSObject {
+@@ -4897,7 +4907,8 @@ public final class MuesliController: NSObject {
                              from: self.appState.upcomingCalendarEvents, eventID: event.id,
                              startDate: event.startDate, hiddenEventIDs: self.appState.hiddenCalendarEventIDs
                            ), ScheduledMeetingNotificationPolicy.shouldShowStartTimePrompt(
@@ -91,10 +109,10 @@ index 5d8d96ff510fcca2aceac078f1f996625f557d53..4799bb3db95096cb0684ef979a956da7
          for event: UnifiedCalendarEvent,
          now: Date,
 diff --git a/native/MuesliNative/Tests/MuesliTests/MeetingNotificationControllerTests.swift b/native/MuesliNative/Tests/MuesliTests/MeetingNotificationControllerTests.swift
-index f4b1c8119708e3ae0796a889acba68475a26008c..4e0addf1f85bd823237d036db33f82942741a2cb 100644
+index f4b1c8119708e3ae0796a889acba68475a26008c..23000833252e7a6da78ee339bc77548021bfd082 100644
 --- a/native/MuesliNative/Tests/MuesliTests/MeetingNotificationControllerTests.swift
 +++ b/native/MuesliNative/Tests/MuesliTests/MeetingNotificationControllerTests.swift
-@@ -330,6 +330,274 @@ struct MeetingNotificationControllerTests {
+@@ -330,6 +330,303 @@ struct MeetingNotificationControllerTests {
          #expect(autoRecordCandidates.map(\.id) == ["started"])
      }
  
@@ -364,6 +382,35 @@ index f4b1c8119708e3ae0796a889acba68475a26008c..4e0addf1f85bd823237d036db33f8294
 +        )
 +
 +        #expect(events.isEmpty)
++    }
++
++    @Test("A running recording marks only late events as handled")
++    @MainActor
++    func runningRecordingMarksLateEventsHandled() {
++        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
++        defer { try? FileManager.default.removeItem(at: directory) }
++        let store = makeTestConfigStore(supportDirectory: directory)
++        let controller = MuesliController(
++            runtime: RuntimePaths(repoRoot: directory, menuIcon: nil, appIcon: nil, bundlePath: nil),
++            dictationStore: DictationStore(databaseURL: directory.appendingPathComponent("test.db")),
++            configStore: store
++        )
++        let now = Date(timeIntervalSinceReferenceDate: 3_000)
++        let meetingURL = URL(string: "https://meet.google.com/abc-defg-hij")!
++        let late = unifiedCalendarEvent(
++            id: "late", startDate: now.addingTimeInterval(-300), meetingURL: meetingURL
++        )
++        let insidePromptWindow = unifiedCalendarEvent(
++            id: "inside-window", startDate: now.addingTimeInterval(-60), meetingURL: meetingURL
++        )
++        controller.appState.upcomingCalendarEvents = [late, insidePromptWindow]
++
++        controller.markLateAutoRecordEventsHandled(now: now)
++
++        let lateKey = "\(late.id)|\(Int(late.startDate.timeIntervalSince1970))"
++        let insideKey = "\(insidePromptWindow.id)|\(Int(insidePromptWindow.startDate.timeIntervalSince1970))"
++        #expect(controller.autoRecordedCalendarEventIDs.contains(lateKey))
++        #expect(!controller.autoRecordedCalendarEventIDs.contains(insideKey))
 +    }
 +
      @Test("Starting now scheduled prompts require a join link")

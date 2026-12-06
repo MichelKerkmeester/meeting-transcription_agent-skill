@@ -1023,6 +1023,25 @@ struct MuesliCLITests {
         #expect(sqlite3_column_int64(statement, 0) == 0)
     }
 
+    @Test("meetings search reports a missing database instead of an empty result")
+    func meetingsSearchReportsAMissingDatabase() throws {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("cli-search-missing-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let databaseURL = folder.appendingPathComponent("muesli.db")
+        let context = CLIContext(dbPath: databaseURL.path, supportDir: nil)
+        #expect(!FileManager.default.fileExists(atPath: context.databaseURL.path))
+
+        do {
+            _ = try MeetingsSearchCommand.rows(context: context, query: "budget", limit: 10, from: nil, until: nil)
+            Issue.record("rows should throw when the database file is missing")
+        } catch let error as CLIError {
+            #expect(error.errorBody.code == "database_unavailable")
+            #expect(error.errorBody.message == "No Muesli database exists at \(context.databaseURL.path).")
+            #expect(error.errorBody.fix == "Check the --db path, or open Muesli once so it creates the library.")
+        }
+    }
+
     @Test("the command spec lists meetings search")
     func specListsMeetingsSearch() {
         #expect(MuesliCLI.specPayload().commands.contains { $0.name == "meetings search" })

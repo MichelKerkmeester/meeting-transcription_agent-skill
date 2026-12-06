@@ -1,9 +1,9 @@
 diff --git a/native/MuesliNative/Sources/MuesliCore/CustomMeetingTemplateCodec.swift b/native/MuesliNative/Sources/MuesliCore/CustomMeetingTemplateCodec.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..bcffd75777e01b27f105403b25a6650e61dc336b
+index 0000000000000000000000000000000000000000..23a9b289975d9ed418d26570da5ad2e9cec2dfd6
 --- /dev/null
 +++ b/native/MuesliNative/Sources/MuesliCore/CustomMeetingTemplateCodec.swift
-@@ -0,0 +1,171 @@
+@@ -0,0 +1,179 @@
 +import Foundation
 +
 +/// Portable import/export support for custom meeting templates.
@@ -15,17 +15,21 @@ index 0000000000000000000000000000000000000000..bcffd75777e01b27f105403b25a6650e
 +        package let addedCount: Int
 +        package let updatedCount: Int
 +        package let skippedCount: Int
++        /// Existing names of the templates whose prompt or icon a merge replaced.
++        package let updatedNames: [String]
 +
 +        package init(
 +            templates: [CustomMeetingTemplate],
 +            addedCount: Int,
 +            updatedCount: Int,
-+            skippedCount: Int
++            skippedCount: Int,
++            updatedNames: [String] = []
 +        ) {
 +            self.templates = templates
 +            self.addedCount = addedCount
 +            self.updatedCount = updatedCount
 +            self.skippedCount = skippedCount
++            self.updatedNames = updatedNames
 +        }
 +    }
 +
@@ -83,6 +87,7 @@ index 0000000000000000000000000000000000000000..bcffd75777e01b27f105403b25a6650e
 +        var updatedCount = 0
 +        var skippedCount = 0
 +        var seenImportedKeys: Set<String> = []
++        var updatedNames: [String] = []
 +
 +        for importedTemplate in imported {
 +            let name = importedTemplate.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -110,6 +115,7 @@ index 0000000000000000000000000000000000000000..bcffd75777e01b27f105403b25a6650e
 +                        prompt: importedTemplate.prompt,
 +                        icon: importedTemplate.icon
 +                    )
++                    updatedNames.append(template.name)
 +                    updatedCount += 1
 +                }
 +            } else {
@@ -127,11 +133,13 @@ index 0000000000000000000000000000000000000000..bcffd75777e01b27f105403b25a6650e
 +            }
 +        }
 +
++        // Names follow the imported file, so a message reads in the order that file lists.
 +        return MergeResult(
 +            templates: templates,
 +            addedCount: addedCount,
 +            updatedCount: updatedCount,
-+            skippedCount: skippedCount
++            skippedCount: skippedCount,
++            updatedNames: updatedNames
 +        )
 +    }
 +
@@ -196,10 +204,10 @@ index 8420411edf9f2864caaad7514a258b76fe7ebbeb..a9145894748d64364e4d3e6ffc8c766f
              customTemplates: customTemplates,
 diff --git a/native/MuesliNative/Sources/MuesliNativeApp/MeetingTemplateFileOperations.swift b/native/MuesliNative/Sources/MuesliNativeApp/MeetingTemplateFileOperations.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..c1d3e81908436f7022410259c00b8c3ee032e575
+index 0000000000000000000000000000000000000000..3c4ce37cca5ef83d799d9bec23e6ebf4189872c2
 --- /dev/null
 +++ b/native/MuesliNative/Sources/MuesliNativeApp/MeetingTemplateFileOperations.swift
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,77 @@
 +import Foundation
 +import MuesliCore
 +
@@ -207,6 +215,10 @@ index 0000000000000000000000000000000000000000..c1d3e81908436f7022410259c00b8c3e
 +/// message run on the main actor because callers refresh UI from them.
 +@MainActor
 +extension MuesliController {
++    /// Controllers whose import has not finished yet. A second import would
++    /// merge into a config the first one is about to replace, so it is refused.
++    private static var runningImports: Set<ObjectIdentifier> = []
++
 +    @discardableResult
 +    func importTemplates(
 +        from url: URL,
@@ -214,12 +226,22 @@ index 0000000000000000000000000000000000000000..c1d3e81908436f7022410259c00b8c3e
 +            try CustomMeetingTemplateCodec.decode(Data(contentsOf: $0))
 +        },
 +        completion: @escaping @MainActor (String) -> Void
-+    ) -> Task<Void, Never> {
-+        Task {
++    ) -> Task<Void, Never>? {
++        let id = ObjectIdentifier(self)
++        // The claim is set before the task starts, so a caller in the same turn
++        // is refused too.
++        guard Self.runningImports.insert(id).inserted else { return nil }
++
++        return Task {
++            defer { Self.runningImports.remove(id) }
 +            do {
 +                let imported = try await Task.detached(priority: .userInitiated) { try read(url) }.value
 +                let result = CustomMeetingTemplateCodec.merge(imported, into: config.customMeetingTemplates)
-+                updateConfig { $0.customMeetingTemplates = result.templates }
++                let saved = updateConfig { $0.customMeetingTemplates = result.templates }
++                if !saved {
++                    completion("Could not save the imported templates to config.json. They stay active until Muesli quits.")
++                    return
++                }
 +                let message: String
 +                if result.addedCount + result.updatedCount == 0 {
 +                    message = imported.isEmpty
@@ -227,12 +249,22 @@ index 0000000000000000000000000000000000000000..c1d3e81908436f7022410259c00b8c3e
 +                        : "All templates were already present."
 +                } else {
 +                    message = "Imported \(result.addedCount) new, updated \(result.updatedCount), skipped \(result.skippedCount) templates."
++                        + Self.replacedNamesSentence(result.updatedNames)
 +                }
 +                completion(message)
 +            } catch {
 +                completion("Could not import the templates. \(error.localizedDescription)")
 +            }
 +        }
++    }
++
++    private static func replacedNamesSentence(_ names: [String]) -> String {
++        guard !names.isEmpty else { return "" }
++        var list = names.prefix(5).joined(separator: ", ")
++        if names.count > 5 {
++            list += " and \(names.count - 5) more"
++        }
++        return " Replaced the prompt or icon of: \(list)."
 +    }
 +
 +    @discardableResult
@@ -360,10 +392,10 @@ index 184b8f737282ab3e08927e1628d9f8c425a2280b..411d0686ad7360f0889e8e406fafc256
          _ title: String,
 diff --git a/native/MuesliNative/Tests/MuesliTests/CustomMeetingTemplateCodecTests.swift b/native/MuesliNative/Tests/MuesliTests/CustomMeetingTemplateCodecTests.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..8e4cfb4a23cf7892f32c6d24fbaf9dda55d813b5
+index 0000000000000000000000000000000000000000..f5f7f14c67ebdd897e40b7a21476364f4247e813
 --- /dev/null
 +++ b/native/MuesliNative/Tests/MuesliTests/CustomMeetingTemplateCodecTests.swift
-@@ -0,0 +1,182 @@
+@@ -0,0 +1,212 @@
 +import Foundation
 +import Testing
 +import MuesliCore
@@ -545,14 +577,45 @@ index 0000000000000000000000000000000000000000..8e4cfb4a23cf7892f32c6d24fbaf9dda
 +        #expect(second.skippedCount == 2)
 +        #expect(second.templates == existing)
 +    }
++
++    @Test("merge reports the names of the templates it replaced")
++    func mergeReportsTheNamesItReplaced() {
++        let existing = [
++            CustomMeetingTemplate(id: "id-1", name: "Weekly", prompt: "old", icon: "square.and.pencil"),
++            CustomMeetingTemplate(id: "id-2", name: "Retro", prompt: "keep", icon: "square.and.pencil"),
++            CustomMeetingTemplate(id: "id-3", name: "Focus", prompt: "old", icon: "square.and.pencil"),
++            CustomMeetingTemplate(id: "id-4", name: "Standup", prompt: "old", icon: "square.and.pencil"),
++        ]
++        let imported = [
++            makeTemplate(name: "Standup", prompt: "new"),
++            makeTemplate(name: "Weekly", prompt: "new"),
++            makeTemplate(name: "Focus", prompt: "old", icon: "calendar"),
++            makeTemplate(name: "Retro", prompt: "keep", icon: "square.and.pencil"),
++        ]
++
++        let result = CustomMeetingTemplateCodec.merge(imported, into: existing)
++
++        #expect(result.addedCount == 0)
++        #expect(result.updatedCount == 3)
++        #expect(result.skippedCount == 1)
++        // The replaced names follow the imported file and not the stored list.
++        #expect(result.updatedNames == ["Standup", "Weekly", "Focus"])
++        #expect(result.templates.map(\.name) == ["Weekly", "Retro", "Focus", "Standup"])
++
++        // An entry whose prompt and icon already match changes nothing, so it names nothing.
++        let repeated = CustomMeetingTemplateCodec.merge(imported, into: result.templates)
++        #expect(repeated.updatedCount == 0)
++        #expect(repeated.updatedNames.isEmpty)
++    }
 +}
 diff --git a/native/MuesliNative/Tests/MuesliTests/MeetingTemplateFileOperationsTests.swift b/native/MuesliNative/Tests/MuesliTests/MeetingTemplateFileOperationsTests.swift
 new file mode 100644
-index 0000000000000000000000000000000000000000..3a5495cb7b8836c0bd21159d857d3794fe8ecfbb
+index 0000000000000000000000000000000000000000..181816d4db244b470b5f28580b9bc0add32f6c6e
 --- /dev/null
 +++ b/native/MuesliNative/Tests/MuesliTests/MeetingTemplateFileOperationsTests.swift
-@@ -0,0 +1,186 @@
+@@ -0,0 +1,296 @@
 +import Foundation
++import os
 +import Testing
 +@testable import MuesliCore
 +@testable import MuesliNativeApp
@@ -607,16 +670,16 @@ index 0000000000000000000000000000000000000000..3a5495cb7b8836c0bd21159d857d3794
 +        ]).write(to: url)
 +
 +        let box = MessageBox()
-+        let first = controller.importTemplates(from: url, completion: { box.text = $0 })
++        let first = try #require(controller.importTemplates(from: url, completion: { box.text = $0 }))
 +        await first.value
-+        #expect(box.text == "Imported 1 new, updated 1, skipped 0 templates.")
++        #expect(box.text == "Imported 1 new, updated 1, skipped 0 templates. Replaced the prompt or icon of: Weekly.")
 +        #expect(controller.config.customMeetingTemplates.count == 2)
 +        let weekly = try #require(controller.config.customMeetingTemplates.first { $0.id == "keep-me" })
 +        #expect(weekly.name == "Weekly")
 +        #expect(weekly.prompt == "new")
 +
 +        box.text = nil
-+        let repeated = controller.importTemplates(from: url, completion: { box.text = $0 })
++        let repeated = try #require(controller.importTemplates(from: url, completion: { box.text = $0 }))
 +        await repeated.value
 +        #expect(box.text == "All templates were already present.")
 +        #expect(controller.config.customMeetingTemplates.count == 2)
@@ -624,7 +687,7 @@ index 0000000000000000000000000000000000000000..3a5495cb7b8836c0bd21159d857d3794
 +        let emptyURL = root.appendingPathComponent("empty.json")
 +        try Data("[]".utf8).write(to: emptyURL)
 +        box.text = nil
-+        let empty = controller.importTemplates(from: emptyURL, completion: { box.text = $0 })
++        let empty = try #require(controller.importTemplates(from: emptyURL, completion: { box.text = $0 }))
 +        await empty.value
 +        #expect(box.text == "The selected file did not contain any templates.")
 +    }
@@ -678,7 +741,7 @@ index 0000000000000000000000000000000000000000..3a5495cb7b8836c0bd21159d857d3794
 +        let invalid = root.appendingPathComponent("invalid.json")
 +        try Data(#"{"foo":1}"#.utf8).write(to: invalid)
 +        let box = MessageBox()
-+        let rejected = controller.importTemplates(from: invalid, completion: { box.text = $0 })
++        let rejected = try #require(controller.importTemplates(from: invalid, completion: { box.text = $0 }))
 +        await rejected.value
 +        let message = try #require(box.text)
 +        #expect(message.hasPrefix("Could not import the templates."))
@@ -686,10 +749,10 @@ index 0000000000000000000000000000000000000000..3a5495cb7b8836c0bd21159d857d3794
 +        #expect(controller.config.customMeetingTemplates == seeded)
 +
 +        box.text = nil
-+        let missing = controller.importTemplates(
++        let missing = try #require(controller.importTemplates(
 +            from: root.appendingPathComponent("missing.json"),
 +            completion: { box.text = $0 }
-+        )
++        ))
 +        await missing.value
 +        #expect(box.text?.hasPrefix("Could not import the templates.") == true)
 +        #expect(controller.config.customMeetingTemplates == seeded)
@@ -711,7 +774,7 @@ index 0000000000000000000000000000000000000000..3a5495cb7b8836c0bd21159d857d3794
 +        try CustomMeetingTemplateCodec.encode(templates).write(to: url)
 +
 +        let box = MessageBox()
-+        let importTask = controller.importTemplates(from: url, completion: { box.text = $0 })
++        let importTask = try #require(controller.importTemplates(from: url, completion: { box.text = $0 }))
 +        await importTask.value
 +        #expect(box.text == "Imported 500 new, updated 0, skipped 0 templates.")
 +        #expect(controller.config.customMeetingTemplates.count == 500)
@@ -736,6 +799,115 @@ index 0000000000000000000000000000000000000000..3a5495cb7b8836c0bd21159d857d3794
 +
 +        #expect(box.text?.hasPrefix("Could not export the templates.") == true)
 +        #expect(FileManager.default.fileExists(atPath: output.path) == false)
++    }
++
++    @Test("An import names the templates whose prompt or icon changed")
++    func importNamesTheReplacedTemplates() async throws {
++        let (controller, root) = try fixture()
++        defer { try? FileManager.default.removeItem(at: root) }
++        controller.updateConfig {
++            $0.customMeetingTemplates = [
++                CustomMeetingTemplate(
++                    id: "standup",
++                    name: "Standup",
++                    prompt: "old",
++                    icon: "square.and.pencil"
++                ),
++            ]
++        }
++
++        let url = root.appendingPathComponent("templates.json")
++        try CustomMeetingTemplateCodec.encode([makeTemplate("Standup", prompt: "new")]).write(to: url)
++
++        let box = MessageBox()
++        let replaced = try #require(controller.importTemplates(from: url, completion: { box.text = $0 }))
++        await replaced.value
++        #expect(box.text == "Imported 0 new, updated 1, skipped 0 templates. Replaced the prompt or icon of: Standup.")
++
++        let names = ["One", "Two", "Three", "Four", "Five", "Six"]
++        controller.updateConfig {
++            $0.customMeetingTemplates = names.map { name in
++                CustomMeetingTemplate(id: name, name: name, prompt: "old", icon: "square.and.pencil")
++            }
++        }
++        let sixURL = root.appendingPathComponent("six.json")
++        try CustomMeetingTemplateCodec.encode(names.map { makeTemplate($0, prompt: "new") }).write(to: sixURL)
++
++        box.text = nil
++        let six = try #require(controller.importTemplates(from: sixURL, completion: { box.text = $0 }))
++        await six.value
++        let message = try #require(box.text)
++        #expect(message.hasPrefix("Imported 0 new, updated 6, skipped 0 templates."))
++        #expect(message.hasSuffix("Replaced the prompt or icon of: One, Two, Three, Four, Five and 1 more."))
++        #expect(!message.contains("Six"))
++    }
++
++    @Test("A second import is refused while one runs")
++    func secondImportWhileOneRunsIsRefused() async throws {
++        let (controller, root) = try fixture()
++        defer { try? FileManager.default.removeItem(at: root) }
++        let firstURL = root.appendingPathComponent("first.json")
++        try CustomMeetingTemplateCodec.encode([makeTemplate("Gated", prompt: "Wait for the gate")]).write(to: firstURL)
++        let laterURL = root.appendingPathComponent("later.json")
++        try CustomMeetingTemplateCodec.encode([makeTemplate("Later", prompt: "Arrives later")]).write(to: laterURL)
++
++        let started = OSAllocatedUnfairLock(initialState: false)
++        let release = DispatchSemaphore(value: 0)
++        defer { release.signal() }
++        let firstBox = MessageBox()
++        let firstTask = controller.importTemplates(
++            from: firstURL,
++            read: { url in
++                started.withLock { $0 = true }
++                _ = release.wait(timeout: .now() + 30)
++                return try CustomMeetingTemplateCodec.decode(Data(contentsOf: url))
++            },
++            completion: { firstBox.text = $0 }
++        )
++        let first = try #require(firstTask)
++        for _ in 0..<500 where !started.withLock({ $0 }) {
++            try await Task.sleep(for: .milliseconds(2))
++        }
++        #expect(started.withLock { $0 })
++
++        let secondBox = MessageBox()
++        let second = controller.importTemplates(from: laterURL, completion: { secondBox.text = $0 })
++        #expect(second == nil)
++        if let second {
++            await second.value
++        }
++        #expect(secondBox.text == nil)
++
++        release.signal()
++        await first.value
++        #expect(firstBox.text == "Imported 1 new, updated 0, skipped 0 templates.")
++
++        // The same controller accepts an import once the first one has ended.
++        let thirdBox = MessageBox()
++        let third = try #require(controller.importTemplates(from: laterURL, completion: { thirdBox.text = $0 }))
++        await third.value
++        #expect(thirdBox.text == "Imported 1 new, updated 0, skipped 0 templates.")
++    }
++
++    @Test("A failed save is reported and the templates stay active")
++    func templateImportReportsAFailedSave() async throws {
++        let (controller, root) = try fixture()
++        defer {
++            try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: root.path)
++            try? FileManager.default.removeItem(at: root)
++        }
++        let url = root.appendingPathComponent("templates.json")
++        try CustomMeetingTemplateCodec.encode([makeTemplate("Weekly", prompt: "Review the week")]).write(to: url)
++
++        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: root.path)
++
++        let box = MessageBox()
++        let task = try #require(controller.importTemplates(from: url, completion: { box.text = $0 }))
++        await task.value
++
++        let message = try #require(box.text)
++        #expect(message.hasPrefix("Could not save the imported templates to config.json."))
++        #expect(controller.config.customMeetingTemplates.map(\.name) == ["Weekly"])
 +    }
 +}
 diff --git a/native/MuesliNative/Tests/MuesliTests/MeetingTemplatesDefaultFallbackTests.swift b/native/MuesliNative/Tests/MuesliTests/MeetingTemplatesDefaultFallbackTests.swift

@@ -9,17 +9,21 @@ package enum CustomMeetingTemplateCodec {
         package let addedCount: Int
         package let updatedCount: Int
         package let skippedCount: Int
+        /// Existing names of the templates whose prompt or icon a merge replaced.
+        package let updatedNames: [String]
 
         package init(
             templates: [CustomMeetingTemplate],
             addedCount: Int,
             updatedCount: Int,
-            skippedCount: Int
+            skippedCount: Int,
+            updatedNames: [String] = []
         ) {
             self.templates = templates
             self.addedCount = addedCount
             self.updatedCount = updatedCount
             self.skippedCount = skippedCount
+            self.updatedNames = updatedNames
         }
     }
 
@@ -77,6 +81,7 @@ package enum CustomMeetingTemplateCodec {
         var updatedCount = 0
         var skippedCount = 0
         var seenImportedKeys: Set<String> = []
+        var updatedNames: [String] = []
 
         for importedTemplate in imported {
             let name = importedTemplate.name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -104,6 +109,7 @@ package enum CustomMeetingTemplateCodec {
                         prompt: importedTemplate.prompt,
                         icon: importedTemplate.icon
                     )
+                    updatedNames.append(template.name)
                     updatedCount += 1
                 }
             } else {
@@ -121,11 +127,13 @@ package enum CustomMeetingTemplateCodec {
             }
         }
 
+        // Names follow the imported file, so a message reads in the order that file lists.
         return MergeResult(
             templates: templates,
             addedCount: addedCount,
             updatedCount: updatedCount,
-            skippedCount: skippedCount
+            skippedCount: skippedCount,
+            updatedNames: updatedNames
         )
     }
 
