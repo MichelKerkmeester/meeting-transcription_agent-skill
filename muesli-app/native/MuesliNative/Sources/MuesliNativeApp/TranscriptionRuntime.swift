@@ -482,6 +482,9 @@ actor TranscriptionCoordinator {
         }
     }
 
+    private var meetingVocabularyTerms: [String] = []
+    func setMeetingVocabularyTerms(_ terms: [String]) { meetingVocabularyTerms = terms }
+
     /// Drops loaded cleanup engines so the next request loads freshly installed weights.
     /// In-flight requests keep the manager they already hold.
     /// Waits for in-flight loads of the cleanup model in `directory` before an update replaces it.
@@ -1565,7 +1568,7 @@ actor TranscriptionCoordinator {
         appleSpeechLanguage: String = AppleSpeechLanguageOption.systemIdentifier
     ) async throws -> SpeechTranscriptionResult {
         // Meetings intentionally skip Qwen/custom-word post-processing. Keep deterministic artifact/filler cleanup only.
-        cleanMeetingTranscript(try await route(
+        cleanMeetingTranscript(try await MeetingVocabulary.$activeHintTerms.withValue(meetingVocabularyTerms) { try await route(
             url: url,
             backend: backend,
             cohereLanguage: cohereLanguage,
@@ -1575,7 +1578,7 @@ actor TranscriptionCoordinator {
             qwen3AsrLanguage: qwen3AsrLanguage,
             parakeetLanguage: parakeetLanguage,
             appleSpeechLanguage: appleSpeechLanguage
-        ))
+        ) })
     }
 
     /// Imports and retained recordings share bounded replay; live capture keeps
@@ -1637,7 +1640,7 @@ actor TranscriptionCoordinator {
                 fputs("[muesli-native] VAD check failed, transcribing anyway: \(ContentPrivacy.shared.logDescription(error))\n", stderr)
             }
         }
-        return cleanMeetingTranscript(try await route(
+        return cleanMeetingTranscript(try await MeetingVocabulary.$activeHintTerms.withValue(meetingVocabularyTerms) { try await route(
             url: url,
             backend: backend,
             cohereLanguage: cohereLanguage,
@@ -1647,7 +1650,7 @@ actor TranscriptionCoordinator {
             qwen3AsrLanguage: qwen3AsrLanguage,
             parakeetLanguage: parakeetLanguage,
             appleSpeechLanguage: appleSpeechLanguage
-        ))
+        ) })
     }
 
     /// Shared bounded PCM diarization for imported/retained recordings and both

@@ -128,7 +128,11 @@ actor WhisperKitTranscriber {
         guard let loadedModel else { throw TranscriberError.notLoaded }
 
         let start = CFAbsoluteTimeGetCurrent()
-        let decodeOptions = Self.makeDecodeOptions(language: language, modelName: loadedModel, wordTimestamps: wordTimestamps)
+        var decodeOptions = Self.makeDecodeOptions(language: language, modelName: loadedModel, wordTimestamps: wordTimestamps)
+        if let tokenizer = whisperKit.tokenizer {
+            let hint = MeetingVocabulary.promptTokens(for: MeetingVocabulary.activeHintTerms, specialTokenBegin: tokenizer.specialTokens.specialTokenBegin, encode: { tokenizer.encode(text: $0) })
+            if !hint.isEmpty { decodeOptions.promptTokens = hint }
+        }
         let results = try await whisperKit.transcribe(audioPath: wavURL.path, decodeOptions: decodeOptions)
         let elapsed = CFAbsoluteTimeGetCurrent() - start
 

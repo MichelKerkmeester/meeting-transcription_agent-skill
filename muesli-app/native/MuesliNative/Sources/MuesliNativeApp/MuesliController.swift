@@ -7160,6 +7160,7 @@ public final class MuesliController: NSObject {
                 )
                 await self.transcriptionCoordinator.preloadMeetingVAD()
                 await self.transcriptionCoordinator.setNemotron35PromptId(snapshot.resolvedNemotron35Language.promptId)
+                await self.transcriptionCoordinator.setMeetingVocabularyTerms(MeetingVocabulary.hintTerms(from: snapshot.customWords))
                 try Task.checkCancellation()
                 self.appState.meetingRetranscriptions[meeting.id]?.phase = .transcribing
                 let transcription = try await self.transcriptionCoordinator.transcribeRecordedAudio(
@@ -7203,7 +7204,7 @@ public final class MuesliController: NSObject {
                     )
                 }
                 try Task.checkCancellation()
-                rawTranscript = diarization.transcript
+                rawTranscript = await MeetingVocabulary.applyOffMain(to: diarization.transcript, customWords: snapshot.customWords).text
                 self.appState.meetingRetranscriptions[meeting.id]?.warning = diarization.warning
 
                 let templateSnapshot = self.meetingTemplateSnapshot(for: meeting)
@@ -9011,6 +9012,7 @@ public final class MuesliController: NSObject {
         statusBarController?.setStatus("Meeting transcription will start shortly.")
         statusBarController?.refresh()
         try Task.checkCancellation()
+        await transcriptionCoordinator.setMeetingVocabularyTerms(MeetingVocabulary.hintTerms(from: config.customWords))
         try await transcriptionCoordinator.preloadRequired(
             backend: backend,
             enablePostProcessor: false,
@@ -9083,7 +9085,7 @@ public final class MuesliController: NSObject {
                         }
                         // Live view is arrival-order closed captions. Recovery reads checkpoints sorted
                         // by segment timestamps, so the durable fallback stays temporally ordered.
-                        let lines = entries.map { "[\($0.timestampLabel)] \($0.speaker): \($0.text)" }
+                        let lines = entries.map { MeetingVocabulary.liveLine(timestampLabel: $0.timestampLabel, speaker: $0.speaker, text: $0.text, customWords: self.config.customWords) }
                         self.appState.liveMeetingTranscript += lines.joined(separator: "\n") + "\n"
                         self.indicator.updateMeetingTranscript(
                             transcript: self.appState.liveMeetingTranscript,

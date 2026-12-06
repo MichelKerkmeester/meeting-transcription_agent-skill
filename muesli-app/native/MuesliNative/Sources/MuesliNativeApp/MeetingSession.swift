@@ -1025,13 +1025,16 @@ final class MeetingSession {
             : .catalog(provider: finalBackend.backend, model: finalBackend.model)
         let transcriptHadFailures = micChunkHealthTracker.snapshot().failedChunkCount > 0
             || systemChunkHealthTracker.snapshot().failedChunkCount > 0
-        let rawTranscript = TranscriptFormatter.merge(
+        let stitchedTranscript = TranscriptFormatter.merge(
             micSegments: protectedTranscriptInputs.micSegments,
             systemSegments: protectedTranscriptInputs.systemSegments,
             diarizationSegments: protectedTranscriptInputs.diarizationSegments,
             micDiarizationSegments: protectedTranscriptInputs.micDiarizationSegments,
             meetingStart: meetingStart
         )
+        let vocabulary = MeetingVocabulary.apply(to: stitchedTranscript, customWords: config.customWords)
+        let rawTranscript = vocabulary.text
+        fputs("[meeting] custom words changed \(vocabulary.changedLineCount) transcript lines\n", stderr)
 
         let titleManualNotes = await manualNotesProvider?()
         let generatedTitle: String

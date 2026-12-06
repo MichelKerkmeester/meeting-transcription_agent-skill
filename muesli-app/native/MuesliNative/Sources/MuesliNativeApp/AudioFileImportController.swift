@@ -169,6 +169,7 @@ enum AudioFileImportController {
 
         // VAD runs per replay window, not against the whole imported file.
         await transcriptionCoordinator.setNemotron35PromptId(config.resolvedNemotron35Language.promptId)
+        await transcriptionCoordinator.setMeetingVocabularyTerms(MeetingVocabulary.hintTerms(from: config.customWords))
 
         progress("Transcribing audio...")
         let transcription = try await transcriptionCoordinator.transcribeRecordedAudio(
@@ -213,6 +214,8 @@ enum AudioFileImportController {
                 fputs("[import] diarization failed, using raw transcript: \(error)\n", stderr)
             }
         }
+
+        diarizedTranscript = MeetingVocabulary.apply(to: diarizedTranscript, customWords: config.customWords).text
 
         try Task.checkCancellation()
 

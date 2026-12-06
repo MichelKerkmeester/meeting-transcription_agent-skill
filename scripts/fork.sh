@@ -150,6 +150,9 @@ readonly TEST_FILTERS=(
   MeetingChatRetrievalTests
   MeetingChatContextBudgetTests
   InsightsTests
+  MeetingVocabularyTests
+  TranscriptReconcilerTests
+  MeetingRecordingTranscriberTests
 )
 
 run_tests() {
