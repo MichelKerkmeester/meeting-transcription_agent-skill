@@ -934,8 +934,11 @@ final class MeetingSession {
         var diarizationSegments: [TimedSpeakerSegment]?
         if let systemAudioURL {
             // Run speaker diarization on system audio (batch post-processing)
-            if let diarizationResult = try? await transcriptionCoordinator.diarizeSystemAudio(at: systemAudioURL) {
-                diarizationSegments = diarizationResult
+            do {
+                diarizationSegments = try await transcriptionCoordinator.diarizeSystemAudio(at: systemAudioURL)
+            } catch {
+                fputs("[meeting] system diarization failed: \(ContentPrivacy.shared.logDescription(error))\n", stderr)
+                MeetingSessionDiagnostics.recordSystemDiarizationFailure(error)
             }
         }
 

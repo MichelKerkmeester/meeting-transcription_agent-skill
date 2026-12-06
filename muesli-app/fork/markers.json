@@ -4,5 +4,6 @@
   "0005-global-search-terms-and-cli-search.patch": "Maximum number of meetings to return, 1 to 50.",
   "0006-template-transfer-and-snapshot-fallback.patch": "All templates were already present.",
   "0008-summary-output-language-and-length-guard.patch": "meeting_summary_output_language",
-  "0009-auto-export-overwrite-and-log-rotation.patch": "meeting-markdown-export-index.json"
+  "0009-auto-export-overwrite-and-log-rotation.patch": "meeting-markdown-export-index.json",
+  "0010-system-diarization-failure-signal.patch": "meeting-diarization-failures.log"
 }

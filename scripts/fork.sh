@@ -144,6 +144,8 @@ readonly TEST_FILTERS=(
   GoogleCalendarTests
   MeetingSummaryClientTests
   MeetingMarkdownAutoExporterTests
+  MeetingSessionDiagnosticsTests
+  TranscriptFormatterTests
 )
 
 run_tests() {
