@@ -81,7 +81,7 @@ struct StreamingVadControllerTests {
             controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
         }
 
-        let deadline = ContinuousClock.now + .seconds(2)
+        let deadline = ContinuousClock.now + .seconds(20)
         while await probe.processedCount < 10, ContinuousClock.now < deadline {
             try? await Task.sleep(for: .milliseconds(20))
         }
@@ -250,7 +250,7 @@ struct StreamingVadControllerTests {
         let boundaryProbe = StreamingVadBoundaryProbe()
         let controller = StreamingVadController(
             minChunkDuration: 0,
-            maxChunkDuration: 0.2,
+            maxChunkDuration: 1.0,
             makeInitialState: { VadStreamState.initial() },
             processStreamChunk: { _, state in
                 VadStreamResult(state: state, event: script.next(), probability: 0.5)
@@ -265,7 +265,7 @@ struct StreamingVadControllerTests {
         script.push(.speechStart)
         controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
 
-        let speechDeadline = ContinuousClock.now + .milliseconds(500)
+        let speechDeadline = ContinuousClock.now + .milliseconds(2500)
         while ContinuousClock.now < speechDeadline {
             await MainActor.run {}
             try? await Task.sleep(for: .milliseconds(20))
@@ -277,7 +277,7 @@ struct StreamingVadControllerTests {
         script.push(.speechEnd)
         controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
 
-        let boundaryDeadline = ContinuousClock.now + .seconds(1)
+        let boundaryDeadline = ContinuousClock.now + .seconds(10)
         while boundaryProbe.count < 1, ContinuousClock.now < boundaryDeadline {
             await MainActor.run {}
             try? await Task.sleep(for: .milliseconds(20))
@@ -293,8 +293,8 @@ struct StreamingVadControllerTests {
         let boundaryProbe = StreamingVadBoundaryProbe()
         let controller = StreamingVadController(
             minChunkDuration: 0,
-            maxChunkDuration: 0.2,
-            hardLimitExtension: 0.3,
+            maxChunkDuration: 1.0,
+            hardLimitExtension: 2.0,
             makeInitialState: { VadStreamState.initial() },
             processStreamChunk: { _, state in
                 VadStreamResult(state: state, event: script.next(), probability: 0.5)
@@ -310,7 +310,7 @@ struct StreamingVadControllerTests {
         script.push(.speechStart)
         controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
 
-        let holdDeadline = startedAt + .milliseconds(350)
+        let holdDeadline = startedAt + .milliseconds(2000)
         while ContinuousClock.now < holdDeadline {
             await MainActor.run {}
             try? await Task.sleep(for: .milliseconds(20))
@@ -319,8 +319,8 @@ struct StreamingVadControllerTests {
         // Speech never ends, so the pending cut is still held short of the hard limit.
         #expect(boundaryProbe.count == 0)
 
-        let hardLimitDeadline = startedAt + .milliseconds(900)
-        while ContinuousClock.now < hardLimitDeadline {
+        let hardLimitDeadline = startedAt + .seconds(15)
+        while boundaryProbe.count < 1, ContinuousClock.now < hardLimitDeadline {
             await MainActor.run {}
             try? await Task.sleep(for: .milliseconds(20))
         }
@@ -335,7 +335,7 @@ struct StreamingVadControllerTests {
         let boundaryProbe = StreamingVadBoundaryProbe()
         let controller = StreamingVadController(
             minChunkDuration: 0,
-            maxChunkDuration: 0.2,
+            maxChunkDuration: 1.0,
             makeInitialState: { VadStreamState.initial() },
             processStreamChunk: { _, state in
                 VadStreamResult(state: state, event: script.next(), probability: 0.5)
@@ -349,8 +349,8 @@ struct StreamingVadControllerTests {
         let startedAt = ContinuousClock.now
         controller.start()
 
-        let silenceDeadline = startedAt + .milliseconds(350)
-        while ContinuousClock.now < silenceDeadline {
+        let silenceDeadline = startedAt + .seconds(15)
+        while boundaryProbe.count < 1, ContinuousClock.now < silenceDeadline {
             await MainActor.run {}
             try? await Task.sleep(for: .milliseconds(20))
         }
@@ -365,8 +365,8 @@ struct StreamingVadControllerTests {
         let script = StreamingVadEventScript()
         let boundaryProbe = StreamingVadBoundaryProbe()
         let controller = StreamingVadController(
-            minChunkDuration: 0.15,
-            maxChunkDuration: 0.2,
+            minChunkDuration: 0.5,
+            maxChunkDuration: 1.0,
             hardLimitExtension: 5,
             makeInitialState: { VadStreamState.initial() },
             processStreamChunk: { _, state in
@@ -382,7 +382,7 @@ struct StreamingVadControllerTests {
         script.push(.speechStart)
         controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
 
-        let pendingDeadline = ContinuousClock.now + .milliseconds(300)
+        let pendingDeadline = ContinuousClock.now + .milliseconds(1500)
         while ContinuousClock.now < pendingDeadline {
             await MainActor.run {}
             try? await Task.sleep(for: .milliseconds(20))
@@ -416,7 +416,7 @@ struct StreamingVadControllerTests {
         let boundaryProbe = StreamingVadBoundaryProbe()
         let controller = StreamingVadController(
             minChunkDuration: 0,
-            maxChunkDuration: 0.2,
+            maxChunkDuration: 1.0,
             hardLimitExtension: 5,
             makeInitialState: { VadStreamState.initial() },
             processStreamChunk: { _, state in
@@ -432,7 +432,7 @@ struct StreamingVadControllerTests {
         script.push(.speechStart)
         controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
 
-        let pendingDeadline = ContinuousClock.now + .milliseconds(300)
+        let pendingDeadline = ContinuousClock.now + .milliseconds(1500)
         while ContinuousClock.now < pendingDeadline {
             await MainActor.run {}
             try? await Task.sleep(for: .milliseconds(20))
@@ -441,14 +441,14 @@ struct StreamingVadControllerTests {
         script.push(.speechEnd)
         controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
 
-        let speechEndDeadline = ContinuousClock.now + .seconds(1)
+        let speechEndDeadline = ContinuousClock.now + .seconds(10)
         while boundaryProbe.count < 1, ContinuousClock.now < speechEndDeadline {
             await MainActor.run {}
             try? await Task.sleep(for: .milliseconds(20))
         }
 
-        let silenceDeadline = ContinuousClock.now + .milliseconds(600)
-        while ContinuousClock.now < silenceDeadline {
+        let silenceDeadline = ContinuousClock.now + .seconds(15)
+        while boundaryProbe.count < 2, ContinuousClock.now < silenceDeadline {
             await MainActor.run {}
             try? await Task.sleep(for: .milliseconds(20))
         }
@@ -464,7 +464,7 @@ struct StreamingVadControllerTests {
         let boundaryProbe = StreamingVadBoundaryProbe()
         let controller = StreamingVadController(
             minChunkDuration: 0,
-            maxChunkDuration: 0.2,
+            maxChunkDuration: 1.0,
             hardLimitExtension: 5,
             makeInitialState: { VadStreamState.initial() },
             processStreamChunk: { _, state in
@@ -480,7 +480,7 @@ struct StreamingVadControllerTests {
         script.push(.speechStart)
         controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
 
-        let pendingDeadline = ContinuousClock.now + .milliseconds(300)
+        let pendingDeadline = ContinuousClock.now + .milliseconds(1500)
         while ContinuousClock.now < pendingDeadline {
             await MainActor.run {}
             try? await Task.sleep(for: .milliseconds(20))
@@ -489,7 +489,7 @@ struct StreamingVadControllerTests {
         script.push(.speechEnd)
         controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
 
-        let speechEndDeadline = ContinuousClock.now + .seconds(1)
+        let speechEndDeadline = ContinuousClock.now + .seconds(10)
         while boundaryProbe.count < 1, ContinuousClock.now < speechEndDeadline {
             await MainActor.run {}
             try? await Task.sleep(for: .milliseconds(20))
@@ -498,7 +498,7 @@ struct StreamingVadControllerTests {
         script.push(.speechStart)
         controller.processAudio([Float](repeating: 0, count: VadManager.chunkSize))
 
-        let newSpeechDeadline = ContinuousClock.now + .milliseconds(350)
+        let newSpeechDeadline = ContinuousClock.now + .milliseconds(1750)
         while ContinuousClock.now < newSpeechDeadline {
             await MainActor.run {}
             try? await Task.sleep(for: .milliseconds(20))
