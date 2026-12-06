@@ -38,7 +38,7 @@ Every session. When this file and the live library disagree, trust the library (
 | Summaries | Backend `claude_code` (Claude Code), default template **Barter Meeting** |
 | Transcription | Meetings `parakeet-v3` (since 2026-12-02), dictation `parakeet-unified`, speaker diarization of the microphone on, recordings always saved as `.m4a` |
 | Recording | Auto-record and auto-stop on. Calendar meetings come from macOS Calendar through EventKit. Detected Slack calls (desktop app or browser huddle) also start recording with no click, through the fork build (`auto_record_detected_meeting_platforms = ["slack"]`, history-and-open-items.md §3) |
-| Build | Fork of Muesli 0.8.6. Source in `muesli-app/` (upstream at the tag pinned in `muesli-app/fork/UPSTREAM.json`, plus `muesli-app/fork/patches/`, minus the paths in the pin's remove list), built and installed with `scripts/fork.sh`, signed with the Mac's own Apple Development certificate. Sparkle is off, so upstream releases do not install. `fork.sh repin latest` moves the pin. Only the fork is installed. The upstream app copy went to the Trash on 2026-12-04, and the signed upstream release can be downloaded again from upstream's GitHub releases |
+| Build | Fork of Muesli 0.8.6. The tree is the source: `muesli-app/` is edited directly and every change is a commit. `muesli-app/fork/UPSTREAM.json` names the upstream base, `v0.8.6`, and the upstream paths the tree does not carry. It is built and installed with `scripts/fork.sh`, signed with the Mac's own Apple Development certificate. Sparkle is off, so upstream releases do not install. `fork.sh repin` refuses, and an upstream release is taken by hand, as `muesli-app/fork/README.md` section 4 says. Only the fork is installed. The upstream app copy went to the Trash on 2026-12-04, and the signed upstream release can be downloaded again from upstream's GitHub releases |
 | Sync | iCloud sync **off**. Nothing leaves the Mac except Muesli's own summary call to the chosen backend, the one exception the boundary in `AGENTS.md` names |
 | Time Turner | **Off**. The operator chose not to have the screen captured (history-and-open-items.md §3) |
 
@@ -64,7 +64,7 @@ The app was installed 2026-11-28, replacing Minutes and Biscotti, both removed.
 
 - **Meetings**: 127 imported from Biscotti (20 Oct to 27 Nov 2026), plus every new recording. `scripts/status.sh` prints the live count and folder tree.
 - **Folders**: the operator's own tree. As of 2026-12-03: `Dailies` with `D. Direction Switch`, `D. Side Quests`, `D. Product` and `D. Data & ML`; `Product Strategy`; `Design Check-in`; `Random`; `Communities`; `Barter`; `Kick-offs`. The operator renames and reshapes folders in the app, so read the tree live before filing.
-- **People**: 19 people linked across meetings by email (`@getbarter.com`) or by name. Michel is the operator.
+- **People**: 19 people linked across meetings by email (`@getbarter.com`) or by name. The operator is one of them.
 - **Imported meetings** carry `source = 'meeting'`, the Barter-style sections, a transcript in Muesli's `[HH:mm:ss] Name: text` form, the original audio and a row in `meeting_imports` (provider `granola`, workspace `Biscotti`) that stops a re-import from duplicating them.
 
 The full data model, for writes the CLI cannot do, is [`data-model.md`](./data-model.md).

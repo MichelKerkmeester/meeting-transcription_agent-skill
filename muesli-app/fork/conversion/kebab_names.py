@@ -82,7 +82,6 @@ _BUILD_SUFFIXES = frozenset(
     }
 )
 _BUILD_NAMES = frozenset({"Dockerfile", "Makefile", "makefile"})
-_PATCH_FOLDER = "fork/patches"
 
 
 def _brand_fits(text: str, index: int, brand: str) -> bool:
@@ -574,7 +573,7 @@ def _command_check(args: argparse.Namespace) -> int:
 
 
 def _command_refs(args: argparse.Namespace) -> int:
-    """Print every tracked line outside fork/patches that names an old file."""
+    """Print every tracked line that names an old file."""
     mapping = _load_map(Path(args.path_map))
     names = sorted(
         {posixpath.basename(old) for old, new in mapping.items() if old != new}
@@ -584,8 +583,6 @@ def _command_refs(args: argparse.Namespace) -> int:
     pattern = _base_name_pattern(names)
     root = Path(args.root)
     for path in _tracked_files(root):
-        if path == _PATCH_FOLDER or path.startswith(_PATCH_FOLDER + "/"):
-            continue
         text = _read_text(root / path)
         if text is None:
             continue
@@ -607,8 +604,6 @@ def _command_dangling(args: argparse.Namespace) -> int:
     }
     missing = set()
     for path in tracked:
-        if path == _PATCH_FOLDER or path.startswith(_PATCH_FOLDER + "/"):
-            continue
         text = _read_text(root / path)
         if text is None:
             continue

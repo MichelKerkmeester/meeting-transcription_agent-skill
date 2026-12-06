@@ -1,0 +1,17 @@
+name	number	kind
+auto-record-detected-meetings	0001	feature
+drop-link-to-removed-agent-skill	0002	docs
+harden-meeting-hook-runner	0003	feature
+dictionary-threshold-and-import-diagnostics	0004	feature
+global-search-terms-and-cli-search	0005	feature
+template-transfer-and-snapshot-fallback	0006	feature
+late-calendar-auto-record	0007	feature
+summary-output-language-and-length-guard	0008	feature
+auto-export-overwrite-and-log-rotation	0009	feature
+system-diarization-failure-signal	0010	feature
+defer-forced-chunk-rotation-to-speech-end	0011	feature
+meeting-chat-excerpt-cap-and-stop-words	0012	feature
+meeting-custom-words	0013	feature
+dictionary-sort-filter-tags	0014	feature
+matcher-corpus-tests	0015	tests
+meeting-vocabulary-corpus-tests	0016	tests

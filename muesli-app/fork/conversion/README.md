@@ -132,7 +132,7 @@ The last line of `check` is `renames=<n> collisions=<n> case-only=<n>`. The last
 
 `name` prints the kebab-case stem. For example, `name MuesliController+DictationFormatting` prints `muesli-controller+dictation-formatting`. A `+` splits the stem into parts and stays. An underscore becomes a hyphen. A run of capitals is one word. A capital after a lowercase letter or a digit starts a new word. A digit stays with the letters before it. The six brand words `ICloud`, `ChatGPT`, `CoreML`, `OpenAI`, `LiteRT` and `RoPE` stay whole. `main.swift` and `Package.swift` keep their names.
 
-`map` prints a JSON object from old path to new path for every tracked Swift file but `main.swift` and `Package.swift`. `check` counts two files that would share a name in one folder when case is ignored, two that would share a base name in one SwiftPM target, a new name that another tracked file holds and a new name that an untracked file on disk holds. `refs` prints every path and line that holds an old base name outside `fork/patches`, as `<path>:<line>`. `rewrite` replaces each old base name with the new one as a whole word and keeps every line ending. It takes its paths as given and has no root to hold them to, so the caller owns the list. `apply` runs `git mv` for each entry, in two steps for a rename that changes case only. It refuses with exit 2 before the first move when an untracked file holds a new name.
+`map` prints a JSON object from old path to new path for every tracked Swift file but `main.swift` and `Package.swift`. `check` counts two files that would share a name in one folder when case is ignored, two that would share a base name in one SwiftPM target, a new name that another tracked file holds and a new name that an untracked file on disk holds. `refs` prints every path and line that holds an old base name, as `<path>:<line>`. `rewrite` replaces each old base name with the new one as a whole word and keeps every line ending. It takes its paths as given and has no root to hold them to, so the caller owns the list. `apply` runs `git mv` for each entry, in two steps for a rename that changes case only. It refuses with exit 2 before the first move when an untracked file holds a new name.
 
 ---
 
@@ -140,7 +140,7 @@ The last line of `check` is `renames=<n> collisions=<n> case-only=<n>`. The last
 
 | Tool | 0 | 1 | 2 |
 |---|---|---|---|
-| `logic_diff.py` | No logic change. A `--write` run also returns 0. | One or more logic changes. A file that cannot be scanned counts as one. `--expect` returns 1 on `delta=changed`. | An input cannot be read: a revision, a folder, a rename map or a file. |
+| `logic_diff.py` | No logic change. A `--write` run returns 0 only when its list is empty. | One or more logic changes. A file that cannot be scanned counts as one. `--expect` returns 1 on `delta=changed`. | An input cannot be read: a revision, a folder, a rename map or a file. |
 | `convention_check.py` | `violations=0`. | One or more violations. A root or scope file that cannot be used also returns 1. | A scope list that is empty or names a path that is no file under the root. |
 | `apply_mechanical.py` | Every listed file was processed. | A listed file cannot be read or written. | Bad input, a missing repo folder, a listed path outside the repo folder, an unreadable file list or an unreadable `exclusions.txt`. |
 | `plan_slices.py` | The command finished. | `verify` found a missing, duplicate, unknown or bad row. | An input cannot be used. A file list holds no path. |

@@ -3,6 +3,10 @@
   "tag": "v0.8.6",
   "commit": "ecc2af265409168ea52c1eb10cc46403cd7212f6",
   "pinned_on": "2026-12-04",
+  "model": "source-tree",
+  "source_since": "2026-12-06",
+  "last_generated_commit": "c5f9dd3a445c022dee38649e7e7ab648b611831b",
+  "patches_last_commit": "c5f9dd3a445c022dee38649e7e7ab648b611831b",
   "remove": [
     "CLAUDE.md",
     "skills"

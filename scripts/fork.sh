@@ -2,31 +2,29 @@
 # ───────────────────────────────────────────────────────────────
 # COMPONENT: MUESLI FORK
 # ───────────────────────────────────────────────────────────────
-# Keeps the forked Muesli app in muesli-app/: upstream source at the tag
-# pinned in muesli-app/fork/UPSTREAM.json, with every patch in
-# muesli-app/fork/patches/ applied and every path in its "remove" list dropped.
-# Edit a patch, never the tree: a repin rebuilds the tree from upstream plus
-# the patches and carries only muesli-app/fork/ across, so any other hand edit
-# inside muesli-app/ would be lost.
+# Builds and installs the forked Muesli app. The folder muesli-app/ is the source of
+# the fork and is edited directly. The file muesli-app/fork/UPSTREAM.json names the
+# upstream release the tree was last merged with, and its "remove" list names the
+# upstream paths the tree does not carry. The patch files were deleted and live in
+# git history.
 #
 # Usage:
-#   fork.sh status                        Pin, newest upstream release, installed app
-#   fork.sh repin [latest|<tag>] [--no-test]
-#                                         Move the pin; rehearsed outside the repo first,
-#                                         so a patch conflict changes nothing here
+#   fork.sh status                        Base, newest upstream release, installed app
+#   fork.sh repin                         Refuses with exit 2 because the tree is the source.
+#                                         See muesli-app/fork/README.md section 4.
 #   fork.sh build                         Build and sign to the staging folder, then verify
 #   fork.sh install                       Replace /Applications/Muesli.app with the staged
 #                                         build, after dated backups. Muesli must be closed
 #
 # Environment:
-#   MUESLI_FORK_CACHE       Build cache, staging and rehearsals (default ~/Library/Caches/muesli-fork)
+#   MUESLI_FORK_CACHE       Build cache and staging (default ~/Library/Caches/muesli-fork)
 #   MUESLI_FORK_BACKUP_DIR  App backups (default ~/Library/Application Support/muesli-fork/backups)
 #   MUESLI_SIGN_IDENTITY    Signing identity (default: the first "Apple Development" identity)
 #
 # Exit Codes:
-#   0 - Done, or already at the requested pin
-#   1 - A step failed: a patch conflict, a failed test, build or check
-#   2 - Refused before any change: bad usage, uncommitted work, Muesli running
+#   0 - Done
+#   1 - A step failed: a failed build or check
+#   2 - Refused before any change: bad usage, a repin, Muesli running
 
 set -euo pipefail
 
@@ -40,9 +38,8 @@ readonly APP_SRC="${SKILL_ROOT}/muesli-app"
 # The fork layer lives inside the app tree; upstream ships no fork/ folder of its own.
 readonly FORK_DIR="${APP_SRC}/fork"
 readonly PIN_FILE="${FORK_DIR}/UPSTREAM.json"
-readonly PATCH_DIR="${FORK_DIR}/patches"
 readonly SETTINGS_FILE="${FORK_DIR}/settings.json"
-# One literal per patch, a literal only that patch adds: a built app proves its patches landed.
+# One literal per fork feature, a literal only that change adds: a built app proves each feature is in it.
 readonly MARKERS_FILE="${FORK_DIR}/markers.json"
 readonly CACHE="${MUESLI_FORK_CACHE:-${HOME}/Library/Caches/muesli-fork}"
 # Builds run from a copy in the cache: upstream's scripts write into their own
@@ -82,10 +79,6 @@ latest_release_tag() {
     | sort -V | tail -1
 }
 
-patch_files() {
-  find "${PATCH_DIR}" -maxdepth 1 -name '*.patch' | sort
-}
-
 remove_paths() {
   python3 -c '
 import json, sys
@@ -102,25 +95,7 @@ sync_build_src() {
   rsync -a --delete --filter='P native/MuesliNative/LocalVQE/lib/' --exclude=/fork/ "${APP_SRC}/" "${BUILD_SRC}/"
 }
 
-swap_tree() {
-  local new="$1" dest="$2" aside="$3"
-  # A missing new tree leaves the live one alone, before anything moves.
-  [[ -d "${new}" ]] || return 1
-  rm -rf "${aside}"
-  if [[ -e "${dest}" ]]; then
-    mv "${dest}" "${aside}"
-  fi
-  # The old tree waits at aside until the new one is in place, so a failed move can undo itself.
-  if ! mv "${new}" "${dest}"; then
-    rm -rf "${dest}"
-    if [[ -e "${aside}" ]]; then
-      mv "${aside}" "${dest}"
-    fi
-    return 1
-  fi
-}
-
-# Suites the gate runs, one name per line. A patch that adds tests adds its suites here.
+# Suites the gate runs, one name per line. A change that adds tests adds its suites here.
 readonly TEST_FILTERS=(
   AppConfigTests
   AppConfigAppearanceTests
@@ -187,10 +162,10 @@ import json, sys
 for name, marker in json.load(open(sys.argv[1])).items():
     print(name + "\t" + marker)
 ' "${file}")" || die "cannot read the marker map ${file}"
-  [[ -n "${entries}" ]] || die "the marker map ${file} holds no entry, so no patch is proven"
-  # Every entry counts, whether or not its patch sits in the folder: the app is the evidence.
+  [[ -n "${entries}" ]] || die "the marker map ${file} holds no entry, so no fork feature is proven"
+  # The built app is the evidence for each fork feature.
   while IFS=$'\t' read -r name marker; do
-    # A short literal is in the app with or without the patch, so it proves nothing.
+    # A short literal is in the app with or without the fork feature, so it proves nothing.
     (( ${#marker} >= 16 )) || die "${name} has a marker under 16 bytes: ${marker}"
     found=0
     for path in "${app}/Contents/MacOS/"*; do
@@ -201,7 +176,7 @@ for name, marker in json.load(open(sys.argv[1])).items():
         break
       fi
     done
-    (( found == 1 )) || die "${name} adds a marker that is in no file of ${app}/Contents/MacOS/: ${marker}"
+    (( found == 1 )) || die "fork feature ${name} has a marker that is in no file of ${app}/Contents/MacOS/: ${marker}"
   done <<< "${entries}"
 }
 
@@ -230,17 +205,20 @@ verify_app() {
 # ───────────────────────────────────────────────────────────────
 
 cmd_status() {
-  local url tag latest version team kind
+  local url tag latest version team kind markers
   url="$(pin_get repository)"
   tag="$(pin_get tag)"
   latest="$(latest_release_tag "${url}")"
-  echo "pin       ${tag} ($(pin_get commit | cut -c1-12)), $(patch_files | wc -l | tr -d ' ') patch(es), $(remove_paths | wc -l | tr -d ' ') removed path(s)"
+  # Count in an assignment: a failure inside the echo would print a blank count and exit 0.
+  markers="$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "${MARKERS_FILE}" 2>/dev/null)" \
+    || die "cannot read the marker map ${MARKERS_FILE}"
+  echo "base      ${tag} ($(pin_get commit | cut -c1-12)), tree is the source, ${markers} fork feature marker(s), $(remove_paths | wc -l | tr -d ' ') removed path(s)"
   if [[ -z "${latest}" ]]; then
     echo "upstream  unknown: could not list release tags (offline?)"
   elif [[ "${latest}" == "${tag}" ]]; then
     echo "upstream  ${latest}, up to date"
   else
-    echo "upstream  ${latest} available: fork.sh repin latest"
+    echo "upstream  ${latest} available: see muesli-app/fork/README.md section 4"
   fi
   if [[ -d "${APP}" ]]; then
     version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${APP}/Contents/Info.plist")"
@@ -254,98 +232,7 @@ cmd_status() {
 }
 
 cmd_repin() {
-  local target="${1:-latest}" no_test="${2:-}" url old_tag work src new_commit patch rev patch_drift dirty
-  # A patch may be dirty: resolving a conflict means saving a new patch and rerunning.
-  # A failed git call must stop the repin: its empty answer would read as a clean tree.
-  dirty="$(git -C "${SKILL_ROOT}" status --porcelain -- muesli-app ':!muesli-app/fork/patches')" \
-    || die "git status failed in ${SKILL_ROOT}"
-  [[ -z "${dirty}" ]] \
-    || refuse "uncommitted changes under muesli-app/. Commit them first; source changes belong in a patch."
-  # The committed set is the expected set: a patch file added or dropped on disk would
-  # rebuild muesli-app/ from a patch set that no commit explains. A changed patch is fine.
-  patch_drift="$(git -C "${SKILL_ROOT}" ls-files --others --exclude-standard --deleted -- muesli-app/fork/patches)" \
-    || die "git ls-files failed in ${SKILL_ROOT}"
-  if [[ -n "${patch_drift}" ]]; then
-    refuse "patch folder differs from the committed set:
-${patch_drift//$'\n'/$'\n'  }"
-  fi
-  url="$(pin_get repository)"
-  old_tag="$(pin_get tag)"
-  [[ "${target}" == "latest" ]] && target="$(latest_release_tag "${url}")"
-  [[ -n "${target}" ]] || die "no release tag found at ${url}"
-  if [[ "${target}" == "${old_tag}" ]]; then
-    echo "Already pinned to ${target}."
-    return 0
-  fi
-
-  echo "== rehearsal: ${old_tag} -> ${target}, outside the repo"
-  work="${CACHE}/repin-${target}"
-  src="${work}/src"
-  rm -rf "${work}"
-  mkdir -p "${work}"
-  git -c advice.detachedHead=false clone -q --depth 1 --branch "${target}" "${url}" "${src}" 2>/dev/null \
-    || die "could not fetch ${target} from ${url}"
-  # The old tag's blobs let a three-way apply merge around upstream's changes.
-  git -C "${src}" fetch -q --depth 1 origin tag "${old_tag}"
-  while IFS= read -r patch; do
-    if ! git -C "${src}" apply --3way "${patch}"; then
-      echo "Conflicting files, in ${src}:" >&2
-      git -C "${src}" diff --name-only --diff-filter=U | sed 's/^/  /' >&2
-      echo "Nothing in this repo changed. To resolve: fix the conflict markers in those files, then run" >&2
-      echo "  git -C '${src}' add -A && git -C '${src}' diff --cached --full-index HEAD > '${patch}'" >&2
-      echo "and rerun: fork.sh repin ${target}" >&2
-      die "$(basename "${patch}") does not apply cleanly to ${target}"
-    fi
-    git -C "${src}" -c user.name=muesli-fork -c user.email=muesli-fork@localhost \
-      commit -q -m "$(basename "${patch}" .patch)"
-    rev="$(git -C "${src}" rev-parse HEAD)"
-    # Refresh the patch against the new tag so its context lines stay current.
-    git -C "${src}" diff --full-index "${rev}^" "${rev}" > "${work}/$(basename "${patch}")"
-  done < <(patch_files)
-  [[ ! -e "${src}/fork" ]] || die "upstream ${target} ships its own fork/ folder; move the fork layer before repinning"
-  # Upstream files this repo does not carry, dropped again on every repin.
-  local removed=0 path
-  while IFS= read -r path; do
-    [[ -n "${path}" ]] || continue
-    if [[ -e "${src}/${path}" ]]; then
-      git -C "${src}" rm -q -r -- "${path}"
-      removed=$((removed + 1))
-    fi
-  done < <(remove_paths)
-  if (( removed > 0 )); then
-    git -C "${src}" -c user.name=muesli-fork -c user.email=muesli-fork@localhost commit -q -m "remove local paths"
-  fi
-  new_commit="$(git -C "${src}" rev-parse "${target}^{commit}")"
-
-  echo "== apply: replace muesli-app/ and the pin"
-  mkdir -p "${work}/tree"
-  git -C "${src}" archive HEAD | tar -x -C "${work}/tree"
-  # Carry the fork layer into the new tree, then swap the whole tree at once.
-  cp -R "${FORK_DIR}" "${work}/tree/fork"
-  cp "${work}"/*.patch "${work}/tree/fork/patches/"
-  python3 - "${work}/tree/fork/UPSTREAM.json" "${target}" "${new_commit}" <<'PY'
-import datetime, json, sys
-path, tag, commit = sys.argv[1:4]
-pin = json.load(open(path))
-pin.update(tag=tag, commit=commit, pinned_on=datetime.date.today().isoformat())
-open(path, "w").write(json.dumps(pin, indent=2) + "\n")
-PY
-  swap_tree "${work}/tree" "${APP_SRC}" "${work}/previous-tree" \
-    || die "could not swap the new tree into muesli-app/"
-  echo "Pinned ${old_tag} -> ${target} (${new_commit:0:12})."
-
-  if [[ "${no_test}" != "--no-test" ]]; then
-    run_tests || die "tests failed on ${target}. The repin is in the working tree: inspect it or discard it with git restore."
-  fi
-  echo "Next: fork.sh build, then fork.sh install with Muesli closed, then commit muesli-app/."
-  # Upstream tracks a few files its own .gitignore lists; a plain git add skips them.
-  local ignored
-  ignored="$(git -C "${src}" ls-files | sed 's#^#muesli-app/#' \
-    | git -C "${SKILL_ROOT}" check-ignore --no-index --stdin 2>/dev/null || true)"
-  if [[ -n "${ignored}" ]]; then
-    echo "Stage these with git add -f, or the commit leaves them out:"
-    echo "  ${ignored//$'\n'/$'\n'  }"
-  fi
+  refuse "the tree is the source of the fork. Rebuilding it from upstream and the patches would delete every change made since. To take an upstream release, see muesli-app/fork/README.md section 4."
 }
 
 cmd_build() {
@@ -429,7 +316,7 @@ main() {
     repin) cmd_repin "$@" ;;
     build) cmd_build ;;
     install) cmd_install ;;
-    *) refuse "usage: fork.sh status | repin [latest|<tag>] [--no-test] | build | install" ;;
+    *) refuse "usage: fork.sh status | repin | build | install" ;;
   esac
 }
 

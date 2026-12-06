@@ -1,13 +1,13 @@
 {
-  "0003-harden-meeting-hook-runner.patch": "meeting-hook.log.1",
-  "0004-dictionary-threshold-and-import-diagnostics.patch": "The file is not a valid muesli dictionary.",
-  "0005-global-search-terms-and-cli-search.patch": "Maximum number of meetings to return, 1 to 50.",
-  "0006-template-transfer-and-snapshot-fallback.patch": "All templates were already present.",
-  "0008-summary-output-language-and-length-guard.patch": "meeting_summary_output_language",
-  "0009-auto-export-overwrite-and-log-rotation.patch": "meeting-markdown-export-index.json",
-  "0010-system-diarization-failure-signal.patch": "meeting-diarization-failures.log",
-  "0011-defer-forced-chunk-rotation-to-speech-end.patch": "waiting for speech end",
-  "0012-meeting-chat-excerpt-cap-and-stop-words.patch": "aan als bij dan dat de die dit",
-  "0013-meeting-custom-words.patch": "custom words changed",
-  "0014-dictionary-sort-filter-tags.patch": "Search words and replacements"
+  "harden-meeting-hook-runner": "meeting-hook.log.1",
+  "dictionary-threshold-and-import-diagnostics": "The file is not a valid muesli dictionary.",
+  "global-search-terms-and-cli-search": "Maximum number of meetings to return, 1 to 50.",
+  "template-transfer-and-snapshot-fallback": "All templates were already present.",
+  "summary-output-language-and-length-guard": "meeting_summary_output_language",
+  "auto-export-overwrite-and-log-rotation": "meeting-markdown-export-index.json",
+  "system-diarization-failure-signal": "meeting-diarization-failures.log",
+  "defer-forced-chunk-rotation-to-speech-end": "waiting for speech end",
+  "meeting-chat-excerpt-cap-and-stop-words": "aan als bij dan dat de die dit",
+  "meeting-custom-words": "custom words changed",
+  "dictionary-sort-filter-tags": "Search words and replacements"
 }

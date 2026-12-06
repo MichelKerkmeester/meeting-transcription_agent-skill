@@ -355,7 +355,7 @@ class CommandTest(unittest.TestCase):
             )
             self.assertEqual(1, checked.returncode, checked.stdout)
 
-    def test_refs_skips_fork_patches(self) -> None:
+    def test_refs_lists_whole_name_lines(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
             repo = Path(temporary) / "repo"
             make_repo(
@@ -367,7 +367,6 @@ class CommandTest(unittest.TestCase):
                         "echo AppState.swift\n"
                     ),
                     "notes.txt": "AppState.swift.bak\n",
-                    "fork/patches/old.sh": "echo AppState.swift\n",
                 },
             )
             mapped = run_cli("map", str(repo))
@@ -411,7 +410,6 @@ class CommandTest(unittest.TestCase):
                     ),
                     "scripts/check.py": 'MISSING = "ScriptMissing.swift"\n',
                     "data.json": '{"file": "DataMissing.swift"}\n',
-                    "fork/patches/fix.sh": "echo PatchMissing.swift\n",
                     "README.md": "DocMissing.swift\n",
                 },
             )

@@ -1,0 +1,54 @@
+native/MuesliNative/Sources/MuesliCLI/MuesliCLI.swift
+native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift
+native/MuesliNative/Sources/MuesliCore/CustomWordMatcher.swift
+native/MuesliNative/Sources/MuesliCore/GlobalSearchIndex.swift
+native/MuesliNative/Sources/MuesliCore/GlobalSearchService.swift
+native/MuesliNative/Sources/MuesliCore/InsightsWordAnalyzer.swift
+native/MuesliNative/Sources/MuesliCore/MeetingChatRetrieval.swift
+native/MuesliNative/Sources/MuesliCore/MeetingTemplates.swift
+native/MuesliNative/Sources/MuesliNativeApp/AudioFileImportController.swift
+native/MuesliNative/Sources/MuesliNativeApp/DictionaryFileOperations.swift
+native/MuesliNative/Sources/MuesliNativeApp/DictionaryView.swift
+native/MuesliNative/Sources/MuesliNativeApp/MeetingHookRunner.swift
+native/MuesliNative/Sources/MuesliNativeApp/MeetingMarkdownAutoExporter.swift
+native/MuesliNative/Sources/MuesliNativeApp/MeetingSession.swift
+native/MuesliNative/Sources/MuesliNativeApp/MeetingSummaryClient.swift
+native/MuesliNative/Sources/MuesliNativeApp/MeetingTemplatesManagerView.swift
+native/MuesliNative/Sources/MuesliNativeApp/Models.swift
+native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift
+native/MuesliNative/Sources/MuesliNativeApp/ScheduledMeetingNotificationPolicy.swift
+native/MuesliNative/Sources/MuesliNativeApp/StreamingVadController.swift
+native/MuesliNative/Sources/MuesliNativeApp/TranscriptionRuntime.swift
+native/MuesliNative/Sources/MuesliNativeApp/WhisperCppBackend.swift
+native/MuesliNative/Tests/MuesliTests/CustomWordDictionaryTests.swift
+native/MuesliNative/Tests/MuesliTests/CustomWordMatcherTests.swift
+native/MuesliNative/Tests/MuesliTests/DictionaryFileOperationsTests.swift
+native/MuesliNative/Tests/MuesliTests/GlobalSearchTests.swift
+native/MuesliNative/Tests/MuesliTests/InsightsTests.swift
+native/MuesliNative/Tests/MuesliTests/MeetingChatRetrievalTests.swift
+native/MuesliNative/Tests/MuesliTests/MeetingHookIntegrationTests.swift
+native/MuesliNative/Tests/MuesliTests/MeetingHookRunnerTests.swift
+native/MuesliNative/Tests/MuesliTests/MeetingMarkdownAutoExporterTests.swift
+native/MuesliNative/Tests/MuesliTests/MeetingNotificationControllerTests.swift
+native/MuesliNative/Tests/MuesliTests/MeetingSessionDiagnosticsTests.swift
+native/MuesliNative/Tests/MuesliTests/MeetingSummaryClientTests.swift
+native/MuesliNative/Tests/MuesliTests/MeetingTemplatesDefaultFallbackTests.swift
+native/MuesliNative/Tests/MuesliTests/ModelsTests.swift
+native/MuesliNative/Tests/MuesliTests/MuesliCLITests.swift
+native/MuesliNative/Tests/MuesliTests/StreamingVadControllerTests.swift
+only-old skills/muesli-agent/scripts/resolve_muesli_cli.sh
+only-new native/MuesliNative/Sources/MuesliCore/CustomMeetingTemplateCodec.swift
+only-new native/MuesliNative/Sources/MuesliCore/CustomWordMetadata.swift
+only-new native/MuesliNative/Sources/MuesliNativeApp/DictionaryBrowser.swift
+only-new native/MuesliNative/Sources/MuesliNativeApp/DictionaryBrowserViews.swift
+only-new native/MuesliNative/Sources/MuesliNativeApp/MeetingTemplateFileOperations.swift
+only-new native/MuesliNative/Sources/MuesliNativeApp/MeetingVocabulary.swift
+only-new native/MuesliNative/Sources/MuesliNativeApp/SystemDiarizationFailureLog.swift
+only-new native/MuesliNative/Tests/MuesliTests/CustomMeetingTemplateCodecTests.swift
+only-new native/MuesliNative/Tests/MuesliTests/CustomWordCorpusTests.swift
+only-new native/MuesliNative/Tests/MuesliTests/CustomWordMetadataTests.swift
+only-new native/MuesliNative/Tests/MuesliTests/DictionaryBrowserTests.swift
+only-new native/MuesliNative/Tests/MuesliTests/ForkQueryPlanTests.swift
+only-new native/MuesliNative/Tests/MuesliTests/MeetingTemplateFileOperationsTests.swift
+only-new native/MuesliNative/Tests/MuesliTests/MeetingVocabularyCorpusTests.swift
+only-new native/MuesliNative/Tests/MuesliTests/MeetingVocabularyTests.swift

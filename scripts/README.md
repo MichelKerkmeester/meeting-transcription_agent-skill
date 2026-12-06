@@ -23,7 +23,7 @@ trigger_phrases:
 | [`vocabulary.py`](./vocabulary.py) | Exports the custom words without any key, and counts misheard names in meetings | Only the export file you name |
 | [`move_meetings.py`](./move_meetings.py) | Moves meetings into a folder with the app closed, after a backup, and reads the move back | The library |
 | [`file_new_meeting.py`](./file_new_meeting.py) | The hook Muesli runs after each meeting. Files it when a rule decides and journals every decision | The library |
-| [`fork.sh`](./fork.sh) | The forked app in `muesli-app/`: shows the pin, repins it to a newer upstream release, builds and installs it. See [`muesli-app/fork/README.md`](../muesli-app/fork/README.md) | `muesli-app/`, its `fork/` layer included, on a repin, the app on an install |
+| [`fork.sh`](./fork.sh) | The forked app in `muesli-app/`: shows the upstream base, builds the app and installs it. `repin` refuses, because the tree is the source of the fork. See [`muesli-app/fork/README.md`](../muesli-app/fork/README.md) | The app on an install |
 
 ---
 
@@ -35,7 +35,7 @@ python3 -I scripts/collect_meetings.py --from 2026-12-01 --to 2026-12-01
 python3 -I scripts/move_meetings.py --dry-run --to "<folder>" <meeting-id>
 python3 -I scripts/vocabulary.py scan --from 2026-12-01
 bash scripts/fork.sh status
-bash scripts/fork.sh repin latest
+bash scripts/fork.sh build
 ```
 
 Each Python script prints its options with `--help`. Muesli starts `file_new_meeting.py` itself and writes one JSON event to its stdin. Add `--dry-run` to decide and journal without writing.
@@ -47,7 +47,7 @@ Each Python script prints its options with `--help`. Muesli starts `file_new_mee
 | `move_meetings.py` | `0` moved, `1` nothing written |
 | `file_new_meeting.py` | `0` filed or left unfiled on purpose, `1` an error Muesli logs, `2` an event it does not understand |
 | `vocabulary.py` | `0` success, `1` bad input, `2` no `custom_words` in `config.json` |
-| `fork.sh` | `0` done or already pinned, `1` a step failed (patch conflict, test, build or check), `2` refused before any change |
+| `fork.sh` | `0` done, `1` a step failed (build or check), `2` refused before any change, which every `repin` is |
 
 ---
 
