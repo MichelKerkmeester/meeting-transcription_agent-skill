@@ -7,6 +7,7 @@ public enum InsightsWordAnalyzer {
         .spanish: ["a", "al", "algo", "como", "con", "de", "del", "el", "ella", "en", "es", "esta", "este", "la", "las", "lo", "los", "más", "no", "o", "para", "pero", "por", "que", "se", "sin", "su", "sus", "un", "una", "y", "ya"],
         .french: ["à", "au", "aux", "avec", "ce", "ces", "dans", "de", "des", "du", "elle", "en", "est", "et", "il", "je", "la", "le", "les", "mais", "ne", "nous", "on", "ou", "pas", "pour", "que", "qui", "se", "sur", "tu", "un", "une", "vous"],
         .german: ["aber", "als", "am", "an", "auch", "auf", "aus", "bei", "das", "der", "die", "ein", "eine", "er", "es", "für", "hat", "ich", "im", "in", "ist", "mit", "nicht", "oder", "sie", "sind", "und", "von", "war", "was", "wir", "zu"],
+        .dutch: Set("aan als bij dan dat de die dit een en er het hij hoe ik in is je maar met naar niet nog of om ook op over te uit van voor waar wanneer was wat we wel wie wij ze zijn".split(separator: " ").map(String.init)),
         .italian: ["a", "al", "che", "con", "da", "del", "della", "di", "e", "è", "gli", "ha", "i", "il", "in", "la", "le", "lo", "ma", "non", "o", "per", "più", "se", "sono", "su", "un", "una"],
         .portuguese: ["a", "as", "com", "como", "da", "das", "de", "do", "dos", "e", "é", "em", "essa", "este", "eu", "foi", "mais", "mas", "na", "não", "no", "o", "os", "ou", "para", "por", "que", "se", "um", "uma"],
         .hindi: ["और", "का", "की", "के", "को", "है", "हैं", "था", "थी", "में", "से", "पर", "यह", "वह", "एक", "नहीं", "भी", "तो"],

@@ -147,6 +147,9 @@ readonly TEST_FILTERS=(
   MeetingSessionDiagnosticsTests
   TranscriptFormatterTests
   StreamingVadControllerTests
+  MeetingChatRetrievalTests
+  MeetingChatContextBudgetTests
+  InsightsTests
 )
 
 run_tests() {

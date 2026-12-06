@@ -768,6 +768,18 @@ struct InsightsTests {
         #expect(words.first?.count == 2)
     }
 
+    @Test("word analysis removes Dutch function words")
+    func dutchFunctionWordsAreLeftOutOfFrequencies() {
+        let words = InsightsWordAnalyzer.frequencies(
+            in: "De planning en de begroting van het team zijn klaar voor een nieuwe planning en een nieuwe begroting",
+            limit: 10
+        )
+        let functionWords: Set<String> = ["de", "het", "een", "en", "van", "voor", "zijn"]
+        #expect(!words.contains { functionWords.contains($0.word) })
+        #expect(words.contains { $0.word == "planning" && $0.count == 2 })
+        #expect(words.contains { $0.word == "begroting" && $0.count == 2 })
+    }
+
     @Test("word analysis accepts Unicode and rejects numeric noise")
     func unicodeWordAnalysis() {
         let words = InsightsWordAnalyzer.frequencies(in: "नमस्ते नमस्ते 1234 x café café", limit: 10)

@@ -407,6 +407,82 @@ struct MeetingChatRetrievalTests {
         }
     }
 
+    /// Independent copy of the tokenizer the retriever used before language
+    /// detection existed. An English question has to come out identical, so the
+    /// reference deliberately repeats the literal set and the filter chain.
+    private func referenceTokens(question: String, prior: [String]) -> [String] {
+        let stopWords: Set<String> = ["what", "when", "where", "who", "how", "did", "do", "we", "i", "the", "a", "an", "is", "was", "were", "about", "and", "to", "of", "in", "it", "that", "this", "my", "our", "please", "tell", "me"]
+        return (question + " " + prior.suffix(2).joined(separator: " ")).lowercased()
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init).filter { !stopWords.contains($0) }
+    }
+
+    private static let englishStopWordBaseline: Set<String> = ["what", "when", "where", "who", "how", "did", "do", "we", "i", "the", "a", "an", "is", "was", "were", "about", "and", "to", "of", "in", "it", "that", "this", "my", "our", "please", "tell", "me"]
+
+    @Test func englishQuestionTokensAreUnchanged() {
+        let questions = [
+            "can we get the budget for all teams",
+            "what did we decide about the launch",
+            "who owns the pricing page",
+            "budget status",
+            "roadmap",
+            "summarize last week",
+            "which action items are open for design",
+            "did anyone mention the API migration",
+            "notes on hiring",
+            "when is the next release",
+            "what was said about Rotterdam and the Amsterdam office",
+            "show me decisions from the product sync",
+        ]
+        let priorSets: [[String]] = [[], ["what about the budget", "who owns it"]]
+        for question in questions {
+            for prior in priorSets {
+                #expect(MeetingChatRetrieval.questionTokens(question: question, priorQuestions: prior)
+                    == referenceTokens(question: question, prior: prior))
+            }
+        }
+    }
+
+    @Test func questionStopWordsFollowDetectedLanguage() {
+        let german = MeetingChatRetrieval.questionStopWords(languageCode: "de")
+        #expect(german.contains("der"))
+        #expect(german.contains("die"))
+        #expect(german.contains("und"))
+        let fallbackCodes: [String?] = [nil, "en", "xx"]
+        for code in fallbackCodes {
+            #expect(MeetingChatRetrieval.questionStopWords(languageCode: code) == Self.englishStopWordBaseline)
+        }
+    }
+
+    @Test func dutchQuestionStopWordsAreRemoved() {
+        let tokens = MeetingChatRetrieval.questionTokens(
+            question: "Wat hebben we vorige week besloten over het budget van de afdeling en een nieuwe planning",
+            priorQuestions: [])
+        #expect(tokens.contains("budget"))
+        #expect(tokens.contains("besloten"))
+        #expect(!tokens.contains("de"))
+        #expect(!tokens.contains("het"))
+        #expect(!tokens.contains("een"))
+    }
+
+    @Test func lowConfidenceLanguageKeepsTodaysTokens() {
+        // The recognizer calls these Dutch at a confidence under 0.6, so no Dutch list may apply.
+        #expect(MeetingChatRetrieval.questionTokens(question: "als", priorQuestions: []) == ["als"])
+        #expect(MeetingChatRetrieval.questionTokens(question: "die budget", priorQuestions: []) == ["die", "budget"])
+    }
+
+    @Test func priorQuestionsAreFilteredByTheirOwnLanguage() {
+        // An English prior question keeps its English words in a Dutch thread, and a Dutch one loses its Dutch function words.
+        let mixed = MeetingChatRetrieval.questionTokens(
+            question: "Wat hebben we vorige week besloten over de planning van het team",
+            priorQuestions: ["show the die cast budget over time"])
+        #expect(mixed == ["hebben", "vorige", "week", "besloten", "planning", "team", "show", "die", "cast", "budget", "over", "time"])
+        let dutchThread = MeetingChatRetrieval.questionTokens(
+            question: "Wat is het budget voor de afdeling",
+            priorQuestions: ["Wat staat er in de planning van het team"])
+        #expect(!dutchThread.contains("het") && !dutchThread.contains("van") && !dutchThread.contains("de"))
+        #expect(dutchThread.contains("budget") && dutchThread.contains("planning") && dutchThread.contains("team"))
+    }
+
 }
 
 private actor CoverageToolProbe: MeetingTextGenerating {

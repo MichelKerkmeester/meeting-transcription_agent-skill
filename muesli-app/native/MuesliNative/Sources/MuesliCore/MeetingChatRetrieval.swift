@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 import SQLite3
 
 /// Local, revision-aware passage search. Provider calls never happen here.
@@ -17,6 +18,43 @@ public struct MeetingChatRetrieval: Sendable {
         defer { ContentPrivacy.shared.endWrite() }
         return try DictationStore(databaseURL: databaseURL).withChatDatabase(operation)
     }
+
+    /// The English core set covers the question words every session uses. A
+    /// detected foreign question gains that language's filler words on top, so
+    /// a Dutch or German question does not search for its own articles. English
+    /// is left alone because the retrieval set is narrower than the insights
+    /// table, which also drops speech fillers and keeps contractions.
+    package static func questionStopWords(languageCode: String?) -> Set<String> {
+        let base: Set<String> = ["what", "when", "where", "who", "how", "did", "do", "we", "i", "the", "a", "an", "is", "was", "were", "about", "and", "to", "of", "in", "it", "that", "this", "my", "our", "please", "tell", "me"]
+        guard let languageCode, languageCode != "en" else { return base }
+        return base.union(InsightsWordAnalyzer.queryStopWords[languageCode] ?? [])
+    }
+
+    /// Reads the recognizer once for one piece of text. A weak or absent
+    /// hypothesis returns nil so the caller falls back to the English core set.
+    private static func detectedLanguageCode(_ text: String) -> String? {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        let hypothesis = recognizer.languageHypotheses(withMaximum: 1).first
+        return hypothesis.flatMap { entry in
+            entry.value >= 0.6 ? entry.key.rawValue : nil
+        }
+    }
+
+    /// Each segment is detected on its own, so a prior question in another
+    /// language is filtered by its own list and cannot pull the current one
+    /// into the wrong language. A weak or absent hypothesis falls back to the
+    /// English core set, which is the old behaviour.
+    package static func questionTokens(question: String, priorQuestions: [String]) -> [String] {
+        let segments = [question] + Array(priorQuestions.suffix(2))
+        return segments.flatMap { segment in
+            let stopWords = questionStopWords(languageCode: detectedLanguageCode(segment))
+            return segment.lowercased()
+                .split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init).filter { !stopWords.contains($0) }
+        }
+    }
+
+
     public func retrieve(question: String, scope: MeetingChatScope, priorQuestions: [String] = [], broadRecap: Bool = false, includeScopeContext: Bool = false) throws -> MeetingChatEvidence {
         try connection { db in
             let ftsAvailable = useFTS && ContentPrivacy.shared.permits(privacy) && prepareFTS(db: db)
@@ -29,9 +67,7 @@ public struct MeetingChatRetrieval: Sendable {
                 "SELECT s.meeting_id,s.revision FROM meeting_chat_index_state s WHERE \(scopeCondition)", scopeBindings, db: db) {
                     (sqlite3_column_int64($0, 0), MeetingChatSQL.text($0, 1))
                 })
-                let stopWords: Set<String> = ["what", "when", "where", "who", "how", "did", "do", "we", "i", "the", "a", "an", "is", "was", "were", "about", "and", "to", "of", "in", "it", "that", "this", "my", "our", "please", "tell", "me"]
-                let tokens = (question + " " + priorQuestions.suffix(2).joined(separator: " ")).lowercased()
-                    .split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init).filter { !stopWords.contains($0) }
+                let tokens = Self.questionTokens(question: question, priorQuestions: priorQuestions)
                 var candidates: [MeetingChatPassage]
                 let originalsFirst = "CASE WHEN json_extract(p.body,'$.kind')='generatedNotes' THEN 1 ELSE 0 END"
                 let baseJoin = "JOIN meeting_chat_index_state s ON s.meeting_id=p.meeting_id AND s.revision=p.revision"

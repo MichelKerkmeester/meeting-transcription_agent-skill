@@ -1,0 +1,187 @@
+diff --git a/native/MuesliNative/Sources/MuesliCore/InsightsWordAnalyzer.swift b/native/MuesliNative/Sources/MuesliCore/InsightsWordAnalyzer.swift
+index 36fa50f4798c5a48746fb814a75fa85fe1c3550b..b1bccbe180b6047c273cd699c5223398a43d9e81 100644
+--- a/native/MuesliNative/Sources/MuesliCore/InsightsWordAnalyzer.swift
++++ b/native/MuesliNative/Sources/MuesliCore/InsightsWordAnalyzer.swift
+@@ -7,6 +7,7 @@ public enum InsightsWordAnalyzer {
+         .spanish: ["a", "al", "algo", "como", "con", "de", "del", "el", "ella", "en", "es", "esta", "este", "la", "las", "lo", "los", "más", "no", "o", "para", "pero", "por", "que", "se", "sin", "su", "sus", "un", "una", "y", "ya"],
+         .french: ["à", "au", "aux", "avec", "ce", "ces", "dans", "de", "des", "du", "elle", "en", "est", "et", "il", "je", "la", "le", "les", "mais", "ne", "nous", "on", "ou", "pas", "pour", "que", "qui", "se", "sur", "tu", "un", "une", "vous"],
+         .german: ["aber", "als", "am", "an", "auch", "auf", "aus", "bei", "das", "der", "die", "ein", "eine", "er", "es", "für", "hat", "ich", "im", "in", "ist", "mit", "nicht", "oder", "sie", "sind", "und", "von", "war", "was", "wir", "zu"],
++        .dutch: Set("aan als bij dan dat de die dit een en er het hij hoe ik in is je maar met naar niet nog of om ook op over te uit van voor waar wanneer was wat we wel wie wij ze zijn".split(separator: " ").map(String.init)),
+         .italian: ["a", "al", "che", "con", "da", "del", "della", "di", "e", "è", "gli", "ha", "i", "il", "in", "la", "le", "lo", "ma", "non", "o", "per", "più", "se", "sono", "su", "un", "una"],
+         .portuguese: ["a", "as", "com", "como", "da", "das", "de", "do", "dos", "e", "é", "em", "essa", "este", "eu", "foi", "mais", "mas", "na", "não", "no", "o", "os", "ou", "para", "por", "que", "se", "um", "uma"],
+         .hindi: ["और", "का", "की", "के", "को", "है", "हैं", "था", "थी", "में", "से", "पर", "यह", "वह", "एक", "नहीं", "भी", "तो"],
+diff --git a/native/MuesliNative/Sources/MuesliCore/MeetingChatRetrieval.swift b/native/MuesliNative/Sources/MuesliCore/MeetingChatRetrieval.swift
+index 5345e0f226af0a0bc71196ae43b71dedbbde2d11..b6fa6d033a04c2af32a6579014798c59704001a5 100644
+--- a/native/MuesliNative/Sources/MuesliCore/MeetingChatRetrieval.swift
++++ b/native/MuesliNative/Sources/MuesliCore/MeetingChatRetrieval.swift
+@@ -1,4 +1,5 @@
+ import Foundation
++import NaturalLanguage
+ import SQLite3
+ 
+ /// Local, revision-aware passage search. Provider calls never happen here.
+@@ -17,6 +18,43 @@ public struct MeetingChatRetrieval: Sendable {
+         defer { ContentPrivacy.shared.endWrite() }
+         return try DictationStore(databaseURL: databaseURL).withChatDatabase(operation)
+     }
++
++    /// The English core set covers the question words every session uses. A
++    /// detected foreign question gains that language's filler words on top, so
++    /// a Dutch or German question does not search for its own articles. English
++    /// is left alone because the retrieval set is narrower than the insights
++    /// table, which also drops speech fillers and keeps contractions.
++    package static func questionStopWords(languageCode: String?) -> Set<String> {
++        let base: Set<String> = ["what", "when", "where", "who", "how", "did", "do", "we", "i", "the", "a", "an", "is", "was", "were", "about", "and", "to", "of", "in", "it", "that", "this", "my", "our", "please", "tell", "me"]
++        guard let languageCode, languageCode != "en" else { return base }
++        return base.union(InsightsWordAnalyzer.queryStopWords[languageCode] ?? [])
++    }
++
++    /// Reads the recognizer once for one piece of text. A weak or absent
++    /// hypothesis returns nil so the caller falls back to the English core set.
++    private static func detectedLanguageCode(_ text: String) -> String? {
++        let recognizer = NLLanguageRecognizer()
++        recognizer.processString(text)
++        let hypothesis = recognizer.languageHypotheses(withMaximum: 1).first
++        return hypothesis.flatMap { entry in
++            entry.value >= 0.6 ? entry.key.rawValue : nil
++        }
++    }
++
++    /// Each segment is detected on its own, so a prior question in another
++    /// language is filtered by its own list and cannot pull the current one
++    /// into the wrong language. A weak or absent hypothesis falls back to the
++    /// English core set, which is the old behaviour.
++    package static func questionTokens(question: String, priorQuestions: [String]) -> [String] {
++        let segments = [question] + Array(priorQuestions.suffix(2))
++        return segments.flatMap { segment in
++            let stopWords = questionStopWords(languageCode: detectedLanguageCode(segment))
++            return segment.lowercased()
++                .split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init).filter { !stopWords.contains($0) }
++        }
++    }
++
++
+     public func retrieve(question: String, scope: MeetingChatScope, priorQuestions: [String] = [], broadRecap: Bool = false, includeScopeContext: Bool = false) throws -> MeetingChatEvidence {
+         try connection { db in
+             let ftsAvailable = useFTS && ContentPrivacy.shared.permits(privacy) && prepareFTS(db: db)
+@@ -29,9 +67,7 @@ public struct MeetingChatRetrieval: Sendable {
+                 "SELECT s.meeting_id,s.revision FROM meeting_chat_index_state s WHERE \(scopeCondition)", scopeBindings, db: db) {
+                     (sqlite3_column_int64($0, 0), MeetingChatSQL.text($0, 1))
+                 })
+-                let stopWords: Set<String> = ["what", "when", "where", "who", "how", "did", "do", "we", "i", "the", "a", "an", "is", "was", "were", "about", "and", "to", "of", "in", "it", "that", "this", "my", "our", "please", "tell", "me"]
+-                let tokens = (question + " " + priorQuestions.suffix(2).joined(separator: " ")).lowercased()
+-                    .split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init).filter { !stopWords.contains($0) }
++                let tokens = Self.questionTokens(question: question, priorQuestions: priorQuestions)
+                 var candidates: [MeetingChatPassage]
+                 let originalsFirst = "CASE WHEN json_extract(p.body,'$.kind')='generatedNotes' THEN 1 ELSE 0 END"
+                 let baseJoin = "JOIN meeting_chat_index_state s ON s.meeting_id=p.meeting_id AND s.revision=p.revision"
+diff --git a/native/MuesliNative/Tests/MuesliTests/InsightsTests.swift b/native/MuesliNative/Tests/MuesliTests/InsightsTests.swift
+index 0c710d7b216c40d7f80085e0b36dbc8b18c53220..1b7c12d2c90c7efc9c67dc883e048d119871cb38 100644
+--- a/native/MuesliNative/Tests/MuesliTests/InsightsTests.swift
++++ b/native/MuesliNative/Tests/MuesliTests/InsightsTests.swift
+@@ -768,6 +768,18 @@ struct InsightsTests {
+         #expect(words.first?.count == 2)
+     }
+ 
++    @Test("word analysis removes Dutch function words")
++    func dutchFunctionWordsAreLeftOutOfFrequencies() {
++        let words = InsightsWordAnalyzer.frequencies(
++            in: "De planning en de begroting van het team zijn klaar voor een nieuwe planning en een nieuwe begroting",
++            limit: 10
++        )
++        let functionWords: Set<String> = ["de", "het", "een", "en", "van", "voor", "zijn"]
++        #expect(!words.contains { functionWords.contains($0.word) })
++        #expect(words.contains { $0.word == "planning" && $0.count == 2 })
++        #expect(words.contains { $0.word == "begroting" && $0.count == 2 })
++    }
++
+     @Test("word analysis accepts Unicode and rejects numeric noise")
+     func unicodeWordAnalysis() {
+         let words = InsightsWordAnalyzer.frequencies(in: "नमस्ते नमस्ते 1234 x café café", limit: 10)
+diff --git a/native/MuesliNative/Tests/MuesliTests/MeetingChatRetrievalTests.swift b/native/MuesliNative/Tests/MuesliTests/MeetingChatRetrievalTests.swift
+index 4d43d3f2aac27ca1b4c57732b11047067de5adda..d403bf5a4f1586a00b6003b08ec02d06752cf93e 100644
+--- a/native/MuesliNative/Tests/MuesliTests/MeetingChatRetrievalTests.swift
++++ b/native/MuesliNative/Tests/MuesliTests/MeetingChatRetrievalTests.swift
+@@ -407,6 +407,82 @@ struct MeetingChatRetrievalTests {
+         }
+     }
+ 
++    /// Independent copy of the tokenizer the retriever used before language
++    /// detection existed. An English question has to come out identical, so the
++    /// reference deliberately repeats the literal set and the filter chain.
++    private func referenceTokens(question: String, prior: [String]) -> [String] {
++        let stopWords: Set<String> = ["what", "when", "where", "who", "how", "did", "do", "we", "i", "the", "a", "an", "is", "was", "were", "about", "and", "to", "of", "in", "it", "that", "this", "my", "our", "please", "tell", "me"]
++        return (question + " " + prior.suffix(2).joined(separator: " ")).lowercased()
++            .split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init).filter { !stopWords.contains($0) }
++    }
++
++    private static let englishStopWordBaseline: Set<String> = ["what", "when", "where", "who", "how", "did", "do", "we", "i", "the", "a", "an", "is", "was", "were", "about", "and", "to", "of", "in", "it", "that", "this", "my", "our", "please", "tell", "me"]
++
++    @Test func englishQuestionTokensAreUnchanged() {
++        let questions = [
++            "can we get the budget for all teams",
++            "what did we decide about the launch",
++            "who owns the pricing page",
++            "budget status",
++            "roadmap",
++            "summarize last week",
++            "which action items are open for design",
++            "did anyone mention the API migration",
++            "notes on hiring",
++            "when is the next release",
++            "what was said about Rotterdam and the Amsterdam office",
++            "show me decisions from the product sync",
++        ]
++        let priorSets: [[String]] = [[], ["what about the budget", "who owns it"]]
++        for question in questions {
++            for prior in priorSets {
++                #expect(MeetingChatRetrieval.questionTokens(question: question, priorQuestions: prior)
++                    == referenceTokens(question: question, prior: prior))
++            }
++        }
++    }
++
++    @Test func questionStopWordsFollowDetectedLanguage() {
++        let german = MeetingChatRetrieval.questionStopWords(languageCode: "de")
++        #expect(german.contains("der"))
++        #expect(german.contains("die"))
++        #expect(german.contains("und"))
++        let fallbackCodes: [String?] = [nil, "en", "xx"]
++        for code in fallbackCodes {
++            #expect(MeetingChatRetrieval.questionStopWords(languageCode: code) == Self.englishStopWordBaseline)
++        }
++    }
++
++    @Test func dutchQuestionStopWordsAreRemoved() {
++        let tokens = MeetingChatRetrieval.questionTokens(
++            question: "Wat hebben we vorige week besloten over het budget van de afdeling en een nieuwe planning",
++            priorQuestions: [])
++        #expect(tokens.contains("budget"))
++        #expect(tokens.contains("besloten"))
++        #expect(!tokens.contains("de"))
++        #expect(!tokens.contains("het"))
++        #expect(!tokens.contains("een"))
++    }
++
++    @Test func lowConfidenceLanguageKeepsTodaysTokens() {
++        // The recognizer calls these Dutch at a confidence under 0.6, so no Dutch list may apply.
++        #expect(MeetingChatRetrieval.questionTokens(question: "als", priorQuestions: []) == ["als"])
++        #expect(MeetingChatRetrieval.questionTokens(question: "die budget", priorQuestions: []) == ["die", "budget"])
++    }
++
++    @Test func priorQuestionsAreFilteredByTheirOwnLanguage() {
++        // An English prior question keeps its English words in a Dutch thread, and a Dutch one loses its Dutch function words.
++        let mixed = MeetingChatRetrieval.questionTokens(
++            question: "Wat hebben we vorige week besloten over de planning van het team",
++            priorQuestions: ["show the die cast budget over time"])
++        #expect(mixed == ["hebben", "vorige", "week", "besloten", "planning", "team", "show", "die", "cast", "budget", "over", "time"])
++        let dutchThread = MeetingChatRetrieval.questionTokens(
++            question: "Wat is het budget voor de afdeling",
++            priorQuestions: ["Wat staat er in de planning van het team"])
++        #expect(!dutchThread.contains("het") && !dutchThread.contains("van") && !dutchThread.contains("de"))
++        #expect(dutchThread.contains("budget") && dutchThread.contains("planning") && dutchThread.contains("team"))
++    }
++
+ }
+ 
+ private actor CoverageToolProbe: MeetingTextGenerating {
