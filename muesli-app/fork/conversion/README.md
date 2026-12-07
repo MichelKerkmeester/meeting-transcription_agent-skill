@@ -19,7 +19,7 @@ version: 1.0.0.0
 
 `muesli-app/fork/conversion/` holds five Python tools that convert the source of a Swift app fork to written code conventions without changing logic. Each tool runs on its own from the command line. The tools that read comments each carry their own small tokenizer.
 
-`exclusions.txt` holds the paths that `convention_check.py`, `apply_mechanical.py` and `plan_slices.py list` leave out. `kebab_names.py` does not read that list: it renames the excluded Swift files too and leaves their content alone. It holds the kebab rule as one constant. Every tool runs with `python3 -I` from the repository root.
+`exclusions.txt` holds the paths that `convention_check.py`, `apply_mechanical.py` and `plan_slices.py list` leave out. `kebab_names.py` does not read that list: it renames the excluded Swift files too and leaves their content alone. It holds the kebab rule as one constant. `apply_mechanical.py` holds the same eight brand words in the same order for the header name. A tool that runs with `python3 -I` cannot import its neighbour, so a test holds the two lists equal. Every tool runs with `python3 -I` from the repository root.
 
 ---
 
@@ -46,7 +46,7 @@ version: 1.0.0.0
 
 A pass over a slice of files starts with `plan_slices.py`. `list` prints the tracked paths that match the globs and leaves out the entries in `exclusions.txt`. `slices` packs the list into numbered slices under `--max-lines` and assigns the executors round robin. `verify` proves that every file sits in exactly one slice.
 
-Each slice then goes through the edit tools. `apply_mechanical.py` takes the slice file list and inserts headers and normalizes comments. `convention_check.py` takes the same list through `--scope` and reports the remaining violations. `logic_diff.py` brackets the pass. A first folder run with `--write` saves the list of files whose logic differs. A later run with `--expect` compares the new list with the saved one and ends with `delta=same files=<n>` when the edit changed no logic. In repository mode the check runs between the base and the head or the worktree and ends with `logic_changes=<n> files_checked=<m>`.
+Each slice then goes through the edit tools. `apply_mechanical.py` takes the slice file list and inserts headers and normalizes comments. With `--renames` it reads the header name of a renamed file from its old stem. `convention_check.py` takes the same list through `--scope` and reports the remaining violations. `logic_diff.py` brackets the pass. A first folder run with `--write` saves the list of files whose logic differs. A later run with `--expect` compares the new list with the saved one and ends with `delta=same files=<n>` when the edit changed no logic. In repository mode the check runs between the base and the head or the worktree and ends with `logic_changes=<n> files_checked=<m>`.
 
 The file name track is separate. `kebab_names.py map` builds the rename map. `check` audits it, `refs` finds old names, `rewrite` updates the listed files and `apply` runs `git mv` for each entry. `dangling` reports Swift file names that a build file, a script or a test string mentions and that do not exist.
 
@@ -97,12 +97,15 @@ Without `--scope` the tool walks `<root>` and takes `.swift`, `.m`, `.h`, `.c`, 
 
 ```bash
 python3 -I muesli-app/fork/conversion/apply_mechanical.py --repo <folder> --files <file list>
-python3 -I muesli-app/fork/conversion/apply_mechanical.py --repo <folder> --files <file list> --dry-run
+python3 -I muesli-app/fork/conversion/apply_mechanical.py --repo <folder> --files <file list> --renames muesli-app/fork/conversion/renames.json
+python3 -I muesli-app/fork/conversion/apply_mechanical.py --repo <folder> --files <file list> --renames muesli-app/fork/conversion/renames.json --dry-run
 ```
 
 The last line is `changed=<n> headers=<n> capitalized=<n> moved=<n> skipped=<n>`.
 
-It inserts the header with a name derived from the file name. It capitalizes the first letter of a comment sentence unless the comment starts with an identifier, a directive or a URL. It moves a trailing comment to its own line above at the same indent. It never touches a string. It keeps a trailing comment in place when the code line is inside a multi-line string, when the line above ends with a backslash, when the comment holds an issue id, when it starts with a directive or when the file is Python. It reports that as `kept-trailing <path>:<line>`. A shell file gets the header and nothing else. A shell file whose line 1 does not start with `#` is skipped and reported as `skipped <path>: line 1 is code`. It skips excluded paths. A listed path that leaves `--repo` stops the run with exit 2 before any file is written. A second run changes nothing. `--dry-run` prints the same line and writes nothing.
+It inserts the header with a name derived from the file name and prints `header <path>: <name>` for each header it inserts. It capitalizes the first letter of a comment sentence unless the comment starts with an identifier, a directive or a URL. It moves a trailing comment to its own line above at the same indent. It never touches a string. It keeps a trailing comment in place when the code line is inside a multi-line string, when the line above ends with a backslash, when the comment holds an issue id, when it starts with a directive or when the file is Python. It reports that as `kept-trailing <path>:<line>`. A shell file gets the header and nothing else. A shell file whose line 1 does not start with `#` is skipped and reported as `skipped <path>: line 1 is code`. It skips excluded paths. A listed path that leaves `--repo` stops the run with exit 2 before any file is written. A second run changes nothing. `--dry-run` prints the same lines and writes nothing.
+
+`--renames <json>` takes a map from old path to new path, the one `kebab_names.py map` writes. A file the map lists as a new path takes its header name from the old stem. A kebab-case stem has lost its capitals, so `ai-message.swift` alone gives `Ai Message`. With the map it gives `AI Message`, from `AIMessage`. A file the map does not list takes its name from its own stem. The map is written from the app folder, so a listed path is tried whole and then from `native/` or `scripts/` on. A map that cannot be read, or that is no JSON object of strings, stops the run with exit 2 before any file is written.
 
 **`plan_slices.py`**
 
@@ -130,7 +133,7 @@ python3 -I muesli-app/fork/conversion/kebab_names.py apply <map> <root>
 
 The last line of `check` is `renames=<n> collisions=<n> case-only=<n>`. The last line of `dangling` is `dangling=<n>`. The last line of `rewrite` is `rewritten=<n> replacements=<n>`. The last line of `apply` is `applied=<n>`.
 
-`name` prints the kebab-case stem. For example, `name MuesliController+DictationFormatting` prints `muesli-controller+dictation-formatting`. A `+` splits the stem into parts and stays. An underscore becomes a hyphen. A run of capitals is one word. A capital after a lowercase letter or a digit starts a new word. A digit stays with the letters before it. The six brand words `ICloud`, `ChatGPT`, `CoreML`, `OpenAI`, `LiteRT`, `RoPE`, `IPhone` and `QoL` stay whole. `main.swift` and `Package.swift` keep their names.
+`name` prints the kebab-case stem. For example, `name MuesliController+DictationFormatting` prints `muesli-controller+dictation-formatting`. A `+` splits the stem into parts and stays. An underscore becomes a hyphen. A run of capitals is one word. A capital after a lowercase letter or a digit starts a new word. A digit stays with the letters before it. The eight brand words `ICloud`, `ChatGPT`, `CoreML`, `OpenAI`, `LiteRT`, `RoPE`, `IPhone` and `QoL` stay whole. `main.swift` and `Package.swift` keep their names.
 
 `map` prints a JSON object from old path to new path for every tracked Swift file but `main.swift` and `Package.swift`. `check` counts two files that would share a name in one folder when case is ignored, two that would share a base name in one SwiftPM target, a new name that another tracked file holds and a new name that an untracked file on disk holds. `refs` prints every path and line that holds an old base name, as `<path>:<line>`. `rewrite` replaces each old base name with the new one as a whole word and keeps every line ending. It takes its paths as given and has no root to hold them to, so the caller owns the list. `apply` runs `git mv` for each entry, in two steps for a rename that changes case only. It refuses with exit 2 before the first move when an untracked file holds a new name.
 
@@ -142,7 +145,7 @@ The last line of `check` is `renames=<n> collisions=<n> case-only=<n>`. The last
 |---|---|---|---|
 | `logic_diff.py` | No logic change. A `--write` run returns 0 only when its list is empty. | One or more logic changes. A file that cannot be scanned counts as one. `--expect` returns 1 on `delta=changed`. | An input cannot be read: a revision, a folder, a rename map or a file. |
 | `convention_check.py` | `violations=0`. | One or more violations. A root or scope file that cannot be used also returns 1. | A scope list that is empty or names a path that is no file under the root. |
-| `apply_mechanical.py` | Every listed file was processed. | A listed file cannot be read or written. | Bad input, a missing repo folder, a listed path outside the repo folder, an unreadable file list or an unreadable `exclusions.txt`. |
+| `apply_mechanical.py` | Every listed file was processed. | A listed file cannot be read or written. | Bad input, a missing repo folder, a listed path outside the repo folder, an unreadable file list, an unreadable `exclusions.txt` or a rename map that cannot be used. |
 | `plan_slices.py` | The command finished. | `verify` found a missing, duplicate, unknown or bad row. | An input cannot be used. A file list holds no path. |
 | `kebab_names.py` | The command finished. | `check` counted a collision or `dangling` found a missing name. | An input cannot be used. `apply` found an untracked file at a new name. |
 

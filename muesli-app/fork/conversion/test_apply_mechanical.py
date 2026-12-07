@@ -22,6 +22,7 @@ from unittest import mock
 
 import apply_mechanical
 import convention_check
+import kebab_names
 
 RULE = "\u2500" * 63
 TOOL = Path(__file__).resolve().parent / "apply_mechanical.py"
@@ -287,17 +288,22 @@ class ApplyMechanicalTest(unittest.TestCase):
         list_path.write_text("\n".join(files) + "\n", encoding="utf-8")
         return list_path
 
-    def run_tool(self, files: list[str], dry_run: bool = False) -> tuple[int, list[str]]:
+    def run_tool(
+        self, files: list[str], dry_run: bool = False, renames: Path | None = None
+    ) -> tuple[int, list[str]]:
         """Run the tool on a file list.
 
         Args:
             files: paths relative to the temporary folder
             dry_run: whether to pass --dry-run
+            renames: a rename map to pass with --renames, none when None
 
         Returns:
             The exit code and the output lines
         """
         arguments = ["--repo", str(self.root), "--files", str(self.file_list(files))]
+        if renames is not None:
+            arguments.extend(["--renames", str(renames)])
         if dry_run:
             arguments.append("--dry-run")
         output = io.StringIO()
@@ -352,7 +358,13 @@ class ApplyMechanicalTest(unittest.TestCase):
         )
         self.assertEqual(code, 0)
         self.assertEqual(self.read("CustomWordMatcher.swift"), expected)
-        self.assertEqual(lines, ["changed=1 headers=1 capitalized=0 moved=0 skipped=0"])
+        self.assertEqual(
+            lines,
+            [
+                "header CustomWordMatcher.swift: Custom Word Matcher",
+                "changed=1 headers=1 capitalized=0 moved=0 skipped=0",
+            ],
+        )
         self.assert_summary(lines, 1, 1, 0, 0)
 
     def test_swift_header_keeps_license_first_comment_below(self) -> None:
@@ -999,6 +1011,8 @@ class ApplyMechanicalTest(unittest.TestCase):
             "OpenAIAPISettings": "OpenAI API Settings",
             "Gemma4LiteRTBackend": "Gemma4 LiteRT Backend",
             "Qwen3RoPE": "Qwen3 RoPE",
+            "IPhoneBridgeCard": "IPhone Bridge Card",
+            "QoLTests": "QoL Tests",
             "MuesliCLITests": "Muesli CLI Tests",
             "MuesliController+DictationFormatting": "Muesli Controller + Dictation Formatting",
             "custom_word_matcher": "Custom Word Matcher",
@@ -1007,6 +1021,82 @@ class ApplyMechanicalTest(unittest.TestCase):
         for stem, expected in cases.items():
             with self.subTest(stem=stem):
                 self.assertEqual(apply_mechanical.header_name(stem, "c"), expected)
+
+    def test_brand_words_equal_the_renaming_tool(self) -> None:
+        """The header names and the file names split at the same brand words."""
+        self.assertEqual(apply_mechanical.BRAND_WORDS, kebab_names.BRAND_WORDS)
+
+    def test_renames_gives_the_name_of_the_old_stem(self) -> None:
+        """A mapped file takes its header name from the stem it had before."""
+        self.write("native/App/ai-message.swift", "import Foundation\n")
+        self.write("native/App/custom-word-matcher.swift", "import Foundation\n")
+        self.write("native/App/muesli-cli-tests.swift", "import Foundation\n")
+        renames = self.root / "renames.json"
+        renames.write_text(
+            '{"native/App/AIMessage.swift": "native/App/ai-message.swift",'
+            ' "native/App/CustomWordMatcher.swift": "native/App/custom-word-matcher.swift"}',
+            encoding="utf-8",
+        )
+        files = [
+            "native/App/ai-message.swift",
+            "native/App/custom-word-matcher.swift",
+            "native/App/muesli-cli-tests.swift",
+        ]
+
+        code, lines = self.run_tool(files, renames=renames)
+
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            lines,
+            [
+                "header native/App/ai-message.swift: AI Message",
+                "header native/App/custom-word-matcher.swift: Custom Word Matcher",
+                "header native/App/muesli-cli-tests.swift: Muesli Cli Tests",
+                "changed=3 headers=3 capitalized=0 moved=0 skipped=0",
+            ],
+        )
+        self.assertEqual(
+            self.read("native/App/ai-message.swift"),
+            "".join(header("AI Message")) + "import Foundation\n",
+        )
+        self.assertEqual(
+            self.read("native/App/muesli-cli-tests.swift"),
+            "".join(header("Muesli Cli Tests")) + "import Foundation\n",
+        )
+
+    def test_renames_reads_a_path_from_the_app_tree_on(self) -> None:
+        """A list that starts one folder above the app still finds its map entry."""
+        self.write("muesli-app/native/App/ai-message.swift", "import Foundation\n")
+        renames = self.root / "renames.json"
+        renames.write_text(
+            '{"native/App/AIMessage.swift": "native/App/ai-message.swift"}',
+            encoding="utf-8",
+        )
+
+        _, lines = self.run_tool(["muesli-app/native/App/ai-message.swift"], renames=renames)
+
+        self.assertEqual(lines[0], "header muesli-app/native/App/ai-message.swift: AI Message")
+
+    def test_unusable_renames_stops_the_run(self) -> None:
+        """A rename map that cannot be used fails the run before any write."""
+        self.write("Sample.swift", "import Foundation\n")
+        list_path = self.file_list(["Sample.swift"])
+        renames = self.root / "renames.json"
+        for content in ("{ not json", '["a list"]', '{"Old.swift": 1}', None):
+            with self.subTest(content=content):
+                if content is None:
+                    renames.unlink()
+                else:
+                    renames.write_text(content, encoding="utf-8")
+                errors = io.StringIO()
+                with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(errors):
+                    code = apply_mechanical.main(
+                        ["--repo", str(self.root), "--files", str(list_path), "--renames", str(renames)]
+                    )
+
+                self.assertEqual(code, 2)
+                self.assertIn("renames.json", errors.getvalue())
+                self.assertEqual(self.read("Sample.swift"), "import Foundation\n")
 
     def test_trailing_comment_on_last_line_without_newline(self) -> None:
         """A moved comment never merges with a last line that has no newline."""

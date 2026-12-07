@@ -76,7 +76,7 @@ Every `.swift` file opens with three comment lines.
 
 ### The name in the header
 
-The name comes from the file stem alone. A PascalCase stem and a kebab-case stem give the same name.
+The name comes from the file stem alone. A PascalCase stem and a kebab-case stem give the same name, except for a word in capitals, which a kebab-case stem no longer shows. A file that `conversion/renames.json` lists therefore takes its name from its old stem. `ai-message.swift` was `AIMessage.swift` and gets `AI Message`, not `Ai Message`. `apply_mechanical.py --renames` reads the map. A file the map does not list takes its name from its own stem.
 
 1. Split the stem at `+`. Convert each part alone and join the parts with ` + `.
 2. In a part, split at `-`, at `_` and at the word borders of kebab rule lines 4, 5 and 8.
@@ -250,7 +250,7 @@ Every Swift file is renamed to kebab-case. The rule works on the stem and the `.
 | `IPhone` | `iphone` | `IPhoneBridgeCard` becomes `iphone-bridge-card` |
 | `QoL` | `qol` | `QoLTests` becomes `qol-tests` |
 
-Without the list those eight names come out as `i-cloud`, `chat-gpt`, `core-ml`, `open-aiapi`, `lite-rt`, `ro-pe`, `i-phone` and `qo-l`. The list is exact and matches by case. It stands as one constant in the order of the table. The renaming tool holds the same eight words.
+Without the list those eight names come out as `i-cloud`, `chat-gpt`, `core-ml`, `open-aiapi`, `lite-rt`, `ro-pe`, `i-phone` and `qo-l`. The list is exact and matches by case. It stands as one constant in the order of the table. The renaming tool holds the same eight words. The header tool holds them too, in the same order, and a test holds the two lists equal.
 
 A brand word that splits at its own word border is not on the list. `OpenRouterAuthManager` becomes `open-router-auth-manager` and `FluidAudio` keeps one word.
 

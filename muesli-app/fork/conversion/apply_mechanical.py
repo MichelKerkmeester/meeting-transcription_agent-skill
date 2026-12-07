@@ -4,15 +4,18 @@
 # ───────────────────────────────────────────────────────────────
 """Insert the file header and normalize the comments of a file list.
 
-Usage: python3 -I apply_mechanical.py --repo <folder> --files <file list> [--dry-run]
-Output: one line per skipped path, per trailing comment left in place and per
-    file whose comments are left alone, then
+Usage: python3 -I apply_mechanical.py --repo <folder> --files <file list> [--renames <json>] [--dry-run]
+Output: one line per skipped path, per trailing comment left in place, per
+    file whose comments are left alone and per inserted header, then
     changed=<n> headers=<n> capitalized=<n> moved=<n> skipped=<n>
 
 Options:
     --repo      folder every path in the file list is relative to
     --files     file with one path per line, blank lines and # lines are ignored
-    --dry-run   report the same counters and write nothing
+    --renames   JSON map from old path to new path. A mapped file takes its
+                header name from the old stem, so a renamed file keeps the
+                capitals its first name had
+    --dry-run   report the same lines and write nothing
 
 The tool inserts the three line header, capitalizes the first letter of a plain
 line comment that starts lowercase and is not exempt, and moves a trailing
@@ -36,19 +39,24 @@ from __future__ import annotations
 
 import argparse
 import io
+import json
+import posixpath
 import re
 import sys
 import tokenize
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Iterable, Mapping, Sequence
 
 RULE_CHAR = "\u2500"
 RULE_WIDTH = 63
 
 BOM = "\ufeff"
 
-BRAND_WORDS = ("ICloud", "ChatGPT", "CoreML", "OpenAI", "LiteRT", "RoPE")
+# The same eight words in the same order as the renaming tool holds. A tool
+# that runs under `python3 -I` cannot import its neighbour, so a test holds the
+# two lists equal.
+BRAND_WORDS = ("ICloud", "ChatGPT", "CoreML", "OpenAI", "LiteRT", "RoPE", "IPhone", "QoL")
 MARKER_BASE = 0xE000
 MARKER_LIMIT = MARKER_BASE + len(BRAND_WORDS)
 
@@ -1246,6 +1254,53 @@ def _read_file_list(path: Path) -> list[str]:
     return entries
 
 
+def _load_old_stems(path: Path) -> dict[str, str]:
+    """Read a rename map and index the old stem of each file by its new path.
+
+    Args:
+        path: a JSON object from old path to new path
+
+    Returns:
+        The old file stem for every new path of the map
+
+    Raises:
+        OSError: when the map cannot be read
+        ValueError: when the map is no JSON object of strings
+    """
+    with open(path, "r", encoding="utf-8") as handle:
+        data = json.load(handle)
+    if not isinstance(data, dict) or not all(
+        isinstance(old, str) and isinstance(new, str) for old, new in data.items()
+    ):
+        raise ValueError("not a JSON object of strings")
+    return {
+        posixpath.normpath(new.replace("\\", "/")): posixpath.splitext(
+            posixpath.basename(old.replace("\\", "/"))
+        )[0]
+        for old, new in data.items()
+    }
+
+
+def _name_stem(relative: str, own_stem: str, old_stems: Mapping[str, str]) -> str:
+    """Pick the stem the header name of a file is built from.
+
+    Args:
+        relative: path relative to the repository folder
+        own_stem: the stem of the file as it is named now
+        old_stems: the old stem for every new path of the rename map
+
+    Returns:
+        The old stem when the map holds the path, else the file's own stem
+    """
+    normalized = posixpath.normpath(relative.replace("\\", "/"))
+    # The map is written from the app folder, and a list may start one folder
+    # above it, so the path is tried whole and from the app tree on.
+    for key in (normalized, _app_suffix(normalized)):
+        if key in old_stems:
+            return old_stems[key]
+    return own_stem
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Apply the mechanical layer to the files of a list.
 
@@ -1255,7 +1310,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     Returns:
         0 on success, 1 when a listed file could not be read, 2 on bad input,
         when a listed path leaves the repo folder or when the exclusion list
-        cannot be read
+        or the rename map cannot be read
     """
     parser = argparse.ArgumentParser(
         prog="apply_mechanical.py",
@@ -1263,7 +1318,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--repo", required=True, type=Path, help="folder the paths are relative to")
     parser.add_argument("--files", required=True, type=Path, help="file with one path per line")
-    parser.add_argument("--dry-run", action="store_true", help="report the counters and write nothing")
+    parser.add_argument("--renames", type=Path, help="JSON map from old path to new path")
+    parser.add_argument("--dry-run", action="store_true", help="report the same lines and write nothing")
     args = parser.parse_args(argv)
 
     repo: Path = args.repo
@@ -1281,6 +1337,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     except (OSError, UnicodeError) as error:
         print(f"error: cannot read exclusions.txt: {error}", file=sys.stderr)
         return 2
+
+    old_stems: dict[str, str] = {}
+    if args.renames is not None:
+        try:
+            old_stems = _load_old_stems(args.renames)
+        except (OSError, ValueError) as error:
+            print(f"error: cannot read {args.renames}: {error}", file=sys.stderr)
+            return 2
 
     # Check every path before the first write, so a bad list changes no file.
     resolved_repo = repo.resolve()
@@ -1316,12 +1380,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             skipped += 1
             failures += 1
             continue
-        plan = plan_file(
-            original,
-            language,
-            header_name(target.stem, language),
-            target.name == "Package.swift",
-        )
+        page_name = header_name(_name_stem(relative, target.stem, old_stems), language)
+        plan = plan_file(original, language, page_name, target.name == "Package.swift")
         if plan.skip_reason:
             print(f"skipped {relative}: {plan.skip_reason}")
             skipped += 1
@@ -1340,6 +1400,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 skipped += 1
                 failures += 1
                 continue
+        if plan.header_added:
+            print(f"header {relative}: {page_name}")
         changed += 1
         headers += plan.header_added
         capitalized += plan.capitalized
