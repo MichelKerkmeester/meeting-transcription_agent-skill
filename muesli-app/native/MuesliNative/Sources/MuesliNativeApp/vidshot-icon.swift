@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Vidshot Icon
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 /// Viewfinder corners frame a play symbol, matching the weight of nearby icons.

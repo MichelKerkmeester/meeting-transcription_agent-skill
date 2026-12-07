@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Scheduled Meeting Notification Policy
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 enum ScheduledMeetingNotificationPolicy {

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Preferences Window Controller
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Foundation
 import MuesliCore

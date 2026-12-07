@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Telemetry Runtime Configuration
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 enum MuesliTelemetryChannel: String, CaseIterable, Sendable {

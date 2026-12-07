@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Notification Dismiss Button
+// ───────────────────────────────────────────────────────────────
 import AppKit
 
 /// Shared close control for correction prompts and meeting notifications.

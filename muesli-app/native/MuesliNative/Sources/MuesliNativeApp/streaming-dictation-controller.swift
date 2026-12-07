@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Streaming Dictation Controller
+// ───────────────────────────────────────────────────────────────
 import MuesliCore
 import Foundation
 import CoreAudio
@@ -62,7 +65,8 @@ final class StreamingDictationController {
     /// ASR drain. A stopped session must not accept stale recorder callbacks.
     private var drainingRecorderSessionID: UUID?
     private var streamStateTask: Task<Void, Never>?
-    private let chunkSamples: Int  // 35840 for Nemotron 3.5's 2240ms tier
+    // 35840 for Nemotron 3.5's 2240ms tier
+    private let chunkSamples: Int
     private let stopStreamStateTimeout: TimeInterval
 
     init(
@@ -316,7 +320,7 @@ final class StreamingDictationController {
         }
     }
 
-    // MARK: - Audio Buffer Handling
+    // MARK: - 1. AUDIO BUFFER HANDLING
 
     /// Called synchronously by the recorder's delivery worker, including its
     /// stop-time drain of buffers accepted before capture closed.

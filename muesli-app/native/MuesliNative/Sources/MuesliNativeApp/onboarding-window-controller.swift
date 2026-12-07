@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Onboarding Window Controller
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import SwiftUI
 import MuesliCore

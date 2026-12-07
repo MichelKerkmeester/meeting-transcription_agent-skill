@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Shortcut Hotkey Policy
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 
+// MARK: - 2. SHORTCUT HOTKEY UPDATE RESULT
 enum ShortcutHotkeyUpdateResult: Equatable {
     case updated(notice: String?)
     case conflict(message: String)
@@ -28,6 +33,7 @@ enum ShortcutHotkeyUpdateResult: Equatable {
     }
 }
 
+// MARK: - 3. SHORTCUT HOTKEY POLICY
 struct ShortcutHotkeyPolicy {
     /// Shared validation for physical recording and settings-tool values.
     /// Moved from the signed shortcut-recorder foundation.
@@ -211,10 +217,14 @@ struct ShortcutHotkeyPolicy {
         if modifiers == .command, keyCode == 49 { return commandSpaceWarning }
 
         let commonAppShortcuts: Set<HotkeySignature> = [
-            HotkeySignature(modifiers: [.command], keyCode: 12), // Cmd+Q
-            HotkeySignature(modifiers: [.command], keyCode: 13), // Cmd+W
-            HotkeySignature(modifiers: [.command], keyCode: 15), // Cmd+R
-            HotkeySignature(modifiers: [.command, .shift], keyCode: 15), // Cmd+Shift+R
+            // Cmd+Q
+            HotkeySignature(modifiers: [.command], keyCode: 12),
+            // Cmd+W
+            HotkeySignature(modifiers: [.command], keyCode: 13),
+            // Cmd+R
+            HotkeySignature(modifiers: [.command], keyCode: 15),
+            // Cmd+Shift+R
+            HotkeySignature(modifiers: [.command, .shift], keyCode: 15),
         ]
         let signature = HotkeySignature(modifiers: modifiers, keyCode: keyCode)
         return commonAppShortcuts.contains(signature) ? commonGlobalShortcutWarning : nil

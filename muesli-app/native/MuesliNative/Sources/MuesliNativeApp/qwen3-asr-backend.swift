@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Qwen3 Asr Backend
+// ───────────────────────────────────────────────────────────────
 import FluidAudio
 
 import Foundation
@@ -7,7 +10,7 @@ import MuesliCore
 ///
 /// FluidAudio's `Repo.folderName` strips the `-coreml` suffix for Qwen, so the
 /// on-disk cache is `qwen3-asr-0.6b/{int8,f32}` rather than
-/// `qwen3-asr-0.6b-coreml/...` (see GitHub issue #380). Readiness follows the
+/// `qwen3-asr-0.6b-coreml/...`. Readiness follows the
 /// managed runtime plan; the legacy name is retained only for cleanup.
 enum Qwen3AsrModelStore {
     /// Current FluidAudio cache directory name, plus the older `-coreml` name
@@ -100,7 +103,8 @@ actor Qwen3AsrTranscriber {
 
             // Warmup: run a tiny dummy audio through the pipeline to trigger CoreML compilation.
             // This moves the ~30s compilation cost from first dictation to preload time.
-            let warmupSamples = [Float](repeating: 0, count: 16000) // 1 second of silence
+            // 1 second of silence
+            let warmupSamples = [Float](repeating: 0, count: 16000)
             do {
                 _ = try await candidate.transcribe(audioSamples: warmupSamples)
                 try Qwen3AsrWarmupReadiness.validate(isCurrent: manager === candidate)

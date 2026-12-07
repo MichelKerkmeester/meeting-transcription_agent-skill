@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Sidebar View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 import MuesliCore
 
+// MARK: - 2. SIDEBAR TOGGLE BUTTON
 struct SidebarToggleButton: View {
     static let accessibilityIdentifier = "dashboard.sidebar.toggle"
 
@@ -25,6 +30,7 @@ struct SidebarToggleButton: View {
     }
 }
 
+// MARK: - 3. SIDEBAR VIEW
 struct SidebarView: View {
     private let sidebarIconColumnWidth: CGFloat = 20
     private let meetingsTrailingColumnWidth: CGFloat = 24
@@ -779,6 +785,7 @@ struct SidebarView: View {
     }
 }
 
+// MARK: - 4. FOLDER TREE PRESENTATION
 private struct FolderTreePresentation {
     let visibleFolders: [MeetingFolder]
     let depthByID: [Int64: Int]
@@ -848,6 +855,7 @@ private struct FolderTreePresentation {
     }
 }
 
+// MARK: - 5. FOLDER DROP DELEGATE
 private struct FolderDropDelegate: DropDelegate {
     let folderID: Int64
     @Binding var dragOrderedFolders: [MeetingFolder]?
@@ -928,6 +936,7 @@ private struct FolderDropDelegate: DropDelegate {
 }
 
 
+// MARK: - 6. SIDEBAR ROW BUTTON STYLE
 /// Navigation uses fills for selection and pointer feedback. Only keyboard focus gets a ring.
 private struct SidebarRowButtonStyle: ButtonStyle {
     var isSelected = false
@@ -938,6 +947,7 @@ private struct SidebarRowButtonStyle: ButtonStyle {
     }
 }
 
+// MARK: - 7. SIDEBAR HEADER BUTTON STYLE
 /// For a row's primary button when the row also hosts sibling actions: the row draws one
 /// shared fill (`SidebarRowFeedback`), so this style only reports the press and focus.
 private struct SidebarHeaderButtonStyle: ButtonStyle {
@@ -948,6 +958,7 @@ private struct SidebarHeaderButtonStyle: ButtonStyle {
     }
 }
 
+// MARK: - 8. SIDEBAR HEADER BUTTON BODY
 private struct SidebarHeaderButtonBody: View {
     let configuration: ButtonStyleConfiguration
     @Binding var isPressed: Bool
@@ -966,6 +977,7 @@ private struct SidebarHeaderButtonBody: View {
     }
 }
 
+// MARK: - 9. SIDEBAR ROW FEEDBACK
 /// Flat by design: navigation rows acknowledge a press with an immediate fill, not a scale.
 private struct SidebarRowFeedback: ViewModifier {
     var isSelected: Bool

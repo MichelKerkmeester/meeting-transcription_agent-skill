@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: System Diarization Failure Log
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 

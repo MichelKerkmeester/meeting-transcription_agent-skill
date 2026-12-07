@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Nemotron35 Streaming Backend
+// ───────────────────────────────────────────────────────────────
 import Accelerate
 import MuesliCore
 @preconcurrency import CoreML
@@ -48,13 +51,17 @@ actor Nemotron35StreamingTranscriber: NemotronStreamingTranscribing {
     func configuration(promptId override: Int32? = nil) -> NemotronRNNTConfig {
         NemotronRNNTConfig(
             chunkSamples: 35840,
-            cacheChannelFrames: 42,      // att_context left
+            // att_context left
+            cacheChannelFrames: 42,
             totalMelFrames: 233,
             encoderDim: 1024,
             decoderHiddenSize: 640,
-            blankTokenId: 13087,         // = vocab_size (last logit index)
-            promptId: override ?? promptId, // per-request override leaves the preference intact
-            stripAngleBracketTags: true  // drop <lang>/<unk> tags the model emits
+            // = vocab_size (last logit index)
+            blankTokenId: 13087,
+            // Per-request override leaves the preference intact
+            promptId: override ?? promptId,
+            // Drop <lang>/<unk> tags the model emits
+            stripAngleBracketTags: true
         )
     }
 
@@ -70,7 +77,7 @@ actor Nemotron35StreamingTranscriber: NemotronStreamingTranscribing {
         promptId = id
     }
 
-    // MARK: - Model Loading
+    // MARK: - 1. MODEL LOADING
 
     private static var cacheDir: URL { Nemotron35ModelStore.cacheDirectory() }
 
@@ -142,7 +149,7 @@ actor Nemotron35StreamingTranscriber: NemotronStreamingTranscribing {
         }
     }
 
-    // MARK: - Streaming API
+    // MARK: - 2. STREAMING API
 
     func makeStreamState() throws -> StreamState {
         try nemotronMakeStreamState(config: config)
@@ -165,11 +172,12 @@ actor Nemotron35StreamingTranscriber: NemotronStreamingTranscribing {
             stripAngleBracketTags: config.stripAngleBracketTags, trim: false)
     }
 
-    // MARK: - Convenience (full-file transcription)
+    // MARK: - 3. CONVENIENCE (FULL-FILE TRANSCRIPTION)
 
     func transcribe(wavURL: URL, promptId: Int32? = nil) async throws -> (text: String, processingTime: Double) {
         let (models, config) = try await inferenceGate.withReservation(onWait: onWait) {
-            let config = self.configuration(promptId: promptId) // Snapshot this file’s language.
+            // Snapshot this file’s language.
+            let config = self.configuration(promptId: promptId)
             try await self.prepareModels()
             guard let models = self.models else { throw TranscriberError.notLoaded }
             return (models, config)
@@ -197,11 +205,11 @@ actor Nemotron35StreamingTranscriber: NemotronStreamingTranscribing {
         _ = try? await inferenceGate.withReservation(onWait: onWait) { self.models = nil }
     }
 
-    // MARK: - Model Download
+    // MARK: - 4. MODEL DOWNLOAD
 
     static let repoID = Nemotron35ModelStore.repoID
 
-    // MARK: - Update detection
+    // MARK: - 5. UPDATE DETECTION
 
     /// The HuggingFace commit sha recorded when the model was last downloaded, if any.
     nonisolated static func installedRevision() -> String? {

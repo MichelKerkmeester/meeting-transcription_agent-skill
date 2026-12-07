@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Shortcut Assignment
+// ───────────────────────────────────────────────────────────────
 import AppKit
 
 /// Shared by the key recorder and settings tools. Values describe keys, never code.

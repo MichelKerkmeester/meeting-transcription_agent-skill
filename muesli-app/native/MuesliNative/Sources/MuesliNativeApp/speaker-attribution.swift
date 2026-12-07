@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Speaker Attribution
+// ───────────────────────────────────────────────────────────────
 import FluidAudio
 import Foundation
 
@@ -43,7 +46,8 @@ enum SpeakerAttribution {
         in diarizationSegments: [TimedSpeakerSegment]
     ) -> String? {
         let segStart = Float(segment.start)
-        let segEnd = Float(max(segment.end, segment.start + 0.1)) // ensure non-zero duration
+        // Ensure non-zero duration
+        let segEnd = Float(max(segment.end, segment.start + 0.1))
 
         // Sum per speaker: a turn spanning A–B–A belongs to A even when B has the
         // single longest diarized stretch.

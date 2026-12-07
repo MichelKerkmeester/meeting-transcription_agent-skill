@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Time Turner Recap
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import Observation
 import CryptoKit
 import MuesliCore
 
+// MARK: - 2. TIME TURNER RECAP SOURCE
 /// Evidence linked to a local daily recap; never included in CloudKit.
 struct TimeTurnerRecapSource: Codable, Sendable, Identifiable {
     let id: String
@@ -14,6 +19,7 @@ struct TimeTurnerRecapSource: Codable, Sendable, Identifiable {
     var history: TimeTurnerRecapHistorySource? = nil
 }
 
+// MARK: - 3. TIME TURNER RECAP INSIGHT
 struct TimeTurnerRecapInsight: Codable, Sendable, Identifiable {
     enum Section: String, Codable, CaseIterable { case work, decisions, followUps
         var title: String { switch self { case .work: "Work covered"; case .decisions: "Decisions"; case .followUps: "Possible follow-ups" } }
@@ -27,12 +33,14 @@ struct TimeTurnerRecapInsight: Codable, Sendable, Identifiable {
     var id: String { section.rawValue + text + sources.joined() }
 }
 
+// MARK: - 4. TIME TURNER RECAP PACKET
 struct TimeTurnerRecapPacket: Sendable {
     let sources: [TimeTurnerRecapSource]
     let user: String
     var inventoryRevision: String = ""
 }
 
+// MARK: - 5. TIME TURNER TASK CONTEXT
 struct TimeTurnerTaskContext: Codable, Sendable, Equatable {
     let id: String
     let title: String
@@ -40,6 +48,7 @@ struct TimeTurnerTaskContext: Codable, Sendable, Equatable {
 }
 
 
+// MARK: - 6. TIME TURNER RECAP ERROR
 enum TimeTurnerRecapError: LocalizedError {
     case noEvidence, invalidResponse, changedSources, tasksChanged
     var errorDescription: String? {
@@ -52,6 +61,7 @@ enum TimeTurnerRecapError: LocalizedError {
     }
 }
 
+// MARK: - 7. TIME TURNER RECAP AVAILABILITY
 /// One eligibility policy for the UI, manual generation and the scheduler.
 enum TimeTurnerRecapAvailability: Equatable, Sendable {
     static let warmup: TimeInterval = 12 * 60 * 60
@@ -81,6 +91,7 @@ enum TimeTurnerRecapAvailability: Equatable, Sendable {
     }
 }
 
+// MARK: - 8. TIME TURNER RECAP
 enum TimeTurnerRecap {
     /// Ordinary clipboard copy contains the recap prose, without evidence or provider metadata.
     static func plainText(_ insights: [TimeTurnerRecapInsight]) -> String {
@@ -209,6 +220,7 @@ enum TimeTurnerRecap {
     }
 }
 
+// MARK: - 9. TIME TURNER RECAP MODEL
 @MainActor @Observable
 final class TimeTurnerRecapModel {
     private static var activeSavedGenerations: [String: UUID] = [:]

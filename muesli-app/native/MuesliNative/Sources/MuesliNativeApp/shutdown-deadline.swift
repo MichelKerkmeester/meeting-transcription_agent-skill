@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Shutdown Deadline
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Runs the work that has to finish before the app quits, and gives up on it after a deadline. A step

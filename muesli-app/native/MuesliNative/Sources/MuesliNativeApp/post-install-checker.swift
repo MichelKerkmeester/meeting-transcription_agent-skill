@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Post Install Checker
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Foundation
 
@@ -73,7 +76,7 @@ enum PostInstallChecker {
         }
     }
 
-    // MARK: - Case 1: Install from DMG
+    // MARK: - 1. CASE 1: INSTALL FROM DMG
 
     private static func offerInstall(from bundlePath: String, bundleName: String, appName: String) {
         guard runAlert(
@@ -349,7 +352,7 @@ enum PostInstallChecker {
         alert.runModal()
     }
 
-    // MARK: - Case 2: Eject mounted DMG
+    // MARK: - 2. CASE 2: EJECT MOUNTED DMG
 
     private static func checkForMountedDMG(appName: String, bundleName: String) async {
         guard let volumeURL = findMountedInstallerVolume(appName: appName, bundleName: bundleName) else { return }
@@ -515,7 +518,7 @@ enum PostInstallChecker {
         }
     }
 
-    // MARK: - Alert helper
+    // MARK: - 3. ALERT HELPER
 
     // P3: shared helper to reduce the three identical NSAlert setup blocks to one site.
     @discardableResult

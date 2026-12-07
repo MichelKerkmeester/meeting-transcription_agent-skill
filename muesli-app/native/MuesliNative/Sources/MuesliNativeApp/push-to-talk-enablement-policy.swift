@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Push To Talk Enablement Policy
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 struct PushToTalkEnablementIntentStore {

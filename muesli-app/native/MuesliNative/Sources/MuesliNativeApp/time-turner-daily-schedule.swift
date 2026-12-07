@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Time Turner Daily Schedule
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Calendar arithmetic keeps the recap pinned to the selected local day across DST.

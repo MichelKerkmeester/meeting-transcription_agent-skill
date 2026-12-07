@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Status Bar Controller
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import QuartzCore
 import Foundation
 import MuesliCore
 
+// MARK: - 2. CALENDAR MENU MEETING PAYLOAD
 final class CalendarMenuMeetingPayload: NSObject {
     let event: UnifiedCalendarEvent
     let title: String
@@ -19,6 +24,7 @@ final class CalendarMenuMeetingPayload: NSObject {
     }
 }
 
+// MARK: - 3. CLEANUP MENU SELECTION
 /// Stable setting IDs are revalidated by the shared settings executor on selection.
 final class CleanupMenuSelection: NSObject {
     let setting: String
@@ -32,6 +38,7 @@ final class CleanupMenuSelection: NSObject {
     }
 }
 
+// MARK: - 4. STATUS BAR CONTROLLER
 @MainActor
 final class StatusBarController: NSObject, NSMenuDelegate {
     private let controller: MuesliController

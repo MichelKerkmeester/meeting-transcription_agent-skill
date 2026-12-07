@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Onboarding View
+// ───────────────────────────────────────────────────────────────
 import AVFoundation
 import ApplicationServices
 import SwiftUI
@@ -281,7 +284,7 @@ struct OnboardingView: View {
         .font(MuesliTheme.body())
     }
 
-    // MARK: - Primary Button
+    // MARK: - 1. PRIMARY BUTTON
 
     @ViewBuilder
     private var primaryButton: some View {
@@ -590,7 +593,7 @@ struct OnboardingView: View {
         ]
     }
 
-    // MARK: - Step 1: Welcome
+    // MARK: - 2. STEP 1: WELCOME
 
     private var welcomeStep: some View {
         VStack(spacing: MuesliTheme.spacing16) {
@@ -723,7 +726,7 @@ struct OnboardingView: View {
         .animation(MuesliMotion.animation(.easeInOut(duration: 0.18), reduceMotion: reduceMotion), value: selected)
     }
 
-    // MARK: - Step 2: Model Selection
+    // MARK: - 3. STEP 2: MODEL SELECTION
 
     private var modelStep: some View {
         VStack(spacing: MuesliTheme.spacing16) {
@@ -876,7 +879,7 @@ struct OnboardingView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    // MARK: - Step 3: Permissions (sequential, one at a time)
+    // MARK: - 4. STEP 3: PERMISSIONS (SEQUENTIAL, ONE AT A TIME)
 
     /// The ordered list of permissions to grant during onboarding.
     /// Request the permission union for the capabilities selected during setup.
@@ -1007,7 +1010,6 @@ struct OnboardingView: View {
                 .disabled(isConfirmingGrant || isWaitingForNativePermissionPrompt(step.name))
                 .animation(MuesliMotion.animation(.easeInOut(duration: 0.2), reduceMotion: reduceMotion), value: isConfirmingGrant)
 
-                // Progress dots
                 HStack(spacing: 6) {
                     ForEach(0..<total, id: \.self) { i in
                         Circle()
@@ -1076,7 +1078,6 @@ struct OnboardingView: View {
                     .padding(.top, 2)
                 }
             } else {
-                // All granted
                 VStack(spacing: MuesliTheme.spacing8) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 48))
@@ -1440,7 +1441,7 @@ struct OnboardingView: View {
         NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications", isDirectory: true))
     }
 
-    // MARK: - Step 4: Hotkey Configuration
+    // MARK: - 5. STEP 4: HOTKEY CONFIGURATION
 
     private var hotkeyStep: some View {
         VStack(spacing: MuesliTheme.spacing24) {
@@ -1460,7 +1461,6 @@ struct OnboardingView: View {
             }
 
             VStack(spacing: MuesliTheme.spacing16) {
-                // Current hotkey display
                 Text(selectedHotkey.label)
                     .font(MuesliTheme.font(size: 24, weight: .semibold, design: .rounded))
                     .foregroundStyle(MuesliTheme.textPrimary)
@@ -1473,7 +1473,6 @@ struct OnboardingView: View {
                             .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
                     )
 
-                // Change button
                 Button {
                     if isRecordingHotkey {
                         stopRecordingHotkey()
@@ -1525,7 +1524,7 @@ struct OnboardingView: View {
         }
     }
 
-    // MARK: - Step 5: Dictation Test
+    // MARK: - 6. STEP 5: DICTATION TEST
 
     private var dictationTestStep: some View {
         VStack(spacing: MuesliTheme.spacing24) {
@@ -1693,7 +1692,7 @@ struct OnboardingView: View {
         }
     }
 
-    // MARK: - Step 6: Meeting Summaries
+    // MARK: - 7. STEP 6: MEETING SUMMARIES
 
     private var meetingSummaryStep: some View {
         VStack(spacing: MuesliTheme.spacing24) {
@@ -2042,7 +2041,7 @@ struct OnboardingView: View {
         }
     }
 
-    // MARK: - Actions
+    // MARK: - 8. ACTIONS
 
     private func startDownload() {
         guard selectedBackend.isCompatible() else { return }
@@ -2565,7 +2564,7 @@ private struct RotatingPreparationHint: View {
     }
 }
 
-// MARK: - Text Field
+// MARK: - 9. TEXT FIELD
 
 /// NSTextField subclass that handles Cmd+V/C/X/A without needing a standard Edit menu.
 class EditableNSTextField: NSTextField {
@@ -2639,7 +2638,7 @@ struct OnboardingTextField: NSViewRepresentable {
     }
 }
 
-// MARK: - OpenAI Logo
+// MARK: - 10. OPENAI LOGO
 
 struct OpenAILogoShape: Shape {
     func path(in rect: CGRect) -> Path {

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Target Application Icon View
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import SwiftUI
 import MuesliCore

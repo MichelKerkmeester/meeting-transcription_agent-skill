@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Scheduled Meeting Notification Lead Time
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 enum ScheduledMeetingNotificationLeadTime: String, Codable, CaseIterable {

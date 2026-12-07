@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Quill Question Recognition
+// ───────────────────────────────────────────────────────────────
 import AVFoundation
 import Foundation
 import os

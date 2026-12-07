@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Search Results View
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 import MuesliCore
 
@@ -30,7 +33,7 @@ struct SearchResultsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    // MARK: - Header with Tabs
+    // MARK: - 1. HEADER WITH TABS
 
     @ViewBuilder
     private var header: some View {
@@ -81,7 +84,7 @@ struct SearchResultsView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    // MARK: - Tab Content
+    // MARK: - 2. TAB CONTENT
 
     @ViewBuilder
     private var tabContent: some View {
@@ -131,7 +134,7 @@ struct SearchResultsView: View {
         }
     }
 
-    // MARK: - Empty States
+    // MARK: - 3. EMPTY STATES
 
     @ViewBuilder
     private var emptyState: some View {
@@ -157,7 +160,7 @@ struct SearchResultsView: View {
     }
 }
 
-// MARK: - Dictation Row
+// MARK: - 4. DICTATION ROW
 
 private struct SearchDictationRow: View {
     let record: DictationRecord
@@ -221,7 +224,7 @@ private struct SearchDictationRow: View {
 
 }
 
-// MARK: - Meeting Row
+// MARK: - 5. MEETING ROW
 
 private struct SearchMeetingRow: View {
     let record: MeetingRecord
@@ -294,7 +297,7 @@ private struct SearchMeetingRow: View {
     }
 }
 
-// MARK: - Snippet Highlighting
+// MARK: - 6. SNIPPET HIGHLIGHTING
 
 private func snippetText(from text: String, highlighting query: String) -> Text {
     guard !query.isEmpty else { return Text(text) }

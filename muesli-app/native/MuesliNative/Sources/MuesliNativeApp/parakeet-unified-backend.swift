@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Parakeet Unified Backend
+// ───────────────────────────────────────────────────────────────
 import AVFoundation
 import CoreML
 import FluidAudio

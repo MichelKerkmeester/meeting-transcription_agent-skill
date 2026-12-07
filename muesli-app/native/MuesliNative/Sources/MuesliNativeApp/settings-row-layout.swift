@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Settings Row Layout
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 /// Shared Settings layout. Roles and sizes are documented in docs/typography.md.

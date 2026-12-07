@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Timeline View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 import MuesliCore
 import AIElementsSwift
 import AVFoundation
 
+// MARK: - 2. TIMELINE VIEW
 struct TimelineView: View {
     let appState: AppState
     let controller: MuesliController
@@ -341,6 +346,7 @@ struct TimelineView: View {
     }
 }
 
+// MARK: - 3. VIDSHOTS PAGE
 struct VidshotsPage: View {
     let appState: AppState
     let controller: MuesliController
@@ -442,6 +448,7 @@ struct VidshotsPage: View {
     }
 }
 
+// MARK: - 4. TIMELINE VIDSHOT ROW
 struct TimelineVidshotRow: View {
     let record: FeedbackCaptureRecord
     let store: FeedbackCaptureStore?
@@ -645,6 +652,7 @@ struct TimelineVidshotRow: View {
     }
 }
 
+// MARK: - 5. TIMELINE MEETING ROW
 private struct TimelineMeetingRow: View {
     let record: MeetingRecord
     let onSelect: () -> Void
@@ -746,6 +754,7 @@ private struct TimelineMeetingRow: View {
 
 }
 
+// MARK: - 6. TIMELINE COTYPIST ROW
 /// A run of Cotypist typeahead in one app, styled like a dictation row: each accepted suggestion
 /// in the sentence it completed, with the app's icon on the right.
 private struct TimelineCotypistRow: View {
@@ -849,6 +858,7 @@ private struct TimelineCotypistRow: View {
 }
 
 
+// MARK: - 7. QUILL TIMELINE LOAD KEY
 /// One durable conversation; expansion reveals every exchange, not the bounded model context.
 /// Reload expanded history after new turns or late question transcription.
 struct QuillTimelineLoadKey: Equatable {
@@ -857,6 +867,7 @@ struct QuillTimelineLoadKey: Equatable {
     let preview: [QuillHistoryTurn]
 }
 
+// MARK: - 8. TIMELINE QUILL ROW
 private struct TimelineQuillRow: View {
     let record: QuillConversationRecord
     let loadConversation: () async -> QuillConversationRecord?
@@ -945,6 +956,7 @@ private struct TimelineQuillRow: View {
     }
 }
 
+// MARK: - 9. TIMELINE SEARCH REQUEST
 /// Pagination may reuse visible rows only while their filters and source revision match.
 struct TimelineSearchRequest: Equatable {
     let scope: String

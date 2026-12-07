@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Recording Indicator Style Picker
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 enum RecordingIndicatorStyle: String, CaseIterable {

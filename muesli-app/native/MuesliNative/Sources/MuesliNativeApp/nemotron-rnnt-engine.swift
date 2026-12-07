@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Nemotron RNNT Engine
+// ───────────────────────────────────────────────────────────────
 import Accelerate
 import AVFoundation
 @preconcurrency import CoreML
@@ -20,8 +23,10 @@ struct NemotronRNNTConfig {
     let cacheChannelFrames: Int
     /// Mel frames fed to the encoder per chunk (chunk + pre-encode cache).
     let totalMelFrames: Int
-    let encoderDim: Int          // d_model (1024)
-    let decoderHiddenSize: Int   // LSTM pred_hidden (640)
+    // d_model (1024)
+    let encoderDim: Int
+    // LSTM pred_hidden (640)
+    let decoderHiddenSize: Int
     /// Blank/last logit index (= vocab_size): 1024 for EN, 13087 for 3.5.
     let blankTokenId: Int
     /// Language prompt id fed to the encoder as `prompt_id`, or nil if the model
@@ -34,13 +39,20 @@ struct NemotronRNNTConfig {
 /// Carries all mutable state between chunk-by-chunk transcription calls. Neutral
 /// (not owned by either transcriber) so both backends share one type.
 struct RNNTStreamState {
-    var cacheChannel: MLMultiArray   // [1, 24, cacheChannelFrames, 1024]
-    var cacheTime: MLMultiArray      // [1, 24, 1024, 8]
-    var cacheLen: MLMultiArray       // [1]
-    var hState: MLMultiArray         // [2, 1, 640]
-    var cState: MLMultiArray         // [2, 1, 640]
-    var lastToken: Int32             // SOS/blank = 0
-    var allTokens: [Int]             // accumulated token IDs
+    // [1, 24, cacheChannelFrames, 1024]
+    var cacheChannel: MLMultiArray
+    // [1, 24, 1024, 8]
+    var cacheTime: MLMultiArray
+    // [1]
+    var cacheLen: MLMultiArray
+    // [2, 1, 640]
+    var hState: MLMultiArray
+    // [2, 1, 640]
+    var cState: MLMultiArray
+    // SOS/blank = 0
+    var lastToken: Int32
+    // Accumulated token IDs
+    var allTokens: [Int]
 }
 
 enum NemotronRNNTError: Error, LocalizedError {
@@ -59,7 +71,7 @@ enum NemotronRNNTError: Error, LocalizedError {
     }
 }
 
-// MARK: - State
+// MARK: - 1. STATE
 
 func nemotronZeroFill(_ array: MLMultiArray) {
     let ptr = array.dataPointer.bindMemory(to: Float.self, capacity: array.count)
@@ -85,7 +97,7 @@ func nemotronMakeStreamState(config: NemotronRNNTConfig) throws -> RNNTStreamSta
     )
 }
 
-// MARK: - Token decoding
+// MARK: - 2. TOKEN DECODING
 
 /// Decode token IDs to text: map id→piece, `▁`→space. When `stripAngleBracketTags`
 /// is set, drop `<…>` special/language-tag pieces (the 3.5 vocab carries native
@@ -106,7 +118,7 @@ func nemotronDecodeTokens(
     return trim ? text.trimmingCharacters(in: .whitespacesAndNewlines) : text
 }
 
-// MARK: - Chunk transcription (preprocessor → encoder → RNNT greedy decode)
+// MARK: - 3. CHUNK TRANSCRIPTION (PREPROCESSOR → ENCODER → RNNT GREEDY DECODE)
 
 /// Process one audio chunk and return the token IDs newly decoded from it.
 /// `state` is mutated in-place to carry the encoder cache + LSTM state forward.
@@ -262,7 +274,7 @@ func nemotronTranscribeChunk(
     return Array(state.allTokens[tokensBefore...])
 }
 
-// MARK: - WAV loading
+// MARK: - 4. WAV LOADING
 
 func nemotronCollectWavSamples(
     frameCount: Int64,

@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Qwen3 Post Processor
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import MuesliCore
 import Foundation
 import MuesliLLM
 
+// MARK: - 2. QWEN3 POST PROCESSOR LOGGING
 enum Qwen3PostProcessorLogging {
     private static let verboseEnv = "MUESLI_DEBUG_POSTPROC_LOGS"
     private static let pairLogEnv = "MUESLI_LOG_POSTPROC_PAIRS"
@@ -23,6 +28,7 @@ enum Qwen3PostProcessorLogging {
     }
 }
 
+// MARK: - 3. QWEN3 DELETION CUE DETECTOR
 enum Qwen3DeletionCueDetector {
     private static let deletionCues: [String] = [
         "scratch that", "delete that", "forget that", "never mind",
@@ -34,6 +40,7 @@ enum Qwen3DeletionCueDetector {
     }
 }
 
+// MARK: - 4. QWEN3 POST PROCESSOR OUTPUT CLEANER
 enum Qwen3PostProcessorOutputCleaner {
     static func clean(_ text: String) -> String {
         guard !text.isEmpty else { return text }
@@ -169,6 +176,7 @@ enum Qwen3PostProcessorOutputCleaner {
     }
 }
 
+// MARK: - 5. QWEN3 POST PROCESSOR CONFIG
 enum Qwen3PostProcessorConfig {
     // Local development override — takes precedence over the UI-selected model when set.
     static let envOverride = "MUESLI_QWEN3_POSTPROC_GGUF"
@@ -223,6 +231,7 @@ enum Qwen3PostProcessorConfig {
     }
 }
 
+// MARK: - 6. INFERENCE GATE
 actor InferenceGate {
     private struct Waiter {
         let id: UUID
@@ -301,6 +310,7 @@ actor InferenceGate {
     }
 }
 
+// MARK: - 7. QWEN3 POST PROCESSOR MANAGER
 @available(macOS 15, *)
 private actor Qwen3PostProcessorManager {
     private let modelURL: URL
@@ -492,6 +502,7 @@ private actor Qwen3PostProcessorManager {
     }
 }
 
+// MARK: - 8. QWEN3 POST PROCESSOR
 @available(macOS 15, *)
 actor Qwen3PostProcessor {
     struct Result: Sendable {

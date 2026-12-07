@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Visual Memory Encoding
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import AVFoundation
 import ImageIO

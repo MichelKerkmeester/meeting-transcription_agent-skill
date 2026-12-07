@@ -1,15 +1,22 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Open Router Transcription Client
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. OPEN ROUTER DICTATION CONFIGURATION
 struct OpenRouterDictationConfiguration: Sendable {
     let apiKey: String
     let model: String
 }
 
+// MARK: - 3. OPEN ROUTER TRANSCRIPTION RESULT
 struct OpenRouterTranscriptionResult: Equatable, Sendable {
     let text: String
     let generationID: String?
 }
 
+// MARK: - 4. OPEN ROUTER TRANSCRIPTION ERROR
 enum OpenRouterTranscriptionError: LocalizedError, @unchecked Sendable {
     case missingAPIKey
     case missingModel
@@ -36,6 +43,7 @@ enum OpenRouterTranscriptionError: LocalizedError, @unchecked Sendable {
     }
 }
 
+// MARK: - 5. OPEN ROUTER TRANSCRIPTION CLIENT
 struct OpenRouterTranscriptionClient: Sendable {
     typealias LoadData = @Sendable (URLRequest) async throws -> (Data, URLResponse)
 
@@ -167,17 +175,20 @@ struct OpenRouterTranscriptionClient: Sendable {
     }
 }
 
+// MARK: - 6. OPEN ROUTER MODEL CATALOG SCOPE
 enum OpenRouterModelCatalogScope: String, Sendable {
     case text
     case transcription
 }
 
+// MARK: - 7. OPEN ROUTER MODEL CATALOG ERROR
 enum OpenRouterModelCatalogError: LocalizedError {
     case invalidResponse
 
     var errorDescription: String? { "Could not load OpenRouter models." }
 }
 
+// MARK: - 8. OPEN ROUTER MODEL CATALOG CLIENT
 struct OpenRouterModelCatalogClient: Sendable {
     typealias LoadData = @Sendable (URLRequest) async throws -> (Data, URLResponse)
 

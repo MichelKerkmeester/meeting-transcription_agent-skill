@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Streaming Mic Recorder
+// ───────────────────────────────────────────────────────────────
 import AVFoundation
 import AudioGraphExceptionBridge
 import CoreAudio
@@ -130,7 +133,8 @@ final class StreamingMicRecorder: StreamingDictationRecording, StreamingDictatio
     }
 
     private static let sampleRate: Double = 16_000
-    private static let bufferSize: AVAudioFrameCount = 4096 // 256ms at 16kHz
+    // 256ms at 16kHz
+    private static let bufferSize: AVAudioFrameCount = 4096
 
     init(
         directoryName: String = "muesli-meeting-mic",
@@ -516,7 +520,7 @@ final class StreamingMicRecorder: StreamingDictationRecording, StreamingDictatio
     /// (var so tests can inject a fast settle)
     var configChangeSettleDelay: TimeInterval = 1.5
 
-    // MARK: - Input Configuration Changes
+    // MARK: - 1. INPUT CONFIGURATION CHANGES
 
     /// AVAudioEngine stops delivering input buffers when its I/O configuration
     /// changes mid-recording (e.g. AirPods connect and become the default input).
@@ -786,7 +790,7 @@ final class StreamingMicRecorder: StreamingDictationRecording, StreamingDictatio
         ])
     }
 
-    // MARK: - File Management
+    // MARK: - 2. FILE MANAGEMENT
 
     private func createNewFile() throws -> FileState {
         let dir = FileManager.default.temporaryDirectory

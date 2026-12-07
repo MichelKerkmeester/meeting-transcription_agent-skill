@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Quill Assistant
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// A turn has one terminal operation. Text changes are never inferred from prose.

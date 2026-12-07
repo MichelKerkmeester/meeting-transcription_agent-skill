@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Telemetry Privacy
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import TelemetryDeck
 
+// MARK: - 2. TELEMETRY PRIVACY GATE
 /// Device-local preference, deliberately outside AppConfig/CloudKit and exports.
 /// A generation travels only as far as our transport; it is stripped before upload.
 final class TelemetryPrivacyGate: @unchecked Sendable {
@@ -97,6 +102,7 @@ final class TelemetryPrivacyGate: @unchecked Sendable {
     }
 }
 
+// MARK: - 3. TELEMETRY PRIVACY PROTOCOL
 /// The SDK's analyticsDisabled flag gates new events, but SDK 2.11.0 uploads
 /// cached events independently. Intercept only its dedicated URLSession.
 final class TelemetryPrivacyProtocol: URLProtocol, @unchecked Sendable {
@@ -141,6 +147,7 @@ final class TelemetryPrivacyProtocol: URLProtocol, @unchecked Sendable {
     override func stopLoading() { forwardingTask?.cancel() }
 }
 
+// MARK: - 4. MUESLI TELEMETRY
 enum MuesliTelemetry {
     @MainActor private static var sdkConfig: TelemetryDeck.Config?
     static let privacy = TelemetryPrivacyGate(defaults: .standard,

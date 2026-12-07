@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: New Feature Badge
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Observation
 import SwiftUI

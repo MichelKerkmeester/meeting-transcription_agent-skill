@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Time Turner Recap History
+// ───────────────────────────────────────────────────────────────
 import MuesliCore
 
 // Compatibility names keep existing recap serialization and callers unchanged.

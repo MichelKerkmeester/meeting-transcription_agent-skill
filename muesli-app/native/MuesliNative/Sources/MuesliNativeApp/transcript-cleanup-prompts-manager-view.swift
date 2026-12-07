@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Transcript Cleanup Prompts Manager View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 
+// MARK: - 2. TRANSCRIPT CLEANUP PROMPTS MANAGER VIEW
 struct TranscriptCleanupPromptsManagerView: View {
     let appState: AppState
     let controller: MuesliController

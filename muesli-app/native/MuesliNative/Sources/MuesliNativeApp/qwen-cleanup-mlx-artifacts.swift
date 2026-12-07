@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Qwen Cleanup MLX Artifacts
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 // Exact artifacts used by the native Swift comparison on 2026-10-26.

@@ -1,3 +1,7 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Visual Memory Controller
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import SwiftUI
 import AVFoundation
@@ -6,6 +10,7 @@ import Observation
 import ImageIO
 import MuesliCore
 
+// MARK: - 2. TIME TURNER PAUSE STATE
 /// System suspension is independent of the user's explicit pause choice.
 struct TimeTurnerPauseState {
     var userPaused = false
@@ -15,6 +20,7 @@ struct TimeTurnerPauseState {
     var isPaused: Bool { userPaused || systemSuspended }
 }
 
+// MARK: - 3. VISUAL MEMORY CONTROLLER
 @MainActor @Observable
 final class VisualMemoryController {
     var items: [VisualMemoryItem] = []
@@ -360,7 +366,8 @@ final class VisualMemoryController {
         catch {
             audioRouter.set(nil); recorder = nil; recordingItem = nil
             store.endRecording(item)
-            try? store.delete(ids: [item.id]) // durable cleanup survives a failed removal
+            // Durable cleanup survives a failed removal
+            try? store.delete(ids: [item.id])
             throw error
         }
 

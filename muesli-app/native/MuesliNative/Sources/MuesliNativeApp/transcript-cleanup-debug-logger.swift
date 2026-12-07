@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Transcript Cleanup Debug Logger
+// ───────────────────────────────────────────────────────────────
 import MuesliCore
 import Foundation
 

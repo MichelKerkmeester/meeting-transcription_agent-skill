@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Sense Voice Backend
+// ───────────────────────────────────────────────────────────────
 import FluidAudio
 import Foundation
 import MuesliCore

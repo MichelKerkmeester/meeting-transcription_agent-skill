@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Whisper Preview Presentation
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Display proposals only. Agreement here never commits words, trims audio, or

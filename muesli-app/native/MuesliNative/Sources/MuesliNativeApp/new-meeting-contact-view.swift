@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: New Meeting Contact View
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import MuesliCore
 import SwiftUI

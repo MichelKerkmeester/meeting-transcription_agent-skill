@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Open Router Auth Manager
+// ───────────────────────────────────────────────────────────────
 import MuesliCore
 import AppKit
 import CryptoKit
@@ -224,7 +227,7 @@ final class OpenRouterAuthManager {
         return URL(string: "https://openrouter.ai/keys/\(digest)")!
     }
 
-    // MARK: - PKCE and authorization URL
+    // MARK: - 1. PKCE AND AUTHORIZATION URL
 
     func generatePKCE() -> (verifier: String, challenge: String) {
         let verifier = randomBase64URL(byteCount: 32)
@@ -257,7 +260,7 @@ final class OpenRouterAuthManager {
         return Data(bytes).base64URLEncoded()
     }
 
-    // MARK: - Loopback callback
+    // MARK: - 2. LOOPBACK CALLBACK
 
     enum CallbackRequest: Equatable {
         case authorizationCode(String)
@@ -485,7 +488,7 @@ final class OpenRouterAuthManager {
         })
     }
 
-    // MARK: - Key exchange
+    // MARK: - 3. KEY EXCHANGE
 
     private struct KeyExchangeRequest: Encodable {
         let code: String

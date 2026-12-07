@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Upcoming Meetings Window
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 enum UpcomingMeetingsWindow: Int, CaseIterable, Identifiable {

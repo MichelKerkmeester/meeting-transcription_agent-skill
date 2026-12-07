@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Shortcuts View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 import AppKit
 import MuesliCore
 
+// MARK: - 2. SHORTCUTS VIEW
 struct ShortcutsView: View {
     let appState: AppState
     let controller: MuesliController
@@ -725,6 +730,7 @@ struct ShortcutsView: View {
     }
 }
 
+// MARK: - 3. ACTIVATION DELAY DRAFT
 /// Keep an editable draft so intermediate values (including an empty field)
 /// never change the saved shortcut timing.
 struct ActivationDelayDraft {
@@ -752,6 +758,7 @@ struct ActivationDelayDraft {
     }
 }
 
+// MARK: - 4. ACTIVATION DELAY FIELD
 private struct ActivationDelayField: View {
     let value: Int
     let onCommit: (Int) -> Void

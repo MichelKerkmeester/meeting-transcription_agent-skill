@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Quill Assistant View
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import SwiftUI
 import AIElementsSwift

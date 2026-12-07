@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Transcript Formatter
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import FluidAudio
 import Foundation
 import MuesliCore
 
+// MARK: - 2. TRANSCRIPT FORMATTER
 enum TranscriptFormatter {
     /// Backward-compatible merge without diarization.
     static func merge(micSegments: [SpeechSegment], systemSegments: [SpeechSegment], meetingStart: Date) -> String {
@@ -106,11 +111,9 @@ enum TranscriptFormatter {
         for seg in segments.dropFirst() {
             let gap = max(0, seg.segment.start - currentEnd)
             if seg.speaker == currentSpeaker && gap <= consolidationGapThreshold {
-                // Same speaker, temporally close — accumulate text
                 currentText = appendText(currentText, seg.segment.text, gap: gap)
                 currentEnd = max(currentEnd, seg.segment.end)
             } else {
-                // Different speaker or too far apart — emit and start new segment
                 result.append(TaggedSegment(
                     segment: SpeechSegment(start: currentStart, end: currentEnd, text: currentText),
                     speaker: currentSpeaker
@@ -121,7 +124,6 @@ enum TranscriptFormatter {
                 currentText = seg.segment.text
             }
         }
-        // Emit last segment
         result.append(TaggedSegment(
             segment: SpeechSegment(start: currentStart, end: currentEnd, text: currentText),
             speaker: currentSpeaker
@@ -209,6 +211,7 @@ enum TranscriptFormatter {
 
 }
 
+// MARK: - 3. TAGGED SEGMENT
 private struct TaggedSegment {
     let segment: SpeechSegment
     let speaker: String

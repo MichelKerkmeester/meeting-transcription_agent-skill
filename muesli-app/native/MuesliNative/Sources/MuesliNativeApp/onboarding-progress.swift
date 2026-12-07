@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Onboarding Progress
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. ONBOARDING PERMISSION SNAPSHOT
 struct OnboardingPermissionSnapshot: Equatable, Sendable {
     var microphone: Bool
     var accessibility: Bool
@@ -8,6 +13,7 @@ struct OnboardingPermissionSnapshot: Equatable, Sendable {
     var screenRecording: Bool
 }
 
+// MARK: - 3. ONBOARDING PERMISSION GATE
 enum OnboardingPermissionGate {
     static func hasRequiredDictationPermissions(_ permissions: OnboardingPermissionSnapshot) -> Bool {
         permissions.microphone && permissions.accessibility && permissions.inputMonitoring
@@ -79,6 +85,7 @@ enum OnboardingPermissionGate {
     }
 }
 
+// MARK: - 4. ONBOARDING PROGRESS
 struct OnboardingProgress: Codable {
     static let currentSchemaVersion = 4
 

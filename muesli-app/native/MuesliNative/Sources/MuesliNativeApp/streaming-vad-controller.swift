@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Streaming Vad Controller
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import FluidAudio
 import Foundation
 import os
 
+// MARK: - 2. STREAMING VAD CONTROLLER
 /// Bridges real-time meeting audio to VadManager's streaming API.
 ///
 /// The key requirement here is single-flight state ownership: exactly one chunk

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Whisper Cpp Backend
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import WhisperKit
 import MuesliCore
@@ -270,7 +273,8 @@ actor WhisperKitTranscriber {
         defer { releaseDecode() }
         try Task.checkCancellation()
         guard let whisperKit else { return }
-        let silence = [Float](repeating: 0, count: 16000) // 1 second of silence at 16kHz
+        // 1 second of silence at 16kHz
+        let silence = [Float](repeating: 0, count: 16000)
         let start = CFAbsoluteTimeGetCurrent()
         let _: [TranscriptionResult] = try await whisperKit.transcribe(audioArray: silence)
         let elapsed = CFAbsoluteTimeGetCurrent() - start
@@ -294,7 +298,7 @@ actor WhisperKitTranscriber {
         else { decodeWaiters.removeFirst().resume() }
     }
 
-    // MARK: - Model Storage
+    // MARK: - 1. MODEL STORAGE
 
     /// WhisperKit stores models under ~/Documents/huggingface/models/argmaxinc/whisperkit-coreml/.
     /// Each model variant is a direct subdirectory (e.g. openai_whisper-small/).

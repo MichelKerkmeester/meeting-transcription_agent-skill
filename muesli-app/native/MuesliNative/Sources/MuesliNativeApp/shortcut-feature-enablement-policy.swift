@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Shortcut Feature Enablement Policy
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Runtime availability for shortcuts that record speech and then act on text in

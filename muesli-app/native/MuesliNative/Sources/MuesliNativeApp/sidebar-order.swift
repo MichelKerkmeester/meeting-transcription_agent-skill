@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Sidebar Order
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
+// MARK: - 2. SIDEBAR ORDER
 /// Local presentation only: stable IDs survive renamed labels and new destinations.
 enum SidebarOrder {
     static let preferenceKey = "dashboard.sidebar.order.v1"
@@ -40,8 +45,10 @@ enum SidebarOrder {
 
 }
 
+// MARK: - 3. SIDEBAR TAB TYPE
 private let sidebarTabType = UTType(exportedAs: "com.muesli.sidebar-tab", conformingTo: .data)
 
+// MARK: - 4. SIDEBAR DRAG SOURCE MODIFIER
 /// The drag gesture belongs to the label, inside Button's click recognizer.
 /// Putting it around the Button lets native button tracking consume the mouse drag.
 struct SidebarDragSourceModifier: ViewModifier {
@@ -71,6 +78,7 @@ struct SidebarDragSourceModifier: ViewModifier {
     }
 }
 
+// MARK: - 5. SIDEBAR REORDER MODIFIER
 /// Dedicated payload keeps navigation drags separate from folder and meeting drops.
 struct SidebarReorderModifier: ViewModifier {
     let tab: DashboardTab
@@ -109,6 +117,7 @@ struct SidebarReorderModifier: ViewModifier {
     }
 }
 
+// MARK: - 6. SIDEBAR DROP MODIFIER
 struct SidebarDropModifier: ViewModifier {
     let tab: DashboardTab
     @Binding var savedOrder: String
@@ -168,6 +177,7 @@ struct SidebarDropModifier: ViewModifier {
     }
 }
 
+// MARK: - 7. SIDEBAR TAB DROP DELEGATE
 private struct SidebarTabDropDelegate: DropDelegate {
     let rowHeight: CGFloat
     @Binding var insertionAfter: Bool?
@@ -207,6 +217,7 @@ private struct SidebarTabDropDelegate: DropDelegate {
     }
 }
 
+// MARK: - 8. DASHBOARD TAB EXTENSION
 extension DashboardTab {
     var sidebarLabel: String {
         switch self {
@@ -243,6 +254,7 @@ extension DashboardTab {
     }
 }
 
+// MARK: - 9. OPTIONAL SIDEBAR REORDER MODIFIER
 struct OptionalSidebarReorderModifier: ViewModifier {
     let tab: DashboardTab
     let label: String

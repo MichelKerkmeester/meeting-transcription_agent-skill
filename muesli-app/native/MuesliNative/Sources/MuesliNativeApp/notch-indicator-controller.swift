@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Notch Indicator Controller
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import SwiftUI
 import MuesliCore
 import os
 
+// MARK: - 2. NOTCH TOOL RESULT
 /// A bounded display summary. Full tool responses belong in the Timeline trace.
 struct NotchToolResult: Identifiable, Equatable {
     let id: UUID
@@ -19,10 +24,12 @@ struct NotchToolResult: Identifiable, Equatable {
     }
 }
 
+// MARK: - 3. NOTCH STATUS
 enum NotchStatus: Equatable {
     case loading, warning, success, cursor
 }
 
+// MARK: - 4. NOTCH OUTCOME
 enum NotchOutcome: Equatable {
     case success, needsInput, failure
 
@@ -69,6 +76,7 @@ enum NotchOutcome: Equatable {
     }
 }
 
+// MARK: - 5. NOTCH WAVEFORM LEVEL
 /// Visual noise gate only; never changes captured audio or transcription.
 enum NotchWaveformLevel {
     static func amplitude(decibels: Float) -> CGFloat {
@@ -78,6 +86,7 @@ enum NotchWaveformLevel {
     }
 }
 
+// MARK: - 6. NOTCH ACTIVITY VISIBILITY
 struct NotchActivityVisibility {
     private(set) var active = false
     private(set) var dismissAt: Date?
@@ -101,6 +110,7 @@ struct NotchActivityVisibility {
     }
 }
 
+// MARK: - 7. NOTCH INDICATOR GEOMETRY
 /// Screen coordinates come from AppKit, in points, including nonzero display origins.
 struct NotchIndicatorGeometry: Equatable {
     let cutout: CGRect
@@ -159,6 +169,7 @@ struct NotchIndicatorGeometry: Equatable {
     }
 }
 
+// MARK: - 8. NOTCH INDICATOR PANEL
 @MainActor
 private final class NotchIndicatorPanel: NSPanel {
     var acceptsKeyboardInput = false
@@ -166,6 +177,7 @@ private final class NotchIndicatorPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
+// MARK: - 9. NOTCH INDICATOR CONTROLLER
 /// Owns only presentation; recording and meeting state remain in the existing controller.
 @MainActor
 final class NotchIndicatorController {
@@ -708,6 +720,7 @@ final class NotchIndicatorController {
     }
 }
 
+// MARK: - 10. NOTCH STATUS VIEW
 private struct NotchStatusView: View {
     let message: String
 
@@ -725,6 +738,7 @@ private struct NotchStatusView: View {
     }
 }
 
+// MARK: - 11. NOTCH LIVE INSTRUCTION VIEW
 struct NotchLiveInstructionView: View {
     let instruction: String
     let status: String
@@ -796,6 +810,7 @@ struct NotchLiveInstructionView: View {
     }
 }
 
+// MARK: - 12. NOTCH INDICATOR VIEW
 private struct NotchIndicatorView: View {
     let geometry: NotchIndicatorGeometry
     let active: Bool
@@ -977,6 +992,7 @@ private struct NotchIndicatorView: View {
     }
 }
 
+// MARK: - 13. NOTCH WAVEFORM
 /// Keep per-frame work out of SwiftUI layout, matching the floating pill's
 /// common-mode timer + fixed CALayer bars. The representable owns its timer.
 struct NotchWaveform: NSViewRepresentable {
@@ -992,6 +1008,7 @@ struct NotchWaveform: NSViewRepresentable {
     static func dismantleNSView(_ view: NotchWaveformView, coordinator: ()) { view.stop() }
 }
 
+// MARK: - 14. NOTCH WAVEFORM VIEW
 @MainActor
 final class NotchWaveformView: NSView {
     private var bars: [CALayer] = []

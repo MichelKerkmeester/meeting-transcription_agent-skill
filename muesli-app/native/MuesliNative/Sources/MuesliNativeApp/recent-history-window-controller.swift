@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Recent History Window Controller
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import Foundation
 import SwiftUI
 import MuesliCore
 
+// MARK: - 2. DASHBOARD PRESENTATION READINESS
 struct DashboardPresentationReadiness<Action> {
     private(set) var isReady = false
     private(set) var isInitialLayoutScheduled = false
@@ -33,11 +38,13 @@ struct DashboardPresentationReadiness<Action> {
     }
 }
 
+// MARK: - 3. DASHBOARD WINDOW PRESENTATION
 enum DashboardWindowPresentation: Equatable {
     case restored
     case compactMeetingTrailing
 }
 
+// MARK: - 4. DASHBOARD WINDOW PLACEMENT
 enum DashboardWindowPlacement {
     static func compactTrailingFrame(
         currentFrame: NSRect,
@@ -55,6 +62,7 @@ enum DashboardWindowPlacement {
     }
 }
 
+// MARK: - 5. RECENT HISTORY WINDOW CONTROLLER
 @MainActor
 final class RecentHistoryWindowController: NSObject, NSWindowDelegate {
     typealias ReadyAction = () -> Void

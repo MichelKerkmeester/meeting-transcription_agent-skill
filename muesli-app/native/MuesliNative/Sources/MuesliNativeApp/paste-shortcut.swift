@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Paste Shortcut
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Carbon
 
@@ -61,7 +64,7 @@ enum PasteShortcut: Equatable, Sendable, Codable {
     private enum CodingKeys: String, CodingKey { case mode, chord }
 
     init(from decoder: Decoder) throws {
-        // Preserve the two values used by contributor PR #206's experimental builds.
+        // Preserve the two values used by a contributor's experimental builds.
         if let legacy = try? decoder.singleValueContainer().decode(String.self) {
             self = legacy == "command_shift_v"
                 ? .custom(PasteKeyChord(keyCode: 9, modifiers: [.maskCommand, .maskShift])!) : .automatic

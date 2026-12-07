@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Native File Transcriber
+// ───────────────────────────────────────────────────────────────
 import FluidAudio
 import Foundation
 import MuesliCore

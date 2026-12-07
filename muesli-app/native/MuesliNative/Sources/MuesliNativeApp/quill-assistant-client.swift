@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Quill Assistant Client
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Reuses credentials and wire adapters, with an ephemeral Quill-specific config snapshot.

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Product Analytics
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Product events accept finite fields only. Content, IDs, paths and raw errors

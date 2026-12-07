@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: System Audio Recorder
+// ───────────────────────────────────────────────────────────────
 import AVFoundation
 import Foundation
 import ScreenCaptureKit
@@ -145,7 +148,7 @@ final class SystemAudioRecorder: NSObject, SCStreamOutput, SystemAudioCapturing,
         isPaused = false
     }
 
-    // MARK: - SCStream setup
+    // MARK: - 1. SC STREAM SETUP
 
     private func startStream() async throws {
         // Get shareable content (required to create a filter)
@@ -164,7 +167,8 @@ final class SystemAudioRecorder: NSObject, SCStreamOutput, SystemAudioCapturing,
         // Audio-only: disable video capture
         config.width = 2
         config.height = 2
-        config.minimumFrameInterval = CMTime(value: 1, timescale: 1) // 1 fps minimum (can't set 0)
+        // 1 fps minimum (can't set 0)
+        config.minimumFrameInterval = CMTime(value: 1, timescale: 1)
         config.showsCursor = false
 
         // Audio configuration
@@ -179,7 +183,7 @@ final class SystemAudioRecorder: NSObject, SCStreamOutput, SystemAudioCapturing,
         self.stream = stream
     }
 
-    // MARK: - SCStreamOutput
+    // MARK: - 2. SC STREAM OUTPUT
 
     func stream(_ stream: SCStream, didOutputSampleBuffer sampleBuffer: CMSampleBuffer, of type: SCStreamOutputType) {
         guard type == .audio, isRecording, !isPaused else { return }
@@ -243,7 +247,6 @@ final class SystemAudioRecorder: NSObject, SCStreamOutput, SystemAudioCapturing,
                         sample = floatPointer[i]
                     }
                     preConversion.append(sample)
-                    // Clamp and convert to int16
                     let clamped = max(-1.0, min(1.0, sample))
                     int16Buffer[i] = Int16(clamped * 32767.0)
                 }

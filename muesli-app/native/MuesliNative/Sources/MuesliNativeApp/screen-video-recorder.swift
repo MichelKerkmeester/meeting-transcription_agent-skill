@@ -1,9 +1,14 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Screen Video Recorder
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AVFoundation
 import ScreenCaptureKit
 import VideoToolbox
 import os
 import MuesliCore
 
+// MARK: - 2. SCREEN VIDEO RECORDER
 /// One uninterrupted clip. All writer mutations occur on queue. Audio is the
 /// meeting's existing 16 kHz cleaned mic/system feed, never another mic device.
 final class ScreenVideoRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @unchecked Sendable {
@@ -167,7 +172,7 @@ final class ScreenVideoRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @un
         let admittedTime = collection.withLock { $0.cutoff.map { CMTimeMinimum(hostTime, $0) } ?? hostTime }
         let elapsed = max(0, CMTimeGetSeconds(admittedTime - start))
         // Meeting AEC can retain three seconds. Feedback has serial mic delivery:
-        // consume only through received input, so queue latency cannot erase PCM.
+        // Consume only through received input, so queue latency cannot erase PCM.
         // Feedback bounds actual queued PCM at admission, rather than silent time.
         let clockTarget = targetOverride ?? Int64(max(0, elapsed - (flush || feedbackCapture ? 0 : 3.5)) * 16_000)
         guard feedbackCapture || clockTarget - audioSamples <= 160_000 else { fail(Self.error("Audio encoding fell behind.")); return }
@@ -309,6 +314,7 @@ final class ScreenVideoRecorder: NSObject, SCStreamOutput, SCStreamDelegate, @un
     }
 }
 
+// MARK: - 3. SCREEN AUDIO ROUTER
 final class ScreenAudioRouter: @unchecked Sendable {
     private let recorder = OSAllocatedUnfairLock<ScreenVideoRecorder?>(initialState: nil)
     func set(_ value: ScreenVideoRecorder?) { recorder.withLock { $0 = value } }

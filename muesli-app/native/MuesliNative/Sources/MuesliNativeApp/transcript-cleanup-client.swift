@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Transcript Cleanup Client
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import MuesliCore
 
+// MARK: - 2. TRANSCRIPT CLEANUP ERROR
 enum TranscriptCleanupError: LocalizedError {
     case missingConfiguration(String)
     case rejectedOutput
@@ -21,12 +26,14 @@ enum TranscriptCleanupError: LocalizedError {
     }
 }
 
+// MARK: - 3. TRANSCRIPT CLEANUP RESULT
 struct TranscriptCleanupResult {
     let rawOutput: String
     let cleanedOutput: String
     let model: String
 }
 
+// MARK: - 4. TRANSCRIPT CLEANUP CLIENT
 enum TranscriptCleanupClient {
     private static let openAIResponsesURL = URL(string: "https://api.openai.com/v1/responses")!
     private static let anthropicURL = URL(string: "https://api.anthropic.com/v1/messages")!

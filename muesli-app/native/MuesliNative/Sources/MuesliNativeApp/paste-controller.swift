@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Paste Controller
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import ApplicationServices
 import Foundation
@@ -108,7 +111,7 @@ enum PasteController {
             hasStagedText = false
             // clearContents returns the generation we acquired. Adding data to that
             // generation does not increment it. Never adopt a post-write changeCount:
-            // even a successful write can be followed immediately by another owner.
+            // Even a successful write can be followed immediately by another owner.
             ownedGeneration = pasteboard.clearContents()
             let didWrite = write(pasteboard, text)
             hasStagedText = didWrite && ownsClipboard
@@ -335,14 +338,15 @@ enum PasteController {
         return copiedText
     }
 
-    // MARK: - Private
+    // MARK: - 1. PRIVATE
 
     private static func simulateCopy() -> Bool {
         guard let source = CGEventSource(stateID: .combinedSessionState) else {
             fputs("[muesli-native] failed to create event source for copy\n", stderr)
             return false
         }
-        let keyCode: CGKeyCode = 8 // C
+        // C
+        let keyCode: CGKeyCode = 8
         guard let commandDown = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: true),
               let commandUp = CGEvent(keyboardEventSource: source, virtualKey: keyCode, keyDown: false)
         else {

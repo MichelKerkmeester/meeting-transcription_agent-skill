@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Settings View
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import AVFoundation
 import SwiftUI
@@ -2156,7 +2159,7 @@ struct SettingsView: View {
             .padding(.bottom, MuesliTheme.spacing4)
     }
 
-    // MARK: Cotypist quiet apps
+    // MARK: - 1. COTYPIST QUIET APPS
 
     private var cotypistQuietApps: some View {
         let quiet = appState.config.cotypistDisabledApps
@@ -3040,7 +3043,7 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Marauder's Map
+    // MARK: - 2. MARAUDER'S MAP
 
     private func pickCustomAudioFile() {
         let panel = NSOpenPanel()
@@ -3160,7 +3163,7 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Permissions
+    // MARK: - 3. PERMISSIONS
 
     private var permissionsSection: some View {
         settingsSection("Permissions") {
@@ -3415,7 +3418,7 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Layout Primitives
+    // MARK: - 4. LAYOUT PRIMITIVES
 
     @ViewBuilder
     private func settingsSection(
@@ -3473,7 +3476,7 @@ struct SettingsView: View {
         .padding(.bottom, MuesliTheme.spacing8)
     }
 
-    // MARK: - Controls
+    // MARK: - 5. CONTROLS
 
     private func settingsControl(_ id: String) -> some View {
         MuesliSettingControl(controller: controller, id: id)
@@ -3563,7 +3566,7 @@ struct SettingsView: View {
         controller.setSettingFromUI("mute_meeting_detection_" + bundleID, value: isMuted ? "on" : "off")
     }
 
-    // MARK: - Calendars
+    // MARK: - 6. CALENDARS
 
     private struct CalendarToggleItem: Identifiable, Equatable {
         let id: String
@@ -4055,7 +4058,7 @@ struct SettingsView: View {
 
 }
 
-// MARK: - Pastable Secure Field (NSViewRepresentable)
+// MARK: - 7. PASTABLE SECURE FIELD (NSViewRepresentable)
 
 /// NSSecureTextField subclass that handles Cmd+V/C/X/A without needing a standard Edit menu.
 /// Required because the app runs as .accessory (no menu bar), so key equivalents

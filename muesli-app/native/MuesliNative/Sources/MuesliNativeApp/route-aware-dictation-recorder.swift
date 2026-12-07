@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Route Aware Dictation Recorder
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import CoreAudio
 import Foundation
 
+// MARK: - 2. ROUTE AWARE DICTATION RECORDER
 final class RouteAwareDictationRecorder: DictationAudioRecording {
     enum ActiveRecorderKind: Equatable {
         case systemDefault

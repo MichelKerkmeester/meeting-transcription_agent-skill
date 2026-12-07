@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Time Turner Recap View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 import AIElementsSwift
 import AppKit
 import MuesliCore
 
+// MARK: - 2. TIME TURNER RECAP VIEW
 struct TimeTurnerRecapView: View {
     let day: Date
     var template: MuesliHistoryTask = .dailyRecap
@@ -295,6 +300,7 @@ struct TimeTurnerRecapView: View {
 }
 
 
+// MARK: - 3. RECAP CAPTURE THUMBNAIL
 /// Resolve the current media location: saved recap snapshots can predate compaction.
 private struct RecapCaptureThumbnail: View {
     let captureID: String
@@ -339,6 +345,7 @@ private struct RecapCaptureThumbnail: View {
 }
 
 
+// MARK: - 4. RECAP SOURCE SETTINGS
 private struct RecapSourceSettings: View {
     let controller: MuesliController
     @State private var presentationCatalog = SettingsPresentationCatalog()
@@ -363,6 +370,7 @@ private struct RecapSourceSettings: View {
     }
 }
 
+// MARK: - 5. RECAP HISTORY PREVIEW
 private struct RecapHistoryPreview: View {
     let source: TimeTurnerRecapHistorySource
     let databaseURL: URL

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Sound Controller
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import AudioToolbox
 
@@ -38,7 +41,7 @@ enum SoundController {
         SystemSoundPlayer.play(named: "Glass")
     }
 
-    // MARK: - Marauder's Map
+    // MARK: - 1. MARAUDER'S MAP
 
     /// Bundled preset clips (shipped with the app).
     static let maraudersMapPresets: [(id: String, label: String)] = [

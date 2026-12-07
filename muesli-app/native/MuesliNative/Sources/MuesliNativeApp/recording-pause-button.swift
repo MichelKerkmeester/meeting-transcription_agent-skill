@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Recording Pause Button
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 /// Shared recording control for meetings and ambient screen history.

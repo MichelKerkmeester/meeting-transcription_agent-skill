@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Quil Instruction Preview
+// ───────────────────────────────────────────────────────────────
 import MuesliCore
 import Foundation
 import os

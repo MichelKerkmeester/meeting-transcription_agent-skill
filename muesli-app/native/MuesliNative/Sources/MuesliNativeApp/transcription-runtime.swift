@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Transcription Runtime
+// ───────────────────────────────────────────────────────────────
 import FluidAudio
 import Foundation
 import MuesliCore
@@ -1791,7 +1794,7 @@ actor TranscriptionCoordinator {
 
         do {
             // The explicit toggle means "always try cleanup" for dictation.
-            // Trigger heuristics were removed; the only remaining heuristic here preserves deletion-cue empty output.
+            // Trigger heuristics are absent; the only remaining heuristic here preserves deletion-cue empty output.
             Qwen3PostProcessorLogging.logVerbose("Qwen3 post-processor forced by toggle")
             let start = CFAbsoluteTimeGetCurrent()
             let cleanup = try await qwen3PostProcessor.processResult(
@@ -2026,7 +2029,8 @@ actor TranscriptionCoordinator {
             self.activeBackend = backend.backend
             switch backend.backend {
             case "bodhan", "apple-speech", "nemotron35", "cohere", "gemma4-litert":
-                break // These file adapters prepare within their inference owner.
+                // These file adapters prepare within their inference owner.
+                break
             default:
                 try await self.prepareASR(backend: backend, appleSpeechLanguage: appleSpeechLanguage)
             }
@@ -2093,7 +2097,7 @@ actor TranscriptionCoordinator {
         }
     }
 
-    // MARK: - FluidAudio (Parakeet on ANE)
+    // MARK: - 1. FLUIDAUDIO (PARAKEET ON ANE)
 
     private func transcribeWithFluidAudio(url: URL, language: ParakeetLanguage, expectedModelID: String, wordTiming: Bool = false) async throws -> SpeechTranscriptionResult {
         fputs("[muesli-native] transcribing with FluidAudio: \(url.lastPathComponent)\n", stderr)
@@ -2110,7 +2114,7 @@ actor TranscriptionCoordinator {
             segments: wordTiming ? captureSegments : (segments.isEmpty ? captureSegments : segments), words: words)
     }
 
-    // MARK: - Parakeet Unified (FastConformer-RNNT offline batch)
+    // MARK: - 2. PARAKEET UNIFIED (FASTCONFORMER-RNNT OFFLINE BATCH)
 
     private func transcribeWithParakeetUnified(url: URL) async throws -> SpeechTranscriptionResult {
         fputs("[muesli-native] transcribing with Parakeet Unified: \(url.lastPathComponent)\n", stderr)
@@ -2123,7 +2127,7 @@ actor TranscriptionCoordinator {
         )
     }
 
-    // MARK: - WhisperKit (Whisper on ANE/GPU via CoreML)
+    // MARK: - 3. WHISPERKIT (WHISPER ON ANE/GPU VIA COREML)
 
     private func transcribeWithWhisperKit(
         url: URL,
@@ -2142,7 +2146,7 @@ actor TranscriptionCoordinator {
         )
     }
 
-    // MARK: - Qwen3 ASR (Autoregressive CoreML on ANE)
+    // MARK: - 4. QWEN3 ASR (AUTOREGRESSIVE COREML ON ANE)
 
     private func transcribeWithQwen3(url: URL, language: Qwen3AsrLanguage) async throws -> SpeechTranscriptionResult {
         if #available(macOS 15, *) {
@@ -2165,7 +2169,7 @@ actor TranscriptionCoordinator {
         await medASRTranscriber.shutdown()
     }
 
-    // MARK: - SenseVoiceSmall (FunASR via FluidAudio/CoreML)
+    // MARK: - 5. SENSEVOICESMALL (FUNASR VIA FLUIDAUDIO/COREML)
 
     private func transcribeWithSenseVoice(url: URL) async throws -> SpeechTranscriptionResult {
         fputs("[muesli-native] transcribing with SenseVoice: \(url.lastPathComponent)\n", stderr)
@@ -2179,7 +2183,7 @@ actor TranscriptionCoordinator {
         )
     }
 
-    // MARK: - Gemma 4 (LiteRT-LM multimodal)
+    // MARK: - 6. GEMMA 4 (LITERT-LM MULTIMODAL)
 
     private func transcribeWithGemma4LiteRT(
         url: URL,
@@ -2207,7 +2211,7 @@ actor TranscriptionCoordinator {
         }
     }
 
-    // MARK: - Cohere Transcribe (CoreML)
+    // MARK: - 7. COHERE TRANSCRIBE (COREML)
 
     private func transcribeWithCohere(
         url: URL,
@@ -2229,7 +2233,7 @@ actor TranscriptionCoordinator {
         }
     }
 
-    // MARK: - Bodhan Core/Flex (CoreML encoder, CoreML or MLX decoder)
+    // MARK: - 8. BODHAN CORE/FLEX (COREML ENCODER, COREML OR MLX DECODER)
 
     private func transcribeWithBodhan(
         url: URL,
@@ -2259,7 +2263,7 @@ actor TranscriptionCoordinator {
         }
     }
 
-    // MARK: - Nemotron 3.5 Streaming (RNNT CoreML on ANE)
+    // MARK: - 9. NEMOTRON 3.5 STREAMING (RNNT COREML ON ANE)
 
     private func transcribeWithNemotron35(url: URL, promptId: Int32? = nil) async throws -> SpeechTranscriptionResult {
         if #available(macOS 15, *) {

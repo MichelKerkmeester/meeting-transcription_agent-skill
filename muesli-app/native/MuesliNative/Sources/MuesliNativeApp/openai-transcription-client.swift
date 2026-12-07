@@ -1,10 +1,16 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: OpenAI Transcription Client
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. OPENAI DICTATION CONFIGURATION
 struct OpenAIDictationConfiguration: Sendable {
     let apiKey: String
     let model: String
 }
 
+// MARK: - 3. OPENAI TRANSCRIPTION ERROR
 enum OpenAITranscriptionError: LocalizedError, @unchecked Sendable {
     case missingAPIKey
     case emptyTranscript
@@ -31,6 +37,7 @@ enum OpenAITranscriptionError: LocalizedError, @unchecked Sendable {
     }
 }
 
+// MARK: - 4. OPENAI REALTIME PROTOCOL
 enum OpenAIRealtimeProtocol {
     static let endpoint = URL(string: "wss://api.openai.com/v1/realtime?intent=transcription")!
 
@@ -78,6 +85,7 @@ enum OpenAIRealtimeProtocol {
     }
 }
 
+// MARK: - 5. OPENAI REALTIME PCM ENCODER
 /// Stateful 16 kHz Float32 -> 24 kHz signed PCM16 encoder. Keeping the last
 /// source sample and fractional position avoids clicks or drift at callback
 /// boundaries.
@@ -113,6 +121,7 @@ struct OpenAIRealtimePCMEncoder: Sendable {
     }
 }
 
+// MARK: - 6. OPENAI REALTIME SERVER EVENT
 private struct OpenAIRealtimeServerEvent {
     let type: String
     let itemID: String?
@@ -136,6 +145,7 @@ private struct OpenAIRealtimeServerEvent {
     }
 }
 
+// MARK: - 7. OPENAI REALTIME TRANSCRIPTION SESSION
 actor OpenAIRealtimeTranscriptionSession {
     private let configuration: OpenAIDictationConfiguration
     private var socket: URLSessionWebSocketTask?
@@ -311,6 +321,7 @@ actor OpenAIRealtimeTranscriptionSession {
     }
 }
 
+// MARK: - 8. OPENAI REALTIME DICTATION STREAM
 /// Synchronous producer facade for CoreAudio callbacks. AsyncStream preserves
 /// callback ordering while WebSocket work stays off the audio thread.
 final class OpenAIRealtimeDictationStream: @unchecked Sendable {
@@ -361,6 +372,7 @@ final class OpenAIRealtimeDictationStream: @unchecked Sendable {
     }
 }
 
+// MARK: - 9. OPENAI TRANSCRIPTION CLIENT
 enum OpenAITranscriptionClient {
     static let modelPresets = ["gpt-live-transcribe", "gpt-transcribe"]
     static let defaultModel = "gpt-live-transcribe"

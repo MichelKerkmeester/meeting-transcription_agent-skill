@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Transcript Reconciler
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import FluidAudio
 import Foundation
 import MuesliCore
 
+// MARK: - 2. RECONCILED TRANSCRIPT INPUTS
 struct ReconciledTranscriptInputs {
     let micSegments: [SpeechSegment]
     let systemSegments: [SpeechSegment]
@@ -10,6 +15,7 @@ struct ReconciledTranscriptInputs {
     var micDiarizationSegments: [TimedSpeakerSegment]? = nil
 }
 
+// MARK: - 3. TRANSCRIPT RECONCILER
 enum TranscriptReconciler {
     private enum Source {
         case mic

@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Time Turner Recap Store
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import SQLite3
 import MuesliCore
 
+// MARK: - 2. SAVED TIME TURNER RECAP
 struct SavedTimeTurnerRecap: Codable, Sendable {
     let version: Int
     let dayStart: Date
@@ -24,6 +29,7 @@ struct SavedTimeTurnerRecap: Codable, Sendable {
     }
 }
 
+// MARK: - 3. TIME TURNER RECAP SELECTION
 /// Navigation carries the persisted identity and day bounds, never a date rebuilt
 /// in the device's current timezone. No source content is cached in this target.
 struct TimeTurnerRecapSelection: Equatable, Sendable {
@@ -53,6 +59,7 @@ struct TimeTurnerRecapSelection: Equatable, Sendable {
     }
 }
 
+// MARK: - 4. TIME TURNER RECAP STORE
 /// Local-only, lazily migrated store in muesli.db. Call off the main actor.
 /// The versioned body owns its source snapshots; no CloudKit or export projection.
 final class TimeTurnerRecapStore {
@@ -606,6 +613,7 @@ final class TimeTurnerRecapStore {
     }
 }
 
+// MARK: - 5. TIME TURNER RETENTION
 /// Serializes in-process source deletion and recap publication across the two local
 /// databases. Capture tombstones persist until recap cleanup succeeds, so a restart
 /// retries interrupted cleanup without relying on a user opening the recap.

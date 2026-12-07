@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Permission Restart Recovery
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import AVFoundation
 import Foundation

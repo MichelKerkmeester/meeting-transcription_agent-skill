@@ -1,8 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Screen Context Capture
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import ApplicationServices
 import Vision
 
-// MARK: - Dictation context (Accessibility + optional on-device OCR)
+// MARK: - 1. DICTATION CONTEXT (ACCESSIBILITY + OPTIONAL ON-DEVICE OCR)
 
 struct DictationContext {
     let appName: String
@@ -140,7 +143,7 @@ enum DictationContextCapture {
             && capturedDocumentIdentifier == expectedDocumentIdentifier
     }
 
-    // MARK: - Accessibility helpers
+    // MARK: - 2. ACCESSIBILITY HELPERS
 
     static func focusedUIElement(for app: NSRunningApplication, messagingTimeout: Float? = nil) -> AXUIElement? {
         let axApp = AXUIElementCreateApplication(app.processIdentifier)
@@ -458,7 +461,7 @@ final class QuilSelectionSnapshot {
     }
 }
 
-// MARK: - Meeting context (Screenshot + OCR — richer, for cloud LLMs)
+// MARK: - 3. MEETING CONTEXT (SCREENSHOT + OCR — RICHER, FOR CLOUD LLMS)
 
 struct ScreenContext {
     let appName: String
@@ -668,7 +671,7 @@ enum ScreenContextCapture {
     }
 }
 
-// MARK: - Meeting periodic context capture (AX-based, no screenshots)
+// MARK: - 4. MEETING PERIODIC CONTEXT CAPTURE (AX-BASED, NO SCREENSHOTS)
 //
 // Uses the Accessibility API instead of CGWindowListCreateImage to avoid
 // disrupting the active SCStream system audio capture during meetings.

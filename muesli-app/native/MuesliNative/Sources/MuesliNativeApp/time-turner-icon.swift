@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Time Turner Icon
+// ───────────────────────────────────────────────────────────────
 import AppKit
 
 /// Original orbital hourglass, drawn as a template for light and dark menu surfaces.

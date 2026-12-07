@@ -1,9 +1,14 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Time Turner View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 import AppKit
 import AVFoundation
 import ImageIO
 import MuesliCore
 
+// MARK: - 2. TIME TURNER EMPTY STATE
 private struct TimeTurnerEmptyState: View {
     let title: String
     let symbol: String
@@ -25,6 +30,7 @@ private struct TimeTurnerEmptyState: View {
     }
 }
 
+// MARK: - 3. MEMORY PREVIEW CACHE
 @MainActor private enum MemoryPreviewCache {
     static let images: NSCache<NSString, NSImage> = {
         let cache = NSCache<NSString, NSImage>()
@@ -34,6 +40,7 @@ private struct TimeTurnerEmptyState: View {
     }()
 }
 
+// MARK: - 4. MEMORY IMAGE VIEW
 struct MemoryImageView: View {
     let item: VisualMemoryItem
     let memory: VisualMemoryController
@@ -93,6 +100,7 @@ struct MemoryImageView: View {
     }
 }
 
+// MARK: - 5. TIME TURNER CONTROLS
 struct TimeTurnerControls: View {
     let controller: MuesliController
     let appState: AppState
@@ -171,6 +179,7 @@ struct TimeTurnerControls: View {
     }
 }
 
+// MARK: - 6. MEMORY SCRUB SURFACE
 /// A native mouse tracking surface keeps scrubbing independent of the page's
 /// vertical scroll gestures. Coordinates always use the whole track's bounds.
 private struct MemoryScrubSurface: NSViewRepresentable {
@@ -190,6 +199,7 @@ private struct MemoryScrubSurface: NSViewRepresentable {
     }
 }
 
+// MARK: - 7. MEMORY EXPLORER VIEW
 struct MemoryExplorerView: View {
     let externalDay: Binding<Date>?
     let memory: VisualMemoryController
@@ -464,6 +474,7 @@ struct MemoryExplorerView: View {
     }
 }
 
+// MARK: - 8. TIME TURNER SEARCH VIEW
 /// Transient search filters share the CLI's read-only SQLite retrieval contract.
 private struct TimeTurnerSearchView: View {
     let memory: VisualMemoryController
@@ -607,6 +618,7 @@ private struct TimeTurnerSearchView: View {
     }
 }
 
+// MARK: - 9. TIME TURNER GLASS
 private struct TimeTurnerGlass: ViewModifier {
     let cornerRadius: CGFloat
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -621,6 +633,7 @@ private struct TimeTurnerGlass: ViewModifier {
     }
 }
 
+// MARK: - 10. TIME TURNER GLASS BUTTONS
 /// Native control glass, with legible fallbacks for older systems and accessibility.
 private struct TimeTurnerGlassButtons: ViewModifier {
     let enabled: Bool
@@ -636,6 +649,7 @@ private struct TimeTurnerGlassButtons: ViewModifier {
     }
 }
 
+// MARK: - 11. TIME TURNER CONTROL SURFACE
 private struct TimeTurnerControlSurface: ViewModifier {
     let enabled: Bool
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency

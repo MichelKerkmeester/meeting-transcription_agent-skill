@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Wav Writer
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 enum WavWriter {
@@ -20,7 +23,8 @@ enum WavWriter {
         header.append(contentsOf: "WAVE".utf8)
         header.append(contentsOf: "fmt ".utf8)
         header.append(contentsOf: withUnsafeBytes(of: UInt32(16).littleEndian) { Array($0) })
-        header.append(contentsOf: withUnsafeBytes(of: UInt16(1).littleEndian) { Array($0) }) // PCM
+        // PCM
+        header.append(contentsOf: withUnsafeBytes(of: UInt16(1).littleEndian) { Array($0) })
         header.append(contentsOf: withUnsafeBytes(of: channels.littleEndian) { Array($0) })
         header.append(contentsOf: withUnsafeBytes(of: sampleRate.littleEndian) { Array($0) })
         header.append(contentsOf: withUnsafeBytes(of: byteRate.littleEndian) { Array($0) })

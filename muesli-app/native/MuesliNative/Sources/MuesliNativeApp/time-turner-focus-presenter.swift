@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Time Turner Focus Presenter
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import SwiftUI
 import MuesliCore

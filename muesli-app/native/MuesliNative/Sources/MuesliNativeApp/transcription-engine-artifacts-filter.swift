@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Transcription Engine Artifacts Filter
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. TRANSCRIPTION ENGINE ARTIFACTS FILTER
 /// Removes known model hallucination artifacts emitted on silence or blank input.
 /// Applied as post-processing after ASR, before filler word filtering.
 struct TranscriptionEngineArtifactsFilter {

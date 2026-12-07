@@ -1,9 +1,14 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Time Turner Settings View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import SwiftUI
 import Combine
 import UniformTypeIdentifiers
 import MuesliCore
 
+// MARK: - 2. TIME TURNER SETTINGS VIEW
 /// Shared by the dashboard sheet and Experimental settings.
 struct TimeTurnerSettingsView: View {
     let controller: MuesliController
@@ -165,10 +170,12 @@ struct TimeTurnerSettingsView: View {
     }
 }
 
+// MARK: - 3. TIME TURNER SETUP STEP
 enum TimeTurnerSetupStep: Int {
     case introduction, permissions, storage
 }
 
+// MARK: - 4. TIME TURNER SETUP VIEW
 struct TimeTurnerSetupView: View {
     let controller: MuesliController
     let appState: AppState
