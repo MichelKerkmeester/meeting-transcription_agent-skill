@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Product Analytics Model Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 @testable import MuesliNativeApp
 

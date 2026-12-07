@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Presentation Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import AppKit
 import Testing

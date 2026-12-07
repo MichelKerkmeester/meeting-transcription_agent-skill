@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Renderer Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import AVFoundation
 import Foundation

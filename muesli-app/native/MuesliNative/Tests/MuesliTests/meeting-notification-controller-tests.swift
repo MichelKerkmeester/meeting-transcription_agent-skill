@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Notification Controller Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Foundation
 import MuesliCore

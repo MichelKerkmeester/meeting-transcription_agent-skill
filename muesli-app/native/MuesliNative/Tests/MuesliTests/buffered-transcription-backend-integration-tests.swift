@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Buffered Transcription Backend Integration Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import FluidAudio
 import MuesliCore

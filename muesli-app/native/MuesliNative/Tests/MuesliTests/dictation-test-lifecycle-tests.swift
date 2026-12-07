@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Test Lifecycle Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import MuesliCore

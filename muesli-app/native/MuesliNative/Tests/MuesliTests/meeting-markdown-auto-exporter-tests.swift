@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Markdown Auto Exporter Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import PDFKit
 import Testing

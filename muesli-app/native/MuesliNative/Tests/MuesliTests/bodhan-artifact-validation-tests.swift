@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Bodhan Artifact Validation Tests
+// ───────────────────────────────────────────────────────────────
 import CryptoKit
 import Foundation
 import Testing

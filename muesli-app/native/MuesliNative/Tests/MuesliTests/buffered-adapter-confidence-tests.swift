@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Buffered Adapter Confidence Tests
+// ───────────────────────────────────────────────────────────────
 import FluidAudio
 import Testing
 import struct WhisperKit.WordTiming

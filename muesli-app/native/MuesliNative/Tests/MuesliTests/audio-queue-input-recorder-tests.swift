@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Audio Queue Input Recorder Tests
+// ───────────────────────────────────────────────────────────────
 import AudioToolbox
 import Foundation
 import Testing
@@ -76,7 +79,8 @@ struct AudioQueueInputRecorderTests {
         #expect(throws: Error.self) { try recorder.start() }
         driver.callbacks.wait()
         #expect(driver.disposals == 1)
-        #expect(driver.enqueueCalls == 3) // Teardown callbacks must not re-enqueue.
+        // Teardown callbacks must not re-enqueue.
+        #expect(driver.enqueueCalls == 3)
         recorder.cancel()
         #expect(driver.disposals == 1)
     }
@@ -120,7 +124,8 @@ struct AudioQueueInputRecorderTests {
         let url = try #require(recorder.stop())
         defer { try? FileManager.default.removeItem(at: url) }
         let data = try Data(contentsOf: url)
-        #expect(data.count == 46) // WAV header plus the callback's one Int16 sample.
+        // WAV header plus the callback's one Int16 sample.
+        #expect(data.count == 46)
         #expect(driver.enqueueCalls == 3)
         recorder.cancel()
         #expect(driver.disposals == 1)

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Summary Client Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import Foundation
 import MuesliCore
@@ -1538,7 +1541,8 @@ struct MeetingSummaryClientTests {
     func routesToOllama() async throws {
         var config = AppConfig()
         config.meetingSummaryBackend = "ollama"
-        config.ollamaURL = "http://localhost:1" // invalid port to force connection failure
+        // Invalid port to force connection failure
+        config.ollamaURL = "http://localhost:1"
         config.meetingSummaryRetryCount = 0
 
         do {

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Chat PDF Processing Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import CoreText
 import PDFKit

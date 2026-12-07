@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Med ASR Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Foundation
 import Testing
@@ -45,7 +48,8 @@ struct MedASRTests {
     @Test("Overlap trims form a continuous frame stream with no duplicate or missing boundary frame")
     func overlapBoundaries() throws {
         var windows = MedASRAudioWindows()
-        windows.append((0..<576_000).map(Float.init)) // 36 seconds
+        // 36 seconds
+        windows.append((0..<576_000).map(Float.init))
         let firstValue = windows.next(final: false)
         let first = try #require(firstValue)
         #expect(first.retainedFrames == 0..<449)

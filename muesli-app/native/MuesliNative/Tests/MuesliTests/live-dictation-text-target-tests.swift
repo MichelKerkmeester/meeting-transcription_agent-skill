@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Live Dictation Text Target Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 @testable import MuesliNativeApp
@@ -364,7 +367,8 @@ struct LiveDictationTextTargetTests {
             editor.focusUnavailable = false
             if change == 0 { editor.text += "user edit" }
             if change == 1 { editor.selection = NSRange(location: 2, length: 0) }
-            if change == 2 { target.focusTargetDidDepart() } // Known departure remains fatal even after return.
+            // Known departure remains fatal even after return.
+            if change == 2 { target.focusTargetDidDepart() }
             if change == 3 { target.cancel() }
         }
         #expect(await target.update(text: "must not insert") == false)
@@ -544,14 +548,16 @@ struct LiveDictationTextTargetTests {
         if !afterReturn { editor.afterFinalAcknowledgement = { editor.flushSelection() } }
         for text in ["hello", "hello world", "hello world " + String(repeating: "more words ", count: 40)] {
             #expect(await target.update(text: text))
-            editor.flushSelection() // A delayed AX setter may arrive after update returns.
+            // A delayed AX setter may arrive after update returns.
+            editor.flushSelection()
             target.textTargetDidChange()
             #expect(editor.selection == NSRange(location: 7 + text.utf16.count, length: 0))
             #expect(!target.isSuspended)
         }
         #expect(editor.selections == 0)
         #expect(editor.pendingSelection == nil)
-        #expect(editor.finalPastes.count > 3) // Includes multiple acknowledged chunks.
+        // Includes multiple acknowledged chunks.
+        #expect(editor.finalPastes.count > 3)
         let finalText = "hello world " + String(repeating: "more words ", count: 40) + "."
         #expect(await target.finish(text: finalText))
         editor.flushSelection()
@@ -674,15 +680,18 @@ struct LiveDictationTextTargetTests {
         var raw = "Work with Codex\n"
         switch reason {
         case 0: tree.classes = ["NotProseMirror"]
-        case 1: tree.children[0].classes = [] // Literally typed same hint.
+        // Literally typed same hint.
+        case 1: tree.children[0].classes = []
         case 2: tree.children[0].classes = ["placeholder-other"]
         case 3: tree.children.append(.init(role: "AXStaticText", text: "Actual text"))
         case 4: tree.children[0].children.append(.init(role: "AXImage", text: "Attachment"))
         case 5: tree.children[0].children.append(.init(role: "AXStaticText", text: "Actual text"))
-        case 6: tree.children[0].children[0].complete = false // Failed/unsupported read.
+        // Failed/unsupported read.
+        case 6: tree.children[0].children[0].complete = false
         case 7: tree.children[0].children[0].text = nil
         case 8: tree.children[0].children[0].children = [.init(role: "AXStaticText", text: "Hidden")]
-        case 9: raw = " Work with Codex\n" // Never trim user whitespace.
+        // Never trim user whitespace.
+        case 9: raw = " Work with Codex\n"
         case 10: tree.children[0].children.append(.init(role: "AXParagraph", children: [.init(role: "AXStaticText", text: "\n")]))
         case 11: tree.children[0].children = [.init(role: "AXStaticText", text: "Work with Codex\nOther")]
         default: tree.complete = false
@@ -709,12 +718,14 @@ struct LiveDictationTextTargetTests {
         editor.finalPasteEnabled = true
         editor.allowsEmptyLineSentinelRemoval = true
         editor.placeholderEvidence = LiveDictationTextTarget.generatedPlaceholderEvidence(rawValue: editor.text, root: Self.placeholderTree())
-        editor.placeholderEvidence.characterCount = 16 // Rendered text count isn't DOM content.
+        // Rendered text count isn't DOM content.
+        editor.placeholderEvidence.characterCount = 16
         editor.removesInitialPlaceholder = true
         let target = try #require(LiveDictationTextTarget(access: editor.access))
         if !finalOnly {
             #expect(await target.update(text: "This"))
-            editor.placeholderEvidence = .init() // Decoration disappears after insertion.
+            // Decoration disappears after insertion.
+            editor.placeholderEvidence = .init()
             #expect(await target.update(text: "This works"))
         }
         #expect(await target.finish(text: "This works."))
@@ -836,7 +847,8 @@ struct LiveDictationTextTargetTests {
         editor.allowsEmptyLineSentinelRemoval = true
         editor.placeholderEvidence = .init(value: editor.text, characterCount: 0)
         let target = try #require(LiveDictationTextTarget(access: editor.access))
-        #expect(await target.update(text: "Okay, I")) // host retained the initial value
+        // Host retained the initial value
+        #expect(await target.update(text: "Okay, I"))
         editor.afterPasteDispatch = { editor.text = "Okay, I continue" }
         #expect(await target.update(text: "Okay, I continue") == false)
         #expect(target.isSuspended)
@@ -894,7 +906,8 @@ struct LiveDictationTextTargetTests {
             let clock = PollClock()
             let target = try #require(LiveDictationTextTarget(access: editor.access, readbackTiming: clock.timing))
             clock.onWait = {
-                if change == 4 { return } // A missing ACK must time out, not repeat the paste.
+                // A missing ACK must time out, not repeat the paste.
+                if change == 4 { return }
                 editor.flushReplacement()
                 if change == 0 { editor.text += "user edit" }
                 if change == 1 { editor.selection = NSRange(location: 1, length: 0) }
@@ -985,7 +998,8 @@ struct LiveDictationTextTargetTests {
             let target = try #require(LiveDictationTextTarget(access: editor.access, readbackTiming: clock.timing))
             clock.onWait = {
                 editor.flushReplacement()
-                if change == 0 { editor.text = "Cat " } // Same length still cannot pass exact readback.
+                // Same length still cannot pass exact readback.
+                if change == 0 { editor.text = "Cat " }
                 if change == 1 { editor.selection = NSRange(location: 1, length: 0) }
                 if change == 2 { editor.focused = false }
                 if change == 3 { target.cancel() }
@@ -1028,7 +1042,8 @@ struct LiveDictationTextTargetTests {
         #expect(await target.update(text: "Can you check") == false)
         #expect(diagnostics.last == "keyboard_text_readback_timeout")
         #expect(editor.keyboardSteps == ["C", "an", " "])
-        editor.flushReplacement() // A late ACK must not revive the suspended target.
+        // A late ACK must not revive the suspended target.
+        editor.flushReplacement()
         #expect(await target.update(text: "Can you check") == false)
         #expect(await target.finish(text: "Can you check?") == false)
         #expect(editor.finalPastes.isEmpty)
@@ -1669,7 +1684,8 @@ struct LiveDictationTextTargetTests {
             #expect(!target.hasInsertedText)
             #expect(clock.ticks == 5)
             #expect(diagnostics.last == "keyboard_text_readback_timeout")
-            #expect(diagnostics.count == 2) // One mixed-state diagnostic, then timeout.
+            // One mixed-state diagnostic, then timeout.
+            #expect(diagnostics.count == 2)
             editor.flushSplitReplacement()
             #expect(await target.finish(text: "I am speaking.") == false)
             #expect(editor.keyboardSteps == ["I"])
@@ -1954,7 +1970,8 @@ struct LiveDictationTextTargetTests {
     @Test func chosenKeyboardNeverUsesAcceptedButIneffectiveAXTextSetter() async throws {
         let editor = Editor()
         editor.transport = .targetedKeyboard
-        editor.delayReplacement = true // AX setter would accept but not update its value.
+        // AX setter would accept but not update its value.
+        editor.delayReplacement = true
         let target = try #require(LiveDictationTextTarget(access: editor.access))
         #expect(await target.update(text: "hello"))
         #expect(editor.text == "Before hello after")
@@ -2053,7 +2070,8 @@ struct LiveDictationTextTargetTests {
         #expect(await target.update(text: "hello") == false)
         #expect(editor.keyboardSteps == ["h"])
         #expect(editor.text == "Before h after")
-        #expect(!target.hasInsertedText) // A dispatched event was not acknowledged.
+        // A dispatched event was not acknowledged.
+        #expect(!target.hasInsertedText)
         #expect(await target.finish(text: "final") == false)
         #expect(editor.replacements == 0)
     }

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Open Router Transcription Client Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 @testable import MuesliNativeApp

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Audio Graph Exception Bridge Tests
+// ───────────────────────────────────────────────────────────────
 import AVFoundation
 import AudioGraphExceptionBridge
 import CoreAudio

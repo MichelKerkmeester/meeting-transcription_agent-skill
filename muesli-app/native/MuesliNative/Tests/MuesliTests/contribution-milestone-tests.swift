@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Contribution Milestone Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 @testable import MuesliNativeApp

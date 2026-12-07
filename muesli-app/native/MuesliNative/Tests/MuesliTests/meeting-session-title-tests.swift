@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Session Title Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 @testable import MuesliNativeApp
 

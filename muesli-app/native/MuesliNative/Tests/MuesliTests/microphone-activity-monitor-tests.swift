@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Microphone Activity Monitor Tests
+// ───────────────────────────────────────────────────────────────
 import CoreAudio
 import Foundation
 import Testing

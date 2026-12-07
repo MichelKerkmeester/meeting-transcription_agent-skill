@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Fork Query Plan Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import SQLite3
 import Testing

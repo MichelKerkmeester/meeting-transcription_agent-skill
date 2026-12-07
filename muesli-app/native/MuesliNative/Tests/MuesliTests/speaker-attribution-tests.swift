@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Speaker Attribution Tests
+// ───────────────────────────────────────────────────────────────
 import FluidAudio
 import Testing
 import MuesliCore

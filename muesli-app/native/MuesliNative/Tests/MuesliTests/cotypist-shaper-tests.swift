@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Cotypist Shaper Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 @testable import MuesliNativeApp
 

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Exporter Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import PDFKit
 import Testing

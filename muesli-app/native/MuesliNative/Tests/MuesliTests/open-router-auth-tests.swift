@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Open Router Auth Tests
+// ───────────────────────────────────────────────────────────────
 import CryptoKit
 import Foundation
 import Testing

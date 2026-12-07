@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Insights Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Foundation
 @testable import MuesliCore
@@ -401,7 +404,8 @@ struct InsightsTests {
     @Test("empty history returns a complete zero-filled range")
     func emptyHistory() throws {
         let store = try makeStore()
-        let now = Date(timeIntervalSince1970: 1_784_092_800) // 2026-07-15T00:00:00Z
+        // 2026-07-15T00:00:00Z
+        let now = Date(timeIntervalSince1970: 1_784_092_800)
         let snapshot = try store.insightsSnapshot(range: .thirtyDays, now: now)
 
         #expect(snapshot.selected.totalWords == 0)

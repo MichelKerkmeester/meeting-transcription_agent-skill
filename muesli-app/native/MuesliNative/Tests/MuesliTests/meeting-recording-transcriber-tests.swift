@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Recording Transcriber Tests
+// ───────────────────────────────────────────────────────────────
 import AVFoundation
 import Foundation
 import FluidAudio

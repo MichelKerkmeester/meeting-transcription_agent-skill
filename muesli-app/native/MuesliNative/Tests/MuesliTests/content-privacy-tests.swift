@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Content Privacy Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import SQLite3

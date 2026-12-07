@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Buffered Microphone Capture Tests
+// ───────────────────────────────────────────────────────────────
 import AVFoundation
 import Foundation
 import Testing
@@ -147,9 +150,11 @@ struct StreamingMicRecorderBufferTests {
             #expect(abs(interval.flatMap(\.samples).count - Int((4096 * 16_000 / sampleRate).rounded())) <= 1)
             #expect(interval.first?.startFrame == Int64(cycle + 1) * 16_000)
             let drained = audio.count
-            recorder.drainAcceptedAudio() // An empty second fence must not duplicate converter output.
+            // An empty second fence must not duplicate converter output.
+            recorder.drainAcceptedAudio()
             #expect(audio.count == drained)
-            tap(input, AVAudioTime(hostTime: host)) // Paused input stays rejected.
+            // Paused input stays rejected.
+            tap(input, AVAudioTime(hostTime: host))
             recorder.resume()
         }
         let url = try #require(recorder.stop())
@@ -194,12 +199,14 @@ struct StreamingMicRecorderBufferTests {
         let oldTap = try recorder.testing_startWithTap(format: format)
         oldTap(input, time)
         recorder.pause()
-        oldTap(input, time) // Must not enter the converter.
+        // Must not enter the converter.
+        oldTap(input, time)
         let first = try #require(recorder.rotateFile())
         recorder.resume()
         oldTap(input, time)
         recorder.pause()
-        let second = try #require(recorder.stop()) // Pre-pause filter tail still belongs to the recording.
+        // Pre-pause filter tail still belongs to the recording.
+        let second = try #require(recorder.stop())
         defer {
             try? FileManager.default.removeItem(at: first)
             try? FileManager.default.removeItem(at: second)
@@ -211,7 +218,8 @@ struct StreamingMicRecorderBufferTests {
         let beforeReuse = delivered.count
         _ = try recorder.testing_startWithTap(format: format)
         oldTap(input, time)
-        #expect(recorder.stop() == nil) // Empty recordings are deliberately discarded.
+        // Empty recordings are deliberately discarded.
+        #expect(recorder.stop() == nil)
         #expect(delivered.count == beforeReuse)
 
         let tap = try recorder.testing_startWithTap(format: format)

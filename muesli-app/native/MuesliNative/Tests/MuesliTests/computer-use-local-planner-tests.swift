@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Computer Use Local Planner Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import ApplicationServices
 import Testing

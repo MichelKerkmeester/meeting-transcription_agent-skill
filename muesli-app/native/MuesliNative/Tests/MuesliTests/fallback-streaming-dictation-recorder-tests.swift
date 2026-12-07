@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Fallback Streaming Dictation Recorder Tests
+// ───────────────────────────────────────────────────────────────
 import CoreAudio
 import Foundation
 import Testing
@@ -235,7 +238,8 @@ struct FallbackStreamingDictationRecorderTests {
 }
 
 private final class FakeFallbackStreamingRecorder: StreamingDictationRecording, PausableStreamingDictationRecording, BufferedMicrophoneAdmissionControlling {
-    func drainAcceptedAudio() {} // This synchronous fake has no worker or buffered PCM.
+    // This synchronous fake has no worker or buffered PCM.
+    func drainAcceptedAudio() {}
     var shouldAdmitSamples: (() -> Bool)?
     var hasBufferedSampleAdmission = false
     var onAudioBuffer: (([Float]) -> Void)?

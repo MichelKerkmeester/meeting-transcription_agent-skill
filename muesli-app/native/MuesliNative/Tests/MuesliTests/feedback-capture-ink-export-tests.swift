@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Ink Export Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Testing
 @testable import MuesliCore

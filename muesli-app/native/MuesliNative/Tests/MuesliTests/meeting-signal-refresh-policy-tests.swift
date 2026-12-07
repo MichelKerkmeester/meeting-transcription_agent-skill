@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Signal Refresh Policy Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 @testable import MuesliNativeApp

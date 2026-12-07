@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictionary Browser Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import MuesliCore

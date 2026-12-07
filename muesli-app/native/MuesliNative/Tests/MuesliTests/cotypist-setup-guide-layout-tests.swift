@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Cotypist Setup Guide Layout Tests
+// ───────────────────────────────────────────────────────────────
 import CoreGraphics
 import Testing
 @testable import MuesliNativeApp

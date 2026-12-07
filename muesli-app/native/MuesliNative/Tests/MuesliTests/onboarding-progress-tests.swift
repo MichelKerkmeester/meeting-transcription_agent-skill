@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Onboarding Progress Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 @testable import MuesliNativeApp

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Lifecycle Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import AVFoundation
 import CoreAudio
@@ -104,7 +107,8 @@ struct FeedbackCaptureLifecycleTests {
             controller.finish()
             #expect(!controller.hasAttempt)
             #expect(!controller.ownsMicrophone)
-            picker.completion?(feedbackTarget()) // A retired picker may never start a capture.
+            // A retired picker may never start a capture.
+            picker.completion?(feedbackTarget())
             #expect(mic.starts == 0)
             #expect((try? store.list())?.isEmpty == true)
         }
@@ -402,8 +406,10 @@ struct FeedbackCaptureLifecycleTests {
             var menuOwnership: [Bool] = []
             let subject = try shortcutController(root: root, monitor: monitor, capture: capture,
                 menuRefresh: { menuOwnership.append(capture.ownsMicrophone) }, indicator: indicator)
-            _ = subject.feedbackCapture // Wire the actual owner's monitor, presentation and release callbacks.
-            capture.finalizer.stages = [] // This control fixture must not invoke installed speech models.
+            // Wire the actual owner's monitor, presentation and release callbacks.
+            _ = subject.feedbackCapture
+            // This control fixture must not invoke installed speech models.
+            capture.finalizer.stages = []
             subject.handleFeedbackCaptureToggle(permissions: { granted }, device: { nil })
             try await waitUntil { capture.state?.isRecording == true }
             #expect(menuOwnership == [true], "Accepted Start refreshes menu ownership once")
@@ -423,7 +429,8 @@ struct FeedbackCaptureLifecycleTests {
             #expect(capture.state?.isRecording == true, "Listener restart must preserve the admitted capture")
             press()
             #expect(capture.state?.isRecording == false, "The next chord PRESS must Finish before any release")
-            press() // Carbon repeats before full release cannot start another capture.
+            // Carbon repeats before full release cannot start another capture.
+            press()
             monitor.handleCombinationForTests(type: .keyUp, keyCode: 3, flags: [])
             await capture.shutdown()
             #expect(microphone.starts == 1 && microphone.stops == 1)
@@ -1023,7 +1030,8 @@ struct FeedbackCaptureLifecycleTests {
             let mic = FeedbackMicrophoneFixture()
             let attempt = FeedbackCaptureAttempt(target: feedbackTarget(), store: store)
             try attempt.install(device: nil, microphone: mic)
-            try await attempt.startMicrophone() // 1600 samples, host frames 16000..<17600.
+            // 1600 samples, host frames 16000..<17600.
+            try await attempt.startMicrophone()
             attempt.finishAdmission(through: 18_000)
             #expect(mic.shouldAdmitSamples?() == false)
             #expect(mic.nativeStopDrainRange?()?.upperBound == 18_000)

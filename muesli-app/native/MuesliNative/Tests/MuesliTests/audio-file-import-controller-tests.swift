@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Audio File Import Controller Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import Foundation
 import AVFoundation
@@ -27,7 +30,8 @@ struct AudioFileImportControllerTests {
         defer { try? FileManager.default.removeItem(at: wavURL) }
 
         #expect(duration > 0)
-        #expect(duration <= 2.5)  // allow small tolerance
+        // Allow small tolerance
+        #expect(duration <= 2.5)
 
         // Verify the output is a valid WAV with expected format
         let file = try AVAudioFile(forReading: wavURL)

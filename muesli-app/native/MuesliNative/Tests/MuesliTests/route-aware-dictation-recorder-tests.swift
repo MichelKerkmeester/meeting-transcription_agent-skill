@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Route Aware Dictation Recorder Tests
+// ───────────────────────────────────────────────────────────────
 import CoreAudio
 import Foundation
 import Testing
@@ -226,7 +229,7 @@ struct RouteAwareDictationRecorderTests {
             routeSwitchReturned.signal()
         }
 
-        // The switch no longer cancels the outgoing slot's in-flight prepare,
+        // The switch does not cancel the outgoing slot's in-flight prepare,
         // so it returns promptly instead of waiting for teardown.
         #expect(routeSwitchReturned.wait(timeout: .now() + 0.5) == .success)
         finishPrepare.signal()

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Credential Migration Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import MuesliCore

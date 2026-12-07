@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Backend Preparation Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 @testable import MuesliNativeApp
 

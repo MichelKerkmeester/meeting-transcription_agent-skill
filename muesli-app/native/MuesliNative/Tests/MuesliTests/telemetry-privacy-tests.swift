@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Telemetry Privacy Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 @testable import MuesliNativeApp
@@ -38,7 +41,8 @@ struct TelemetryPrivacyTests {
             #expect(!gate.isDisabled)
             let clean = try #require(gate.filter(batch([gate.parameters])))
             #expect(!String(decoding: clean, as: UTF8.self).contains(TelemetryPrivacyGate.localMarker))
-            #expect(gate.filter(try batch([[:]])) != nil) // pre-upgrade backlog
+            // Pre-upgrade backlog
+            #expect(gate.filter(try batch([[:]])) != nil)
         }
     }
 

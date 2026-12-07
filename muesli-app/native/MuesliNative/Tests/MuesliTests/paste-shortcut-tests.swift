@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Paste Shortcut Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Carbon
 import MuesliCore
@@ -52,7 +55,8 @@ struct PasteShortcutTests {
     @Test("system layouts resolve without changing the user's selected input source",
           arguments: ["com.apple.keylayout.US", "com.apple.keylayout.Dvorak", "com.apple.keylayout.DVORAK-QWERTYCMD", "com.apple.keylayout.Colemak"])
     func installedLayout(identifier: String) throws {
-        _ = NSApplication.shared // TIS requires AppKit initialization in a CLI test host.
+        // TIS requires AppKit initialization in a CLI test host.
+        _ = NSApplication.shared
         let filter = [kTISPropertyInputSourceID as String: identifier] as CFDictionary
         let sources = try #require(TISCreateInputSourceList(filter, true)?.takeRetainedValue() as? [TISInputSource])
         let source = try #require(sources.first, "macOS built-in layout \(identifier) must be available")
@@ -218,7 +222,8 @@ struct PasteShortcutTests {
         for wasRunning in [false, true] {
             var suspension = HotkeyCaptureSuspension()
             suspension.begin(wasRunning: wasRunning)
-            suspension.begin(wasRunning: !wasRunning) // nested refresh cannot change ownership
+            // Nested refresh cannot change ownership
+            suspension.begin(wasRunning: !wasRunning)
             #expect(suspension.isSuspended)
             let resumed = suspension.end()
             #expect(resumed == wasRunning)
@@ -243,7 +248,8 @@ struct PasteShortcutTests {
         #expect(recorder.isRecording)
         _ = handler?(try keyEvent(.keyDown, key: 53))
         #expect(!recorder.isRecording)
-        recorder.cancel() // same path as onDisappear/app deactivation
+        // Same path as onDisappear/app deactivation
+        recorder.cancel()
         #expect(removed == 1)
         #expect(released == 1)
         #expect(committed == 0)

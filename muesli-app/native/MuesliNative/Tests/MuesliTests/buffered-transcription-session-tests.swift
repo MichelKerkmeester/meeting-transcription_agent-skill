@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Buffered Transcription Session Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 @testable import MuesliNativeApp
@@ -87,7 +90,8 @@ struct BufferedTranscriptionSessionTests {
         let output = BufferedPreviewOutput()
         let decoder = BufferedWindowSequence([window(initial), window(initial), window(revised), window(revised)])
         var config = BufferedTranscriptionSession.Configuration.whisper
-        config.windowSamples = 15 * 16_000 // keep these reduced hypotheses at one PCM origin
+        // Keep these reduced hypotheses at one PCM origin
+        config.windowSamples = 15 * 16_000
         let session = BufferedTranscriptionSession(configuration: config, decode: { await decoder.decode($0) },
             onUpdate: { output.update($0) }, onFailure: { output.fail($0) }, onDiagnostic: { output.diagnostic($0) })
         var updates = output.updates.stream.makeAsyncIterator()
@@ -142,11 +146,14 @@ struct BufferedTranscriptionSessionTests {
         }, onUpdate: { output.update($0) }, onFailure: { output.fail($0) },
         onDiagnostic: { output.diagnostic($0) })
         var updates = output.updates.stream.makeAsyncIterator()
-        session.enqueue(Array(repeating: 0.2, count: 91_520)) // 5.72 seconds
+        // 5.72 seconds
+        session.enqueue(Array(repeating: 0.2, count: 91_520))
         #expect(await updates.next()?.committedText == "")
-        session.enqueue(Array(repeating: 0.2, count: 17_600)) // 6.82 seconds
+        // 6.82 seconds
+        session.enqueue(Array(repeating: 0.2, count: 17_600))
         #expect(await updates.next()?.committedText == "")
-        session.enqueue(Array(repeating: 0.2, count: 17_600)) // 7.92 seconds: no 8-second decode
+        // 7.92 seconds: no 8-second decode
+        session.enqueue(Array(repeating: 0.2, count: 17_600))
         #expect(await updates.next()?.committedText == (change == "none" ? "- Diff means" : ""))
         #expect(session.diagnostics.receivedSamples < BufferedTranscriptionSession.Configuration.whisper.windowSamples)
         if change == "none" {
@@ -1348,7 +1355,8 @@ struct BufferedTranscriptionSessionTests {
         #expect(deferred?.committedText == committed?.committedText)
         #expect(!session.diagnostics.closed)
         #expect(output.failures == 0)
-        await session.finish() // No new audio can resolve the ambiguous occurrence.
+        // No new audio can resolve the ambiguous occurrence.
+        await session.finish()
         #expect(output.failures == 1)
         #expect(output.values.last == deferred)
     }
@@ -1660,7 +1668,8 @@ struct BufferedTranscriptionSessionTests {
         let session = BufferedTranscriptionSession(decode: { await decoder.decode($0) },
             onUpdate: { output.update($0) }, onFailure: { output.fail($0) }, onDiagnostic: { output.diagnostic($0) })
         var updates = output.updates.stream.makeAsyncIterator()
-        session.enqueue(Array(repeating: 0.2, count: 198_400)) // 12.4 seconds
+        // 12.4 seconds
+        session.enqueue(Array(repeating: 0.2, count: 198_400))
         _ = await updates.next()
         session.enqueue(Array(repeating: 0.2, count: 16_000))
         #expect(await updates.next()?.committedText == "net new code and")
@@ -1695,7 +1704,8 @@ struct BufferedTranscriptionSessionTests {
         let session = BufferedTranscriptionSession(decode: { await decoder.decode($0) },
             onUpdate: { output.update($0) }, onFailure: { output.fail($0) }, onDiagnostic: { output.diagnostic($0) })
         var updates = output.updates.stream.makeAsyncIterator()
-        session.enqueue(Array(repeating: 0.2, count: 86_400)) // 5.4 seconds
+        // 5.4 seconds
+        session.enqueue(Array(repeating: 0.2, count: 86_400))
         _ = await updates.next()
         session.enqueue(Array(repeating: 0.2, count: 16_000))
         #expect(await updates.next()?.committedText == "environment just")
@@ -1803,7 +1813,8 @@ struct BufferedTranscriptionSessionTests {
         let session = BufferedTranscriptionSession(decode: { await decoder.decode($0) },
             onUpdate: { output.update($0) }, onFailure: { output.fail($0) }, onDiagnostic: { output.diagnostic($0) })
         var updates = output.updates.stream.makeAsyncIterator()
-        session.enqueue(Array(repeating: 0.2, count: 54_400)) // 3.4 seconds
+        // 3.4 seconds
+        session.enqueue(Array(repeating: 0.2, count: 54_400))
         _ = await updates.next()
         session.enqueue(Array(repeating: 0.2, count: 16_000))
         #expect(await updates.next()?.committedText == "and analyzing if")

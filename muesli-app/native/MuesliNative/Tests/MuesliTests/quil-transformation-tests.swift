@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Quil Transformation Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import AVFoundation
 import Foundation
@@ -246,7 +249,8 @@ struct QuilAvailabilityGateTests {
         }
         #expect(!attempt())
         #expect(!enabled)
-        #expect(!attempt()) // A queued prepare or toggle callback after disablement.
+        // A queued prepare or toggle callback after disablement.
+        #expect(!attempt())
         #expect(prompts == 1)
         #expect(hotkeyReconfigurations == 1)
     }

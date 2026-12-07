@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Audio Ducking Controller Tests
+// ───────────────────────────────────────────────────────────────
 import CoreAudio
 import Foundation
 import Testing

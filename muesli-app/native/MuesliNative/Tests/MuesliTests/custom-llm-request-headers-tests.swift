@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Custom LLM Request Headers Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import MuesliCore

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Audio Session Manager Tests
+// ───────────────────────────────────────────────────────────────
 import CoreAudio
 import Foundation
 import MuesliCore

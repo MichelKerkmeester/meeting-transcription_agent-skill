@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Templates Default Fallback Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import MuesliCore
 @testable import MuesliNativeApp

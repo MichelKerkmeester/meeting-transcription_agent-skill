@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Gemma Audio Evaluation Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MLX
 import Testing

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: QoL Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Testing
 import Foundation
@@ -939,7 +942,8 @@ struct FloatingIndicatorPointerInteractionTests {
         let settledReads = reads
         try await Task.sleep(for: .milliseconds(500))
         #expect(reads == settledReads)
-        try deliverExit(to: pill) // A spurious exit while still inside checks once.
+        // A spurious exit while still inside checks once.
+        try deliverExit(to: pill)
         try await Task.sleep(for: .milliseconds(300))
         let afterExitReads = reads
         #expect(afterExitReads > settledReads)
@@ -1171,7 +1175,8 @@ struct FloatingIndicatorPointerInteractionTests {
         indicator.pointerInteractionBegan()
         indicator.showLoading("Generating a much longer summary stage…")
         #expect(indicator.currentFrame == frame)
-        indicator.hideLoading() // A cancelled import must not reappear on mouse-up.
+        // A cancelled import must not reappear on mouse-up.
+        indicator.hideLoading()
         indicator.pointerInteractionEnded()
     }
 
@@ -1240,7 +1245,6 @@ struct OpenAILogoShapeTests {
         let large = shape.path(in: CGRect(x: 0, y: 0, width: 100, height: 100))
         #expect(!small.isEmpty)
         #expect(!large.isEmpty)
-        // Larger rect should produce a larger bounding box
         #expect(large.boundingRect.width > small.boundingRect.width)
     }
 

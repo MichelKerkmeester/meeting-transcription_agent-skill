@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Global Search Worker Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import MuesliCore

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Pill Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import SwiftUI
 import Testing

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Title Layout Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import SwiftUI
 import Testing

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Live Dictation Final Paste Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Testing
 @testable import MuesliNativeApp
@@ -255,7 +258,7 @@ struct LiveDictationFinalPasteTests {
                     }
                 }
                 // Other guards deliberately change while this still returns true:
-                // a successful async focus check cannot authorize a stale layout,
+                // A successful async focus check cannot authorize a stale layout,
                 // process, clipboard generation, or cancelled operation.
                 return focused
             }, acknowledge: {

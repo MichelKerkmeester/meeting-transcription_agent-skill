@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Template File Operations Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import os
 import Testing

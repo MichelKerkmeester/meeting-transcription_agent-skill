@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Session Diagnostics Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 import Testing

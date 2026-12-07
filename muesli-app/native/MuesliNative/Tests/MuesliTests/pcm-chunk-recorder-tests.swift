@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: PCM Chunk Recorder Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 @testable import MuesliNativeApp

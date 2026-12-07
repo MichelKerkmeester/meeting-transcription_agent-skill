@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Buffered Dictation Finalizer Tests
+// ───────────────────────────────────────────────────────────────
 import AVFoundation
 import Foundation
 import MuesliCore

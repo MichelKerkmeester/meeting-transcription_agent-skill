@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meetings Navigation Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import AppKit
 import Foundation
@@ -1101,10 +1104,12 @@ struct MeetingsNavigationTests {
         #expect(controller.beginModelFileMutation() == nil)
         #expect(controller.appState.meetingRetranscriptions[id]?.phase == .cancelled)
         #expect(!controller.canRetranscribeMeeting(meeting))
-        #expect(controller.canDeleteMeeting(meeting)) // job registry was drained by defer
+        // Job registry was drained by defer
+        #expect(controller.canDeleteMeeting(meeting))
         #expect(try store.meeting(id: id)?.rawTranscript == "Original transcript")
         #expect(try store.meeting(id: id)?.formattedNotes == "Original notes")
-        await controller.cancelMeetingRetranscriptionsForShutdown() // idempotent drain
+        // Idempotent drain
+        await controller.cancelMeetingRetranscriptionsForShutdown()
     }
 
     @Test("meeting video lookup and deletion stay within meeting storage", arguments: [false, true])
@@ -1202,7 +1207,8 @@ struct MeetingsNavigationTests {
         let meeting = try #require(try store.meeting(id: id))
         #expect(!MeetingDetailView.showsRecordingRecoveryAction(for: meeting))
         let controller = makeController(dictationStore: store)
-        #expect(controller.canRetranscribeMeeting(meeting)) // Overflow action remains available.
+        // Overflow action remains available.
+        #expect(controller.canRetranscribeMeeting(meeting))
         let failedID = try store.createLiveMeeting(title: "Failed", calendarEventID: nil, startTime: Date())
         try store.updateMeetingManualNotes(id: failedID, manualNotes: "Keep draft")
         controller.resolveLiveMeetingAfterStopFailure(id: failedID)
@@ -1293,7 +1299,8 @@ struct MeetingsNavigationTests {
         #expect(try store.meeting(id: id)?.status == .failed)
         #expect(!FileManager.default.fileExists(atPath: reference.path))
         #expect(FileManager.default.fileExists(atPath: audio.path))
-        recovered.recoverRetainedMeetingRecordings() // Idempotent after success.
+        // Idempotent after success.
+        recovered.recoverRetainedMeetingRecordings()
         #expect(try store.meeting(id: id)?.savedRecordingPath == recoveredPath)
     }
 
@@ -1383,7 +1390,8 @@ struct MeetingsNavigationTests {
         try malformed.write(to: unreadable)
 
         controller.recoverRetainedMeetingRecordings()
-        controller.recoverRetainedMeetingRecordings() // Cleanup is idempotent.
+        // Cleanup is idempotent.
+        controller.recoverRetainedMeetingRecordings()
         #expect(!FileManager.default.fileExists(atPath: MeetingRecordingRecoveryReference.url(for: missingAudio).path))
         #expect(FileManager.default.fileExists(atPath: MeetingRecordingRecoveryReference.url(for: foreignAudio).path))
         #expect(try Data(contentsOf: unreadable) == malformed)

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Test Credential Vault
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 @testable import MuesliNativeApp

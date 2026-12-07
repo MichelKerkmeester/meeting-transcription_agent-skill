@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Auto Stop Policy Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 @testable import MuesliNativeApp
@@ -548,14 +551,17 @@ struct MeetingAutoStopPolicyTests {
     @Test("manual reminder waits a full quiet period, including an initially empty transcript")
     func manualReminderDeadline() {
         var state = MeetingSignalLossPromptState()
-        #expect(state.inactivityDeadline == nil) // Still preparing.
-        state.noteTranscriptActivity(now: now) // Recording became active.
+        // Still preparing.
+        #expect(state.inactivityDeadline == nil)
+        // Recording became active.
+        state.noteTranscriptActivity(now: now)
         #expect(state.inactivityDeadline == now.addingTimeInterval(45))
         #expect(state.hasRecentTranscriptActivity(now: now.addingTimeInterval(44.9), quietPeriod: 45))
         #expect(!state.hasRecentTranscriptActivity(now: now.addingTimeInterval(45), quietPeriod: 45))
         state.noteTranscriptActivity(now: now.addingTimeInterval(30))
         #expect(state.inactivityDeadline == now.addingTimeInterval(75))
-        state.resetForRecording() // Stop/discard or a different recording.
+        // Stop/discard or a different recording.
+        state.resetForRecording()
         #expect(state.inactivityDeadline == nil)
     }
 

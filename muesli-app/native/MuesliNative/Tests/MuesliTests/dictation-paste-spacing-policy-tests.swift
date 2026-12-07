@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Paste Spacing Policy Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 @testable import MuesliNativeApp
 

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Permission Restart Recovery Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Foundation
 import Testing
@@ -23,7 +26,8 @@ struct PermissionRestartRecoveryTests {
         #expect(reopened.consume(fallbackToPermissions: true) == .timeTurnerPermissions)
         #expect(reopened.consume(fallbackToPermissions: true) == .permissions)
         store.save(.timeTurnerPermissions)
-        store.clear() // Explicitly leaving or finishing setup cancels restoration.
+        // Explicitly leaving or finishing setup cancels restoration.
+        store.clear()
         #expect(reopened.consume(fallbackToPermissions: false) == nil)
         defaults.set("future-destination", forKey: "permissionRestart.destination")
         #expect(reopened.consume(fallbackToPermissions: true) == .permissions)
@@ -40,7 +44,8 @@ struct PermissionRestartRecoveryTests {
         var date = Date(timeIntervalSince1970: 1_000_000)
         let store = PermissionRestartResumeStore(defaults: defaults, now: { date })
         store.save(.timeTurnerPermissions)
-        date.addTimeInterval(120) // Includes the existing relaunch helper's bounded wait.
+        // Includes the existing relaunch helper's bounded wait.
+        date.addTimeInterval(120)
         let reopened = PermissionRestartResumeStore(defaults: defaults, now: { date })
         #expect(reopened.consume(fallbackToPermissions: false) == .timeTurnerPermissions)
         store.save(.timeTurnerPermissions)
@@ -122,12 +127,14 @@ struct PermissionRestartRecoveryTests {
     func requiresSettingsVisitAfterRequest() {
         let recovery = PermissionRestartRecovery()
         let settings = AccessibilityPermissionGuidePresentationPolicy.systemSettingsBundleID
-        recovery.applicationActivated(bundleID: settings) // A visit before the request is unrelated.
+        // A visit before the request is unrelated.
+        recovery.applicationActivated(bundleID: settings)
         recovery.requested(.screenRecording, wasGranted: false)
         recovery.applicationActivated(bundleID: "com.apple.finder")
         #expect(recovery.takeNotice().isEmpty)
         recovery.applicationActivated(bundleID: settings)
-        #expect(recovery.takeNotice().isEmpty) // The abandoned request was consumed.
+        // The abandoned request was consumed.
+        #expect(recovery.takeNotice().isEmpty)
         recovery.requested(.screenRecording, wasGranted: false)
         recovery.applicationActivated(bundleID: settings)
         #expect(recovery.takeNotice() == [.screenRecording])
@@ -150,7 +157,8 @@ struct PermissionRestartRecoveryTests {
         #expect(recovery.takeNotice() == [.screenRecording])
         recovery.requested(.screenRecording, wasGranted: false)
         recovery.applicationActivated(bundleID: settings)
-        date.addTimeInterval(-1) // Clock rollback must not prolong an intent.
+        // Clock rollback must not prolong an intent.
+        date.addTimeInterval(-1)
         #expect(recovery.takeNotice().isEmpty)
     }
 

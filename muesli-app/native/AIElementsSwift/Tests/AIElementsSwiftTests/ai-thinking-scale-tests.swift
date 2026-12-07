@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Thinking Scale Tests
+// ───────────────────────────────────────────────────────────────
 import XCTest
 @testable import AIElementsSwift
 
@@ -41,7 +44,8 @@ final class AIThinkingScaleTests: XCTestCase {
         var drag = AIThinkingDragState()
         drag.begin(at: 0)
         XCTAssertNil(drag.update(1, choices: choices, selectedID: "low"))
-        drag.cancel() // A provider/model or supported-choice change cancels the gesture.
+        // A provider/model or supported-choice change cancels the gesture.
+        drag.cancel()
         XCTAssertNil(drag.finish(choices: choices, selectedID: "low"))
         drag.begin(at: 0)
         XCTAssertNil(drag.finish(choices: choices, selectedID: "low"))

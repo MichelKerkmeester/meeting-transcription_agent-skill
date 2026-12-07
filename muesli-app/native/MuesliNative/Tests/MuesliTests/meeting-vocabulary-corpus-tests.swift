@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Vocabulary Corpus Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import Foundation
 import MuesliCore

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat History Loading Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Observation
 import SQLite3

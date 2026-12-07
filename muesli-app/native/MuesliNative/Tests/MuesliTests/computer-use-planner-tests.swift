@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Computer Use Planner Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import CoreGraphics
 import MuesliCore
@@ -550,7 +553,8 @@ struct ComputerUsePlannerRuntimeTests {
         let runtime = ComputerUsePlannerRuntime(config: AppConfig(), timeoutSeconds: 10, now: { clock },
             observe: { _, _, _ in Self.observation() },
             plan: { _ in
-                clock += 100 // much longer than the execution allowance
+                // Much longer than the execution allowance
+                clock += 100
                 calls += 1
                 return ComputerUsePlannerResponse(toolCall: calls == 1
                     ? ComputerUseToolCall(tool: .launchApp, appName: "Chrome")

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Typography Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import CoreText
 import Testing

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Live Dictation Keyboard Input Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Carbon
 import Testing

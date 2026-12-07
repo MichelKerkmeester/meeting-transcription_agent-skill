@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Qwen3 Vendor Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import Foundation
 @testable import MuesliCore

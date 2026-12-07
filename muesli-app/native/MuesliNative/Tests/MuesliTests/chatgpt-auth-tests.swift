@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: ChatGPT Auth Tests
+// ───────────────────────────────────────────────────────────────
 import CryptoKit
 import Foundation
 import Testing

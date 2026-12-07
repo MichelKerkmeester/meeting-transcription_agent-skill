@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Model Download Coordinator Tests
+// ───────────────────────────────────────────────────────────────
 import CryptoKit
 import Foundation
 import Testing

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Notes Inline Markdown Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import AppKit
 import SwiftUI
@@ -83,7 +86,8 @@ struct MeetingNotesInlineMarkdownTests {
         coordinator.onSelectionChange = { selected = $0; publications += 1 }
         textView.setSelectedRange(NSRange(location: 0, length: 5))
         coordinator.textViewDidChangeSelection(Notification(name: NSTextView.didChangeSelectionNotification, object: textView))
-        #expect(selected == nil) // No SwiftUI state writes during an AppKit update.
+        // No SwiftUI state writes during an AppKit update.
+        #expect(selected == nil)
         await withCheckedContinuation { continuation in
             DispatchQueue.main.async { continuation.resume() }
         }

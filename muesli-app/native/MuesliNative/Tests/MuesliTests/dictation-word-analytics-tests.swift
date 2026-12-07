@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Word Analytics Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import SQLite3

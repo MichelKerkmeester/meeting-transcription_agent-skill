@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Input Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import AVFoundation
 import Foundation

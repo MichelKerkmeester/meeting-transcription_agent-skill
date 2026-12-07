@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Gemma Native Audio Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import MLX
@@ -291,7 +294,8 @@ struct GemmaNativeAudioTests {
             let task = Task { try await engine.transcribe(wavURL: URL(fileURLWithPath: clip.wav), model: .e2b) }
             task.cancel()
             do { _ = try await task.value; Issue.record("Cancelled transcription succeeded") }
-            catch is CancellationError {} // Expected; no reload after shutdown.
+            // Expected; no reload after shutdown.
+            catch is CancellationError {}
         }
     }
     @Test func pairedMTPAudio() async throws {

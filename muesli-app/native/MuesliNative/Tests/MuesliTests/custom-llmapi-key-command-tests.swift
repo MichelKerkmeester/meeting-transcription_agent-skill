@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Custom LLMAPI Key Command Tests
+// ───────────────────────────────────────────────────────────────
 import Darwin
 import Foundation
 import Testing

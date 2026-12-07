@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Window Appearance Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Foundation
 import MuesliCore

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Transcription Selection Observation Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Observation
 import Testing
@@ -116,7 +119,7 @@ struct MeetingTranscriptionSelectionObservationTests {
         }
 
         // Settings calls this from onAppear. An unchanged refresh must not notify
-        // observers, or SwiftUI keeps re-rendering the dashboard (#632).
+        // observers, or SwiftUI keeps re-rendering the dashboard.
         let flag = ObservationInvalidationFlag()
         withObservationTracking {
             _ = controller.appState.config

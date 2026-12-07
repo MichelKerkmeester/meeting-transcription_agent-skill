@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation App Formatting Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Foundation
 import MuesliCore

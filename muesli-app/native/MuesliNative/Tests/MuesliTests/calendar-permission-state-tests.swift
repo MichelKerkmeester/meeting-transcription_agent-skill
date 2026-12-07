@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Calendar Permission State Tests
+// ───────────────────────────────────────────────────────────────
 import EventKit
 import Testing
 @testable import MuesliNativeApp

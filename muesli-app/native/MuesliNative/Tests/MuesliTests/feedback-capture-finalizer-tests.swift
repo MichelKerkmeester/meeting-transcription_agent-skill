@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Finalizer Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Foundation
 import Testing
@@ -71,7 +74,8 @@ struct FeedbackCaptureFinalizerTests {
             try await controller.retryTranscription(id: capture.id)
             let saved = try store.manifest(id: capture.id)
             #expect(saved.transcript?.text == "Retried successfully")
-            #expect(saved.audio == "narration.wav") // There is no verified video to replace it.
+            // There is no verified video to replace it.
+            #expect(saved.audio == "narration.wav")
             #expect(!saved.failures.contains { $0.stage == "transcribe" })
             #expect(try store.list().count == 1)
             let summary = try String(contentsOf: store.mediaURL(id: capture.id, path: "summary.md"), encoding: .utf8)

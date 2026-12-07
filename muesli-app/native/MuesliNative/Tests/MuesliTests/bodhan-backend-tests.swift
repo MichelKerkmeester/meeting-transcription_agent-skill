@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Bodhan Backend Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 import FluidAudio
@@ -148,7 +151,8 @@ struct BodhanBackendTests {
     func supportedLanguages() {
         let core = BodhanLanguage.choices(for: BodhanModel.core.rawValue)
         let flex = BodhanLanguage.choices(for: BodhanModel.flex.rawValue)
-        #expect(core.count == 26) // 25 languages plus auto-detect.
+        // 25 languages plus auto-detect.
+        #expect(core.count == 26)
         #expect(flex.count == 28)
         #expect(core.contains(.english) && core.contains(.automatic))
         #expect(!core.contains(.chhattisgarhi) && flex.contains(.chhattisgarhi))

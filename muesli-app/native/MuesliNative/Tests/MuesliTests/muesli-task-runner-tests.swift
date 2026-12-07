@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Task Runner Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import SQLite3
@@ -775,7 +778,8 @@ struct MuesliTaskRunnerTests {
         let replay = try #require(JSONSerialization.jsonObject(with: requests[1].inputItems) as? [[String: Any]])
         #expect(replay.contains { $0["type"] as? String == "function_call_output" && $0["call_id"] as? String == "read-1" })
         #expect(String(decoding: requests[1].inputItems, as: UTF8.self).contains("release checklist"))
-        #expect(checks >= 5) // Before/after inference, plus source read.
+        // Before/after inference, plus source read.
+        #expect(checks >= 5)
         #expect(await probe.plainCalls == 0)
     }
 

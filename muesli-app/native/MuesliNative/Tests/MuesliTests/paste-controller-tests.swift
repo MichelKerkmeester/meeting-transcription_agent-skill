@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Paste Controller Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import AppKit
 @testable import MuesliNativeApp
@@ -84,11 +87,9 @@ struct PasteControllerTests {
         // typeText iterates Character.utf16, so verify round-trip is exact.
         let delta = " hello"
         let utf16 = Array(delta.utf16)
-        // First code unit must be a space
         #expect(utf16.first == UInt16((" " as Unicode.Scalar).value))
         // All BMP characters: count == Swift character count
         #expect(utf16.count == delta.count)
-        // Full round-trip
         let roundTripped = utf16.map { Character(Unicode.Scalar($0)!) }
         #expect(String(roundTripped) == delta)
     }

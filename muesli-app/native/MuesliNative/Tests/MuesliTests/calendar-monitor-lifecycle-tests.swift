@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Calendar Monitor Lifecycle Tests
+// ───────────────────────────────────────────────────────────────
 import EventKit
 import Foundation
 import Testing

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Store Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import CloudKit
 import Foundation
@@ -45,7 +48,8 @@ struct DictationStoreTests {
                 answer: "Answer \(index)", timestamp: "2026-10-31T10:00:00Z", backend: "test", model: "synthetic")
         }
         for turn in turns { try store.appendQuillTurn(sessionID: session, turn: turn) }
-        try store.appendQuillTurn(sessionID: session, turn: turns[0]) // duplicate callback
+        // Duplicate callback
+        try store.appendQuillTurn(sessionID: session, turn: turns[0])
         try store.updateQuillQuestion(turnID: turns[0].id, question: "Late transcript")
         let reopened = DictationStore(databaseURL: store.resolvedDatabaseURL)
         try reopened.migrateIfNeeded()
@@ -54,9 +58,11 @@ struct DictationStoreTests {
         guard case .quill(let record) = try #require(entries.first) else { Issue.record("Missing conversation"); return }
         #expect(record.sessionID == session)
         #expect(record.turnCount == 9)
-        #expect(record.turns.count == 2) // bounded Timeline preview
+        // Bounded Timeline preview
+        #expect(record.turns.count == 2)
         let full = try #require(try reopened.quillConversation(id: record.id))
-        #expect(full.turns.map(\.id) == turns.map(\.id)) // full history survives
+        // Full history survives
+        #expect(full.turns.map(\.id) == turns.map(\.id))
         #expect(record.turns[0].question == "Late transcript")
         #expect(record.turns.last?.answer == "Answer 8")
         #expect(try reopened.textRecordsForSyncMigration(kind: .dictation).isEmpty)
@@ -318,7 +324,8 @@ struct DictationStoreTests {
     @Test("migration creates tables without error")
     func migration() throws {
         let store = try makeStore()
-        try store.migrateIfNeeded() // idempotent
+        // Idempotent
+        try store.migrateIfNeeded()
     }
 
     @Test("CloudKit engine state persists independently by key")
@@ -2337,7 +2344,8 @@ struct DictationStoreTests {
         try store.updateMeetingNotes(id: rows.first!.id, formattedNotes: "New notes")
 
         let updated = try store.recentMeetings(limit: 1)
-        #expect(updated.first!.title == "Original Title") // title unchanged
+        // Title unchanged
+        #expect(updated.first!.title == "Original Title")
         #expect(updated.first!.formattedNotes == "New notes")
     }
 
@@ -2625,7 +2633,8 @@ struct DictationStoreTests {
     func dictationStreaksIgnoreDeletedRecords() throws {
         let store = try makeStore()
 
-        let firstDay = Date(timeIntervalSince1970: 1_767_225_600) // 2026-01-01T00:00:00Z
+        // 2026-01-01T00:00:00Z
+        let firstDay = Date(timeIntervalSince1970: 1_767_225_600)
         let deletedMiddleDay = firstDay.addingTimeInterval(86_400)
         let thirdDay = firstDay.addingTimeInterval(86_400 * 2)
         try store.insertDictation(
@@ -2970,7 +2979,8 @@ struct DictationStoreTests {
 
         let updated = try store.recentMeetings(limit: 1)
         #expect(updated.first!.title == "Edited Title")
-        #expect(updated.first!.formattedNotes == "## Notes\nKeep these") // notes unchanged
+        // Notes unchanged
+        #expect(updated.first!.formattedNotes == "## Notes\nKeep these")
     }
 
     @Test("update meeting saved recording path stores the retained file location")
@@ -3074,7 +3084,8 @@ struct DictationStoreTests {
 
         let folderID = try store.createFolder(name: "Team")
         let meeting = try store.recentMeetings(limit: 1).first!
-        #expect(meeting.folderID == nil) // starts unfiled
+        // Starts unfiled
+        #expect(meeting.folderID == nil)
 
         try store.moveMeeting(id: meeting.id, toFolder: folderID)
 
@@ -3131,8 +3142,10 @@ struct DictationStoreTests {
         try store.deleteFolder(id: folderID)
 
         let meeting = try store.recentMeetings(limit: 1).first!
-        #expect(meeting.folderID == nil) // moved to unfiled
-        #expect(meeting.title == "Meeting A") // meeting still exists
+        // Moved to unfiled
+        #expect(meeting.folderID == nil)
+        // Meeting still exists
+        #expect(meeting.title == "Meeting A")
     }
 
     @Test("new meetings have nil folderID by default")
@@ -3450,7 +3463,8 @@ struct DictationStoreTests {
         let counts = try store.meetingCounts()
         #expect(counts.total == 3)
         #expect(counts.byFolder[child] == 2)
-        #expect(counts.byFolder[parent] == 3) // 1 direct + 2 from child
+        // 1 direct + 2 from child
+        #expect(counts.byFolder[parent] == 3)
         #expect(counts.directByFolder[parent] == 1)
         #expect(counts.directByFolder[child] == 2)
     }

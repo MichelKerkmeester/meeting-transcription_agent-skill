@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Contact Identity Tests
+// ───────────────────────────────────────────────────────────────
 import Contacts
 import Testing
 @testable import MuesliNativeApp

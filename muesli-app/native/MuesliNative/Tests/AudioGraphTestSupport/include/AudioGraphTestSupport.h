@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Audio Graph Test Support
+// ───────────────────────────────────────────────────────────────
 #import <AVFAudio/AVFAudio.h>
 
 NS_ASSUME_NONNULL_BEGIN

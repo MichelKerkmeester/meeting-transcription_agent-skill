@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Capture Lifecycle Tests
+// ───────────────────────────────────────────────────────────────
 import CoreAudio
 import AVFoundation
 import Foundation
@@ -38,9 +41,12 @@ struct MeetingCaptureLifecycleTests {
         try await MeetingCaptureLifecycle.onDriverQueue { lifecycle.sync {} }
         #expect(mic.activeRecorderKindForDebug() == .appScoped)
         #expect(capture.setPaused(true))
-        #expect(!mic.hasBufferedSampleAdmission) // Replacement cannot borrow old admission privileges.
-        replacement.emit([99], at: 103) // Cannot borrow the retired producer's admission.
-        try producer.emit(0.75) // Old graph's admission is already closed.
+        // Replacement cannot borrow old admission privileges.
+        #expect(!mic.hasBufferedSampleAdmission)
+        // Cannot borrow the retired producer's admission.
+        replacement.emit([99], at: 103)
+        // Old graph's admission is already closed.
+        try producer.emit(0.75)
         if stopBeforeDelivery {
             let shutdown = capture.requestStop()
             producer.releaseDelivery.signal()
@@ -51,7 +57,8 @@ struct MeetingCaptureLifecycleTests {
             #expect(!mic.hasBufferedSampleAdmission)
             #expect(!(await capture.requestStop().value).timedOut)
         }
-        #expect(received.withLock { $0 } == [1]) // Old producer backlog is rejected after the source switch.
+        // Old producer backlog is rejected after the source switch.
+        #expect(received.withLock { $0 } == [1])
         capture.finishMicrophoneDelivery()
         #expect(!capture.acceptsMicrophoneSamples())
     }
@@ -81,7 +88,8 @@ struct MeetingCaptureLifecycleTests {
         try await capture.start()
         try producer.emit(0.25)
         for await _ in producer.deliveryEntered.stream { break }
-        try producer.emit(0.5) // Accepted, but blocked behind the first consumer.
+        // Accepted, but blocked behind the first consumer.
+        try producer.emit(0.5)
         #expect(capture.setPaused(true))
         for await _ in producer.pauseEntered.stream { break }
         // The driver pause has not run yet. The lifecycle admission gate must
@@ -312,7 +320,8 @@ private final class BufferedLifetimeRecorder: StreamingDictationRecording, Pausa
     private let recorder = StreamingMicRecorder(directoryName: "meeting-pause-tail-tests")
     private var tap: AVAudioNodeTapBlock?
     private let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1)!
-    private var firstDelivery = true // Recorder processing queue only.
+    // Recorder processing queue only.
+    private var firstDelivery = true
     private var nextFrame: Int64 = 100
     let deliveryEntered = AsyncStream<Void>.makeStream()
     let pauseEntered = AsyncStream<Void>.makeStream()

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Neural Aec Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import LocalVQEBridge
 import Testing
@@ -56,7 +59,8 @@ struct MeetingNeuralAecTests {
     @Test("delay estimator finds delayed mic echo")
     func delayEstimatorFindsDelayedMicEcho() throws {
         let estimator = MeetingAecDelayEstimator()
-        let delaySamples = 3_840 // 240ms at 16kHz
+        // 240ms at 16kHz
+        let delaySamples = 3_840
         let sampleCount = estimator.windowSamples + estimator.maxCandidateDelaySamples + 4_000
         var system = [Float](repeating: 0, count: sampleCount)
         var mic = [Float](repeating: 0, count: sampleCount)

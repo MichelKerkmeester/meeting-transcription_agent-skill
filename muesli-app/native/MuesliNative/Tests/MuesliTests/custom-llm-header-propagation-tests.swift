@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Custom LLM Header Propagation Tests
+// ───────────────────────────────────────────────────────────────
 import Darwin
 import Foundation
 import Testing

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Detector Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import Foundation
 import MuesliCore
@@ -26,7 +29,8 @@ struct MeetingDetectorTests {
         let result = d.evaluate(signals)
         #expect(result != nil)
         #expect(result?.meetingTitle == "Sprint Planning")
-        #expect(result?.appName == "Meeting")  // no app identified
+        // No app identified
+        #expect(result?.appName == "Meeting")
     }
 
     @Test("currentDetection returns active detection without consuming dedupe state")
@@ -308,7 +312,8 @@ struct MeetingDetectorTests {
             runningApps: []
         )
         #expect(d.evaluate(signals) != nil)
-        #expect(d.evaluate(signals) == nil)  // second eval — already detected
+        // Second eval — already detected
+        #expect(d.evaluate(signals) == nil)
     }
 
     @Test("different calendar events trigger separately")
@@ -355,7 +360,8 @@ struct MeetingDetectorTests {
             runningApps: [RunningAppInfo(bundleID: "us.zoom.xos", isActive: false)]
         )
         #expect(d.evaluate(active) != nil)
-        #expect(d.evaluate(active) == nil)  // dedup
+        // Dedup
+        #expect(d.evaluate(active) == nil)
 
         // Simulate idle for threshold count
         let idle = MeetingSignals(micActive: false, cameraActive: false, calendarEvent: nil, runningApps: [])
@@ -416,7 +422,8 @@ struct MeetingDetectorTests {
             calendarEvent: nil,
             runningApps: []
         )
-        _ = d.evaluate(withoutZoom)  // cleanup happens here
+        // Cleanup happens here
+        _ = d.evaluate(withoutZoom)
 
         // Zoom re-launches
         #expect(d.evaluate(withZoom) != nil)
@@ -454,7 +461,8 @@ struct MeetingDetectorTests {
     @Test("suppression expires and detection resumes")
     func suppressionExpires() {
         let d = makeDetector()
-        d.suppress(for: -1)  // already expired
+        // Already expired
+        d.suppress(for: -1)
         let signals = MeetingSignals(
             micActive: true,
             cameraActive: false,
@@ -489,8 +497,10 @@ struct MeetingDetectorTests {
             runningApps: [RunningAppInfo(bundleID: "us.zoom.xos", isActive: false)]
         )
         let result = d.evaluate(signals)
-        #expect(result?.meetingTitle == "Sprint")  // calendar title used
-        #expect(result?.appName == "Zoom")  // app name enriched
+        // Calendar title used
+        #expect(result?.meetingTitle == "Sprint")
+        // App name enriched
+        #expect(result?.appName == "Zoom")
     }
 
     @Test("dedicated app preferred over browser for app name")
@@ -506,7 +516,8 @@ struct MeetingDetectorTests {
             ]
         )
         let result = d.evaluate(signals)
-        #expect(result?.appName == "Zoom")  // dedicated app preferred
+        // Dedicated app preferred
+        #expect(result?.appName == "Zoom")
     }
 
     @Test("foreground snapshot preferred over background dedicated app")
@@ -663,10 +674,12 @@ struct MeetingDetectorTests {
             runningApps: [RunningAppInfo(bundleID: "us.zoom.xos", isActive: false)]
         )
         #expect(d.evaluate(signals) != nil)
-        #expect(d.evaluate(signals) == nil)  // deduped
+        // Deduped
+        #expect(d.evaluate(signals) == nil)
 
         d.resetDetections()
-        #expect(d.evaluate(signals) != nil)  // triggers again
+        // Triggers again
+        #expect(d.evaluate(signals) != nil)
     }
 
     // MARK: - Camera detection (Priority 0 — requires mic + camera + meeting app)
@@ -780,7 +793,8 @@ struct MeetingDetectorTests {
             runningApps: [RunningAppInfo(bundleID: "us.zoom.xos", isActive: false)]
         )
         #expect(d.evaluate(signals) != nil)
-        #expect(d.evaluate(signals) == nil)  // already detected
+        // Already detected
+        #expect(d.evaluate(signals) == nil)
     }
 
     @Test("camera off + idle resets camera detection")

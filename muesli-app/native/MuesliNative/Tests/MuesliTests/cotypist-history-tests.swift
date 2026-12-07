@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Cotypist History Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 import SQLite3
@@ -202,14 +205,16 @@ struct CotypistHistoryTests {
         let first = ledger.note(client: "notes", generation: 4)
         for index in 0..<63 { _ = ledger.note(client: "app\(index)", generation: 1) }
         _ = ledger.note(client: "notes", generation: 5)
-        _ = ledger.note(client: "one more", generation: 1)  // 65 helpers: app0 is forgotten
+        // 65 helpers: app0 is forgotten
+        _ = ledger.note(client: "one more", generation: 1)
         #expect(!first())
     }
 
     @Test("a build without the input method refuses every Cotypist setting and downloads nothing")
     @MainActor
     func settingsNeedTheBundledHelper() async throws {
-        #expect(!CotypistSetup.isAvailable)  // the test runner bundles no helper
+        // The test runner bundles no helper
+        #expect(!CotypistSetup.isAvailable)
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }

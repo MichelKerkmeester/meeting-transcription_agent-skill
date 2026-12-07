@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Parakeet Model Preparation Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import MuesliCore
 

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Qwen MLX Download Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 import Testing

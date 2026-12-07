@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli CLI Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import SQLite3
 import Testing
@@ -95,7 +98,8 @@ struct MuesliCLITests {
             #expect(called)
             #expect(messages == ["ready"])
             #expect(result.text == "Raw transcription for \(native.rawValue)")
-            #expect(result.durationSeconds == nil) // Pipeline uses decoded file duration.
+            // Pipeline uses decoded file duration.
+            #expect(result.durationSeconds == nil)
             #expect(model.asrModelVersion == nil)
             #expect(model.whisperKitModelName == nil)
         }

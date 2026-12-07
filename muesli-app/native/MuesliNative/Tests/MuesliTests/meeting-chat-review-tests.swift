@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Review Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import SQLite3
 import Testing

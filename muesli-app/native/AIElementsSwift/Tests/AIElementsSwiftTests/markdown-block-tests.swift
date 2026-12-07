@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Markdown Block Tests
+// ───────────────────────────────────────────────────────────────
 import XCTest
 @testable import AIElementsSwift
 

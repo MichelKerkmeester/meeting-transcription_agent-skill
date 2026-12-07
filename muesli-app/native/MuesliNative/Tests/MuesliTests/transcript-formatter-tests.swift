@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Transcript Formatter Tests
+// ───────────────────────────────────────────────────────────────
 import FluidAudio
 import Testing
 import Foundation
@@ -406,7 +409,7 @@ struct TranscriptFormatterTests {
         #expect(result.contains("Speaker 3: Charlie talks"))
     }
 
-    // MARK: - Source Attribution (Issue #97)
+    // MARK: - Source Attribution
 
     @Test("system audio segments are never labelled as You")
     func systemAudioNeverLabelledAsYou() {

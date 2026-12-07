@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Notch Indicator Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import SwiftUI
@@ -192,7 +195,8 @@ struct NotchIndicatorTests {
         let restore = { transcriptVisible = true; geometry = "expanded"; effects.append("restore") }
         for _ in 0..<2 {
             let restores = transcriptVisible
-            transcriptVisible = false // The renderer normalizes expanded content before compact layout.
+            // The renderer normalizes expanded content before compact layout.
+            transcriptVisible = false
             effects.removeAll()
             FloatingIndicatorController.applyTransitionGeometry(restoresTranscript: restores, geometry: applyGeometry, restore: restore)
             #expect(transcriptVisible && geometry == "expanded", "Each refresh must restore before returning")
@@ -200,7 +204,8 @@ struct NotchIndicatorTests {
             #expect(compactWrites.isEmpty, "Restoring refreshes cannot leave a deferred compact frame")
         }
         transcriptVisible = false
-        geometry = "compact" // Collapse before ordinary animation completions are delivered.
+        // Collapse before ordinary animation completions are delivered.
+        geometry = "compact"
         compactWrites.forEach { $0() }
         completions.forEach { $0() }
         #expect(!transcriptVisible && geometry == "compact", "A stale completion cannot reopen a collapsed transcript")
@@ -817,12 +822,14 @@ struct NotchIndicatorTests {
         indicator.showLoading("Warming up")
         indicator.setState(state, config: config)
         #expect(notch.isVisible)
-        indicator.hideLoading() // Completion from the loading task that preceded this session.
+        // Completion from the loading task that preceded this session.
+        indicator.hideLoading()
         #expect(notch.isVisible)
         var cancellations = 0
         indicator.onCancelDictation = { cancellations += 1 }
         indicator.cancelNotchActivity()
-        #expect(cancellations == 1) // Preparing must not have been reset to idle.
+        // Preparing must not have been reset to idle.
+        #expect(cancellations == 1)
         indicator.showLoading("Late loading progress")
         #expect(notch.isVisible)
         indicator.hideLoading()

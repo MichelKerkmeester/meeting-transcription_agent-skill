@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli CK Sync Engine Tests
+// ───────────────────────────────────────────────────────────────
 import CloudKit
 import Foundation
 import MuesliCore

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Recovery Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 import SQLite3

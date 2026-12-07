@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Participant Store Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 import SQLite3

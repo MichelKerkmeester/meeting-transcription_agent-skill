@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: ChatGPT Codex Transport Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import MuesliCore

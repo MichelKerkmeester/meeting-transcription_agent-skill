@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Resume Policy Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import MuesliCore
@@ -98,8 +101,10 @@ struct MeetingResumePolicyTests {
     @Test("resume override preserves the original start and accumulates recorded duration")
     func resumeOverridePreservesOriginalStartAndAccumulatedDuration() {
         let originalStart = Date(timeIntervalSince1970: 1_000_000)
-        let resumeStart = originalStart.addingTimeInterval(3600)      // resumed 1h later
-        let resumeEnd = resumeStart.addingTimeInterval(30)            // recorded 30s
+        // Resumed 1h later
+        let resumeStart = originalStart.addingTimeInterval(3600)
+        // Recorded 30s
+        let resumeEnd = resumeStart.addingTimeInterval(30)
         let resumed = makeResult(start: resumeStart, end: resumeEnd)
 
         let merged = resumed.overriding(
@@ -109,9 +114,12 @@ struct MeetingResumePolicyTests {
             formattedNotes: "merged"
         )
 
-        #expect(merged.startTime == originalStart)                    // original date preserved, not the resume moment
-        #expect(merged.endTime == resumeEnd)                          // end is the resumed stop
-        #expect(merged.durationSeconds == 210)                         // recorded duration, not wall-clock gap
+        // Original date preserved, not the resume moment
+        #expect(merged.startTime == originalStart)
+        // End is the resumed stop
+        #expect(merged.endTime == resumeEnd)
+        // Recorded duration, not wall-clock gap
+        #expect(merged.durationSeconds == 210)
         #expect(merged.rawTranscript == "old\(MeetingResumePolicy.resumeSeparator)new")
         #expect(merged.formattedNotes == "merged")
     }

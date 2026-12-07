@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Exporter Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import PDFKit
 import Testing
@@ -408,7 +411,8 @@ struct MeetingExporterTests {
     func attributedStringEmpty() {
         let attr = MeetingExporter.buildAttributedString(from: "")
 
-        #expect(attr.length > 0) // at least the trailing newline
+        // At least the trailing newline
+        #expect(attr.length > 0)
     }
 
     @Test("Unmatched bold marker emits literal **")

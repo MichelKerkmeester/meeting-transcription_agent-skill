@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Models Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import Accelerate
 import AppKit
@@ -236,7 +239,7 @@ struct BackendOptionTests {
     @Test("Qwen ASR cache names preserve current runtime and legacy cleanup paths")
     func qwenAsrCacheDirectoryNamesMatchFluidAudio() {
         // FluidAudio Repo.folderName default strips "-coreml" from the repo slug,
-        // so downloads land in qwen3-asr-0.6b/{int8,f32} (issue #380).
+        // so downloads land in qwen3-asr-0.6b/{int8,f32}.
         #expect(Qwen3AsrModelStore.cacheDirectoryNames.first == "qwen3-asr-0.6b")
         #expect(Qwen3AsrModelStore.cacheDirectoryNames.contains("qwen3-asr-0.6b-coreml"))
     }
@@ -2559,7 +2562,8 @@ struct HotkeyMonitorTests {
                 press()
                 #expect(stops == 1 && !monitor.isToggleRecording)
                 monitor.handleCombinationForTests(type: .keyUp, keyCode: 1, flags: [])
-                #expect(starts == 1) // stopping release cannot restart
+                // Stopping release cannot restart
+                #expect(starts == 1)
                 if !carbon { #expect(!monitor.handleCombinationForTests(type: .flagsChanged, keyCode: 55, flags: [])) }
             }
         }
@@ -2606,7 +2610,8 @@ struct HotkeyMonitorTests {
         }
         monitor.startToggleMode()
         #expect(monitor.isToggleRecording)
-        monitor.startToggleMode() // Repeated UI clicks cannot start another take.
+        // Repeated UI clicks cannot start another take.
+        monitor.startToggleMode()
         scheduler.advance(by: 1)
         #expect(events == ["start"])
         press(true)
@@ -2622,7 +2627,8 @@ struct HotkeyMonitorTests {
     func conversationalHoldAndRelease(combination: Bool) {
         let scheduler = ManualHotkeyScheduler()
         let monitor = scheduler.makeMonitor()
-        monitor.targetKeyCode = 63 // Fn
+        // Fn
+        monitor.targetKeyCode = 63
         monitor.doubleTapEnabled = true
         monitor.combinationActivation = .pushToTalk
         monitor.combinationModifiers = [.command, .shift]
@@ -2723,7 +2729,8 @@ struct HotkeyMonitorTests {
                     flags(shiftFirst ? 56 : option, shiftFirst ? .shift : .option)
                     scheduler.advance(by: delay)
                     flags(shiftFirst ? option : 56, [.option, .shift])
-                    scheduler.advance(by: 0.30) // Exceed the bare hold timer before S.
+                    // Exceed the bare hold timer before S.
+                    scheduler.advance(by: 0.30)
                     let expectedBare = option == 61 && !shiftFirst && delay > 0.25 ? 1 : 0
                     #expect(bareStarts == expectedBare, "Shift-first must not admit bare dictation; a genuine bare hold still starts")
                     bare.handleKeyDown(keyCode: 1)
@@ -2747,7 +2754,8 @@ struct HotkeyMonitorTests {
         bare.onArm = { arms += 1 }; bare.onCancel = { cancels += 1 }
         bare.onToggleStart = { toggles += 1 }; bare.onToggleStop = { stops += 1 }
         bare.handleFlagsChanged(keyCode: 61, flags: .option)
-        bare.handleFlagsChanged(keyCode: 61, flags: []) // Cleanup owed by this first tap.
+        // Cleanup owed by this first tap.
+        bare.handleFlagsChanged(keyCode: 61, flags: [])
         bare.handleFlagsChanged(keyCode: 56, flags: .shift)
         bare.handleFlagsChanged(keyCode: 61, flags: [.option, .shift])
         bare.handleFlagsChanged(keyCode: 61, flags: .shift)
@@ -2780,7 +2788,8 @@ struct HotkeyMonitorTests {
         monitor.handleFlagsChanged(keyCode: 55, flags: .command)
         scheduler.advance(by: elapsed)
         monitor.cancelCurrentSession()
-        monitor.cancelCurrentSession() // Idempotent, with no duplicate callbacks.
+        // Idempotent, with no duplicate callbacks.
+        monitor.cancelCurrentSession()
         let cancelledEvents = events
         scheduler.advance(by: 1)
         monitor.handleFlagsChanged(keyCode: 55, flags: [])
@@ -2929,7 +2938,8 @@ struct HotkeyMonitorTests {
         let monitor = scheduler.makeMonitor(prepareDelay: 0.02, startDelay: 0.05)
         monitor.allowsStartsWhileEditingText = true
         monitor.configure(keyCode: 63)
-        monitor.doubleTapEnabled = false // Test the hold lifecycle without the double-tap guard delay.
+        // Test the hold lifecycle without the double-tap guard delay.
+        monitor.doubleTapEnabled = false
         let editor = NSTextView()
         var events: [String] = []
         monitor.onPrepare = { events.append("prepare") }
@@ -2998,7 +3008,8 @@ struct HotkeyMonitorTests {
         var starts = 0
         monitor.onStart = { starts += 1 }
         monitor.handleFlagsChanged(keyCode: 55, flags: .command)
-        monitor.handleKeyDown(keyCode: 8) // Cmd+C still belongs to the text editor.
+        // Cmd+C still belongs to the text editor.
+        monitor.handleKeyDown(keyCode: 8)
         scheduler.advance(by: 0.1)
         monitor.handleFlagsChanged(keyCode: 55, flags: [])
         #expect(starts == 0)

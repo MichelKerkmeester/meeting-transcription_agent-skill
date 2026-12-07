@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Gemma Meeting Chat Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import MLX

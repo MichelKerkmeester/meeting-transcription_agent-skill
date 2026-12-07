@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: LLM Generation Limit Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 @testable import MuesliLLM

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Google Calendar Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import EventKit
 import Foundation

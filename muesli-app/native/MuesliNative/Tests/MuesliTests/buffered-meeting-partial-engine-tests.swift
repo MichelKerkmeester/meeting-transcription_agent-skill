@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Buffered Meeting Partial Engine Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import os
 import Testing

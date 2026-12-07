@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Hotkey Shortcut Recorder Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Testing
 @testable import MuesliNativeApp
@@ -207,7 +210,8 @@ struct HotkeyShortcutRecorderTests {
         #expect(handler?(try event(.keyDown, key: 12, flags: .control)) == nil)
         #expect(handler?(try event(.keyDown, key: 53, flags: .control)) == nil)
         #expect(recorder.target == nil)
-        recorder.cancel() // onDisappear / app deactivation after Escape
+        // onDisappear / app deactivation after Escape
+        recorder.cancel()
         #expect(removed == 1)
         #expect(released == 1)
 

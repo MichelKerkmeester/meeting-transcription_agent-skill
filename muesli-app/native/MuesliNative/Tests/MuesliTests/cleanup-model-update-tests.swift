@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Cleanup Model Update Tests
+// ───────────────────────────────────────────────────────────────
 import CryptoKit
 import Foundation
 import Testing

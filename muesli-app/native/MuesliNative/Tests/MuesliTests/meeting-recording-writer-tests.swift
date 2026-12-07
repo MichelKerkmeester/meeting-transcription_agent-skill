@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Recording Writer Tests
+// ───────────────────────────────────────────────────────────────
 import AVFoundation
 import Foundation
 import Testing

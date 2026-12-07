@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Audio Route Controller Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import CoreAudio
 import Testing

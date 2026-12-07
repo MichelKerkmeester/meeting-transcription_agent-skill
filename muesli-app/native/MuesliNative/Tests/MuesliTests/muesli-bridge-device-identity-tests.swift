@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Bridge Device Identity Tests
+// ───────────────────────────────────────────────────────────────
 import CloudKit
 import Foundation
 import Testing

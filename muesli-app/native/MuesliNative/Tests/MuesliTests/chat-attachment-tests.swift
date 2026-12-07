@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Chat Attachment Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Foundation
 import CoreText

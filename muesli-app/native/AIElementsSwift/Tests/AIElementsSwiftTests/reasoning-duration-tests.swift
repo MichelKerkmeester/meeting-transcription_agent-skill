@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Reasoning Duration Tests
+// ───────────────────────────────────────────────────────────────
 import XCTest
 @testable import AIElementsSwift
 

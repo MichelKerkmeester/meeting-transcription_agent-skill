@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Whisper Preview Segment Seeker Tests
+// ───────────────────────────────────────────────────────────────
 import CoreML
 import Foundation
 import Testing

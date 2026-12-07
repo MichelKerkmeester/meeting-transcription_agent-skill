@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Cotypist Model Comparison Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MLX
 import MLXLLM
@@ -236,7 +239,8 @@ struct CotypistModelComparisonTests {
             let piece = remaining[remaining.startIndex..<end]
             guard rest.hasPrefix(piece) else { break }
             let after = rest.dropFirst(piece.count)
-            guard after.isEmpty || after.first == " " else { break }  // must end where the word ends
+            // Must end where the word ends
+            guard after.isEmpty || after.first == " " else { break }
             chars += piece.count
             words += 1
             rest = after

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Core Audio System Recorder Tests
+// ───────────────────────────────────────────────────────────────
 import CoreAudio
 import Testing
 @testable import MuesliNativeApp
@@ -34,7 +37,7 @@ struct CoreAudioSystemRecorderTests {
         #expect(description[kAudioAggregateDeviceUIDKey] as? String == aggregateUID)
         #expect(description[kAudioAggregateDeviceIsPrivateKey] as? Bool == true)
         // A present, explicit false prevents restoring HAL's tap-dependent
-        // autostart path, which reproduced Zoom's AudioDeviceStart hang (#600).
+        // autostart path, which reproduced Zoom's AudioDeviceStart hang.
         #expect(description[kAudioAggregateDeviceTapAutoStartKey] as? Bool == false)
         #expect(description[kAudioAggregateDeviceSubDeviceListKey] == nil)
 
@@ -91,7 +94,8 @@ struct CoreAudioSystemRecorderTests {
         // inside the settle window: one shared slot, one attempt total.
         recorder.restartTapForDefaultOutputDeviceChange()
         #expect(recorder.rebuildForHealthRecovery(reason: "test"))
-        #expect(attempts == 0) // deferred, not immediate
+        // Deferred, not immediate
+        #expect(attempts == 0)
         try await waitForCondition { attempts == 1 }
         try await Task.sleep(for: .milliseconds(120))
         #expect(attempts == 1)

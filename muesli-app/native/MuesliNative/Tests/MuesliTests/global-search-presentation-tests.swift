@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Global Search Presentation Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 @testable import MuesliCore
@@ -77,7 +80,8 @@ struct GlobalSearchPresentationTests {
         #expect(preview.error == "This item is no longer available.")
         preview.show("Reopened", source: source)
         _ = await preview.refresh { _ in
-            preview.clear() // User navigated away before the async read completed.
+            // User navigated away before the async read completed.
+            preview.clear()
             return .text("Late")
         }
         #expect(preview.text == nil)

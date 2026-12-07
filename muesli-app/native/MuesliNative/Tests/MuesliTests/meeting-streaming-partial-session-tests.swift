@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Streaming Partial Session Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import FluidAudio
 import MuesliCore

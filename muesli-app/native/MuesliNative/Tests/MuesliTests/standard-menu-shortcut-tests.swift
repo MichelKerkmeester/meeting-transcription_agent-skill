@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Standard Menu Shortcut Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Testing
 @testable import MuesliNativeApp

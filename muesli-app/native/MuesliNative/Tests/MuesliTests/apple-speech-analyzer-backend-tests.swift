@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Apple Speech Analyzer Backend Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import os
 import Testing
@@ -12,7 +15,8 @@ struct AppleSpeechAnalyzerBackendTests {
         let system = leases.retain(Locale(identifier: "en-IN"))
         let dictation = leases.retain(Locale(identifier: "fr-FR"))
         leases.release(mic)
-        leases.release(mic) // Duplicate shutdown must not retire another source.
+        // Duplicate shutdown must not retire another source.
+        leases.release(mic)
         #expect(leases.identifiers == ["en-IN", "fr-FR"])
         leases.release(system)
         #expect(leases.identifiers == ["fr-FR"])

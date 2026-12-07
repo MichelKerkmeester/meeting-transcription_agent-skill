@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Paste Spacing Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Testing
 @testable import MuesliNativeApp

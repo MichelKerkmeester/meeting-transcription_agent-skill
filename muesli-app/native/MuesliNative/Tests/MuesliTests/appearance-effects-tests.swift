@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Appearance Effects Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import AppKit
 @testable import MuesliNativeApp

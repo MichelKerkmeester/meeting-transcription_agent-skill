@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Mic Recovery Coordinator Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 @testable import MuesliNativeApp
@@ -128,14 +131,17 @@ struct MeetingMicRecoveryCoordinatorTests {
     @Test("recovery retries after cooldown and stops at the attempt cap")
     func recoveryCooldownAndCap() {
         let harness = Harness(cooldown: 0.5, maxAttempts: 2)
-        harness.systemActive(seconds: 3) // exactly reaches the 3s confirmation threshold
+        // Exactly reaches the 3s confirmation threshold
+        harness.systemActive(seconds: 3)
         #expect(harness.recoveryRequests.count == 1)
 
-        harness.systemActive(seconds: 1) // 1s > 0.5s cooldown
+        // 1s > 0.5s cooldown
+        harness.systemActive(seconds: 1)
         #expect(harness.recoveryRequests.count == 2)
 
         harness.systemActive(seconds: 1)
-        #expect(harness.recoveryRequests.count == 2) // cap reached
+        // Cap reached
+        #expect(harness.recoveryRequests.count == 2)
     }
 
     @Test("signal recovery closes the episode with exactly one recovered event after sustained health")
@@ -154,16 +160,21 @@ struct MeetingMicRecoveryCoordinatorTests {
     @Test("a healthy blip does not close the episode or reset the retry budget")
     func healthyBlipKeepsEpisodeOpen() {
         let harness = Harness(cooldown: 0.5, maxAttempts: 2)
-        harness.systemActive(seconds: 3)           // episode starts at t=3, attempt 1
-        harness.micSignal()                        // healthy blip (not sustained)
-        harness.micSilence()                       // mic goes all-zero again
-        harness.systemActive(seconds: 4)           // re-degrades (zero-mic) at ~t=6: flap, attempt 2
+        // Episode starts at t=3, attempt 1
+        harness.systemActive(seconds: 3)
+        // Healthy blip (not sustained)
+        harness.micSignal()
+        // Mic goes all-zero again
+        harness.micSilence()
+        // Re-degrades (zero-mic) at ~t=6: flap, attempt 2
+        harness.systemActive(seconds: 4)
 
         #expect(harness.events.map(\.kind) == [.degraded])
         #expect(harness.recoveryRequests.count == 2)
         #expect(harness.coordinator.hasActiveEpisode)
 
-        harness.systemActive(seconds: 2)           // still degraded; budget exhausted
+        // Still degraded; budget exhausted
+        harness.systemActive(seconds: 2)
         #expect(harness.recoveryRequests.count == 2)
     }
 
@@ -184,7 +195,8 @@ struct MeetingMicRecoveryCoordinatorTests {
     func meetingEndAfterHealthyBlipIsRecovered() {
         let harness = Harness()
         harness.systemActive(seconds: 4)
-        harness.micSignal()                        // healthy but not sustained
+        // Healthy but not sustained
+        harness.micSignal()
         harness.coordinator.finishMeeting()
 
         #expect(harness.events.map(\.kind) == [.degraded, .recovered])
@@ -277,12 +289,15 @@ struct MeetingMicRecoveryCoordinatorTests {
         var muted = true
         harness.coordinator.isInputMuted = { muted }
 
-        harness.systemActive(seconds: 4) // muted: suppressed
+        // muted: suppressed
+        harness.systemActive(seconds: 4)
         #expect(harness.events.isEmpty)
 
         muted = false
-        harness.advance(seconds: 0.1)      // cached OS state needs no polling interval
-        harness.systemActive(seconds: 1)   // still degraded, no longer muted
+        // Cached OS state needs no polling interval
+        harness.advance(seconds: 0.1)
+        // Still degraded, no longer muted
+        harness.systemActive(seconds: 1)
 
         #expect(harness.events.map(\.kind) == [.degraded])
         #expect(harness.recoveryRequests.count == 1)
@@ -294,9 +309,11 @@ struct MeetingMicRecoveryCoordinatorTests {
         var reads = 0
         harness.coordinator.isInputMuted = { reads += 1; return false }
 
-        harness.systemActive(seconds: 3)   // episode opens at t=3
+        // Episode opens at t=3
+        harness.systemActive(seconds: 3)
         let readsAtOpen = reads
-        harness.systemActive(seconds: 10)  // episode open: zero further reads
+        // Episode open: zero further reads
+        harness.systemActive(seconds: 10)
 
         #expect(readsAtOpen == 1)
         #expect(reads == 1)
@@ -308,10 +325,13 @@ struct MeetingMicRecoveryCoordinatorTests {
         var muted = true
         harness.coordinator.isInputMuted = { muted }
 
-        harness.systemActive(seconds: 4)   // muted episode suppressed
+        // Muted episode suppressed
+        harness.systemActive(seconds: 4)
         muted = false
-        harness.micSignal()                // healthy
-        harness.systemActive(seconds: 4)   // new degradation, unmuted
+        // Healthy
+        harness.micSignal()
+        // New degradation, unmuted
+        harness.systemActive(seconds: 4)
 
         #expect(harness.events.map(\.kind) == [.degraded])
         #expect(harness.recoveryRequests.count == 1)
@@ -325,12 +345,16 @@ struct MeetingMicRecoveryCoordinatorTests {
             requestCount += 1
             return .unavailable
         }
-        harness.systemActive(seconds: 3)   // dispatch #1
-        harness.systemActive(seconds: 1)   // past cooldown: dispatch #2
-        harness.systemActive(seconds: 2)   // cap reached: no more
+        // Dispatch #1
+        harness.systemActive(seconds: 3)
+        // Past cooldown: dispatch #2
+        harness.systemActive(seconds: 1)
+        // Cap reached: no more
+        harness.systemActive(seconds: 2)
 
         #expect(requestCount == 2)
-        #expect(harness.events.first?.recoveryAttempts == 0) // measured at episode start
+        // Measured at episode start
+        #expect(harness.events.first?.recoveryAttempts == 0)
     }
 
     @Test("external degradation opens an episode and drives recovery")
@@ -347,7 +371,8 @@ struct MeetingMicRecoveryCoordinatorTests {
     @Test("external degradation while an episode is open does not double-open")
     func externalDegradationWhileOpenIsIgnored() {
         let harness = Harness()
-        harness.systemActive(seconds: 4) // tracker-driven episode open
+        // Tracker-driven episode open
+        harness.systemActive(seconds: 4)
         harness.coordinator.noteExternalDegradation(reason: "mic_callbacks_stale_while_system_tap_dead")
 
         #expect(harness.events.map(\.kind) == [.degraded])
@@ -372,11 +397,14 @@ struct MeetingMicRecoveryCoordinatorTests {
         var deferredWork: (() -> Void)?
         harness.coordinator.scheduleAfter = { _, work in deferredWork = work }
 
-        harness.systemActive(seconds: 4) // episode starts; recovery reserved
-        #expect(harness.recoveryRequests.isEmpty) // deferred, not dispatched
+        // Episode starts; recovery reserved
+        harness.systemActive(seconds: 4)
+        // Deferred, not dispatched
+        #expect(harness.recoveryRequests.isEmpty)
 
         settling = false
-        deferredWork?() // settle window elapsed
+        // Settle window elapsed
+        deferredWork?()
         #expect(harness.recoveryRequests.count == 1)
     }
 
@@ -385,17 +413,21 @@ struct MeetingMicRecoveryCoordinatorTests {
         // Simulates a handoff already pending: the recorder declines (false)
         // while degradation continues. The coordinator must not re-dispatch
         // per snapshot — the refusal keeps its back-pressure timestamp.
-        let harness = Harness() // default 15s cooldown
+        // Default 15s cooldown
+        let harness = Harness()
         var requestCount = 0
         harness.coordinator.recoveryRequest = { _ in
             requestCount += 1
             return .busy
         }
-        harness.systemActive(seconds: 3)   // episode start: dispatch #1 at t=3
-        harness.systemActive(seconds: 10)  // t=3→13, all within cooldown
+        // Episode start: dispatch #1 at t=3
+        harness.systemActive(seconds: 3)
+        // t=3→13, all within cooldown
+        harness.systemActive(seconds: 10)
         #expect(requestCount == 1)
 
-        harness.systemActive(seconds: 6)   // t=13→19: cooldown elapsed at t=18
+        // t=13→19: cooldown elapsed at t=18
+        harness.systemActive(seconds: 6)
         #expect(requestCount == 2)
     }
 
@@ -410,7 +442,8 @@ struct MeetingMicRecoveryCoordinatorTests {
             // Re-enter synchronously, as if a consumer fed a health snapshot back.
             harness.micSignal()
         }
-        harness.systemActive(seconds: 4) // must complete without deadlock
+        // Must complete without deadlock
+        harness.systemActive(seconds: 4)
         #expect(harness.events.contains { $0.kind == .degraded })
     }
 

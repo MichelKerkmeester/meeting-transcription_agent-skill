@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Video Store Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import SQLite3
 import Testing
@@ -78,11 +81,13 @@ struct MeetingVideoStoreTests {
             try store.beginRecording(item)
             try Data([1]).write(to: store.url(for: item.path))
             try store.maintain(recoverRecording: { _ in 12 })
-            #expect(try store.items().isEmpty) // still writing
+            // Still writing
+            #expect(try store.items().isEmpty)
             #expect(try store.hasMedia(meetingID: 42))
             store.endRecording(item)
             try store.maintain(recoverRecording: { _ in nil })
-            #expect(try store.items().isEmpty) // not playable yet, retain ownership
+            // Not playable yet, retain ownership
+            #expect(try store.items().isEmpty)
             try store.maintain(recoverRecording: { _ in 12 })
             #expect(try store.items().first?.duration == 12)
         }

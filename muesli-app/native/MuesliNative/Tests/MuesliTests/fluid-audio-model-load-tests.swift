@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Fluid Audio Model Load Tests
+// ───────────────────────────────────────────────────────────────
 import FluidAudio
 import Foundation
 import MuesliCore
@@ -107,7 +110,8 @@ struct FluidAudioModelLoadTests {
         }
         defer { second.cancel(); queued.continuation.finish() }
         for await _ in queued.stream { break }
-        #expect(await loader.loadCount == 2) // Selected model plus first library validation.
+        // Selected model plus first library validation.
+        #expect(await loader.loadCount == 2)
         // Selection uses the active runtime and must not wait for the library slot.
         let switchModel = Task {
             try await coordinator.preloadRequired(backend: .parakeetRedux, includeMeetingHelpers: false)

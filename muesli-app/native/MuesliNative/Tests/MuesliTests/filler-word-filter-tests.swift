@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Filler Word Filter Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import Foundation
 import MuesliCore

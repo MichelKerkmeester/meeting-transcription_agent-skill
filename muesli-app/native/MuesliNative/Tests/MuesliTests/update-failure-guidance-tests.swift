@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Update Failure Guidance Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import AppKit
 import Sparkle

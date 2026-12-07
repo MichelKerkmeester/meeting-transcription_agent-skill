@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Accessibility Permission Guide Tests
+// ───────────────────────────────────────────────────────────────
 import CoreGraphics
 import Foundation
 import Testing

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Streaming Vad Controller Tests
+// ───────────────────────────────────────────────────────────────
 import FluidAudio
 import Foundation
 import Testing

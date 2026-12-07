@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Custom Word Corpus Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import Foundation
 @testable import MuesliCore

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Audio Graph Exception Tests
+// ───────────────────────────────────────────────────────────────
 import AudioGraphTestSupport
 import AVFoundation
 import CoreAudio

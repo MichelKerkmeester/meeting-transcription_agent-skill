@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Transcript Health Monitor Tests
+// ───────────────────────────────────────────────────────────────
 import FluidAudio
 import Testing
 @testable import MuesliNativeApp

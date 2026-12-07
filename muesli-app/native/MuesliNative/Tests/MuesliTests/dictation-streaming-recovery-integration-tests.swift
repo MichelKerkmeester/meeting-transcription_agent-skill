@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Streaming Recovery Integration Tests
+// ───────────────────────────────────────────────────────────────
 import CoreAudio
 import Foundation
 import MuesliCore
@@ -19,7 +22,8 @@ struct DictationStreamingRecoveryIntegrationTests {
         harness.start()
         harness.flush()
         var entered = gate.entered.stream.makeAsyncIterator()
-        _ = await entered.next() // Decoder is genuinely still waiting; mic is ready.
+        // Decoder is genuinely still waiting; mic is ready.
+        _ = await entered.next()
         harness.deadlines.fire(0)
         harness.flush()
         #expect(!harness.manager.isRetiringStartup)
@@ -27,7 +31,8 @@ struct DictationStreamingRecoveryIntegrationTests {
         #expect(harness.failureCount == 0)
         harness.manager.stop()
         harness.flush()
-        #expect(stream.diagnostics.receivedSamples == 48_000) // Includes stop drain.
+        // Includes stop drain.
+        #expect(stream.diagnostics.receivedSamples == 48_000)
         #expect(harness.stoppedURL == harness.audio)
         await gate.release()
         var fullPasses = 0, cleanups = 0
@@ -177,7 +182,8 @@ private final class PipelineHarness {
             if case .failed = event {
                 self.failureCount += 1
                 self.manager.onAudioBuffer = nil
-                self.stream.cancel() // Mirrors controller cancelHostedDictation/cancelBufferedDictation.
+                // Mirrors controller cancelHostedDictation/cancelBufferedDictation.
+                self.stream.cancel()
             }
         }
     }

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Settings Model Field Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Foundation
 import MuesliCore

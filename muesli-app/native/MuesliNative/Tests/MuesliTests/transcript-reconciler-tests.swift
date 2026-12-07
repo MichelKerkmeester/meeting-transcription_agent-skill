@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Transcript Reconciler Tests
+// ───────────────────────────────────────────────────────────────
 import FluidAudio
 import Foundation
 import Testing

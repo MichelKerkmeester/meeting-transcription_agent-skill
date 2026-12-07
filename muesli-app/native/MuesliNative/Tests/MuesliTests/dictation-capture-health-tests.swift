@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Capture Health Tests
+// ───────────────────────────────────────────────────────────────
 import CoreAudio
 import Foundation
 import Testing
@@ -24,7 +27,8 @@ struct DictationCaptureHealthTests {
             stale(1, &address)
         }
         #expect(failures == [.deviceUnavailable])
-        observer.stop(sessionID: first) // Must not remove the replacement listeners.
+        // Must not remove the replacement listeners.
+        observer.stop(sessionID: first)
         driver.flush()
         driver.notify(43, kAudioDevicePropertyIOStoppedAbnormally)
         #expect(failures == [.deviceUnavailable, .ioStoppedAbnormally])

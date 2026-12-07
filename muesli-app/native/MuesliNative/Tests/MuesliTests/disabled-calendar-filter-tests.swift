@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Disabled Calendar Filter Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import Foundation
 @testable import MuesliNativeApp

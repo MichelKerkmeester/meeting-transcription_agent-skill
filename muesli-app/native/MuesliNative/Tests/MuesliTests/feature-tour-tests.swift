@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feature Tour Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import SwiftUI

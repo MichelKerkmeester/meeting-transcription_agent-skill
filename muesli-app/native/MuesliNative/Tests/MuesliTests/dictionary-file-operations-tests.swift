@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictionary File Operations Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import os
 import Testing

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Microphone Delivery Tests
+// ───────────────────────────────────────────────────────────────
 import AVFoundation
 import AudioToolbox
 import Foundation
@@ -53,7 +56,8 @@ struct MeetingMicrophoneDeliveryTests {
             for await _ in loading.stream {}
             throw CancellationError()
         }
-        controller.dictationTestCallback = { _ in } // Admission only; cleared before normal output.
+        // Admission only; cleared before normal output.
+        controller.dictationTestCallback = { _ in }
         await controller.transcriptionCoordinator.testingInstallASR(prepare: { _ in }, infer: { _, url in
             let samples = try nemotronLoadWavAsFloats(url: url)
             var text: [String] = []
@@ -73,7 +77,8 @@ struct MeetingMicrophoneDeliveryTests {
                 StreamingMeetingMicRecorderAdapter(recorder: producer, kind: .systemDefaultStreaming)),
             systemAudioCapture: ContractSystemAudio(),
             aec: MeetingNeuralAec(preloadedProcessor: ContractAecProcessor()), microphoneClock: { clock.withLock { $0 } })
-        session.testingConsumeChunk = { _, _, _ in } // Pause rotation uses the existing synthetic sink.
+        // Pause rotation uses the existing synthetic sink.
+        session.testingConsumeChunk = { _, _, _ in }
         session.liveTitleProvider = { "synthetic admission" }
         if activeMeeting {
             _ = try store.insertMeeting(title: "synthetic admission", calendarEventID: nil,
@@ -94,7 +99,8 @@ struct MeetingMicrophoneDeliveryTests {
         controller.testingInstallDictationCapture(manager, meeting: activeMeeting ? session : nil, hotkey: monitor)
         controller.testingIndicator.setMeetingRecording(activeMeeting, config: config)
         if ["ready", "optional-failure", "preparation-failure", "stale-ready", "activity-ready"].contains(ending) {
-            controller.dictationTestCallback = nil // Exercise ordinary transcription and history.
+            // Exercise ordinary transcription and history.
+            controller.dictationTestCallback = nil
             let entered = AsyncStream<Void>.makeStream()
             defer { entered.continuation.finish() }
             controller.testingPreparationPlan = .init(dictation: nil, cleanup: nil, quill: nil, localCleanupKey: "synthetic")
@@ -117,7 +123,8 @@ struct MeetingMicrophoneDeliveryTests {
             #expect(controller.testingIndicator.meetingFeedbackMessage == (activeMeeting && !ending.hasSuffix("-ready") ?
                 (ending == "ready" ? "Ready to record" : (ending == "optional-failure" ? "Dictation ready. Cleanup unavailable." : "Model preparation failed. Try again.")) : nil))
             if activeMeeting {
-                let urls = await session.testingFinishCapture() // Flushes the final partial AEC frame.
+                // Flushes the final partial AEC frame.
+                let urls = await session.testingFinishCapture()
                 for url in [urls.0, urls.1, urls.2, urls.3].compactMap({ $0 }) { try? FileManager.default.removeItem(at: url) }
             }
             return
@@ -136,7 +143,8 @@ struct MeetingMicrophoneDeliveryTests {
         }
         monitor.handleFlagsChanged(keyCode: 55, flags: .command)
         if blockedWarmup { try await activation.waitUntilEntered() } else { try await flush() }
-        try emit(at: 1500) // Speculative arm/prepare must preserve this packet.
+        // Speculative arm/prepare must preserve this packet.
+        try emit(at: 1500)
         if ending == "shortcut" { monitor.handleKeyDown(keyCode: 8) }
         let speculative = ending == "tap" || ending == "shortcut"
         clock.withLock { $0 = 2000 }
@@ -152,11 +160,13 @@ struct MeetingMicrophoneDeliveryTests {
         }
         if startupFinish {
             var arrivals = startup.stream.makeAsyncIterator()
-            _ = await arrivals.next() // Finish only after the throwing startup hook is suspended.
+            // Finish only after the throwing startup hook is suspended.
+            _ = await arrivals.next()
             #expect(manager.hasActiveSession && controller.appState.dictationState == .preparing)
             #expect(controller.testingMeetingExclusionCount == (activeMeeting ? 1 : 0))
         }
-        try emit(at: 2500) // Accepted startup is private even while preparation is blocked.
+        // Accepted startup is private even while preparation is blocked.
+        try emit(at: 2500)
         if activeMeeting && ending == "paused" { session.pause() }
         controller.dictationTestCallback = nil
         let cancelled = ending == "finish-cancel" || speculative || streamingPreparation || ending == "cancel" || ending == "delayed-cancel" || ending.hasSuffix("failure")
@@ -178,7 +188,8 @@ struct MeetingMicrophoneDeliveryTests {
             let gate = ContractGate()
             defer { recorder.onStop = nil; gate.release.signal() }
             recorder.onStop = { gate.block() }
-            controller.testingDictationAction("stop") // Same action as overlap Finish while held.
+            // Same action as overlap Finish while held.
+            controller.testingDictationAction("stop")
             try await gate.waitUntilEntered()
             if ending.hasPrefix("pending-") {
                 controller.dictationTestCallback = { _ in }
@@ -207,7 +218,8 @@ struct MeetingMicrophoneDeliveryTests {
         }
         try await MeetingCaptureLifecycle.onDriverQueue { managerQueue.sync {} }
         if activeMeeting && ending == "paused" {
-            #expect(session.isPaused) // Dictation never resumes a user-paused meeting.
+            // Dictation never resumes a user-paused meeting.
+            #expect(session.isPaused)
             session.resume()
             let result = try await MeetingCaptureLifecycle.onDriverQueue { resumed.wait(timeout: .now() + 5) }
             #expect(result == .success)
@@ -283,10 +295,12 @@ struct MeetingMicrophoneDeliveryTests {
         let reference = [Int16](repeating: 100, count: 10)
         if !delayedReference { system.onPCMSamples?(reference) }
         let token = session.beginMicrophoneExclusion(at: 102)
-        try old.emit([1, 2, 3, 4], at: 100) // Spans the opening boundary.
+        // Spans the opening boundary.
+        try old.emit([1, 2, 3, 4], at: 100)
         try await MeetingCaptureLifecycle.onDriverQueue { route.drainAcceptedAudio() }
         session.endMicrophoneExclusion(token, at: 107)
-        session.endMicrophoneExclusion(UUID(), at: 0) // A foreign take cannot change it.
+        // A foreign take cannot change it.
+        session.endMicrophoneExclusion(UUID(), at: 0)
         if handoffRoute {
             let promoted = DispatchSemaphore(value: 0)
             let handoff = route.onHandoffOutcome
@@ -301,7 +315,8 @@ struct MeetingMicrophoneDeliveryTests {
             try #require(promotion == .success)
             try next.emit([8, 9, 10], at: 107)
         } else {
-            try old.emit([5, 6, 7], at: 104) // Delayed until after the window closed.
+            // Delayed until after the window closed.
+            try old.emit([5, 6, 7], at: 104)
             try old.emit([8, 9, 10], at: 107)
         }
         if delayedReference { system.onPCMSamples?(reference) }
@@ -331,11 +346,13 @@ struct MeetingMicrophoneDeliveryTests {
         #expect(exclusions.hasExclusions, "Even an empty attempt suppresses raw diagnostic audio for the session lifetime")
         let first = exclusions.begin(at: 4), overlap = exclusions.begin(at: 8)
         exclusions.end(overlap, at: 12)
-        exclusions.end(first, at: 10) // Close out of order and merge overlap.
+        // Close out of order and merge overlap.
+        exclusions.end(first, at: 10)
         let adjacent = exclusions.begin(at: 12), separated = exclusions.begin(at: 16)
         exclusions.end(separated, at: 18)
         exclusions.end(adjacent, at: 14)
-        exclusions.end(first, at: 100) // Duplicate and foreign closes cannot erase a real gap.
+        // Duplicate and foreign closes cannot erase a real gap.
+        exclusions.end(first, at: 100)
         exclusions.end(UUID(), at: 100)
         exclusions.end(empty, at: 100)
         let active = exclusions.begin(at: 20)
@@ -344,7 +361,8 @@ struct MeetingMicrophoneDeliveryTests {
         let closedPCM: [Int16] = [1, 2, 3, 4] + Array(repeating: 0, count: 10) + [15, 16, 0, 0, 19, 20, 0, 0, 23, 24]
         #expect(open.samples == Array(closedPCM.prefix(22)) + [0, 0])
         exclusions.end(active, at: 22)
-        let late = exclusions.redact(input) // Old audio is still protected after later closes.
+        // Old audio is still protected after later closes.
+        let late = exclusions.redact(input)
         #expect(late.samples == closedPCM)
         #expect(input.samples == Array(1...24))
         #expect(open.startFrame == input.startFrame && late.endFrame == input.endFrame)
@@ -362,7 +380,8 @@ struct MeetingMicrophoneDeliveryTests {
             let audio = MicrophoneCaptureAudio(samples: [10, 11, 12, 13, 14, 15], startFrame: start, admitted: !delayedReference)
             let result = history.redact(audio, inspectClosedProbes: { probes in
                 #expect(probes <= 16, "Selection must examine logarithmic history plus actual matches")
-                #expect(history.hasExclusions) // Inspection runs after the owner lock is released.
+                // Inspection runs after the owner lock is released.
+                #expect(history.hasExclusions)
             })
             #expect(result.samples == (start % 8 == 0 ? [10, 11, 0, 0, 14, 15] : audio.samples))
             #expect(audio.samples == [10, 11, 12, 13, 14, 15])
@@ -442,11 +461,15 @@ struct MeetingMicrophoneDeliveryTests {
             let url = try #require(url)
             return try Data(contentsOf: url).dropFirst(44).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
         }
-        #expect(try pcm(urls.0) == expectedMic) // The actual microphone transcription chunk.
-        #expect(try pcm(urls.1) == expectedSystem) // The actual system transcription chunk.
+        // The actual microphone transcription chunk.
+        #expect(try pcm(urls.0) == expectedMic)
+        // The actual system transcription chunk.
+        #expect(try pcm(urls.1) == expectedSystem)
         let mixed = zip(expectedMic, expectedSystem).map { Int16((Int($0) + Int($1)) / 2) }
-        #expect(try pcm(urls.2) == mixed) // Neither side lost from the retained recording.
-        #expect(try pcm(urls.3) == expectedMic) // Mic diarization shares the cleaned mic timeline.
+        // Neither side lost from the retained recording.
+        #expect(try pcm(urls.2) == mixed)
+        // Mic diarization shares the cleaned mic timeline.
+        #expect(try pcm(urls.3) == expectedMic)
     }
 
     @Test("first summary result keeps the template chosen at Stop")
@@ -468,7 +491,8 @@ struct MeetingMicrophoneDeliveryTests {
             transcriptionCoordinator: coordinator, meetingMicRecorder: route,
             systemAudioCapture: ContractSystemAudio(), aec: MeetingNeuralAec(preloadedProcessor: ContractAecProcessor(output: 0.5)))
         try await session.testingStartCapture()
-        try producer.emit([1, 2, 3], at: 100) // Partial AEC frame must be cleaned before production Stop finalizes the writer.
+        // Partial AEC frame must be cleaned before production Stop finalizes the writer.
+        try producer.emit([1, 2, 3], at: 100)
         let result = try await session.stop(template: selected)
         defer {
             for url in [result.retainedRecordingURL, result.systemRecordingURL].compactMap({ $0 }) {
@@ -524,8 +548,10 @@ struct MeetingMicrophoneDeliveryTests {
             return try Data(contentsOf: url).dropFirst(44).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
         }
         let expectedMic = (1...8).flatMap { [Int16](repeating: Int16(Float($0) / 16 * 32767), count: 512) }
-        #expect(urls.3 == diarizationURL) // Same track; not replaced by the rejected start.
-        #expect(try pcm(urls.0) == expectedMic) // Mic chunk not restarted at offset zero.
+        // Same track; not replaced by the rejected start.
+        #expect(urls.3 == diarizationURL)
+        // Mic chunk not restarted at offset zero.
+        #expect(try pcm(urls.0) == expectedMic)
         #expect(try pcm(urls.3) == expectedMic)
     }
 
@@ -557,7 +583,8 @@ struct MeetingMicrophoneDeliveryTests {
             audio: [.init(samples: [4, 5], startFrame: 102, admitted: true)])
         delivery.receive(.init(samples: [2, 3], startFrame: 98, admitted: true), from: old)
         delivery.receive(.init(samples: [6, 7], startFrame: 101, admitted: true), from: next)
-        #expect(output == [1, 4, 5, 6, 7]) // No native retirement wait or timestamp trimming.
+        // No native retirement wait or timestamp trimming.
+        #expect(output == [1, 4, 5, 6, 7])
         delivery.receive(.init(samples: [8], startFrame: 101, admitted: true), from: next)
         delivery.receive(.init(samples: [99], startFrame: 103, admitted: true), from: old)
         #expect(output == [1, 4, 5, 6, 7, 8])
@@ -608,7 +635,8 @@ struct MeetingMicrophoneDeliveryTests {
             templateSnapshot: .init(id: "test", name: "test", kind: .custom, prompt: ""),
             transcriptionCoordinator: TranscriptionCoordinator(), meetingMicRecorder: route,
             systemAudioCapture: system, aec: MeetingNeuralAec(preloadedProcessor: processor))
-        var micChunks: [[Int16]] = [], systemChunks: [[Int16]] = [] // Pipeline queue only.
+        // Pipeline queue only.
+        var micChunks: [[Int16]] = [], systemChunks: [[Int16]] = []
         func pcm(_ url: URL?) throws -> [Int16] {
             guard let url else { return [] }
             return try Data(contentsOf: url).dropFirst(44).withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
@@ -630,10 +658,12 @@ struct MeetingMicrophoneDeliveryTests {
         session.testingEnqueuePipeline { pipeline.block() }
         try await pipeline.waitUntilEntered()
         system.onPCMSamples?([0, 0, 0])
-        await MainActor.run { session.pause() } // Must return while the consumer is blocked.
+        // Must return while the consumer is blocked.
+        await MainActor.run { session.pause() }
         let enteredDrain = try await MeetingCaptureLifecycle.onDriverQueue { draining.wait(timeout: .now() + 5) }
         #expect(enteredDrain == .success)
-        pipeline.release.signal() // Reference admitted before Pause must survive delayed consumption.
+        // Reference admitted before Pause must survive delayed consumption.
+        pipeline.release.signal()
         session.testingPipelineBarrier {
             #expect(micChunks.isEmpty && systemChunks.isEmpty)
             #expect(processor.events == ["reset"])
@@ -654,9 +684,11 @@ struct MeetingMicrophoneDeliveryTests {
             await session.testingWaitForDiscard()
             session.testingPipelineBarrier {
                 #expect(micChunks.isEmpty && systemChunks.isEmpty)
-                #expect(processor.events == ["reset"]) // Late pause cannot resurrect a discarded pipeline.
+                // Late pause cannot resurrect a discarded pipeline.
+                #expect(processor.events == ["reset"])
             }
-            #expect(!FileManager.default.fileExists(atPath: diarizationURL.path)) // Discard deletes the mic track.
+            // Discard deletes the mic track.
+            #expect(!FileManager.default.fileExists(atPath: diarizationURL.path))
             return
         }
         if ending == "resume" || ending == "rapid" {
@@ -731,12 +763,15 @@ struct MeetingMicrophoneDeliveryTests {
             let resumeFrame = Int64(110 + cycle * 40)
             clock.withLock { $0 = resumeFrame - 2 }
             #expect(capture.setPaused(true))
-            #expect(emit([15, 15], at: resumeFrame - 2)) // Logical pause wins even before driver pause.
+            // Logical pause wins even before driver pause.
+            #expect(emit([15, 15], at: resumeFrame - 2))
             #expect(driver.queuedBufferCount == 3)
             clock.withLock { $0 = resumeFrame }
             #expect(capture.setPaused(false))
-            try await resumeGate.waitUntilEntered() // Actual AudioQueue is still paused.
-            for index in 0..<5 { // More callbacks than the entire native pool.
+            // Actual AudioQueue is still paused.
+            try await resumeGate.waitUntilEntered()
+            // More callbacks than the entire native pool.
+            for index in 0..<5 {
                 let frame = resumeFrame + Int64(index * 3)
                 clock.withLock { $0 = frame + 2 }
                 let emitted: Bool
@@ -759,21 +794,25 @@ struct MeetingMicrophoneDeliveryTests {
             let didResume = try await MeetingCaptureLifecycle.onDriverQueue { resumed.wait(timeout: .now() + 5) }
             #expect(didResume == .success)
             clock.withLock { $0 = resumeFrame + 22 }
-            #expect(emit([3, 4], at: resumeFrame + 20)) // Capture must actually continue, not just report resumed.
+            // Capture must actually continue, not just report resumed.
+            #expect(emit([3, 4], at: resumeFrame + 20))
             #expect(driver.queuedBufferCount == 3)
             expectedValues += [3, 4]
         }
         clock.withLock { $0 = 240 }
         driver.onStop = {
             #expect(emit([5, 6, 15, 15], at: 238))
-            #expect(driver.queuedBufferCount == 2) // Native stop consumes; it must NOT recycle.
+            // Native stop consumes; it must NOT recycle.
+            #expect(driver.queuedBufferCount == 2)
         }
         let result = await capture.requestStop().value
         #expect(!result.timedOut)
         sink.sync { capture.finishMicrophoneDelivery() }
-        expectedValues += [5, 6] // Only the prefix before the first Stop boundary.
+        // Only the prefix before the first Stop boundary.
+        expectedValues += [5, 6]
         #expect(driver.queuedBufferCount == 0)
-        #expect(!emit([15], at: 239)) // A disposed pool cannot produce another real callback.
+        // A disposed pool cannot produce another real callback.
+        #expect(!emit([15], at: 239))
         driver.emitLate([0.9], host: AVAudioTime.hostTime(forSeconds: 239.0 / 16_000))
         let expected = expectedValues.map { Int16(Float($0) / 16 * 32767) }
         for url in [result.microphone, writer.stop(), chunks.stop()] {
@@ -814,9 +853,11 @@ struct MeetingMicrophoneDeliveryTests {
         try await resumeGate.waitUntilEntered()
         clock.withLock { $0 = 106 }
         if discard { capture.finishMicrophoneDelivery() }
-        let shutdown = capture.requestStop() // Invalidates native ownership BEFORE Resume is released.
+        // Invalidates native ownership BEFORE Resume is released.
+        let shutdown = capture.requestStop()
         clock.withLock { $0 = 120 }
-        _ = capture.requestStop() // Neither late callbacks nor repeated Stop move the boundary.
+        // Neither late callbacks nor repeated Stop move the boundary.
+        _ = capture.requestStop()
         #expect(driver.emit([0.125, 0.25, 0.9, 0.9],
             host: AVAudioTime.hostTime(forSeconds: 104.0 / 16_000)))
         #expect(driver.queuedBufferCount == 2)
@@ -860,7 +901,8 @@ struct MeetingMicrophoneDeliveryTests {
         let writer = try MeetingRecordingWriter()
         let chunks = try PCMChunkRecorder(directoryName: "meeting-native-handoff-tests")
         let sink = DispatchQueue(label: "test.native-handoff.sink")
-        var delivered: [MicrophoneCaptureAudio] = [] // Sink queue only.
+        // Sink queue only.
+        var delivered: [MicrophoneCaptureAudio] = []
         route.onRawPCMSamples = { audio in
             capture.enqueueMicrophoneSamples(audio, on: sink) {
                 delivered.append(audio)
@@ -883,11 +925,13 @@ struct MeetingMicrophoneDeliveryTests {
             case "afterCut": emit(oldDriver, [9, 9], at: 106)
             default: emit(oldDriver, [1, 2, 3, 4, 9, 9], at: 100, timed: ending != "untimed")
             }
-            #expect(oldDriver.queuedBufferCount == queuedBeforeTail - 1) // Retired native buffers never recycle.
+            // Retired native buffers never recycle.
+            #expect(oldDriver.queuedBufferCount == queuedBeforeTail - 1)
         }
         route.onHandoffOutcome = { outcome in
             if ending == "beforeNativeStop", outcome == .promoted {
-                emit(oldDriver, [1, 2], at: 100) // Invalidated, but native stop has not begun.
+                // Invalidated, but native stop has not begun.
+                emit(oldDriver, [1, 2], at: 100)
             }
         }
         defer {
@@ -899,7 +943,8 @@ struct MeetingMicrophoneDeliveryTests {
         #expect(route.requestHealthRecovery(.init(reason: "native-tail", requiresNonZeroSamples: false)) == .initiated)
         try await MeetingCaptureLifecycle.onDriverQueue { worker.sync {} }
         emit(nextDriver, [5, 6], at: 104)
-        try await retiring.waitUntilEntered() // Promotion and old invalidation have completed.
+        // Promotion and old invalidation have completed.
+        try await retiring.waitUntilEntered()
         // New audio is already delivered while old native stop remains blocked.
         route.drainAcceptedAudio()
         let replacement = [5, 6].map { Int16(Float($0) / 16 * 32767) }
@@ -908,7 +953,8 @@ struct MeetingMicrophoneDeliveryTests {
         if ["paused", "pausedStop", "resumed"].contains(ending) { #expect(capture.setPaused(true)) }
         if ending == "resumed" {
             clock.withLock { $0 = 108 }
-            #expect(capture.setPaused(false)) // Must not reopen the pre-pause capture interval.
+            // Must not reopen the pre-pause capture interval.
+            #expect(capture.setPaused(false))
         }
         if ending == "discarded" { capture.finishMicrophoneDelivery() }
         if ending == "cancelled" { route.cancel() }
@@ -934,7 +980,8 @@ struct MeetingMicrophoneDeliveryTests {
         let values: [Int]
         switch ending {
         case "stopped": values = [5, 6, 7, 8]
-        default: values = [5, 6] // Delivery before discard is not retracted; no retired source survives.
+        // Delivery before discard is not retracted; no retired source survives.
+        default: values = [5, 6]
         }
         let expected = values.map { Int16(Float($0) / 16 * 32767) }
         let audio = sink.sync { delivered }
@@ -959,7 +1006,8 @@ struct MeetingMicrophoneDeliveryTests {
             ? FallbackStreamingDictationRecorder(primary: queue, fallback: StreamingMicRecorder()) : queue
         let route = RouteAwareMeetingMicRecorder(systemDefaultRecorder:
             StreamingMeetingMicRecorderAdapter(recorder: source, kind: .appScopedAudioQueue))
-        var clock: Int64 = 100 // Mutated only before lifecycle transitions, never by callbacks.
+        // Mutated only before lifecycle transitions, never by callbacks.
+        var clock: Int64 = 100
         let capture = MeetingCaptureLifecycle(microphone: route, systemAudio: ContractSystemAudio(), microphoneClock: { clock })
         let writer = try MeetingRecordingWriter()
         let chunks = try PCMChunkRecorder(directoryName: "meeting-native-tail-tests")
@@ -1002,7 +1050,8 @@ struct MeetingMicrophoneDeliveryTests {
         try await stopEntered.waitUntilEntered()
         if ending == "deadline" { capture.finishMicrophoneDelivery() }
         if ending == "repeat" {
-            clock = 200 // Repeated Stop must not extend the first boundary.
+            // Repeated Stop must not extend the first boundary.
+            clock = 200
             _ = capture.requestStop()
         }
         stopEntered.release.signal()
@@ -1062,8 +1111,10 @@ struct MeetingMicrophoneDeliveryTests {
         let writer = try MeetingRecordingWriter()
         let chunks = try PCMChunkRecorder(directoryName: "meeting-delivery-contract-tests")
         let sink = DispatchQueue(label: "test.contract.session-sink")
-        var delivered: [MicrophoneCaptureAudio] = [] // Sink queue only.
-        var boundaryAudio: [Int16]? // Sink queue only.
+        // Sink queue only.
+        var delivered: [MicrophoneCaptureAudio] = []
+        // Sink queue only.
+        var boundaryAudio: [Int16]?
         let boundaryCompleted = DispatchSemaphore(value: 0)
         route.onRawPCMSamples = { audio in
             capture.enqueueMicrophoneSamples(audio, on: sink) {
@@ -1076,12 +1127,14 @@ struct MeetingMicrophoneDeliveryTests {
         try await capture.start()
         try old.emit([1, 2, 3, 4], at: 100)
         try await delayed.waitUntilEntered()
-        try old.emit([5, 6], at: 104) // Accepted old tail, delayed by its worker.
+        // Accepted old tail, delayed by its worker.
+        try old.emit([5, 6], at: 104)
         #expect(route.requestHealthRecovery(.init(reason: "contract", requiresNonZeroSamples: false)) == .initiated)
         try await MeetingCaptureLifecycle.onDriverQueue { worker.sync {} }
         let promoted = DispatchSemaphore(value: 0)
         route.onHandoffOutcome = { if $0 == .promoted { promoted.signal() } }
-        try next.emit([3, 4, 5, 6], at: 102) // Main-style switch keeps the replacement intact.
+        // Main-style switch keeps the replacement intact.
+        try next.emit([3, 4, 5, 6], at: 102)
         let didPromote = try await MeetingCaptureLifecycle.onDriverQueue { promoted.wait(timeout: .now() + 5) }
         #expect(didPromote == .success)
         try next.emit([7, 8], at: 106)
@@ -1095,7 +1148,8 @@ struct MeetingMicrophoneDeliveryTests {
             } : nil
             #expect(capture.setPaused(true, boundary: boundary))
             try await paused.waitUntilEntered()
-            try next.emit([15, 15], at: 108) // Phase is paused, native pause still blocked.
+            // Phase is paused, native pause still blocked.
+            try next.emit([15, 15], at: 108)
             if ending == "resumeFence" { #expect(capture.setPaused(false, boundary: {})) }
         }
         if ending == "discarded" { capture.finishMicrophoneDelivery() }
@@ -1105,7 +1159,8 @@ struct MeetingMicrophoneDeliveryTests {
             let completedBoundary = try await MeetingCaptureLifecycle.onDriverQueue {
                 boundaryCompleted.wait(timeout: .now() + 5)
             }
-            #expect(completedBoundary == .success) // Old worker/retirement cannot stall Pause.
+            // Old worker/retirement cannot stall Pause.
+            #expect(completedBoundary == .success)
         }
         delayed.release.signal()
         // Drain both real producers, including the retired one, before the same
@@ -1117,7 +1172,8 @@ struct MeetingMicrophoneDeliveryTests {
         try old.emit([15], at: 110, stale: true)
         try next.emit([15], at: 110, stale: true)
         let audio = sink.sync { delivered }
-        let expected = replacement // Old worker's pre-switch backlog is rejected, including after Stop.
+        // Old worker's pre-switch backlog is rejected, including after Stop.
+        let expected = replacement
         #expect(audio.flatMap(\.samples) == expected)
         if ending.hasSuffix("Fence") { #expect(sink.sync { boundaryAudio } == expected) }
         for pair in zip(audio, audio.dropFirst()) { #expect(pair.0.endFrame <= pair.1.startFrame) }
@@ -1182,7 +1238,8 @@ struct MeetingMicrophoneDeliveryTests {
         try producer.emit([1], at: 0)
         try await delayed.waitUntilEntered()
         for frame in 1...70 { try producer.emit([1], at: Int64(frame)) }
-        #expect(producer.driver?.queuedBufferCount == 0) // Overflow retires the entire native pool.
+        // Overflow retires the entire native pool.
+        #expect(producer.driver?.queuedBufferCount == 0)
         let failed = try await MeetingCaptureLifecycle.onDriverQueue { failure.wait(timeout: .now() + 5) }
         #expect(failed == .success)
         delayed.release.signal()
@@ -1344,7 +1401,8 @@ private final class ContractQueueDriver {
         }
         result.enqueue = { [self] _, buffer in
             bufferLock.withLock {
-                #expect(!queued.contains(buffer)) // Double enqueue is also an ownership violation.
+                // Double enqueue is also an ownership violation.
+                #expect(!queued.contains(buffer))
                 queued.append(buffer)
             }
             return noErr
@@ -1402,7 +1460,8 @@ private final class ContractSystemAudio: SystemAudioCapturing {
 
 private final class ContractAecProcessor: MeetingAecProcessor {
     let name = "test", frameSize = 4, sampleRate = 16_000
-    var events: [String] = [] // Session pipeline queue only.
+    // Session pipeline queue only.
+    var events: [String] = []
     var input: [Float] = []
     private let output: Float?
     init(output: Float? = nil) { self.output = output }

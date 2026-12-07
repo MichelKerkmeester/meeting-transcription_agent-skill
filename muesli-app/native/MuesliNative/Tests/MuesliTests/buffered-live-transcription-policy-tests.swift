@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Buffered Live Transcription Policy Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import FluidAudio
 import WhisperKit

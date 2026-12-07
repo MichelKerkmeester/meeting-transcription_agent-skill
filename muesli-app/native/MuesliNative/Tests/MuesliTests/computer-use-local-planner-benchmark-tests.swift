@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Computer Use Local Planner Benchmark Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import MLX
@@ -56,7 +59,7 @@ struct ComputerUseLocalPlannerBenchmarkTests {
             ]
             for (name, system, prompt, tools, expected) in cases {
                 // Compare defaults against MUESLI_GEMMA_MLX_MTP=0 in separate processes:
-                // shared resident engines intentionally snapshot policy at initialization.
+                // Shared resident engines intentionally snapshot policy at initialization.
                 let mode = GemmaMTPPolicy.isEnabled() ? "hybrid" : "off"
                 for _ in 0..<2 {
                     let start = Date()

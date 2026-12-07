@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Visual Memory Store Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import CoreGraphics
 import Testing
@@ -300,7 +303,8 @@ struct VisualMemoryStoreTests {
         #expect(try store.moment(id: "old") == nil)
         #expect(try store.moment(id: "fresh") != nil)
         #expect(try store.pendingCaptureDeletions() == ["old"])
-        old.mediaDeletedAt = nil // An older serialized record decodes without the optional field.
+        // An older serialized record decodes without the optional field.
+        old.mediaDeletedAt = nil
         let data = try JSONEncoder().encode(old)
         #expect(try JSONDecoder().decode(VisualMemoryItem.self, from: data).mediaDeletedAt == nil)
     }

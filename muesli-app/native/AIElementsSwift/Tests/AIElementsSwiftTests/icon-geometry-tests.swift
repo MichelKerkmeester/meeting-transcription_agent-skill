@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Icon Geometry Tests
+// ───────────────────────────────────────────────────────────────
 import XCTest
 import SwiftUI
 @testable import AIElementsSwift

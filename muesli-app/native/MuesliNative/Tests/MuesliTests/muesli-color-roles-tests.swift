@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Color Roles Tests
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Foundation
 import SwiftUI

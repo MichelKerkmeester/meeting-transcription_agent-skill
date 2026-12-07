@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: App Scoped Dictation Recorder Tests
+// ───────────────────────────────────────────────────────────────
 import CoreAudio
 import Foundation
 import Testing

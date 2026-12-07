@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Transcript Tests
+// ───────────────────────────────────────────────────────────────
 import AVFoundation
 import FluidAudio
 import WhisperKit

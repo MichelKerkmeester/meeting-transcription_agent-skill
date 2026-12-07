@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Audio Graph Test Support
+// ───────────────────────────────────────────────────────────────
 #import "AudioGraphTestSupport.h"
 
 @interface MuesliFaultInjectingAudioEngine ()

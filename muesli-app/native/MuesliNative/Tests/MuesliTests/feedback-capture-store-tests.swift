@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Store Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Darwin
 import Darwin.sys.file
@@ -19,7 +22,8 @@ private final class FeedbackStoreFixture {
             let url = root.appendingPathComponent("muesli.db")
             let database = DictationStore(databaseURL: url)
             try database.migrateIfNeeded()
-            try database.migrateIfNeeded() // Every fixture also checks migration idempotence.
+            // Every fixture also checks migration idempotence.
+            try database.migrateIfNeeded()
             #expect(sqlite3_open(url.path, &opened) == SQLITE_OK)
             store = try FeedbackCaptureStore(databaseURL: url, support: root)
             db = opened
@@ -54,7 +58,8 @@ struct FeedbackCaptureStoreTests {
             let folder = try store.bundleURL(id: capture.id)
             try Data([1, 2, 3]).write(to: store.mediaURL(id: capture.id, path: "recording.mp4"))
             try store.markForDiscard(id: capture.id)
-            try store.checkpoint(capture) // A late clock checkpoint cannot undo discard.
+            // A late clock checkpoint cannot undo discard.
+            try store.checkpoint(capture)
             #expect(try store.recover(audioDuration: { _ in nil }, videoDuration: { _ in nil }).isEmpty)
             #expect(FileManager.default.fileExists(atPath: folder.path), "Live writer still owns its files")
             store.release(id: capture.id)
@@ -688,7 +693,8 @@ struct FeedbackCaptureStoreTests {
             data.append(Data(repeating: 1, count: 32_001)); try data.write(to: wav)
             try Data([1]).write(to: store.mediaURL(id: m.id, path: "recording.mp4"))
             try store.recover(audioDuration: WavWriter.repairIncrementalWAV, videoDuration: { _ in 800 })
-            #expect(try store.get(id: m.id)?.state == .recording) // still owned
+            // Still owned
+            #expect(try store.get(id: m.id)?.state == .recording)
             store.release(id: m.id)
             let relaunched = try FeedbackCaptureStore(databaseURL: root.appendingPathComponent("muesli.db"), support: root)
             let repaired = try relaunched.recover(audioDuration: WavWriter.repairIncrementalWAV, videoDuration: { _ in 800 })
@@ -786,7 +792,8 @@ struct FeedbackCaptureStoreTests {
                 try data.write(to: folder.appendingPathComponent(name))
             }
             let unreadable = try store.bundleURL(id: "fc-6-abcd")
-            try Data([3]).write(to: unreadable) // Cannot enumerate a file as a directory.
+            // Cannot enumerate a file as a directory.
+            try Data([3]).write(to: unreadable)
             let neighbor = try store.begin(target: feedbackTarget())
             try Data([4]).write(to: store.mediaURL(id: neighbor.id, path: "recording.mp4"))
             store.release(id: neighbor.id)

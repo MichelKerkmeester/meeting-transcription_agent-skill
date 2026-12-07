@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Route Aware Meeting Mic Recorder Tests
+// ───────────────────────────────────────────────────────────────
 import CoreAudio
 import Foundation
 import Testing
@@ -90,12 +93,14 @@ struct RouteAwareMeetingMicRecorderTests {
         try recorder.start()
         recorder.preferredInputDeviceID = 91
         #expect(entered.wait(timeout: .now() + 5) == .success)
-        lifecycle.sync {} // Process early-audio promotion while start is still blocked.
+        // Process early-audio promotion while start is still blocked.
+        lifecycle.sync {}
         #expect(recorder.activeRecorderKindForDebug() == .systemDefault)
         #expect(!old.invalidatedForTeardown)
         release.signal()
         worker.sync {}; lifecycle.sync {}; cleanup.sync {}
-        candidate.emit([3], at: 101) // Even a late callback from failed hardware must be rejected.
+        // Even a late callback from failed hardware must be rejected.
+        candidate.emit([3], at: 101)
         lifecycle.sync {}
         recorder.drainAcceptedAudio()
         old.emit([7], at: 102)
@@ -250,7 +255,8 @@ struct RouteAwareMeetingMicRecorderTests {
         releaseStop.signal()
         cleanup.sync {}
         old.emit([98])
-        let expected: [Int16] = [1] // Cancel does not retract audio delivered before it.
+        // Cancel does not retract audio delivered before it.
+        let expected: [Int16] = [1]
         #expect(deliveriesLock.withLock { delivered } == expected)
         if ending == "running" || ending == "paused" { _ = recorder.stop() }
         recorder.waitForQuiescence()
@@ -840,7 +846,8 @@ struct RouteAwareMeetingMicRecorderTests {
 
         #expect(oldStopEntered.wait(timeout: .now() + 5) == .success)
         recorder.drainAcceptedAudio()
-        #expect(samples == [[9]]) // Replacement delivery no longer waits for old native stop.
+        // Replacement delivery does not wait for old native stop.
+        #expect(samples == [[9]])
         // Stop deliberately does not wait for the retired graph. Production
         // joins native quiescence separately before closing the session sink.
         let quiesced = DispatchSemaphore(value: 0)
@@ -920,7 +927,8 @@ struct RouteAwareMeetingMicRecorderTests {
         #expect(pendingCancelled.wait(timeout: .now() + 5) == .success)
         pending.emit([10])
 
-        #expect(samples.isEmpty) // Discard cancels queued activation, not just late native callbacks.
+        // Discard cancels queued activation, not just late native callbacks.
+        #expect(samples.isEmpty)
     }
 
     @Test("repeated handoff timeouts cannot promote stale recorders")

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Onboarding Flow Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 import Testing

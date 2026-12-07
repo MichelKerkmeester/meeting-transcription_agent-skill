@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Buffered Transcription Continuity Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 @testable import MuesliNativeApp
@@ -49,7 +52,8 @@ struct BufferedTranscriptionContinuityTests {
             #expect(result.text == "chunk0 chunk32000")
         } else if outcome == 3 {
             #expect(!result.canReuse)
-            #expect(result.text == "chunk0") // Replacement covered the old hypothesis before the next failure.
+            // Replacement covered the old hypothesis before the next failure.
+            #expect(result.text == "chunk0")
         } else {
             #expect(!result.canReuse)
             #expect(result.text == recognized)

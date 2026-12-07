@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Cleanup MLX Evaluation Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import CoreML
 import MuesliCore

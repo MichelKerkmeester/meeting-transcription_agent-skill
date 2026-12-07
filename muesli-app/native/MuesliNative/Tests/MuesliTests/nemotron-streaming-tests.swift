@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Nemotron Streaming Tests
+// ───────────────────────────────────────────────────────────────
 import AVFoundation
 import Testing
 import WhisperKit
@@ -896,7 +899,7 @@ struct StreamingDictationControllerLifecycleTests {
     func warmupWithoutModels() {
         let transcriber = ImmediateStreamingTranscriber()
         let controller = StreamingDictationController(transcriber: transcriber)
-        // warmup should handle errors gracefully
+        // The warmup call should handle errors gracefully
         controller.warmup()
     }
 }
@@ -1123,7 +1126,8 @@ struct Nemotron35StreamStateTests {
     @Test("chunkSamples matches the 2240ms tier")
     func chunkSamplesTier() {
         let transcriber = Nemotron35StreamingTranscriber()
-        #expect(transcriber.chunkSamples == 35840)  // 2240ms * 16kHz
+        // 2240ms * 16kHz
+        #expect(transcriber.chunkSamples == 35840)
     }
 
     @available(macOS 15, *)

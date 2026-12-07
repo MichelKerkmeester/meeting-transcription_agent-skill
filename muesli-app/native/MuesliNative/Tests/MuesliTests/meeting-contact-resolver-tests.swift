@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Contact Resolver Tests
+// ───────────────────────────────────────────────────────────────
 import Contacts
 import Foundation
 import Testing

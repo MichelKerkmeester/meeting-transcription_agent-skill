@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Computer Use Settings Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Observation
 import os
@@ -1141,7 +1144,8 @@ struct ComputerUseSettingsTests {
         }
         #expect(await run("quill_hotkey", "key:59")?.status == .done)
         #expect(configStore.load().quilHotkey.keyCode == 59)
-        #expect(!controller.config.enableQuilMode) // Assignment does not turn the feature on.
+        // Assignment does not turn the feature on.
+        #expect(!controller.config.enableQuilMode)
         #expect(await run("dictation_hotkey", "key:58")?.status == .done)
         #expect(await run("cua_hotkey", "key:63")?.status == .done)
         #expect(await run("meeting_hotkey", "command+shift+r")?.status == .done)
@@ -1824,7 +1828,8 @@ struct ComputerUseSettingsTests {
         (panel.contentView as? NSHostingView<ComputerUseQuestionView>)?.rootView.onCollapse?()
         #expect(!panel.isVisible)
         show(session)
-        #expect(!panel.isVisible) // A status update must not undo the user's collapse.
+        // A status update must not undo the user's collapse.
+        #expect(!panel.isVisible)
         show(nil)
         show(session)
         #expect(panel.isVisible)

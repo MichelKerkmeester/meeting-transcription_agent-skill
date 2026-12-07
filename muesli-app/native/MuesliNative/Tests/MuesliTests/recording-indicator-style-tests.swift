@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Recording Indicator Style Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import SwiftUI

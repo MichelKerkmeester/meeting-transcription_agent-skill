@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Upcoming Meetings Window Tests
+// ───────────────────────────────────────────────────────────────
 import Testing
 import Foundation
 @testable import MuesliNativeApp

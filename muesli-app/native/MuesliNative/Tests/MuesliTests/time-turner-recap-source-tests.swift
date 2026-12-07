@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Time Turner Recap Source Tests
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Testing
 import MuesliCore
@@ -69,11 +72,14 @@ struct TimeTurnerRecapSourceTests {
         try store.snoozeTodo("review-plan", interval: 43200, now: day)
         let item = try #require(try store.todos(root: nil, databaseURL: db).first)
         try store.deleteTodo(item.id, now: day)
-        try store.deleteTodo(item.id, now: day) // idempotent
+        // Idempotent
+        try store.deleteTodo(item.id, now: day)
         try store.deliveredTodo(item, now: day.addingTimeInterval(43200))
-        try store.snoozeTodo(item.id, interval: 43200, now: day) // stale UI callback
+        // Stale UI callback
+        try store.snoozeTodo(item.id, interval: 43200, now: day)
         try store.setTodo(item.id, completed: false)
-        try store.save(recap) // replay must not revive it or its reminder
+        // Replay must not revive it or its reminder
+        try store.save(recap)
         let reopened = try TimeTurnerRecapStore(databaseURL: db)
         #expect(try reopened.todos(root: nil, databaseURL: db).isEmpty)
         #expect(try !reopened.hasDueTodos(now: .distantFuture))
@@ -108,7 +114,8 @@ struct TimeTurnerRecapSourceTests {
         #expect(items.count == 3)
         #expect(items.first?.title == "Follow up")
         let review = try #require(items.first { $0.title == "Review" })
-        #expect(review.createdAt == day) // a later recap does not change creation order
+        // A later recap does not change creation order
+        #expect(review.createdAt == day)
         try store.snoozeTodo(review.id, interval: 43200, now: day)
         let reopened = try TimeTurnerRecapStore(databaseURL: db)
         #expect(try !reopened.hasDueTodos(now: day.addingTimeInterval(43199)))
@@ -118,7 +125,8 @@ struct TimeTurnerRecapSourceTests {
         #expect(try !reopened.hasDueTodos(now: day.addingTimeInterval(43201)))
         #expect(try reopened.hasDueTodos(now: day.addingTimeInterval(86400)))
         try reopened.snoozeTodo(review.id, interval: 86400, now: day.addingTimeInterval(86400))
-        try reopened.deliveredTodo(due, now: day) // stale delivery cannot undo a new snooze
+        // Stale delivery cannot undo a new snooze
+        try reopened.deliveredTodo(due, now: day)
         #expect(try !reopened.hasDueTodos(now: day.addingTimeInterval(86401)))
         try reopened.setTodo(review.id, completed: true)
         #expect(try !reopened.hasDueTodos(now: .distantFuture))
