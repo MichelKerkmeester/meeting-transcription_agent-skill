@@ -12,4 +12,4 @@ jobs:
       - name: Verify generated icons are reproducible
         run: |
           python3 Scripts/generate_icons.py
-          git diff --exit-code -- Sources/AIElementsSwift/AIIcon.swift
+          git diff --exit-code -- Sources/AIElementsSwift/ai-icon.swift

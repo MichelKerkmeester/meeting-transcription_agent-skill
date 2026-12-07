@@ -114,13 +114,13 @@ Automated tests use mocked transports and synthetic content. This design does no
 
 ## Current source anchors
 
-- `MuesliCore/DictationStore.swift`: migrations (61), recent meeting browser records (818), single meeting (902), substring search (974), deletion (2356), history wipe (2518), source mutations, synced upserts, and DB connection configuration (5146).
-- `MuesliCore/StorageModels.swift`: meeting records and existing sync-record kinds.
-- `MuesliNativeApp/MuesliController.swift`: app-specific DB construction (650), background store reuse, meeting deletion (6450), and history clearing (6521).
-- `MuesliNativeApp/MeetingsView.swift`, `SidebarView.swift`, `DashboardRootView.swift`, and `AppState.swift`: existing browser/detail routing and sidebar conventions.
-- `MuesliNativeApp/MeetingDetailView.swift`: notes/transcript modes, timestamped transcript parser, provider readiness, and source navigation integration.
-- `MuesliNativeApp/MeetingSummaryClient.swift`, `ChatGPTResponsesClient.swift`, and `Models.swift`: existing provider transports/configuration.
-- `MuesliNativeApp/MeetingExporter.swift`: Markdown composition, paginated PDF rendering, and nonblocking save sheets.
+- `MuesliCore/dictation-store.swift`: migrations (61), recent meeting browser records (818), single meeting (902), substring search (974), deletion (2356), history wipe (2518), source mutations, synced upserts, and DB connection configuration (5146).
+- `MuesliCore/storage-models.swift`: meeting records and existing sync-record kinds.
+- `MuesliNativeApp/muesli-controller.swift`: app-specific DB construction (650), background store reuse, meeting deletion (6450), and history clearing (6521).
+- `MuesliNativeApp/meetings-view.swift`, `sidebar-view.swift`, `dashboard-root-view.swift`, and `app-state.swift`: existing browser/detail routing and sidebar conventions.
+- `MuesliNativeApp/meeting-detail-view.swift`: notes/transcript modes, timestamped transcript parser, provider readiness, and source navigation integration.
+- `MuesliNativeApp/meeting-summary-client.swift`, `chatgpt-responses-client.swift`, and `models.swift`: existing provider transports/configuration.
+- `MuesliNativeApp/meeting-exporter.swift`: Markdown composition, paginated PDF rendering, and nonblocking save sheets.
 
 Paths are relative to `native/MuesliNative/Sources/`; line numbers describe the inspected baseline and can shift during implementation.
 

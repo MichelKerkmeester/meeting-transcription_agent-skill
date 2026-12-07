@@ -59,7 +59,7 @@ struct ForkQueryPlanTests {
             .deletingLastPathComponent()
             .appendingPathComponent("Sources/MuesliCore", isDirectory: true)
         let storeURL = storeDirectory
-            .appendingPathComponent(["DictationStore", "swift"].joined(separator: "."))
+            .appendingPathComponent(["dictation-store", "swift"].joined(separator: "."))
         guard let source = try? String(contentsOf: storeURL, encoding: .utf8) else {
             Issue.record("Could not read the store source at \(storeURL.path)")
             return

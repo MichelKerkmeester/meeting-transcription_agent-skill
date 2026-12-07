@@ -80,7 +80,7 @@ The name comes from the file stem alone. A PascalCase stem and a kebab-case stem
 
 1. Split the stem at `+`. Convert each part alone and join the parts with ` + `.
 2. In a part, split at `-`, at `_` and at the word borders of kebab rule lines 4, 5 and 8.
-3. A word written in capitals in the stem stays in capitals: `CLI`, `LLM`, `ASR`. A brand word keeps its spelling: `ICloud`, `ChatGPT`, `CoreML`, `OpenAI`, `LiteRT`, `RoPE`. Every other word gets a capital first letter and a lowercase rest.
+3. A word written in capitals in the stem stays in capitals: `CLI`, `LLM`, `ASR`. A brand word keeps its spelling: `ICloud`, `ChatGPT`, `CoreML`, `OpenAI`, `LiteRT`, `RoPE`, `IPhone`, `QoL`. Every other word gets a capital first letter and a lowercase rest.
 4. Join the words with one space.
 
 | Stem | Name |
@@ -237,7 +237,7 @@ Every Swift file is renamed to kebab-case. The rule works on the stem and the `.
 5. A capital after a lowercase letter or a digit starts a new word. `AppState` becomes `app-state` and `Qwen3AsrConfig` becomes `qwen3-asr-config`.
 6. A digit never starts a word. It stays with the letters before it. `Nemotron35ModelStore` becomes `nemotron35-model-store` and `MuesliCleanupV2Prompt` becomes `muesli-cleanup-v2-prompt`.
 7. Everything is lowercased. A stem of one word only changes case. `Models` becomes `models`.
-8. Six brand words stay whole. Before the stem is split, each is read as one word.
+8. Eight brand words stay whole. Before the stem is split, each is read as one word.
 
 | Brand word | Becomes | Example |
 |------------|---------|---------|
@@ -247,8 +247,10 @@ Every Swift file is renamed to kebab-case. The rule works on the stem and the `.
 | `OpenAI` | `openai` | `OpenAIAPISettings` becomes `openai-api-settings` |
 | `LiteRT` | `litert` | `Gemma4LiteRTBackend` becomes `gemma4-litert-backend` |
 | `RoPE` | `rope` | `Qwen3RoPE` becomes `qwen3-rope` |
+| `IPhone` | `iphone` | `IPhoneBridgeCard` becomes `iphone-bridge-card` |
+| `QoL` | `qol` | `QoLTests` becomes `qol-tests` |
 
-Without the list those six names come out as `i-cloud`, `chat-gpt`, `core-ml`, `open-aiapi`, `lite-rt` and `ro-pe`. The list is exact and matches by case. It stands as one constant in the order of the table. The renaming tool holds the same six words.
+Without the list those eight names come out as `i-cloud`, `chat-gpt`, `core-ml`, `open-aiapi`, `lite-rt`, `ro-pe`, `i-phone` and `qo-l`. The list is exact and matches by case. It stands as one constant in the order of the table. The renaming tool holds the same eight words.
 
 A brand word that splits at its own word border is not on the list. `OpenRouterAuthManager` becomes `open-router-auth-manager` and `FluidAudio` keeps one word.
 
@@ -283,8 +285,8 @@ A brand word that splits at its own word border is not on the list. `OpenRouterA
   - `native/MuesliNative/Sources/MuesliCore/Qwen3ASR/`
   - `native/MuesliNative/Sources/MuesliLLM/`
   - `native/MuesliNative/Sources/GemmaAudioEvaluation/`
-  - `native/AIElementsSwift/Sources/AIElementsSwift/AIIcon.swift`
-  - `native/MuesliNative/Sources/MuesliNativeApp/WhisperPreviewSegmentSeeker.swift`
+  - `native/AIElementsSwift/Sources/AIElementsSwift/ai-icon.swift`
+  - `native/MuesliNative/Sources/MuesliNativeApp/whisper-preview-segment-seeker.swift`
 - No formatter runs and no line is wrapped for length.
 - No file is split, whatever its length.
 

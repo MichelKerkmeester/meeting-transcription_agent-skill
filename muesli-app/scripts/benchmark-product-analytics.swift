@@ -1,4 +1,4 @@
-// Compile the actual production ProductAnalytics.swift with this file using
+// Compile the actual production product-analytics.swift with this file using
 // swiftc -O -whole-module-optimization. The SDK symbol stand-in below is unused:
 // every measured emitter has an injected sink. No app data/network/audio is used.
 // Measures caller overhead, including ownership, queue admission and consent;

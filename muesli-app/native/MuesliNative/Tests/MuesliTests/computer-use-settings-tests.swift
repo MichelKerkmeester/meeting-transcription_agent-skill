@@ -899,7 +899,7 @@ struct ComputerUseSettingsTests {
         // violation (e.g. selecting local models as the Quill source).
         let source = try String(contentsOf: URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/MuesliNativeApp/MuesliSettingsDefinitions.swift"), encoding: .utf8)
+            .appendingPathComponent("Sources/MuesliNativeApp/muesli-settings-definitions.swift"), encoding: .utf8)
         let characters = Array(source)
         let marker = Array("updateConfig")
         var offenders: [String] = []
@@ -991,7 +991,7 @@ struct ComputerUseSettingsTests {
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/MuesliNativeApp")
         let references = try NSRegularExpression(pattern: #"(?:settingsControl|setSettingFromUI)\("([a-z_]+)"(?=[,)])|MuesliSettingControl\([^)]*id: "([a-z_]+)""#)
-        for file in ["SettingsView.swift", "ModelsView.swift", "ShortcutsView.swift"] {
+        for file in ["settings-view.swift", "models-view.swift", "shortcuts-view.swift"] {
             let source = try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8)
             for match in references.matches(in: source, range: NSRange(source.startIndex..., in: source)) {
                 let range = match.range(at: match.range(at: 1).location == NSNotFound ? 2 : 1)
@@ -1513,12 +1513,12 @@ struct ComputerUseSettingsTests {
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Sources/MuesliNativeApp")
         let pattern = try NSRegularExpression(pattern: #"\b(?:Toggle|FixedWidthPopUp|settingsSwitch|settingsMenu|settingsModelMenu)\("#)
-        for name in ["SettingsView.swift", "ShortcutsView.swift"] {
+        for name in ["settings-view.swift", "shortcuts-view.swift"] {
             let source = try String(contentsOf: root.appendingPathComponent(name), encoding: .utf8)
             #expect(pattern.numberOfMatches(in: source, range: NSRange(source.startIndex..., in: source)) == 0,
                     "Use MuesliSettingControl so this preference is also available to voice.")
         }
-        var models = try String(contentsOf: root.appendingPathComponent("ModelsView.swift"), encoding: .utf8)
+        var models = try String(contentsOf: root.appendingPathComponent("models-view.swift"), encoding: .utf8)
         // These select what model card is displayed, not a persisted setting.
         for transient in [#"Picker("Model category", selection: modelsCategorySelection)"#,
                           #"Picker("", selection: selection)"#,

@@ -37,16 +37,16 @@ Paths below are relative to `native/MuesliNative/` unless stated otherwise. New 
 
 | Responsibility | New files | Existing integration points |
 |---|---|---|
-| Core types, SQLite chat persistence, source lifecycle | `Sources/MuesliCore/MeetingChatModels.swift`, `MeetingChatStore.swift`, `MeetingChatSQL.swift` | `Sources/MuesliCore/DictationStore.swift` migrations, transaction hooks, and DB connection wrapper |
-| Exact source passages and local search | `Sources/MuesliCore/MeetingChatRetrieval.swift`, `MeetingChatPassages.swift` | `DictationStore.swift` snapshot query and accepted source-mutation cleanup |
-| Provider generation, prompt/citation validation, orchestration | `Sources/MuesliNativeApp/MeetingTextGenerationClient.swift`, `MeetingChatClient.swift`, `MeetingChatCoordinator.swift` | `MeetingSummaryClient.swift`, `ChatGPTResponsesClient.swift`, `MuesliController.swift`, `AppState.swift` |
-| Native page, scope selection, evidence preview, document return | `Sources/MuesliNativeApp/MeetingChatView.swift`, `MeetingChatScopePicker.swift`, `MeetingChatCitationView.swift` | `SidebarView.swift`, `DashboardRootView.swift`, `AppState.swift`, `MuesliController.swift`, `MeetingDetailView.swift` |
-| Quick actions, draft edits, answer export | `Sources/MuesliNativeApp/MeetingChatQuickAction.swift`, `MeetingChatDraftView.swift`, `MeetingChatExporter.swift` | `MeetingExporter.swift`, `MeetingChatView.swift`; root `README.md` |
-| Tests and CI assignment | Five new `Tests/MuesliTests/MeetingChat*Tests.swift` suites below | existing store/navigation/summary/export suites; root `scripts/run_ci_test_shard.sh` |
+| Core types, SQLite chat persistence, source lifecycle | `Sources/MuesliCore/meeting-chat-models.swift`, `meeting-chat-store.swift`, `meeting-chat-sql.swift` | `Sources/MuesliCore/dictation-store.swift` migrations, transaction hooks, and DB connection wrapper |
+| Exact source passages and local search | `Sources/MuesliCore/meeting-chat-retrieval.swift`, `meeting-chat-passages.swift` | `dictation-store.swift` snapshot query and accepted source-mutation cleanup |
+| Provider generation, prompt/citation validation, orchestration | `Sources/MuesliNativeApp/meeting-text-generation-client.swift`, `meeting-chat-client.swift`, `meeting-chat-coordinator.swift` | `meeting-summary-client.swift`, `chatgpt-responses-client.swift`, `muesli-controller.swift`, `app-state.swift` |
+| Native page, scope selection, evidence preview, document return | `Sources/MuesliNativeApp/meeting-chat-view.swift`, `meeting-chat-scope-picker.swift`, `meeting-chat-citation-view.swift` | `sidebar-view.swift`, `dashboard-root-view.swift`, `app-state.swift`, `muesli-controller.swift`, `meeting-detail-view.swift` |
+| Quick actions, draft edits, answer export | `Sources/MuesliNativeApp/meeting-chat-quick-action.swift`, `meeting-chat-draft-view.swift`, `meeting-chat-exporter.swift` | `meeting-exporter.swift`, `meeting-chat-view.swift`; root `README.md` |
+| Tests and CI assignment | Five new `Tests/MuesliTests/meeting-chat*-tests.swift` suites below | existing store/navigation/summary/export suites; root `scripts/run_ci_test_shard.sh` |
 
 ## Task 1: Persistent conversations and deletion-safe source dependencies
 
-**Files:** Core types/store/SQL files above; modify `DictationStore.swift`; create `Tests/MuesliTests/MeetingChatStoreTests.swift`; assign that suite to the meetings shard immediately.
+**Files:** Core types/store/SQL files above; modify `dictation-store.swift`; create `Tests/MuesliTests/meeting-chat-store-tests.swift`; assign that suite to the meetings shard immediately.
 
 **Interfaces produced:**
 
@@ -66,7 +66,7 @@ Paths below are relative to `native/MuesliNative/` unless stated otherwise. New 
 
 ## Task 2: Full-library passage retrieval with honest coverage
 
-**Files:** new core retrieval/passages files; extend core models/SQL/snapshot query from Task 1; create `Tests/MuesliTests/MeetingChatRetrievalTests.swift`; assign the suite to the meetings shard.
+**Files:** new core retrieval/passages files; extend core models/SQL/snapshot query from Task 1; create `Tests/MuesliTests/meeting-chat-retrieval-tests.swift`; assign the suite to the meetings shard.
 
 **Consumes:** `MeetingChatScope`, `MeetingChatDependency`, app-specific DB wrapper, and snapshot revisions from Task 1.
 
@@ -88,7 +88,7 @@ Paths below are relative to `native/MuesliNative/` unless stated otherwise. New 
 
 ## Task 3: Reuse providers and coordinate cancellable grounded answers
 
-**Files:** three new app client/coordinator files; minimally adapt `MeetingSummaryClient.swift`, `ChatGPTResponsesClient.swift`, `MuesliController.swift`, `AppState.swift`; create `Tests/MuesliTests/MeetingChatClientTests.swift` and assign the suite.
+**Files:** three new app client/coordinator files; minimally adapt `meeting-summary-client.swift`, `chatgpt-responses-client.swift`, `muesli-controller.swift`, `app-state.swift`; create `Tests/MuesliTests/meeting-chat-client-tests.swift` and assign the suite.
 
 **Consumes:** persistence and evidence interfaces from Tasks 1/2; existing AppConfig/provider model resolution and authentication helpers.
 
@@ -110,7 +110,7 @@ Paths below are relative to `native/MuesliNative/` unless stated otherwise. New 
 
 ## Task 4: Native Ask Meetings page and citation navigation
 
-**Files:** three new view files; integrate `AppState.swift`, `SidebarView.swift`, `DashboardRootView.swift`, `MuesliController.swift`, `MeetingDetailView.swift`; create `Tests/MuesliTests/MeetingChatNavigationTests.swift`; extend existing navigation coverage and assign the new suite.
+**Files:** three new view files; integrate `app-state.swift`, `sidebar-view.swift`, `dashboard-root-view.swift`, `muesli-controller.swift`, `meeting-detail-view.swift`; create `Tests/MuesliTests/meeting-chat-navigation-tests.swift`; extend existing navigation coverage and assign the new suite.
 
 **Consumes:** coordinator/session/scope/citation models from Tasks 1–3.
 
@@ -131,7 +131,7 @@ Paths below are relative to `native/MuesliNative/` unless stated otherwise. New 
 
 ## Task 5: Quick prompts, draft editing, exports, and PR validation
 
-**Files:** new quick-action/draft/export files; integrate chat view/coordinator/store and minimally factor PDF/save-sheet utilities in `MeetingExporter.swift`; update root `README.md`; create `Tests/MuesliTests/MeetingChatExporterTests.swift` and assign its suite.
+**Files:** new quick-action/draft/export files; integrate chat view/coordinator/store and minimally factor PDF/save-sheet utilities in `meeting-exporter.swift`; update root `README.md`; create `Tests/MuesliTests/meeting-chat-exporter-tests.swift` and assign its suite.
 
 **Consumes:** validated answer/citation/coverage models, persisted original answer/draft, coordinator scope, existing PDF formatter and nonblocking save sheets.
 

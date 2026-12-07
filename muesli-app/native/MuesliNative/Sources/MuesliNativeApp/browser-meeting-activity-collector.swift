@@ -326,7 +326,7 @@ final class BrowserMeetingActivityCollector {
     }
 
     // Keep aligned with MeetingCandidateResolver.browserApps in
-    // native/MuesliNative/Sources/MuesliNativeApp/MeetingCandidateResolver.swift.
+    // native/MuesliNative/Sources/MuesliNativeApp/meeting-candidate-resolver.swift.
     // This remains an explicit allowlist because these bundle IDs are known to
     // expose window and active-tab URL fields through ScriptingBridge.
     static let scriptingBridgeActiveTabBrowserBundleIDs: Set<String> = [

@@ -45,7 +45,7 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
-# These six brand words would otherwise split at their own capitals.
+# These eight brand words would otherwise split at their own capitals.
 # The list is exact and matches by case, before any other split.
 BRAND_WORDS: Tuple[str, ...] = (
     "ICloud",
@@ -54,6 +54,8 @@ BRAND_WORDS: Tuple[str, ...] = (
     "OpenAI",
     "LiteRT",
     "RoPE",
+    "IPhone",
+    "QoL",
 )
 
 KEPT_FILE_NAMES = frozenset({"main.swift", "Package.swift"})

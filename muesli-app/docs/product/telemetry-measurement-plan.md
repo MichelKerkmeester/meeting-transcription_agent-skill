@@ -276,8 +276,8 @@ per mode, synthetic consent lock and sink, no network. Worst p95 across rounds:
 | Enabled | 6.375 | 1.625 |
 | Saturated queue | 0.208 | 0.458 |
 
-Reproduce by compiling `ProductAnalytics.swift` with
-`scripts/benchmark_product_analytics.swift` using `swiftc -O -whole-module-optimization`.
+Reproduce by compiling `product-analytics.swift` with
+`scripts/benchmark-product-analytics.swift` using `swiftc -O -whole-module-optimization`.
 The slow sink is deliberately blocked and the 256-event queue saturates; callers
 return without awaiting it. This tests queue admission, consent checks and attempt
 ownership. SDK serialization/transport occurs outside the measured caller path.

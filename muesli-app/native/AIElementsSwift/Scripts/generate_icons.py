@@ -147,7 +147,7 @@ result+='''        }
     }
 }
 '''
-output = ROOT / 'Sources/AIElementsSwift/AIIcon.swift'
+output = ROOT / 'Sources/AIElementsSwift/ai-icon.swift'
 if not output.exists() or output.read_text() != result:
     output.write_text(result)
 print(f'Generated {len(files)} Lucide icons')

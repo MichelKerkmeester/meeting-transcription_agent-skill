@@ -22,7 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "docs" / "models" / "cleanup-models.json"
 
-# Must mirror CleanupModelSlot.all in CleanupModelRelease.swift.
+# Must mirror CleanupModelSlot.all in cleanup-model-release.swift.
 SLOTS = {
     "qwen35-postproc-v4": ("mlx-qwen3.5", "model.safetensors"),
     "qwen35-2b-cleanup-v12": ("mlx-qwen3.5", "model.safetensors"),

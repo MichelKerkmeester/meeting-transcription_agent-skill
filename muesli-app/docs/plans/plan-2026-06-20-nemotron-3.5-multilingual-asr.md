@@ -73,7 +73,7 @@ Language default: **auto-detect** (the `101`/auto sentinel). A language picker i
 
 All paths under `native/MuesliNative/Sources/MuesliNativeApp/` unless noted. Line numbers are approximate as of this branch.
 
-### 4.1 `Models.swift`
+### 4.1 `models.swift`
 - Add a `BackendOption`:
   ```swift
   static let nemotron35Multilingual = BackendOption(
@@ -88,7 +88,7 @@ All paths under `native/MuesliNative/Sources/MuesliNativeApp/` unless noted. Lin
 - Add it to `all` as a normal Models tab card, not to `experimental`.
 - Extend `isAvailableLocally(...)` (the `switch` near line ~173) with a `case "nemotron35":` checking `.cache/muesli/models/nemotron35-multilingual-2240ms/encoder.mlmodelc/coremldata.bin`.
 
-### 4.2 New backend file `Nemotron35StreamingBackend.swift`
+### 4.2 New backend file `nemotron35-streaming-backend.swift`
 Implement a dedicated 3.5 backend actor, then change:
 - **Cache shapes & names** in `makeStreamState()` and the encoder `MLDictionaryFeatureProvider` (see §2 table). Add `pre_cache` and rename `cache_channel→cache_last_channel`, `cache_time→cache_last_time`, `cache_len→cache_last_channel_len`. Match the actual output feature names for the `*_out` writes-back.
 - **Add language input** to the encoder feature dict (the 6th input). Build it once per stream from the selected language (auto = sentinel). VERIFY name/dtype/shape.
@@ -97,23 +97,23 @@ Implement a dedicated 3.5 backend actor, then change:
 - **Chunk geometry**: set `chunkSamples`, mel-frame counts, `encoderOutputFrames` from the `multilingual/2240ms` metadata. (560ms EN values do **not** transfer.)
 - **Download**: point `cacheDir` to `.cache/muesli/models/nemotron35-multilingual-2240ms` and the HF tree/resolve URLs to the new repo + the `multilingual/2240ms` subfolder. Reuse the existing `downloadDirectory`/`downloadWithRetry` helpers verbatim.
 
-### 4.3 `TranscriptionRuntime.swift`
+### 4.3 `transcription-runtime.swift`
 - Add a lazy `_nemotron35Transcriber: Any?` + accessor mirroring `nemotronTranscriber` (lines ~19–39).
 - `prepareBackend`/load switch (line ~191): add `case "nemotron35":` with the same `#available(macOS 15, *)` guard and a silent-chunk warmup (use the new `chunkSamples`, not 8960).
 - Transcribe switch (line ~446): add `case "nemotron35": return try await transcribeWithNemotron35(url:)` and implement the wrapper (clone `transcribeWithNemotron`, lines ~549).
 - `shutdown` (line ~345): add `await nemotron35Transcriber.shutdown()`.
 
-### 4.4 `StreamingDictationController.swift`
+### 4.4 `streaming-dictation-controller.swift`
 - The `NemotronStreamingTranscribing` protocol uses neutral `RNNTStreamState`.
 - `MuesliController` chooses the streaming controller only for `backend == "nemotron35"` and passes the 3.5 chunk size.
 
-### 4.5 `ModelsView.swift`
+### 4.5 `models-view.swift`
 - The new option appears in `all` as a normal Models tab card, not under `experimental`. Verify the download/progress UI keys off `backend`/`model` correctly.
 
 ### 4.6 Tests — `Tests/MuesliTests/`
-- `ModelsTests.swift`: assert the new option exists, has `backend == "nemotron35"`, correct model id, and is in `all` but not `experimental`.
-- `BackendTests.swift` / `TranscriptionRuntimeTests.swift`: extend any `switch backend` exhaustiveness/coverage tests.
-- `NemotronStreamingTests.swift`: add a sibling suite for the new backend's pure helpers (token decode, language-input construction, state init shapes). Guard CoreML-dependent tests behind model availability as the existing suite does.
+- `models-tests.swift`: assert the new option exists, has `backend == "nemotron35"`, correct model id, and is in `all` but not `experimental`.
+- `backend-tests.swift` / `transcription-runtime-tests.swift`: extend any `switch backend` exhaustiveness/coverage tests.
+- `nemotron-streaming-tests.swift`: add a sibling suite for the new backend's pure helpers (token decode, language-input construction, state init shapes). Guard CoreML-dependent tests behind model availability as the existing suite does.
 - Target: keep the suite green with focused Nemotron/model/routing coverage plus the full SwiftPM suite when warranted.
 
 ---
@@ -144,8 +144,8 @@ These are the items I could not confirm from this environment. Pull them from th
 ## 7. Suggested sequencing
 
 1. (Mac, HF access) Inspect repo → fill in all §5 unknowns.
-2. Add `Models.swift` entry + `isAvailableLocally` + tests for those (cheap, no model needed).
-3. Implement `Nemotron35StreamingBackend.swift` against verified shapes; unit-test pure helpers.
+2. Add `models.swift` entry + `isAvailableLocally` + tests for those (cheap, no model needed).
+3. Implement `nemotron35-streaming-backend.swift` against verified shapes; unit-test pure helpers.
 4. Wire `TranscriptionRuntime` + `StreamingDictationController`/`MuesliController` routing.
 5. `./scripts/dev-test.sh` → download model → real handsfree dictation in 2–3 languages.
 6. Update `CLAUDE.md` (model count 7→8, Known Limitations) + this Context note.

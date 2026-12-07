@@ -766,7 +766,7 @@ struct FeedbackCaptureTranscriptTests {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         let source = try String(contentsOf: packageRoot.appendingPathComponent(
-            "Sources/MuesliNativeApp/TranscriptionRuntime.swift"), encoding: .utf8)
+            "Sources/MuesliNativeApp/transcription-runtime.swift"), encoding: .utf8)
         let resultLogs = source.components(separatedBy: .newlines).filter {
             $0.contains("fputs(") && ($0.contains(" result:") || $0.contains(" result chars="))
         }

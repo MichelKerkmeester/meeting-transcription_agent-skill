@@ -26,8 +26,8 @@ API and worth fixing immediately.
 
 Files:
 
-- `native/MuesliNative/Sources/MuesliCore/DictationStore.swift`
-- `native/MuesliNative/Tests/MuesliTests/DictationStoreTests.swift`
+- `native/MuesliNative/Sources/MuesliCore/dictation-store.swift`
+- `native/MuesliNative/Tests/MuesliTests/dictation-store-tests.swift`
 
 ### 2. Meeting chunk tasks could finish after final transcript merge
 
@@ -38,8 +38,8 @@ chunks or merging them out of order in longer meetings.
 
 Files:
 
-- `native/MuesliNative/Sources/MuesliNativeApp/MeetingSession.swift`
-- `native/MuesliNative/Tests/MuesliTests/QoLTests.swift`
+- `native/MuesliNative/Sources/MuesliNativeApp/meeting-session.swift`
+- `native/MuesliNative/Tests/MuesliTests/qol-tests.swift`
 
 ### 3. System audio startup could fail after success had already been reported
 
@@ -50,7 +50,7 @@ false-success path and possible temp-file leakage.
 
 File:
 
-- `native/MuesliNative/Sources/MuesliNativeApp/SystemAudioRecorder.swift`
+- `native/MuesliNative/Sources/MuesliNativeApp/system-audio-recorder.swift`
 
 ### 4. Documentation drift around ChatGPT token storage
 
@@ -62,7 +62,7 @@ needed to be corrected.
 Files:
 
 - `README.md`
-- `native/MuesliNative/Sources/MuesliNativeApp/ChatGPTAuthManager.swift`
+- `native/MuesliNative/Sources/MuesliNativeApp/chatgpt-auth-manager.swift`
 
 ### 5. API key config file lacked explicit permission hardening
 
@@ -74,8 +74,8 @@ handling API secrets.
 
 Files:
 
-- `native/MuesliNative/Sources/MuesliNativeApp/ConfigStore.swift`
-- `native/MuesliNative/Tests/MuesliTests/ConfigStoreTests.swift`
+- `native/MuesliNative/Sources/MuesliNativeApp/config-store.swift`
+- `native/MuesliNative/Tests/MuesliTests/config-store-tests.swift`
 
 ## What changed
 

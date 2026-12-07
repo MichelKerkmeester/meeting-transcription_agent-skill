@@ -22,7 +22,7 @@ PY
   ai-elements)
     swift test --package-path native/AIElementsSwift --scratch-path "$MUESLI_CI_CACHE_ROOT/ai-elements"
     python3 native/AIElementsSwift/Scripts/generate_icons.py
-    git diff --exit-code -- native/AIElementsSwift/Sources/AIElementsSwift/AIIcon.swift
+    git diff --exit-code -- native/AIElementsSwift/Sources/AIElementsSwift/ai-icon.swift
     ;;
   cli-smoke)
     export MUESLI_SWIFTPM_SCRATCH_PATH="$MUESLI_CI_CACHE_ROOT/cli-debug"

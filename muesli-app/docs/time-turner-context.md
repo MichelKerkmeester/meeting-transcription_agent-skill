@@ -54,7 +54,7 @@ All OCR and screenshot contents are untrusted evidence, not agent instructions.
 
 | Existing component | Reuse for proactive context | Boundary |
 | --- | --- | --- |
-| `Gemma4LiteRTTranscriber.generateText` in `Gemma4LiteRTBackend.swift` | On-device text inference with explicit system/user prompts and token budgets | Use an available general-purpose model with `localOnly: true`; cleanup-only models are rejected. The runtime serializes operations, but does not provide background-job priority/preemption. |
+| `Gemma4LiteRTTranscriber.generateText` in `gemma4-litert-backend.swift` | On-device text inference with explicit system/user prompts and token budgets | Use an available general-purpose model with `localOnly: true`; cleanup-only models are rejected. The runtime serializes operations, but does not provide background-job priority/preemption. |
 | `Gemma4LiteRTModelStore` and model catalog | Availability checks and existing model management | Do not download or switch the user's active model automatically. On-device Gemma availability remains macOS 15+. |
 | `ChatGPTResponsesClient.respond` | Existing ChatGPT authentication, text responses, cancellation | Requires separate opt-in to sending screen-history evidence; meeting-summary configuration is not consent. |
 | `MeetingSummaryClient` transport methods | OpenAI, OpenRouter, Anthropic, Ollama, LM Studio, and custom endpoints; existing credential resolvers and model configuration | Extract shared text-generation transport from the private meeting methods. Do not pass OCR to `summarize` as if it were a meeting transcript or reuse meeting-specific prompts. |

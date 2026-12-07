@@ -1,7 +1,7 @@
 // Build from the repository root:
 // swiftc -O -whole-module-optimization \
-//   native/MuesliNative/Sources/MuesliNativeApp/DictationRecordingCleanup.swift \
-//   scripts/benchmark_dictation_recovery.swift -o /tmp/benchmark-dictation-recovery
+//   native/MuesliNative/Sources/MuesliNativeApp/dictation-recording-cleanup.swift \
+//   scripts/benchmark-dictation-recovery.swift -o /tmp/benchmark-dictation-recovery
 // /tmp/benchmark-dictation-recovery [iterations]
 //
 // Measures the only changed successful-path operation against the previous

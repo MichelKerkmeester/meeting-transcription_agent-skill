@@ -12,7 +12,7 @@ are internal and never shown to users.
   (`mlx-qwen3.5` or `gguf-lfm2.5`), prompt contract and model filename. Only the weights change between releases.
 - **Releases.** A `CleanupModelRelease` pins a `Muesli-HQ/*` repo to a full commit hash, with every file's size and
   SHA-256. Releases are ordered by an integer `sequence` (v14 → 14).
-- **Bundled releases.** `CleanupModelRelease.swift` holds the newest release each app build knows. An app update that
+- **Bundled releases.** `cleanup-model-release.swift` holds the newest release each app build knows. An app update that
   bundles a newer release shows the update offline.
 - **Signed catalog.** `docs/models/cleanup-models.json` is served by GitHub Pages at
   `https://muesli-hq.github.io/muesli/models/cleanup-models.json`, with a detached Ed25519 signature in
@@ -52,7 +52,7 @@ are internal and never shown to users.
    ```
 
 5. Commit `docs/models/cleanup-models.json` and `.sig` in a PR. Users are offered the update once it merges to `main`
-   and GitHub Pages deploys. Also bump the bundled release in `CleanupModelRelease.swift` in the next app release.
+   and GitHub Pages deploys. Also bump the bundled release in `cleanup-model-release.swift` in the next app release.
 
 **Rolling back a bad release.** A published release cannot be revoked, and installed copies stay. Publish a new entry
 with a higher `sequence` that pins the previous good commit; installed users are offered it as an update.

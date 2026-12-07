@@ -261,7 +261,7 @@ struct UpdateActionRoutingTests {
         let controllerURL = packageRoot
             .appendingPathComponent("Sources")
             .appendingPathComponent("MuesliNativeApp")
-            .appendingPathComponent("MuesliController.swift")
+            .appendingPathComponent("muesli-controller.swift")
         return try String(contentsOf: controllerURL, encoding: .utf8)
     }
 
@@ -274,7 +274,7 @@ struct UpdateActionRoutingTests {
         let appDelegateURL = packageRoot
             .appendingPathComponent("Sources")
             .appendingPathComponent("MuesliNativeApp")
-            .appendingPathComponent("AppDelegate.swift")
+            .appendingPathComponent("app-delegate.swift")
         return try String(contentsOf: appDelegateURL, encoding: .utf8)
     }
 
@@ -287,7 +287,7 @@ struct UpdateActionRoutingTests {
         let aboutViewURL = packageRoot
             .appendingPathComponent("Sources")
             .appendingPathComponent("MuesliNativeApp")
-            .appendingPathComponent("AboutView.swift")
+            .appendingPathComponent("about-view.swift")
         return try String(contentsOf: aboutViewURL, encoding: .utf8)
     }
 
@@ -300,7 +300,7 @@ struct UpdateActionRoutingTests {
         let statusBarControllerURL = packageRoot
             .appendingPathComponent("Sources")
             .appendingPathComponent("MuesliNativeApp")
-            .appendingPathComponent("StatusBarController.swift")
+            .appendingPathComponent("status-bar-controller.swift")
         return try String(contentsOf: statusBarControllerURL, encoding: .utf8)
     }
 
@@ -313,7 +313,7 @@ struct UpdateActionRoutingTests {
         let sidebarViewURL = packageRoot
             .appendingPathComponent("Sources")
             .appendingPathComponent("MuesliNativeApp")
-            .appendingPathComponent("SidebarView.swift")
+            .appendingPathComponent("sidebar-view.swift")
         return try String(contentsOf: sidebarViewURL, encoding: .utf8)
     }
 
@@ -368,7 +368,7 @@ struct SidebarHitAreaTests {
         let sidebarViewURL = packageRoot
             .appendingPathComponent("Sources")
             .appendingPathComponent("MuesliNativeApp")
-            .appendingPathComponent("SidebarView.swift")
+            .appendingPathComponent("sidebar-view.swift")
         return try String(contentsOf: sidebarViewURL, encoding: .utf8)
     }
 

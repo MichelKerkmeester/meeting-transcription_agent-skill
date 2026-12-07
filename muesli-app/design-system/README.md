@@ -275,19 +275,19 @@ The native implementation owns behavior and token values. Browser specimens illu
 
 | Pattern | Native source under `native/MuesliNative/Sources/MuesliNativeApp/` |
 | --- | --- |
-| Adaptive colors, typography, spacing, reading width | `MuesliTheme.swift` |
-| Accent-derived foreground roles and contrast math | `MuesliAccentPalette.swift` |
-| Shared button feedback, resting depth, motion policy, gesture-row activation | `MuesliControlStyles.swift` |
-| Sidebar width, compact layout, global tint | `DashboardRootView.swift`, `SidebarView.swift` |
-| Outlined statistics with centered icon/value/caption stacks | `StatsHeaderView.swift` |
-| Prominent, labeled Insights Share action and adaptive range controls | `InsightsView.swift` |
-| History rows and expandable previews | `DictationRowView.swift`, `TimelineView.swift`, `MeetingListItemView.swift` |
-| Notes and transcript reading columns | `MeetingNotesView.swift`, `MeetingDetailView.swift` |
-| Accent swatches, account and maintenance actions | `MuesliSettingsOptions.swift`, `SettingsView.swift` |
-| Centered indicator choice captions | `RecordingIndicatorStylePicker.swift` |
-| Single-line notch, aligned expansion, and compact computer-use tool responses | `NotchIndicatorController.swift` |
-| Image-only notification close button | `NotificationDismissButton.swift` |
-| Provider marks, sharing, and sync invitation | `ModelsView.swift`, `AboutView.swift`, `IPhoneBridgeCard.swift` |
+| Adaptive colors, typography, spacing, reading width | `muesli-theme.swift` |
+| Accent-derived foreground roles and contrast math | `muesli-accent-palette.swift` |
+| Shared button feedback, resting depth, motion policy, gesture-row activation | `muesli-control-styles.swift` |
+| Sidebar width, compact layout, global tint | `dashboard-root-view.swift`, `sidebar-view.swift` |
+| Outlined statistics with centered icon/value/caption stacks | `stats-header-view.swift` |
+| Prominent, labeled Insights Share action and adaptive range controls | `insights-view.swift` |
+| History rows and expandable previews | `dictation-row-view.swift`, `timeline-view.swift`, `meeting-list-item-view.swift` |
+| Notes and transcript reading columns | `meeting-notes-view.swift`, `meeting-detail-view.swift` |
+| Accent swatches, account and maintenance actions | `muesli-settings-options.swift`, `settings-view.swift` |
+| Centered indicator choice captions | `recording-indicator-style-picker.swift` |
+| Single-line notch, aligned expansion, and compact computer-use tool responses | `notch-indicator-controller.swift` |
+| Image-only notification close button | `notification-dismiss-button.swift` |
+| Provider marks, sharing, and sync invitation | `models-view.swift`, `about-view.swift`, `iphone-bridge-card.swift` |
 
 When changing these patterns, update the corresponding specimen and token descriptions in the same PR. Reuse existing provider assets rather than exporting replacement logos. The default accent's legacy `1e1e2e` value means adaptive blue, not a literal dark color. Preserve that stored value for compatibility.
 
@@ -304,7 +304,7 @@ The app/model rankings in `DictationStore.insightsUsage` count one saved, non-de
 
 App rankings group by destination bundle ID, falling back to the app name. Model rankings group by backend, model, and recorded endpoint. Rankings sort by session count, then word count. Counts describe saved records, not time spent in an application or model invocations/retries.
 
-The overview's `dictationSessions` currently uses the broader daily cache and includes saved Quill/computer-use records. That inconsistency is documented here, not corrected as part of this visual reference update. The aggregation source is `native/MuesliNative/Sources/MuesliCore/DictationStore.swift`.
+The overview's `dictationSessions` currently uses the broader daily cache and includes saved Quill/computer-use records. That inconsistency is documented here, not corrected as part of this visual reference update. The aggregation source is `native/MuesliNative/Sources/MuesliCore/dictation-store.swift`.
 
 ## Computer-use expanded notch
 
@@ -341,7 +341,7 @@ The light-blue-on-site-ink lockup uses `#6AA0F4` over `#080E16`. The primary tra
 
 ## Iconography and indicator audit (October 31, 2026)
 
-Audited against `origin/main` at `e1b52117ffb1ab6980f7266b72d9cb9e706a5afb`. Sources: `SidebarView.swift`, `MWaveformIcon.swift`, `FloatingIndicatorController.swift`, `IndicatorWaveformDynamics.swift`, `NotchIndicatorController.swift`, and `RecordingIndicatorStylePicker.swift` under `native/MuesliNative/Sources/MuesliNativeApp/`.
+Audited against `origin/main` at `e1b52117ffb1ab6980f7266b72d9cb9e706a5afb`. Sources: `sidebar-view.swift`, `m-waveform-icon.swift`, `floating-indicator-controller.swift`, `indicator-waveform-dynamics.swift`, `notch-indicator-controller.swift`, and `recording-indicator-style-picker.swift` under `native/MuesliNative/Sources/MuesliNativeApp/`.
 
 Corrected the missing Chat destination, Meetings symbols (`person.wave.2` expanded, `person.2` collapsed), preparing size/timing, waveform count/geometry/smoothing, waiting animation, and explicit meeting controls. Section 05 now distinguishes Classic, Minimal and Notch behavior. Browser emoji remain illustrative placeholders, not actual SF Symbols. This source audit does not certify pixel fidelity or all other component specifications; native visual and interaction checks still apply.
 

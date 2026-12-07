@@ -98,28 +98,28 @@ the repo’s `Testing`-based suite.
 ## Context and Orientation
 
 The Swift package lives in `native/MuesliNative`. The storage layer is in
-`native/MuesliNative/Sources/MuesliCore/DictationStore.swift`. The desktop app
+`native/MuesliNative/Sources/MuesliCore/dictation-store.swift`. The desktop app
 logic is in `native/MuesliNative/Sources/MuesliNativeApp`. Three files matter
 most for the fixes:
 
-- `MeetingSession.swift` manages live meeting recording and async chunk
+- `meeting-session.swift` manages live meeting recording and async chunk
   transcription.
-- `SystemAudioRecorder.swift` wraps `ScreenCaptureKit` and writes a temporary
+- `system-audio-recorder.swift` wraps `ScreenCaptureKit` and writes a temporary
   WAV file for remote speaker audio.
-- `ConfigStore.swift` persists `AppConfig`, which includes provider API keys.
+- `config-store.swift` persists `AppConfig`, which includes provider API keys.
 
 The most relevant tests already live in
-`native/MuesliNative/Tests/MuesliTests`. `DictationStoreTests.swift` covers the
-SQLite store. `ConfigStoreTests.swift` covers config persistence. There are no
+`native/MuesliNative/Tests/MuesliTests`. `dictation-store-tests.swift` covers the
+SQLite store. `config-store-tests.swift` covers config persistence. There are no
 existing tests for `MeetingSession` or `SystemAudioRecorder`, so the fix there
 should either add a narrowly testable helper or keep the change small and
 verified through targeted logic tests.
 
 ## Plan of Work
 
-Start with tests. In `DictationStoreTests.swift`, add a regression test that
+Start with tests. In `dictation-store-tests.swift`, add a regression test that
 passes a malicious-looking `fromDate` string and proves the query treats it as a
-value, not SQL. In `ConfigStoreTests.swift`, add a test that saves config and
+value, not SQL. In `config-store-tests.swift`, add a test that saves config and
 asserts the resulting file mode is owner-only. Run those tests first and watch
 them fail.
 
@@ -205,11 +205,11 @@ longer running.
 
 Important source anchors for the audit:
 
-    native/MuesliNative/Sources/MuesliCore/DictationStore.swift
-    native/MuesliNative/Sources/MuesliNativeApp/MeetingSession.swift
-    native/MuesliNative/Sources/MuesliNativeApp/SystemAudioRecorder.swift
-    native/MuesliNative/Sources/MuesliNativeApp/ConfigStore.swift
-    native/MuesliNative/Sources/MuesliNativeApp/ChatGPTAuthManager.swift
+    native/MuesliNative/Sources/MuesliCore/dictation-store.swift
+    native/MuesliNative/Sources/MuesliNativeApp/meeting-session.swift
+    native/MuesliNative/Sources/MuesliNativeApp/system-audio-recorder.swift
+    native/MuesliNative/Sources/MuesliNativeApp/config-store.swift
+    native/MuesliNative/Sources/MuesliNativeApp/chatgpt-auth-manager.swift
     README.md
 
 ## Interfaces and Dependencies

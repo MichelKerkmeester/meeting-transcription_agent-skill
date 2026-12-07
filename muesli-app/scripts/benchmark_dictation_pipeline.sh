@@ -12,17 +12,17 @@ mkdir -p "$output/baseline"
 base_sha="$(git rev-parse "$baseline")"
 echo "$base_sha" > "$output/baseline-sha.txt"
 app="native/MuesliNative/Sources/MuesliNativeApp"
-files=(DictationAudioSessionManager.swift AppScopedDictationRecorder.swift RouteAwareDictationRecorder.swift)
+files=(dictation-audio-session-manager.swift app-scoped-dictation-recorder.swift route-aware-dictation-recorder.swift)
 old=(); current=()
 for file in "${files[@]}"; do
   git show "$base_sha:$app/$file" > "$output/baseline/$file"
   old+=("$output/baseline/$file")
   current+=("$app/$file")
 done
-common=(-O -whole-module-optimization -module-cache-path "$output/module-cache" scripts/benchmark_dictation_pipeline_support.swift)
+common=(-O -whole-module-optimization -module-cache-path "$output/module-cache" scripts/benchmark-dictation-pipeline-support.swift)
 # Baselines after the watchdog/capture-health merge need the same production
 # helpers. Keep older refs usable for the original introduction benchmark.
-for spec in "DictationStartupWatchdog.swift:WATCHDOG_CANDIDATE" "DictationCaptureHealth.swift:CAPTURE_HEALTH_CANDIDATE"; do
+for spec in "dictation-startup-watchdog.swift:WATCHDOG_CANDIDATE" "dictation-capture-health.swift:CAPTURE_HEALTH_CANDIDATE"; do
   helper="${spec%%:*}"; flag="${spec##*:}"
   if git cat-file -e "$base_sha:$app/$helper" 2>/dev/null; then
     git show "$base_sha:$app/$helper" > "$output/baseline/$helper"
@@ -31,7 +31,7 @@ for spec in "DictationStartupWatchdog.swift:WATCHDOG_CANDIDATE" "DictationCaptur
   fi
 done
 swiftc "${common[@]}" "${old[@]}" -o "$output/baseline-benchmark"
-swiftc "${common[@]}" -D WATCHDOG_CANDIDATE -D CAPTURE_HEALTH_CANDIDATE "${current[@]}" "$app/DictationStartupWatchdog.swift" "$app/DictationCaptureHealth.swift" -o "$output/candidate-benchmark"
+swiftc "${common[@]}" -D WATCHDOG_CANDIDATE -D CAPTURE_HEALTH_CANDIDATE "${current[@]}" "$app/dictation-startup-watchdog.swift" "$app/dictation-capture-health.swift" -o "$output/candidate-benchmark"
 for round in 1 2 3; do
   if [[ "$round" == 2 ]]; then order=(candidate baseline); else order=(baseline candidate); fi
   for variant in "${order[@]}"; do

@@ -267,7 +267,7 @@ through `publishConfig()` so equal values do not invalidate the observation grap
 Tour scrolling must be cancellable and scoped to the active target and destination pane;
 do not enqueue animated scrolling from repeated appearance callbacks.
 
-Define persistent toggles and selection menus once in `MuesliSettingsDefinitions.swift`.
+Define persistent toggles and selection menus once in `muesli-settings-definitions.swift`.
 Use `toggle`, `menu`, `textMenu`, `presets`, or `add` with stable option IDs,
 readback, availability checks, and the existing controller setter. Render them
 with `MuesliSettingControl(controller:id:)` (or `settingsControl` in SettingsView).

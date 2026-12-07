@@ -3,9 +3,9 @@
 This document is the contributor and coding-agent map of Muesli's local SQLite
 database. It explains ownership, relationships, sync boundaries, and the safe
 way to evolve the schema. The executable source of truth remains
-[`DictationStore.migrateIfNeeded()`](native/MuesliNative/Sources/MuesliCore/DictationStore.swift).
-That entry point also delegates to [MeetingChatSQL](native/MuesliNative/Sources/MuesliCore/MeetingChatSQL.swift)
-and [MeetingVideoStore](native/MuesliNative/Sources/MuesliCore/MeetingVideoStore.swift).
+[`DictationStore.migrateIfNeeded()`](native/MuesliNative/Sources/MuesliCore/dictation-store.swift).
+That entry point also delegates to [MeetingChatSQL](native/MuesliNative/Sources/MuesliCore/meeting-chat-sql.swift)
+and [MeetingVideoStore](native/MuesliNative/Sources/MuesliCore/meeting-video-store.swift).
 Retrieval initializes its FTS index lazily, and `importGranola` creates import
 provenance on demand. `TimeTurnerRecapStore` lazily creates the local daily-recap
 table when the Recap tab is first used. Update this guide whenever these schemas change.

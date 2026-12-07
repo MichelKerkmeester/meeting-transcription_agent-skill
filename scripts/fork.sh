@@ -96,6 +96,8 @@ sync_build_src() {
 }
 
 # Suites the gate runs, one name per line. A change that adds tests adds its suites here.
+# A filter matches a suite by its type name. A test file that holds several suites needs one
+# line per suite, because a kebab-case file name never matches a suite name.
 readonly TEST_FILTERS=(
   AppConfigTests
   AppConfigAppearanceTests
@@ -105,7 +107,6 @@ readonly TEST_FILTERS=(
   MeetingHookRunnerTests
   MeetingHookIntegrationTests
   CustomWordDictionaryTests
-  CustomWordMatcherTests
   DictionaryFileOperationsTests
   GlobalSearchTests
   GlobalSearchWorkerTests
@@ -136,6 +137,11 @@ readonly TEST_FILTERS=(
   UpdateFailureGuidanceTests
   FeedbackCaptureTranscriptTests
   MeetingRecordingWriterTests
+  JaroWinklerTests
+  CustomWordMatcherApplyTests
+  MeetingSummaryCapNoticeTests
+  UpdateActionRoutingTests
+  SidebarHitAreaTests
 )
 
 run_tests() {

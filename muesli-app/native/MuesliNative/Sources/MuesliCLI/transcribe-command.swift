@@ -763,7 +763,7 @@ actor FluidAudioCLITranscriber: AudioTranscribing {
 }
 
 /// Wraps FluidAudio's `SenseVoiceManager` directly — a thin wrapper, same shape as
-/// the app's `SenseVoiceTranscriber` (`SenseVoiceBackend.swift`), reusing the app's
+/// the app's `SenseVoiceTranscriber` (`sense-voice-backend.swift`), reusing the app's
 /// default model cache. `int8` matches the precision the app selects by default.
 actor SenseVoiceCLITranscriber: AudioTranscribing {
     private var manager: SenseVoiceManager?
@@ -796,7 +796,7 @@ actor SenseVoiceCLITranscriber: AudioTranscribing {
 }
 
 /// Wraps the vendored `MuesliQwen3AsrManager` directly — a thin wrapper, same shape as
-/// the app's `Qwen3AsrTranscriber` (`Qwen3AsrBackend.swift`), reusing the app's
+/// the app's `Qwen3AsrTranscriber` (`qwen3-asr-backend.swift`), reusing the app's
 /// default model cache. Requires macOS 15+ for CoreML stateful decoder support,
 /// same constraint the vendored manager itself carries.
 actor Qwen3AsrCLITranscriber: AudioTranscribing {
@@ -977,7 +977,7 @@ actor WhisperCLITranscriber: AudioTranscribing {
 /// 320ms chunks, simulating how the live meeting-caption path consumes audio in
 /// the app. This is the same model, chunk size, and cache directory as
 /// `MeetingLiveCaptionModelStore`/`ParakeetEOUMeetingPartialEngine` in the app
-/// target (`MeetingStreamingPartialSession.swift`). File replay uses the call
+/// target (`meeting-streaming-partial-session.swift`). File replay uses the call
 /// pattern directly against FluidAudio's public streaming API rather than
 /// duplicating the app's internal session/tail-state machinery, which the CLI
 /// does not need. If a user already downloaded the model via the app's live

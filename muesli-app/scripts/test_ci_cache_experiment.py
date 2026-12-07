@@ -98,7 +98,7 @@ class CacheExperimentTests(unittest.TestCase):
 
     def test_probe_changes_real_source_and_rejects_repeat(self):
         with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory) / "AboutView.swift"
+            path = Path(directory) / "about-view.swift"
             path.write_text('Text("About")')
             edit_source(path)
             self.assertIn(MARKER, path.read_text())
@@ -107,7 +107,7 @@ class CacheExperimentTests(unittest.TestCase):
 
     def test_progress_counts(self):
         self.assertEqual(compile_counts([
-            "[1/5] Compiling MuesliNativeApp AboutView.swift",
+            "[1/5] Compiling MuesliNativeApp about-view.swift",
             "[2/5] Compiling binary.cpp",
             "[3/5] Compiling SwiftSyntax AbsolutePosition.swift",
             "[4/5] Compiling FluidAudio Config.swift",

@@ -13,7 +13,7 @@ import time
 
 
 PACKAGE = Path("native/MuesliNative")
-PROBE = PACKAGE / "Sources/MuesliNativeApp/AboutView.swift"
+PROBE = PACKAGE / "Sources/MuesliNativeApp/about-view.swift"
 MARKER = "About — CI cache invalidation probe"
 SCENARIOS = ("cold", "raw", "unchanged", "edited", "raw-edited")
 PHASES = ("pipeline", "cache-save", "cache-restore", "input-validation", "snapshot", "probe-edit")

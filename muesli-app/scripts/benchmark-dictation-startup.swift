@@ -1,6 +1,6 @@
 // swiftc -O -whole-module-optimization \
-//   native/MuesliNative/Sources/MuesliNativeApp/DictationStartupWatchdog.swift \
-//   scripts/benchmark_dictation_startup.swift -o /tmp/benchmark-dictation-startup
+//   native/MuesliNative/Sources/MuesliNativeApp/dictation-startup-watchdog.swift \
+//   scripts/benchmark-dictation-startup.swift -o /tmp/benchmark-dictation-startup
 // /tmp/benchmark-dictation-startup [iterations]
 //
 // Measures the production watchdog's successful-start bookkeeping with real

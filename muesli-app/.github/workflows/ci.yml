@@ -492,7 +492,7 @@ jobs:
       - name: Verify generated icons
         run: |
           python3 native/AIElementsSwift/Scripts/generate_icons.py
-          git diff --exit-code -- native/AIElementsSwift/Sources/AIElementsSwift/AIIcon.swift
+          git diff --exit-code -- native/AIElementsSwift/Sources/AIElementsSwift/ai-icon.swift
 
   # Packaged CLI smoke test — verify the app bundle contains muesli-cli
   cli-smoke:

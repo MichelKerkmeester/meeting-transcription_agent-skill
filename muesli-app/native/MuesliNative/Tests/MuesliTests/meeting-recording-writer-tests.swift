@@ -105,7 +105,7 @@ struct MeetingRecordingWriterTests {
         // Guard the session wiring without starting hardware capture or loading models.
         let sourceURL = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/MuesliNativeApp/MeetingSession.swift")
+            .appendingPathComponent("Sources/MuesliNativeApp/meeting-session.swift")
         let source = try String(contentsOf: sourceURL, encoding: .utf8)
         #expect(source.components(separatedBy: "retainedRecordingWriter?.appendMic(").count == 2)
         let funnel = try #require(source.range(of: "private func appendCleanedMicSamplesOnQueue"))

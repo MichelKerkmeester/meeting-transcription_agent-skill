@@ -25,8 +25,8 @@ EXCLUSION_ENTRIES = [
     "native/MuesliNative/Sources/MuesliCore/Qwen3ASR/",
     "native/MuesliNative/Sources/MuesliLLM/",
     "native/MuesliNative/Sources/GemmaAudioEvaluation/",
-    "native/AIElementsSwift/Sources/AIElementsSwift/AIIcon.swift",
-    "native/MuesliNative/Sources/MuesliNativeApp/WhisperPreviewSegmentSeeker.swift",
+    "native/AIElementsSwift/Sources/AIElementsSwift/ai-icon.swift",
+    "native/MuesliNative/Sources/MuesliNativeApp/whisper-preview-segment-seeker.swift",
 ]
 
 
@@ -643,7 +643,7 @@ class ConventionCheckTest(unittest.TestCase):
         )
         self.assertTrue(
             convention_check.is_excluded(
-                "native/AIElementsSwift/Sources/AIElementsSwift/AIIcon.swift",
+                "native/AIElementsSwift/Sources/AIElementsSwift/ai-icon.swift",
                 entries,
             )
         )

@@ -37,18 +37,18 @@ native/MuesliNative/Tests/MuesliTests/ModelsTests.swift
 native/MuesliNative/Tests/MuesliTests/MuesliCLITests.swift
 native/MuesliNative/Tests/MuesliTests/StreamingVadControllerTests.swift
 only-old skills/muesli-agent/scripts/resolve_muesli_cli.sh
-only-new native/MuesliNative/Sources/MuesliCore/CustomMeetingTemplateCodec.swift
-only-new native/MuesliNative/Sources/MuesliCore/CustomWordMetadata.swift
-only-new native/MuesliNative/Sources/MuesliNativeApp/DictionaryBrowser.swift
-only-new native/MuesliNative/Sources/MuesliNativeApp/DictionaryBrowserViews.swift
-only-new native/MuesliNative/Sources/MuesliNativeApp/MeetingTemplateFileOperations.swift
-only-new native/MuesliNative/Sources/MuesliNativeApp/MeetingVocabulary.swift
-only-new native/MuesliNative/Sources/MuesliNativeApp/SystemDiarizationFailureLog.swift
-only-new native/MuesliNative/Tests/MuesliTests/CustomMeetingTemplateCodecTests.swift
-only-new native/MuesliNative/Tests/MuesliTests/CustomWordCorpusTests.swift
-only-new native/MuesliNative/Tests/MuesliTests/CustomWordMetadataTests.swift
-only-new native/MuesliNative/Tests/MuesliTests/DictionaryBrowserTests.swift
-only-new native/MuesliNative/Tests/MuesliTests/ForkQueryPlanTests.swift
-only-new native/MuesliNative/Tests/MuesliTests/MeetingTemplateFileOperationsTests.swift
-only-new native/MuesliNative/Tests/MuesliTests/MeetingVocabularyCorpusTests.swift
-only-new native/MuesliNative/Tests/MuesliTests/MeetingVocabularyTests.swift
+only-new native/MuesliNative/Sources/MuesliCore/custom-meeting-template-codec.swift
+only-new native/MuesliNative/Sources/MuesliCore/custom-word-metadata.swift
+only-new native/MuesliNative/Sources/MuesliNativeApp/dictionary-browser-views.swift
+only-new native/MuesliNative/Sources/MuesliNativeApp/dictionary-browser.swift
+only-new native/MuesliNative/Sources/MuesliNativeApp/meeting-template-file-operations.swift
+only-new native/MuesliNative/Sources/MuesliNativeApp/meeting-vocabulary.swift
+only-new native/MuesliNative/Sources/MuesliNativeApp/system-diarization-failure-log.swift
+only-new native/MuesliNative/Tests/MuesliTests/custom-meeting-template-codec-tests.swift
+only-new native/MuesliNative/Tests/MuesliTests/custom-word-corpus-tests.swift
+only-new native/MuesliNative/Tests/MuesliTests/custom-word-metadata-tests.swift
+only-new native/MuesliNative/Tests/MuesliTests/dictionary-browser-tests.swift
+only-new native/MuesliNative/Tests/MuesliTests/fork-query-plan-tests.swift
+only-new native/MuesliNative/Tests/MuesliTests/meeting-template-file-operations-tests.swift
+only-new native/MuesliNative/Tests/MuesliTests/meeting-vocabulary-corpus-tests.swift
+only-new native/MuesliNative/Tests/MuesliTests/meeting-vocabulary-tests.swift

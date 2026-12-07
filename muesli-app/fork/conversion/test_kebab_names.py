@@ -134,9 +134,11 @@ class RuleTest(unittest.TestCase):
 
     def test_rule_8_brand_words_stay_whole(self) -> None:
         self.assertEqual(
-            ("ICloud", "ChatGPT", "CoreML", "OpenAI", "LiteRT", "RoPE"),
+            ("ICloud", "ChatGPT", "CoreML", "OpenAI", "LiteRT", "RoPE", "IPhone", "QoL"),
             kebab_names.BRAND_WORDS,
         )
+        self.assertEqual("iphone-bridge-card", kebab_names.kebab_name("IPhoneBridgeCard"))
+        self.assertEqual("qol-tests", kebab_names.kebab_name("QoLTests"))
         cases = {
             "ICloudSyncCallbackDeadlineTests": (
                 "icloud-sync-callback-deadline-tests"
@@ -198,6 +200,9 @@ class BrandTest(unittest.TestCase):
             "ICloudSyncCallbackDeadlineTests": (
                 "icloud-sync-callback-deadline-tests"
             ),
+            "IPhoneBridgeCard": "iphone-bridge-card",
+            "IPhoneBridgeLinks": "iphone-bridge-links",
+            "QoLTests": "qol-tests",
         }
         lines = (HERE / "testdata" / "swift-files.txt").read_text(encoding="utf-8")
         stems = [Path(line.strip()).stem for line in lines.splitlines() if line.strip()]
@@ -206,7 +211,7 @@ class BrandTest(unittest.TestCase):
             for stem in stems
             if any(brand in stem for brand in kebab_names.BRAND_WORDS)
         ]
-        self.assertEqual(12, len(brand_stems))
+        self.assertEqual(15, len(brand_stems))
         self.assertEqual(set(expected), set(brand_stems))
         for stem in brand_stems:
             with self.subTest(stem=stem):

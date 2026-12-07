@@ -332,7 +332,7 @@ private final class SwiftMelSpectrogram {
 }
 
 guard CommandLine.arguments.count == 4 else {
-    fputs("usage: swift dump_swift_mel.swift input_16k.wav output.bin preprocessor_constants.bin\n", stderr)
+    fputs("usage: swift dump-swift-mel.swift input_16k.wav output.bin preprocessor_constants.bin\n", stderr)
     exit(2)
 }
 

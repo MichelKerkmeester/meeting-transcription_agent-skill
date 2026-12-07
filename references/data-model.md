@@ -24,7 +24,7 @@ Names the fields a session may need to change, how Muesli reads them, and the on
 
 ### When to Use
 
-A change to a title, participants, a recording path, a duration or anything else the CLI does not expose. Learned from Muesli's source (`native/MuesliNative/Sources/MuesliCore/DictationStore.swift`, `StorageModels.swift`) and the live database on 2026-11-28.
+A change to a title, participants, a recording path, a duration or anything else the CLI does not expose. Learned from Muesli's source (`native/MuesliNative/Sources/MuesliCore/dictation-store.swift`, `storage-models.swift`) and the live database on 2026-11-28.
 
 ---
 
