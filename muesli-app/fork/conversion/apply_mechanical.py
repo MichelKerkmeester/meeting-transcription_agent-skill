@@ -83,6 +83,22 @@ ISSUE_ID = re.compile(r"(#\d{2,}|\bPR \d+|\bissue \d+)", re.IGNORECASE)
 MARK_LINE = re.compile(r"//\s*MARK:")
 ENCODING_LINE = re.compile(r"^#.*coding[:=]\s*[-_\w.]+")
 
+# A first word that names something in the file's own code keeps its spelling,
+# because a capital would make it a different name. The checker holds the same
+# three values and a test holds them equal.
+CODE_LITERALS = frozenset({"nil", "true", "false", "self"})
+CONTROL_WORDS = frozenset(
+    {
+        "any", "as", "async", "await", "case", "catch", "defer", "do", "else",
+        "for", "get", "guard", "if", "in", "is", "repeat", "rethrows", "return",
+        "set", "some", "switch", "throws", "try", "where", "while",
+    }
+)
+CODE_NAME = re.compile(
+    r"\b(?:func|class|struct|enum|protocol|typealias|actor|def)\s+([A-Za-z_]\w*)"
+    r"|(?<![.\w])([A-Za-z_]\w*)(?:\(|\s*\{)"
+)
+
 # A slash after one of these characters continues an expression, so it is the
 # division operator. Everything else may open a bare regex literal, which this
 # tool never reads.
@@ -924,6 +940,37 @@ def _exempt_word(word: str) -> bool:
     return lowered in URL_WORDS or lowered.startswith("www.")
 
 
+def _code_names(code: str) -> frozenset[str]:
+    """Collect the names the code of a file declares or calls.
+
+    Args:
+        code: the file content with every comment blanked
+
+    Returns:
+        Each function or type the code declares and each name it calls
+        without a receiver, so `name(` or `name {`, without the control words,
+        plus the Swift literals
+    """
+    names = {first or second for first, second in CODE_NAME.findall(code)}
+    return frozenset(names - CONTROL_WORDS) | CODE_LITERALS
+
+
+def _is_code_name(word: str, code_names: frozenset[str]) -> bool:
+    """Report whether a first word names something in the code.
+
+    Args:
+        word: the first word of a comment
+        code_names: the names of the file, from `_code_names`
+
+    Returns:
+        True for a subscript such as `scores[j]`, or a word the code declares
+        or calls, with a trailing comma, full stop or colon ignored
+    """
+    if "[" in word:
+        return True
+    return word.rstrip(",.;:!?") in code_names
+
+
 def _is_directive(word: str) -> bool:
     """Report whether a first word is a tool directive.
 
@@ -963,13 +1010,19 @@ def _is_open_comment(line: str, language: str) -> bool:
     return not text.rstrip().endswith((".", "!", "?", ":"))
 
 
-def _needs_capital(comment: str, previous: str | None, language: str) -> bool:
+def _needs_capital(
+    comment: str,
+    previous: str | None,
+    language: str,
+    code_names: frozenset[str] = frozenset(),
+) -> bool:
     """Report whether the first letter of a comment must be capitalized.
 
     Args:
         comment: the comment text, marker included
         previous: the line above it, or None at the top of the file
         language: c, swift or python
+        code_names: the names the code of the file declares or calls
 
     Returns:
         True when the comment starts with a lowercase letter and is not exempt
@@ -977,7 +1030,8 @@ def _needs_capital(comment: str, previous: str | None, language: str) -> bool:
     text = _comment_text(comment, language)
     if not text or not ("a" <= text[0] <= "z"):
         return False
-    if _exempt_word(text.split()[0]):
+    first = text.split()[0]
+    if _exempt_word(first) or _is_code_name(first, code_names):
         return False
     if previous is not None and _is_open_comment(previous, language):
         return False
@@ -1080,6 +1134,7 @@ def _plan_body(text: str, language: str, page_name: str, is_package: bool) -> Pl
             kept_reason=scan.reason,
         )
     plain = {comment.line: comment for comment in scan.comments if comment.kind == "plain"}
+    code_names = _code_names(scan.masked)
     starts = _line_starts(text)
     out: list[str] = []
     previous: str | None = None
@@ -1110,7 +1165,7 @@ def _plan_body(text: str, language: str, page_name: str, is_package: bool) -> Pl
             above_continues = previous is not None and previous.rstrip().endswith("\\")
             if above_continues or number in scan.inside or _is_protected(comment.text, language):
                 kept.append(number + 1)
-                if _needs_capital(comment.text, previous, language):
+                if _needs_capital(comment.text, previous, language, code_names):
                     out.append(body[:column] + _capitalize(comment.text, language) + ending)
                     capitalized += 1
                     previous = out[-1]
@@ -1120,7 +1175,7 @@ def _plan_body(text: str, language: str, page_name: str, is_package: bool) -> Pl
                 continue
             indent = body[: len(body) - len(body.lstrip(" \t"))]
             line_text = indent + comment.text
-            if _needs_capital(comment.text, previous, language):
+            if _needs_capital(comment.text, previous, language, code_names):
                 line_text = indent + _capitalize(comment.text, language)
                 capitalized += 1
             out.append(line_text + (ending or newline))
@@ -1128,7 +1183,7 @@ def _plan_body(text: str, language: str, page_name: str, is_package: bool) -> Pl
             moved += 1
             previous = out[-1]
             continue
-        if _needs_capital(comment.text, previous, language):
+        if _needs_capital(comment.text, previous, language, code_names):
             out.append(body[:column] + _capitalize(comment.text, language) + ending)
             capitalized += 1
             previous = out[-1]

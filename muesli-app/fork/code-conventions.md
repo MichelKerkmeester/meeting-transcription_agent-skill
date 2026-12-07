@@ -101,6 +101,7 @@ A file of 200 lines or more takes numbered ALL-CAPS dividers, one line each.
 ```
 
 - The form is `// MARK: - ` then the number, a full stop, a space and the label in capitals.
+- A code name in a label keeps its spelling, such as `// MARK: - 3. SETUP (indicatorHoverStyle)`. Every other word is in capitals.
 - Number from 1 in the order the file already has. The label names what follows.
 - The 257 `// MARK:` lines of the app take this form.
 - A divider labels the order the file already has. It never imposes an order. Moving a stored property, an enum case or an extension can change memberwise initializers, `CaseIterable` order and layout.
@@ -131,6 +132,7 @@ The checker names a missing or wrong header `header-missing`. It checks the form
 **A capital first letter.** Every inline comment sentence starts with a capital letter. Only that first letter changes and the rest of the sentence is byte-identical. Leave the line alone when its first word is an identifier or a directive, because a capital would break it. The exemption list is exact:
 
 - a first word that holds a digit, `_`, `.`, `(`, `:`, `=`, `/` or an inner capital, such as `camelCase`, `foo_bar`, `foo()` or `x.y`
+- a code name: a subscript such as `scores[j]`, one of `nil`, `true`, `false` or `self`, a function or type the file declares, or a name the file calls without a receiver, such as `dlopen(` or `autoreleasepool {`. A variable name does not count, because so many of them are plain words
 - a URL: `http`, `https` or `www.`
 - one of the directives `swiftlint`, `swift-tools-version`, `sourcery`, `swiftformat`, `periphery`, `nolint`, `shellcheck`, `pylint`, `noqa`, `type:`, `fmt:`, `pragma` or `eslint`
 - a line whose previous line is a plain line comment that does not end with `.`, `!`, `?` or `:`, so the two lines are one sentence

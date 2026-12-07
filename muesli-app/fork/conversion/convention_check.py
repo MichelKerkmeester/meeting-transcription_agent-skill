@@ -41,6 +41,20 @@ DIRECTIVES = frozenset(
     }
 )
 COLON_DIRECTIVES = frozenset({"type", "fmt"})
+# A first word that names something in the file's own code keeps its spelling.
+# The header tool holds the same three values and a test holds them equal.
+CODE_LITERALS = frozenset({"nil", "true", "false", "self"})
+CONTROL_WORDS = frozenset(
+    {
+        "any", "as", "async", "await", "case", "catch", "defer", "do", "else",
+        "for", "get", "guard", "if", "in", "is", "repeat", "rethrows", "return",
+        "set", "some", "switch", "throws", "try", "where", "while",
+    }
+)
+CODE_NAME = re.compile(
+    r"\b(?:func|class|struct|enum|protocol|typealias|actor|def)\s+([A-Za-z_]\w*)"
+    r"|(?<![.\w])([A-Za-z_]\w*)(?:\(|\s*\{)"
+)
 RULE_ORDER = {
     "header-missing": 0,
     "comment-lowercase": 1,
@@ -567,11 +581,33 @@ def _starts_with_directive(raw: str) -> bool:
     )
 
 
-def _lowercase_violation(raw: str, previous: str | None) -> bool:
+def _code_names(lines: Sequence[str], comments: Sequence[Comment]) -> frozenset[str]:
+    """Return the functions and types the code declares, the names it calls
+    without a receiver and the Swift literals.
+
+    Each comment is cut from its line first, so a word in a comment never
+    counts as a name.
+    """
+    code = list(lines)
+    for comment in comments:
+        index = comment.line - 1
+        if 0 <= index < len(code) and comment.text:
+            cut = code[index].rfind(comment.text)
+            if cut >= 0:
+                code[index] = code[index][:cut]
+    names = {first or second for first, second in CODE_NAME.findall("\n".join(code))}
+    return frozenset(names - CONTROL_WORDS) | CODE_LITERALS
+
+
+def _lowercase_violation(
+    raw: str, previous: str | None, code_names: frozenset[str] = frozenset()
+) -> bool:
     stripped = raw.strip()
     if not stripped or not ("a" <= stripped[0] <= "z"):
         return False
     first = stripped.split()[0]
+    if "[" in first or first.rstrip(",.;:!?") in code_names:
+        return False
     if any(char.isdigit() or char in "_.(:=/" for char in first):
         return False
     if any("A" <= char <= "Z" for char in first[1:]):
@@ -613,9 +649,12 @@ def _check_file(path: Path, display: str, language: str) -> FileReport:
         for comment in comments
         if comment.kind == "line" and comment.plain and not comment.trailing
     }
+    code_names = _code_names(lines, comments)
     for comment in comments:
         if comment.kind == "line" and comment.plain:
-            if _lowercase_violation(comment.text, previous.get(comment.line - 1)):
+            if _lowercase_violation(
+                comment.text, previous.get(comment.line - 1), code_names
+            ):
                 report.findings.append((comment.line, "comment-lowercase"))
             # A directive acts on the line it stands on, so it stays there.
             # A Python trailing comment is never moved, so it is not a violation.

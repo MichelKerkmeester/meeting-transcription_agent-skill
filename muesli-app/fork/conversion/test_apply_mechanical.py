@@ -523,6 +523,45 @@ class ApplyMechanicalTest(unittest.TestCase):
                 self.assert_summary(lines, 0, 0, 0, 0)
                 self.assertIn(comment + "\n", self.read(relative))
 
+    def test_code_name_keeps_its_spelling(self) -> None:
+        """A first word the code declares or calls, a literal or a subscript stays."""
+        cases = {
+            "Declared": ("func accept() {}\n", "// accept can update anchors"),
+            "Called": ("autoreleasepool {\n}\n", "// autoreleasepool keeps memory flat"),
+            "Literal": ("let value: Int? = nil\n", "// nil means all meetings"),
+            "Subscript": ("let scores = [1]\n", "// scores[j] is the longest match"),
+        }
+        for name, (code, comment) in cases.items():
+            with self.subTest(case=name):
+                relative = f"Code{name}.swift"
+                self.write(relative, "".join(header("Code") + [code, comment + "\n"]))
+                _, lines = self.run_tool([relative])
+                self.assert_summary(lines, 0, 0, 0, 0)
+                self.assertIn(comment + "\n", self.read(relative))
+
+    def test_word_only_in_a_comment_is_capitalized(self) -> None:
+        """A word that a comment calls is no code name, nor is a control word."""
+        body = [
+            "let start = 1\n",
+            "// see accept(x) below.\n",
+            "if true {\n",
+            "}\n",
+            "// accept the rest.\n",
+            "// if the input is empty, stop\n",
+        ]
+        self.write("Prose.swift", "".join(header("Prose") + body))
+        _, lines = self.run_tool(["Prose.swift"])
+        self.assert_summary(lines, 1, 0, 3, 0)
+        text = self.read("Prose.swift")
+        self.assertIn("// Accept the rest.\n", text)
+        self.assertIn("// If the input is empty, stop\n", text)
+
+    def test_code_name_values_equal_the_checker(self) -> None:
+        """The tool and the checker exempt the same code names."""
+        self.assertEqual(apply_mechanical.CODE_LITERALS, convention_check.CODE_LITERALS)
+        self.assertEqual(apply_mechanical.CONTROL_WORDS, convention_check.CONTROL_WORDS)
+        self.assertEqual(apply_mechanical.CODE_NAME.pattern, convention_check.CODE_NAME.pattern)
+
     def test_capital_rule_continuation(self) -> None:
         """A comment that continues the sentence above stays lowercase."""
         closed = "".join(

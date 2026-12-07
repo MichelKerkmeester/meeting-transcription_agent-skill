@@ -178,6 +178,16 @@ class ConventionCheckTest(unittest.TestCase):
     def test_comment_lowercase_is_counted(self) -> None:
         self.assert_lowercase_count("// lower case remark\n", 1)
 
+    def test_lowercase_exempt_code_name(self) -> None:
+        self.assert_lowercase_count("func accept() {}\n// accept can update anchors\n", 0)
+        self.assert_lowercase_count("autoreleasepool {\n}\n// autoreleasepool keeps memory flat\n", 0)
+        self.assert_lowercase_count("// nil means all meetings\n", 0)
+        self.assert_lowercase_count("// scores[j] is the longest match\n", 0)
+
+    def test_lowercase_word_only_in_a_comment_is_counted(self) -> None:
+        self.assert_lowercase_count("// see accept(x) below.\n// accept the rest\n", 2)
+        self.assert_lowercase_count("if true {\n}\n// if the input is empty, stop\n", 1)
+
     def test_lowercase_exempt_digit(self) -> None:
         self.assert_lowercase_count("// 2nd pass handles this\n", 0)
 
