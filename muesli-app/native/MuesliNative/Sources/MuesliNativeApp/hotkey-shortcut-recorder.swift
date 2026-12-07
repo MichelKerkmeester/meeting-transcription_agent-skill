@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Hotkey Shortcut Recorder
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import Observation
 
+// MARK: - 2. HOTKEY SHORTCUT CAPTURE STATE
 /// Records either one bare modifier or a modifier chord, and completes only after
 /// every recorded key is released so resumed global monitors never see its tail.
 struct HotkeyShortcutCaptureState {
@@ -86,6 +91,7 @@ struct HotkeyShortcutCaptureState {
     }
 }
 
+// MARK: - 3. HOTKEY SHORTCUT RECORDER
 /// Owns one Shortcuts-page capture: global hotkey monitors stay suspended from
 /// start until commit, Escape, or teardown, and are resumed before saving.
 @MainActor @Observable

@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Live Dictation Final Paste
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 
+// MARK: - 2. LIVE DICTATION FINAL PASTE
 /// A guarded plain-text replacement used by bounded live updates and final
 /// cleanup, after the target has selected and acknowledged its owned range.
 /// Clipboard ownership never substitutes for target readback.

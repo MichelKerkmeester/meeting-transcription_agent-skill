@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Camera Activity Monitor
+// ───────────────────────────────────────────────────────────────
 import CoreMediaIO
 import Foundation
 
@@ -102,7 +105,7 @@ private final class CoreMediaIOCameraActivityObserver: CameraActivityObserving, 
         checkCameraState()
     }
 
-    // MARK: - Device List Listener
+    // MARK: - 1. DEVICE LIST LISTENER
 
     /// Listens for camera hardware being added/removed (e.g. plugging in a USB webcam).
     private func installDeviceListListener() {
@@ -134,7 +137,7 @@ private final class CoreMediaIOCameraActivityObserver: CameraActivityObserving, 
         deviceListListenerBlock = nil
     }
 
-    // MARK: - Per-Device Listeners
+    // MARK: - 2. PER-DEVICE LISTENERS
 
     /// Discovers all video devices and installs a property listener on each
     /// for `kCMIODevicePropertyDeviceIsRunningSomewhere`.
@@ -186,7 +189,7 @@ private final class CoreMediaIOCameraActivityObserver: CameraActivityObserving, 
         CMIOObjectRemovePropertyListenerBlock(deviceID, &address, nil, block)
     }
 
-    // MARK: - State Check
+    // MARK: - 3. STATE CHECK
 
     private func checkCameraState() {
         guard isStarted else { return }
@@ -219,7 +222,7 @@ private final class CoreMediaIOCameraActivityObserver: CameraActivityObserving, 
         return isRunning != 0
     }
 
-    // MARK: - Device Enumeration
+    // MARK: - 4. DEVICE ENUMERATION
 
     /// Enumerate camera input streams through the public DAL API. Do not use
     /// AVCaptureDevice discovery or its private _connectionID KVC property.

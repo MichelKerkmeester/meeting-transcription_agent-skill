@@ -1,10 +1,16 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Diagnostic Error Catalog
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. DIAGNOSTIC ERROR MEANING
 struct DiagnosticErrorMeaning: Codable, Equatable, Sendable {
     let summary: String
     let area: String
 }
 
+// MARK: - 3. DIAGNOSTIC ERROR FINGERPRINT
 struct DiagnosticErrorFingerprint: Codable, Equatable, Sendable {
     let signature: String
     let summary: String
@@ -25,6 +31,7 @@ struct DiagnosticErrorFingerprint: Codable, Equatable, Sendable {
     }
 }
 
+// MARK: - 4. DIAGNOSTIC ERROR CATALOG
 enum DiagnosticErrorCatalog {
     static func fingerprint(
         for error: Error?,

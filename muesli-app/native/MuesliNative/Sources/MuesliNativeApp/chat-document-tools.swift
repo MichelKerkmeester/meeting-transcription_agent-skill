@@ -1,3 +1,7 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Chat Document Tools
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import CoreFoundation
 import Foundation
@@ -5,6 +9,7 @@ import PDFKit
 import Vision
 import MuesliCore
 
+// MARK: - 2. CHAT DOCUMENT REQUEST
 /// Only IDs issued in this turn's attachment manifest are capabilities. Paths,
 /// URLs, network access, and writes are never accepted from the model.
 enum ChatDocumentRequest: Sendable, Equatable {
@@ -64,11 +69,13 @@ enum ChatDocumentRequest: Sendable, Equatable {
     """
 }
 
+// MARK: - 3. CHAT DOCUMENT RESULT
 struct ChatDocumentResult: Sendable {
     let output: String
     var images: [ChatImageInput] = []
 }
 
+// MARK: - 4. CHAT DOCUMENT TOOLS
 /// Attempt-owned transient reader. Work stays off the main actor. Each call
 /// opens the original and releases its bookmark scope; no imported file, index,
 /// extracted text, rendered page or working notes are written to disk.

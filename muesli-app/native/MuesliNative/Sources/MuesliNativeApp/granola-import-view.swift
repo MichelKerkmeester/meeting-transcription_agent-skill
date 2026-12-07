@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Granola Import View
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 import UniformTypeIdentifiers
 import MuesliCore

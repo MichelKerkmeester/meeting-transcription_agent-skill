@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Audio Queue Input Recorder
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AudioToolbox
 import CoreAudio
 import Foundation
 import os
 
+// MARK: - 2. AUDIO QUEUE INPUT RECORDER
 final class AudioQueueInputRecorder: StreamingDictationRecording, StreamingDictationLatencyReporting, PausableStreamingDictationRecording, MicrophoneCaptureReporting {
     var shouldAdmitSamples: (() -> Bool)?
     var nativeStopDrainRange: (() -> Range<Int64>?)?

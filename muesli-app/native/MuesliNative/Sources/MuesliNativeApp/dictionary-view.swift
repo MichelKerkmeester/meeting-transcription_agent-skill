@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictionary View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import SwiftUI
 import MuesliCore
 import UniformTypeIdentifiers
 
+// MARK: - 2. DICTIONARY ROW METRICS
 private enum DictionaryRowMetrics {
     static let arrowWidth: CGFloat = 14
     static let thresholdWidth: CGFloat = 76
@@ -11,6 +16,7 @@ private enum DictionaryRowMetrics {
     static let suggestionPageSize = 10
 }
 
+// MARK: - 3. DICTIONARY VIEW
 struct DictionaryView: View {
     let appState: AppState
     let controller: MuesliController
@@ -454,6 +460,7 @@ struct DictionaryView: View {
     }
 }
 
+// MARK: - 4. DICTIONARY SUGGESTION ROW
 private struct DictionarySuggestionRow: View {
     let suggestion: DictionarySuggestion
     let controller: MuesliController
@@ -508,6 +515,7 @@ private struct DictionarySuggestionRow: View {
     }
 }
 
+// MARK: - 5. DICTIONARY WORD EDITOR ROW
 private struct DictionaryWordEditorRow: View {
     let word: CustomWord
     let controller: MuesliController
@@ -595,6 +603,7 @@ private struct DictionaryWordEditorRow: View {
     }
 }
 
+// MARK: - 6. THRESHOLD EDITOR
 private struct ThresholdEditor: View {
     @Binding var value: Double
 
@@ -702,6 +711,7 @@ private struct ThresholdEditor: View {
     }
 }
 
+// MARK: - 7. THRESHOLD SLIDER
 private struct ThresholdSlider: View {
     @Binding var value: Double
 
@@ -772,6 +782,7 @@ private struct ThresholdSlider: View {
     }
 }
 
+// MARK: - 8. DICTIONARY ICON BUTTON
 private struct DictionaryIconButton: View {
     let systemName: String
     let label: String

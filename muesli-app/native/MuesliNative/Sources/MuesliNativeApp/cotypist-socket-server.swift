@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Cotypist Socket Server
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Security
 
@@ -91,7 +94,8 @@ final class CotypistSocketServer: @unchecked Sendable {
               let code, SecCodeCheckValidity(code, [], peerRequirement) == errSecSuccess
         else { return false }
         verifiedPeers.withLock {
-            if verified.count >= 64 { verified.removeAll() }  // helpers relaunch; old processes are gone
+            // Helpers relaunch; old processes are gone
+            if verified.count >= 64 { verified.removeAll() }
             _ = verified.insert(process)
         }
         return true

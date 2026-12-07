@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Computer Use Planner Runtime
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import MuesliCore
 
+// MARK: - 2. PLANNER RUNTIME RESULT
 struct ComputerUsePlannerRuntimeResult: Equatable {
     enum Status: Equatable {
         case done
@@ -21,6 +26,7 @@ struct ComputerUsePlannerRuntimeResult: Equatable {
     }
 }
 
+// MARK: - 3. PLANNER RUNTIME
 @MainActor
 final class ComputerUsePlannerRuntime {
     typealias StatusHandler = @MainActor (String) -> Void
@@ -875,6 +881,7 @@ final class ComputerUsePlannerRuntime {
     }
 }
 
+// MARK: - 4. TRACE EVENT LOG
 /// A per-run log emits progress before an awaited planner request returns.
 @MainActor
 private final class ComputerUseTraceEventLog {
@@ -891,6 +898,7 @@ private final class ComputerUseTraceEventLog {
     }
 }
 
+// MARK: - 5. RUN TRACE
 /// Owns one run's persisted progress. Finalization closes it to late callbacks.
 @MainActor
 final class ComputerUseRunTrace {

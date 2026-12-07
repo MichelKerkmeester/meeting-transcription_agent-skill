@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Failed Dictations View
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 struct FailedDictationsView: View {

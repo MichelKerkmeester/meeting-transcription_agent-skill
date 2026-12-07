@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Gemma4 LiteRT Backend
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import MuesliCore
 
+// MARK: - 2. GEMMA4 LITERT LOGGING
 enum Gemma4LiteRTLogging {
     static let profilePathEnvVar = "MUESLI_GEMMA4_LITERT_PROFILE_PATH"
     private static let profileLock = NSLock()
@@ -44,6 +49,7 @@ enum Gemma4LiteRTLogging {
     }
 }
 
+// MARK: - 3. GEMMA4 LITERT MODEL
 enum Gemma4LiteRTModel: String, CaseIterable, Identifiable, Sendable {
     case e2b = "litert-community/gemma-4-E2B-it-litert-lm"
     case e4b = "litert-community/gemma-4-E4B-it-litert-lm"
@@ -109,6 +115,7 @@ enum Gemma4LiteRTModel: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+// MARK: - 4. GEMMA4 LITERT MODEL STORE
 enum Gemma4LiteRTModelStore {
     static let modelPathEnvVar = "MUESLI_GEMMA4_LITERT_MODEL_PATH"
     static let promptEnvVar = "MUESLI_GEMMA4_LITERT_PROMPT"
@@ -268,6 +275,7 @@ enum Gemma4LiteRTModelStore {
     }
 }
 
+// MARK: - 5. GEMMA4 LITERT TRANSCRIBER
 // Legacy type/IDs remain stable so saved preferences and tool IDs need no migration.
 // All inference now delegates to the shared native Swift/MLX engines.
 @available(macOS 15, *)

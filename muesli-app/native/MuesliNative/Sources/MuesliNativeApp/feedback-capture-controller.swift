@@ -1,3 +1,7 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Controller
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import AVFoundation
 import CoreAudio
@@ -5,6 +9,7 @@ import MuesliCore
 import Observation
 import ScreenCaptureKit
 
+// MARK: - 2. ADMISSION
 struct FeedbackCaptureAdmission {
     static func missingPermission(_ snapshot: InteractionPermissionSnapshot) -> String? {
         if !snapshot.screenRecording { return "Screen Recording" }
@@ -19,6 +24,7 @@ struct FeedbackCaptureAdmission {
     }
 }
 
+// MARK: - 3. ATTEMPT
 /// One attempt owns its devices, files and clock journal through actual writer completion.
 /// Native microphone commands share a queue, so cancellation cannot race a late start.
 final class FeedbackCaptureAttempt: @unchecked Sendable {
@@ -233,6 +239,7 @@ final class FeedbackCaptureAttempt: @unchecked Sendable {
     }
 }
 
+// MARK: - 4. CONTROLLER
 @MainActor @Observable
 final class FeedbackCaptureController {
     private(set) var state: FeedbackCapturePillState?

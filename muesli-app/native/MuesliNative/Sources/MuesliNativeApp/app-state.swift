@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: App State
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import Observation
 import MuesliCore
 
+// MARK: - 2. DASHBOARD TAB
 enum DashboardTab: String, CaseIterable {
     case timeline
     case timeTurner
@@ -17,10 +22,12 @@ enum DashboardTab: String, CaseIterable {
     case about
 }
 
+// MARK: - 3. MODEL FILE OPERATION
 enum ModelFileOperation: Equatable, Sendable {
     case deleting, updating
 }
 
+// MARK: - 4. INSIGHTS SECTION
 enum InsightsSection: String, CaseIterable, Sendable {
     case streak
     case words
@@ -28,6 +35,7 @@ enum InsightsSection: String, CaseIterable, Sendable {
     case meetings
 }
 
+// MARK: - 5. SETTINGS PANE
 enum SettingsPane: String, CaseIterable, Identifiable {
     case general
     case dictation
@@ -48,6 +56,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     }
 }
 
+// MARK: - 6. MODELS CATEGORY
 enum ModelsCategory: String, CaseIterable, Identifiable {
     case dictation
     case streaming
@@ -68,6 +77,7 @@ enum ModelsCategory: String, CaseIterable, Identifiable {
     }
 }
 
+// MARK: - 7. MODELS CATEGORY EXTENSION
 extension ModelsCategory {
     /// Categories shown in Models: Cotypist only in builds that bundle it.
     @MainActor static var visible: [ModelsCategory] {
@@ -75,16 +85,19 @@ extension ModelsCategory {
     }
 }
 
+// MARK: - 8. MEETINGS NAVIGATION STATE
 enum MeetingsNavigationState: Equatable {
     case browser
     case document(Int64)
 }
 
+// MARK: - 9. MEETING DETAIL RETURN DESTINATION
 enum MeetingDetailReturnDestination: Equatable {
     case meetings
     case timeline
 }
 
+// MARK: - 10. HISTORY DATE FILTER
 enum HistoryDateFilter: String, CaseIterable, Hashable {
     case all
     case last2Days
@@ -122,6 +135,7 @@ enum HistoryDateFilter: String, CaseIterable, Hashable {
     }
 }
 
+// MARK: - 11. SPARKLE UPDATE STATUS
 enum SparkleUpdateStatus: Equatable {
     case idle
     case checking
@@ -134,6 +148,7 @@ enum SparkleUpdateStatus: Equatable {
     case failed(message: String)
 }
 
+// MARK: - 12. ICLOUD BRIDGE STATE
 enum ICloudBridgeState: Equatable {
     case notConfigured
     case checkingICloud
@@ -145,17 +160,20 @@ enum ICloudBridgeState: Equatable {
     case error
 }
 
+// MARK: - 13. ICLOUD BRIDGE COMPANION DISCOVERY STATE
 enum ICloudBridgeCompanionDiscoveryState: Equatable {
     case idle
     case waiting
     case timedOut
 }
 
+// MARK: - 14. ACTIVE MEETING AUDIO WARNING
 struct ActiveMeetingAudioWarning: Equatable {
     let meetingID: Int64
     let message: String
 }
 
+// MARK: - 15. OPENROUTER MODEL CATALOG LOAD STATE
 enum OpenRouterModelCatalogLoadState: Equatable {
     case idle
     case loading
@@ -163,6 +181,7 @@ enum OpenRouterModelCatalogLoadState: Equatable {
     case failed(String)
 }
 
+// MARK: - 16. APP STATE
 @MainActor
 @Observable
 final class AppState {
@@ -184,7 +203,8 @@ final class AppState {
     var selectedMeetingID: Int64?
     var selectedMeetingRecord: MeetingRecord?
     var folders: [MeetingFolder] = []
-    var selectedFolderID: Int64?  // nil = "All Meetings"
+    // A nil value means "All Meetings"
+    var selectedFolderID: Int64?
     var meetingsNavigationState: MeetingsNavigationState = .browser
     var meetingDetailReturnDestination: MeetingDetailReturnDestination = .meetings
     var meetingNotesFocusRequest = 0

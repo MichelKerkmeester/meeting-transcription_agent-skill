@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Buffered Dictation Finalizer
+// ───────────────────────────────────────────────────────────────
 import AVFoundation
 import Foundation
 

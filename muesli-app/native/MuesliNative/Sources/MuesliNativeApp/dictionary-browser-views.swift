@@ -1,18 +1,25 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictionary Browser Views
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 import MuesliCore
 
+// MARK: - 2. DICTIONARY BROWSER METRICS
 enum DictionaryBrowserMetrics {
     static let selectionWidth: CGFloat = 22
     static let tagsWidth: CGFloat = 150
     static let visibleChipLimit = 2
 }
 
+// MARK: - 3. DICTIONARY BROWSER STATE
 @MainActor
 final class DictionaryBrowserState: ObservableObject {
     static let shared = DictionaryBrowserState()
     @Published var query = DictionaryQuery()
 }
 
+// MARK: - 4. MUESLI CONTROLLER
 @MainActor
 extension MuesliController {
     func removeCustomWords(ids: Set<UUID>) {
@@ -31,6 +38,7 @@ extension MuesliController {
     }
 }
 
+// MARK: - 5. DICTIONARY BROWSER BAR
 struct DictionaryBrowserBar: View {
     @Binding var query: DictionaryQuery
     let tagCounts: [DictionaryTagCount]
@@ -139,6 +147,7 @@ struct DictionaryBrowserBar: View {
     }
 }
 
+// MARK: - 6. DICTIONARY SELECTION TOGGLE
 struct DictionarySelectionToggle: View {
     let isOn: Bool
     let label: String
@@ -159,6 +168,7 @@ struct DictionarySelectionToggle: View {
     }
 }
 
+// MARK: - 7. DICTIONARY TAGS CELL
 struct DictionaryTagsCell: View {
     let tags: [String]
     let allTags: [String]
@@ -211,6 +221,7 @@ struct DictionaryTagsCell: View {
     }
 }
 
+// MARK: - 8. DICTIONARY TAG EDITOR
 struct DictionaryTagEditor: View {
     let tags: [String]
     let allTags: [String]
@@ -293,6 +304,7 @@ struct DictionaryTagEditor: View {
     }
 }
 
+// MARK: - 9. DICTIONARY FILTER EMPTY STATE
 struct DictionaryFilterEmptyState: View {
     let onClear: () -> Void
 

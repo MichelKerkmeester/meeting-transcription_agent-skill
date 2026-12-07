@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dashboard ICloud Sync Button
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 /// Shared dashboard heading for surfaces that display CloudKit-backed history.

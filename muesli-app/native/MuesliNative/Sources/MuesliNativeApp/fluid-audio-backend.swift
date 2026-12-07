@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Fluid Audio Backend
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import FluidAudio
 import Foundation
 import MuesliCore
 
+// MARK: - 2. FLUID AUDIO TRANSCRIBER
 /// Native Swift transcription backend using FluidAudio's Parakeet TDT model
 /// running via Core ML with a model-specific encoder compute policy.
 actor FluidAudioTranscriber {
@@ -244,6 +249,7 @@ actor FluidAudioTranscriber {
     }
 }
 
+// MARK: - 3. FLUID AUDIO UNLOAD POLICY
 enum FluidAudioUnloadPolicy {
     static func shouldUnload(
         loadedModelID: String?,
@@ -253,6 +259,7 @@ enum FluidAudioUnloadPolicy {
     }
 }
 
+// MARK: - 4. FLUID AUDIO MODEL
 /// One routing policy for loading, installed-state checks and deleting model files.
 enum FluidAudioModel {
     static func modelID(for version: AsrModelVersion) -> String {

@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Local VQE Processor
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import CryptoKit
 import Foundation
 import LocalVQEBridge
 
+// MARK: - 2. LOCAL VQE ERROR
 enum LocalVQEError: Error, LocalizedError {
     case modelMissing(URL)
     case libraryMissing([URL])
@@ -25,6 +30,7 @@ enum LocalVQEError: Error, LocalizedError {
     }
 }
 
+// MARK: - 3. LOCAL VQE MODEL STORE
 enum LocalVQEModelStore {
     static let fileName = "localvqe-v1.2-1.3M-f32.gguf"
     static let sha256 = "4856ecf5f522b23fb2bc5caeac81f323c0ef1c4c156a9c7d40a6adbe092ba9ce"
@@ -107,6 +113,7 @@ enum LocalVQEModelStore {
     }
 }
 
+// MARK: - 4. LOCAL VQE LIBRARY LOCATOR
 enum LocalVQELibraryLocator {
     static func resolve(explicitPath: String? = ProcessInfo.processInfo.environment["MUESLI_LOCALVQE_LIBRARY_PATH"]) throws -> URL {
         if let explicitPath, !explicitPath.isEmpty {
@@ -145,6 +152,7 @@ enum LocalVQELibraryLocator {
     }
 }
 
+// MARK: - 5. LOCAL VQE AUDIO PROCESSOR
 final class LocalVQEAudioProcessor: MeetingAecProcessor {
     static let defaultThreadCount = 1
 

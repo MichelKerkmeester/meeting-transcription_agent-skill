@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Computer Use Settings
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import MuesliCore
 
+// MARK: - 2. COMPUTER USE SETTINGS
 /// Only explicitly registered UI choices cross the planner boundary. Config keys,
 /// credentials, free-form text and executable commands are never exposed.
 

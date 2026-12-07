@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Insights View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 import MuesliCore
 
+// MARK: - 2. INSIGHTS VIEW
 struct InsightsView: View {
     let initialSection: InsightsSection
     let loadSnapshot: (InsightsRange) async throws -> InsightsSnapshot
@@ -648,6 +653,7 @@ struct InsightsView: View {
     private func dayCount(_ value: Int) -> String { "\(value) \(value == 1 ? "day" : "days")" }
 }
 
+// MARK: - 3. INSIGHTS LOADING COPY
 enum InsightsLoadingCopy {
     static let messages = [
         "Calculating your private activity history",
@@ -657,6 +663,7 @@ enum InsightsLoadingCopy {
     ]
 }
 
+// MARK: - 4. INSIGHTS LOADING STATUS
 private struct InsightsLoadingStatus: View {
     @State private var messageIndex = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -702,6 +709,7 @@ private struct InsightsLoadingStatus: View {
     }
 }
 
+// MARK: - 5. INSIGHTS INITIAL SCROLL GATE
 struct InsightsInitialScrollGate {
     private(set) var hasScrolled = false
 
@@ -712,6 +720,7 @@ struct InsightsInitialScrollGate {
     }
 }
 
+// MARK: - 6. INSIGHTS METRIC
 private enum InsightsMetric: CaseIterable {
     case words, meetings
     var label: String {
@@ -722,6 +731,7 @@ private enum InsightsMetric: CaseIterable {
     }
 }
 
+// MARK: - 7. INSIGHTS PALETTE
 private enum InsightsPalette {
     static let secondaryText = Color.adaptiveAlpha(
         dark: .white, darkAlpha: 0.70,
@@ -743,6 +753,7 @@ private enum InsightsPalette {
     }
 }
 
+// MARK: - 8. ACTIVITY HEATMAP CALENDAR LAYOUT
 enum ActivityHeatmapCalendarLayout {
     static func currentMonthIndex(weeks: [[InsightsDailyActivity]], now: Date, calendar: Calendar) -> Int? {
         let current = weeks.indices.filter { index in
@@ -777,6 +788,7 @@ enum ActivityHeatmapCalendarLayout {
     }
 }
 
+// MARK: - 9. ACTIVITY HEATMAP
 private struct ActivityHeatmap: View {
     let activity: [InsightsDailyActivity]
     let metric: InsightsMetric
@@ -887,6 +899,7 @@ private struct ActivityHeatmap: View {
     }
 }
 
+// MARK: - 10. ACTIVITY HEATMAP CELL
 private struct ActivityHeatmapCell: View {
     let day: InsightsDailyActivity
     let count: Int
@@ -944,6 +957,7 @@ private struct ActivityHeatmapCell: View {
     }
 }
 
+// MARK: - 11. WORD CLOUD PANEL
 private struct WordCloudPanel: View {
     let title: String
     let icon: String
@@ -991,6 +1005,7 @@ private struct WordCloudPanel: View {
     }
 }
 
+// MARK: - 12. INSIGHTS WORD CLOUD SIZING
 enum InsightsWordCloudSizing {
     static func fontSize(for item: InsightsWordFrequency, displayedWords: [InsightsWordFrequency]) -> CGFloat {
         let high = max(1, displayedWords.first?.count ?? 1)
@@ -1001,6 +1016,7 @@ enum InsightsWordCloudSizing {
     }
 }
 
+// MARK: - 13. WORD FLOW LAYOUT
 struct WordFlowLayout: Layout {
     let spacing: CGFloat
 
@@ -1041,6 +1057,7 @@ struct WordFlowLayout: Layout {
     }
 }
 
+// MARK: - 14. INSIGHTS RANGE EXTENSION
 private extension InsightsRange {
     var label: String {
         switch self {
@@ -1052,6 +1069,7 @@ private extension InsightsRange {
     }
 }
 
+// MARK: - 15. VIEW EXTENSION
 private extension View {
     func insightsPanel() -> some View {
         self
@@ -1063,6 +1081,7 @@ private extension View {
     }
 }
 
+// MARK: - 16. INSIGHTS CURIOSITY MODEL
 /// Caches even an empty result for this snapshot, and rejects cancelled completions.
 @MainActor
 final class InsightsCuriosityModel: ObservableObject {
@@ -1088,6 +1107,7 @@ final class InsightsCuriosityModel: ObservableObject {
     }
 }
 
+// MARK: - 17. INSIGHTS CURIOSITIES VIEW
 private struct InsightsCuriositiesView: View {
     @Binding var isExpanded: Bool
     let load: () async throws -> Double?

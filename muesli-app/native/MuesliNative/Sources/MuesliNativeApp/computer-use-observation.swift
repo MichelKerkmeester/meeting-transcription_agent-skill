@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Computer Use Observation
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import ApplicationServices
 import Foundation
 
+// MARK: - 2. RECT
 struct ComputerUseRect: Codable, Equatable {
     let x: Double
     let y: Double
@@ -23,6 +28,7 @@ struct ComputerUseRect: Codable, Equatable {
     }
 }
 
+// MARK: - 3. ELEMENT CANDIDATE
 struct ComputerUseElementCandidate: Codable, Equatable {
     let elementID: String
     let elementIndex: Int
@@ -92,6 +98,7 @@ struct ComputerUseElementCandidate: Codable, Equatable {
     }
 }
 
+// MARK: - 4. FOCUSED ELEMENT
 struct ComputerUseFocusedElement: Codable, Equatable {
     let role: String
     let title: String
@@ -114,6 +121,7 @@ struct ComputerUseFocusedElement: Codable, Equatable {
     }
 }
 
+// MARK: - 5. SCREENSHOT OBSERVATION
 struct ComputerUseScreenshotObservation: Equatable {
     let screenshotID: String
     let width: Int
@@ -133,6 +141,7 @@ struct ComputerUseScreenshotObservation: Equatable {
     }
 }
 
+// MARK: - 6. SCREENSHOT OBSERVATION CODING
 extension ComputerUseScreenshotObservation: Codable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -158,6 +167,7 @@ extension ComputerUseScreenshotObservation: Codable {
     }
 }
 
+// MARK: - 7. OBSERVATION
 struct ComputerUseObservation: Codable, Equatable {
     let stateID: String
     let appName: String
@@ -220,6 +230,7 @@ struct ComputerUseObservation: Codable, Equatable {
     }
 }
 
+// MARK: - 8. OBSERVATION TARGET
 struct ComputerUseObservationTarget: Codable, Equatable {
     let appName: String?
     let bundleID: String?
@@ -232,6 +243,7 @@ struct ComputerUseObservationTarget: Codable, Equatable {
     }
 }
 
+// MARK: - 9. ELEMENT REGISTRY
 @MainActor
 final class ComputerUseElementRegistry {
     struct Fingerprint: Equatable {
@@ -320,6 +332,7 @@ final class ComputerUseElementRegistry {
     }
 }
 
+// MARK: - 10. FINGERPRINT INITIALIZER
 extension ComputerUseElementRegistry.Fingerprint {
     init(_ candidate: ComputerUseElementCandidate) {
         role = candidate.role
@@ -330,6 +343,7 @@ extension ComputerUseElementRegistry.Fingerprint {
     }
 }
 
+// MARK: - 11. OBSERVATION CAPTURE
 @MainActor
 enum ComputerUseObservationCapture {
     static func capture(
@@ -764,6 +778,7 @@ enum ComputerUseObservationCapture {
     }
 }
 
+// MARK: - 12. APP INSTRUCTION PROVIDER
 enum ComputerUseAppInstructionProvider {
     static func instructions(for bundleID: String, appName: String) -> String? {
         var hints: [String] = []
@@ -812,6 +827,7 @@ enum ComputerUseAppInstructionProvider {
     }
 }
 
+// MARK: - 13. RECT AREA
 private extension CGRect {
     var area: CGFloat {
         max(width, 0) * max(height, 0)

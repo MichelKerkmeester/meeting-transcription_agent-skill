@@ -1,7 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Google Calendar Client
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 
-// MARK: - Shared Calendar Event Model
+// MARK: - 1. SHARED CALENDAR EVENT MODEL
 
 struct UnifiedCalendarEvent: Identifiable, Equatable, Sendable {
     let id: String
@@ -55,7 +58,7 @@ struct UnifiedCalendarEvent: Identifiable, Equatable, Sendable {
     }
 }
 
-// MARK: - Google Calendar List Model
+// MARK: - 2. GOOGLE CALENDAR LIST MODEL
 
 struct GoogleCalendarSummary: Identifiable, Equatable {
     let id: String
@@ -83,7 +86,7 @@ enum GoogleCalendarClientError: Error, LocalizedError {
     }
 }
 
-// MARK: - Google Calendar API Client
+// MARK: - 3. GOOGLE CALENDAR API CLIENT
 
 @MainActor
 final class GoogleCalendarClient {
@@ -569,7 +572,7 @@ final class GoogleCalendarClient {
         )
     }
 
-    // MARK: - Merge & Deduplicate
+    // MARK: - 4. MERGE & DEDUPLICATE
 
     /// Merge EventKit and Google Calendar events, deduplicating by title + start time proximity.
     /// When an EventKit event deduplicates a Google Calendar event, the Google event's

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Buffered Microphone Capture
+// ───────────────────────────────────────────────────────────────
 import AVFoundation
 import Foundation
 import os

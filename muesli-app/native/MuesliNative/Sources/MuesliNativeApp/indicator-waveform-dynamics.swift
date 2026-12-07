@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Indicator Waveform Dynamics
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Shared by the floating pill and notch. Rendering remains owned by each surface.

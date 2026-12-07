@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Bodhan MLX Decoder
+// ───────────────────────────────────────────────────────────────
 import Accelerate
 import Foundation
 import CoreML

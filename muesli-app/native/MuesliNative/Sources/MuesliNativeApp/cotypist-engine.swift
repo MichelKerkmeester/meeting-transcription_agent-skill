@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Cotypist Engine
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import MLX
 import MLXLLM
 import MLXLMCommon
 
+// MARK: - 2. COTYPIST MODEL
 /// Cotypist's typeahead model: a base (not instruction-tuned) model continuing the user's text,
 /// greedily, with per-token log-probabilities for gating and a prompt cache that survives
 /// between requests so typing forward only processes the new tokens.
@@ -137,8 +142,10 @@ enum CotypistModel: String, Codable, CaseIterable, Identifiable, Sendable {
     }
 }
 
+// MARK: - 3. COTYPIST TOKEN
 struct CotypistToken: Sendable { let text: String; let logprob: Double }
 
+// MARK: - 4. COTYPIST COMPLETION
 struct CotypistCompletion: Sendable {
     enum Stop: Sendable { case endOfText, newline, limit, healFailed }
     let tokens: [CotypistToken]
@@ -149,6 +156,7 @@ struct CotypistCompletion: Sendable {
     var content: String { tokens.map(\.text).joined() }
 }
 
+// MARK: - 5. COTYPIST STATE
 /// Prompt cache and vocabulary index carried between requests. Only touched inside
 /// `CotypistEngine.complete`, which the actor serialises.
 private final class CotypistState: @unchecked Sendable {
@@ -157,6 +165,7 @@ private final class CotypistState: @unchecked Sendable {
     var vocab: CotypistVocabulary?
 }
 
+// MARK: - 6. COTYPIST VOCABULARY
 /// Each token's surface text, indexed by first character — what token healing needs to keep
 /// generation consistent with a typed prefix. Handles both vocabularies Cotypist's models use:
 /// SentencePiece (`▁` for a space, `<0x0A>` byte fallback; Gemma) and GPT-2 byte-level BPE
@@ -223,6 +232,7 @@ private final class CotypistVocabulary: @unchecked Sendable {
     }
 }
 
+// MARK: - 7. COTYPIST ENGINE
 actor CotypistEngine {
     private let container: ModelContainer
     private let state = CotypistState()

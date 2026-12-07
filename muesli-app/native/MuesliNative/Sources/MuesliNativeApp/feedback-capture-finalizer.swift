@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Finalizer
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import AVFoundation
 import Foundation
 import MuesliCore
 
+// MARK: - 2. FINALIZER
 /// Later slices register only the stages they produce. Copy always follows durable publication.
 struct FeedbackCaptureFinalizer {
     enum StageName: Int, CaseIterable, Sendable { case transcribe, keyframes, render, summary, copy }
@@ -132,6 +137,7 @@ struct FeedbackCaptureFinalizer {
 
 }
 
+// MARK: - 3. AUDIO RETENTION
 /// Preserve the WAV unless the MP4 has a decodable audio track covering the
 /// complete microphone timeline. AAC has a small encoder padding tolerance.
 enum FeedbackCaptureAudioRetention {
@@ -174,6 +180,7 @@ enum FeedbackCaptureAudioRetention {
     }
 }
 
+// MARK: - 4. TRANSCRIPTION JOB
 /// One job owns its result continuation. Expiry/cancellation retires publication
 /// immediately; native work keeps its own permit/files until it actually returns.
 actor FeedbackCaptureTranscriptionJob {
@@ -246,6 +253,7 @@ actor FeedbackCaptureTranscriptionJob {
     }
 }
 
+// MARK: - 5. TRANSCRIPTION STAGE
 extension FeedbackCaptureFinalizer {
     static func transcriptionStage(
         transcribe: @escaping @Sendable (URL) async throws -> FeedbackCaptureTranscript
@@ -265,6 +273,7 @@ extension FeedbackCaptureFinalizer {
     }
 }
 
+// MARK: - 6. DELIVERY
 /// Delivery is transient: it describes this clipboard attempt, never a durable
 /// promise about clipboard contents after a restart.
 final class FeedbackCaptureDelivery: @unchecked Sendable {
@@ -301,6 +310,7 @@ final class FeedbackCaptureDelivery: @unchecked Sendable {
         return pasteboard.writeObjects([item]) ? .copied : .failed
     }
 }
+// MARK: - 7. CONTEXT STAGES
 extension FeedbackCaptureFinalizer {
     static func prepareContextThumbnails(_ manifest: FeedbackCaptureManifest, context: Context, timeout: Duration? = nil) async throws -> [FeedbackCaptureContext.Thumbnail] {
         guard let video = manifest.video else { return [] }

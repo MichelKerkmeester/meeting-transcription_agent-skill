@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Launch At Login Manager
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import ServiceManagement
 

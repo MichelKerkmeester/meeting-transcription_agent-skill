@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Gemma Tool Calling
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import CoreFoundation
 
+// MARK: - 2. GEMMA TOOL CALLING
 /// Swift rendering of the pinned Gemma 4 function-declaration format. No template engine.
 enum GemmaToolCalling {
     static let quote = "<|\"|>"
@@ -73,6 +78,7 @@ enum GemmaToolCalling {
     }
 }
 
+// MARK: - 3. GEMMA TOOL GRAMMAR
 /// Constrain the native Gemma dialect, including tool names and argument schemas.
 /// The existing planner validates the normalized result again before execution.
 struct GemmaToolGrammar {
@@ -161,6 +167,7 @@ struct GemmaToolGrammar {
     }
 }
 
+// MARK: - 4. GEMMA TOOL VALUE PARSER
 /// Strict native-dialect parser: preserve scalar types; never coerce a quoted value
 /// to a number/bool based on schema, or silently discard malformed fields.
 private struct GemmaToolValueParser {

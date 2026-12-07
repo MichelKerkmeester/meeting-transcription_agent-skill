@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: ChatGPT Auth Manager
+// ───────────────────────────────────────────────────────────────
 import MuesliCore
 import AppKit
 import CryptoKit
@@ -36,7 +39,8 @@ final class ChatGPTAuthManager {
     private static let tokenURL = "https://auth.openai.com/oauth/token"
     private static let redirectURI = "http://localhost:1455/auth/callback"
     private static let scopes = "openid profile email offline_access"
-    private static let callbackTimeoutSeconds: TimeInterval = 300 // 5 minutes
+    // 5 minutes
+    private static let callbackTimeoutSeconds: TimeInterval = 300
 
     private let supportDirectory: URL
     private let tokenStorage: CredentialFileMigration
@@ -62,7 +66,7 @@ final class ChatGPTAuthManager {
         hasStoredTokens = readTokens() != nil
     }
 
-    // MARK: - Public API
+    // MARK: - 1. PUBLIC API
 
     var isAuthenticated: Bool {
         hasStoredTokens
@@ -131,7 +135,7 @@ final class ChatGPTAuthManager {
         return (accessToken, accountId)
     }
 
-    // MARK: - PKCE
+    // MARK: - 2. PKCE
 
     func generatePKCE() -> (verifier: String, challenge: String) {
         var bytes = [UInt8](repeating: 0, count: 32)
@@ -142,7 +146,7 @@ final class ChatGPTAuthManager {
         return (verifier, challenge)
     }
 
-    // MARK: - OAuth Flow
+    // MARK: - 3. OAUTH FLOW
 
     func generateState() -> String {
         var bytes = [UInt8](repeating: 0, count: 32)
@@ -264,7 +268,6 @@ final class ChatGPTAuthManager {
 
             listener.start(queue: .main)
 
-            // Open browser
             if let url = self.buildAuthorizationURL(codeChallenge: codeChallenge, state: expectedState) {
                 DispatchQueue.main.async {
                     NSWorkspace.shared.open(url)
@@ -293,7 +296,7 @@ final class ChatGPTAuthManager {
         return components.queryItems?.first(where: { $0.name == name })?.value
     }
 
-    // MARK: - Token Exchange
+    // MARK: - 4. TOKEN EXCHANGE
 
     private struct TokenResponse {
         let accessToken: String
@@ -385,7 +388,7 @@ final class ChatGPTAuthManager {
         )
     }
 
-    // MARK: - JWT Parsing
+    // MARK: - 5. JWT PARSING
 
     func extractAccountId(from jwt: String) -> String {
         let segments = jwt.split(separator: ".")
@@ -417,7 +420,7 @@ final class ChatGPTAuthManager {
         return ""
     }
 
-    // MARK: - Keychain token storage with verified legacy-file migration
+    // MARK: - 6. KEYCHAIN TOKEN STORAGE WITH VERIFIED LEGACY-FILE MIGRATION
 
     private func saveTokens(_ tokens: TokenResponse) throws {
         try tokenStorage.save(JSONSerialization.data(withJSONObject: tokens.storedValues))
@@ -442,19 +445,18 @@ final class ChatGPTAuthManager {
         } catch { return nil }
     }
 
-    // MARK: - Keychain Migration
+    // MARK: - 7. KEYCHAIN MIGRATION
 
     private static let keychainService = "com.muesli.app.chatgpt-auth"
 
     private func migrateFromKeychain() {
-        // Old builds shared one legacy service. Only production may claim it.
+        // Old builds share one legacy service. Only production may claim it.
         guard ownsLegacyKeychain,
               (try? tokenStorage.load(validating: { data in
             guard let dict = try JSONSerialization.jsonObject(with: data) as? [String: String],
                   dict["access_token"]?.isEmpty == false else { throw CredentialVaultError.verificationFailed }
         })) == nil else { return }
 
-        // Try reading from legacy keychain
         guard let accessToken = keychainReadLegacy(account: "access_token") else { return }
         let refreshToken = keychainReadLegacy(account: "refresh_token") ?? ""
         let expiresAt = keychainReadLegacy(account: "expires_at") ?? "0"
@@ -468,7 +470,6 @@ final class ChatGPTAuthManager {
         )
         do { try saveTokens(tokens) } catch { return }
 
-        // Clean up keychain entries
         for account in ["access_token", "refresh_token", "expires_at", "account_id"] {
             try? keychainDeleteLegacy(account: account)
         }
@@ -504,7 +505,7 @@ final class ChatGPTAuthManager {
     }
 }
 
-// MARK: - Base64URL
+// MARK: - 8. BASE64URL
 
 extension Data {
     func base64URLEncoded() -> String {

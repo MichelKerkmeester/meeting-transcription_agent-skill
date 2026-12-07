@@ -1,9 +1,14 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Apple Speech Analyzer Backend
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AVFoundation
 import CoreMedia
 import Foundation
 import MuesliCore
 import Speech
 
+// MARK: - 2. APPLE SPEECH TRANSCRIPT ACCUMULATOR
 struct AppleSpeechTranscriptAccumulator: Sendable {
     private struct Result: Sendable {
         let rawText: String
@@ -73,6 +78,7 @@ struct AppleSpeechTranscriptAccumulator: Sendable {
     }
 }
 
+// MARK: - 3. APPLE SPEECH LANGUAGE OPTION
 struct AppleSpeechLanguageOption: Identifiable, Hashable, Sendable {
     static let systemIdentifier = "system"
 
@@ -107,6 +113,7 @@ struct AppleSpeechLanguageOption: Identifiable, Hashable, Sendable {
     }
 }
 
+// MARK: - 4. APPLE SPEECH INITIAL RESERVATION POLICY
 enum AppleSpeechInitialReservationPolicy {
     static func localesToRelease(_ reservations: [Locale], keeping locale: Locale,
                                 activeIdentifiers: Set<String> = []) -> [Locale] {
@@ -115,6 +122,7 @@ enum AppleSpeechInitialReservationPolicy {
     }
 }
 
+// MARK: - 5. APPLE SPEECH RESERVATION LEASES
 struct AppleSpeechReservationLeases {
     private var locales: [UUID: Locale] = [:]
     var identifiers: Set<String> { Set(locales.values.map { $0.identifier(.bcp47) }) }
@@ -126,6 +134,7 @@ struct AppleSpeechReservationLeases {
     mutating func release(_ id: UUID) { locales.removeValue(forKey: id) }
 }
 
+// MARK: - 6. APPLE SPEECH PREPARATION RETRY
 /// Asset installation can return after an unsuccessful initial attempt. Retry
 /// only readiness/download failures, never unsupported hardware or languages.
 enum AppleSpeechPreparationRetry {
@@ -163,6 +172,7 @@ enum AppleSpeechPreparationRetry {
     }
 }
 
+// MARK: - 7. APPLE SPEECH LOCALE RESOLVER
 struct AppleSpeechLocaleResolver: Sendable {
     let supportedLocale: @Sendable (Locale) async -> Locale?
 
@@ -180,6 +190,7 @@ struct AppleSpeechLocaleResolver: Sendable {
     }
 }
 
+// MARK: - 8. APPLE SPEECH PREPARATION TASK CACHE
 actor AppleSpeechPreparationTaskCache {
     private var tasks: [String: Task<Locale, Error>] = [:]
     private var tail: Task<Void, Never>?
@@ -216,6 +227,7 @@ actor AppleSpeechPreparationTaskCache {
     }
 }
 
+// MARK: - 9. APPLE SPEECH ANALYZER ERROR
 enum AppleSpeechAnalyzerError: LocalizedError, Sendable {
     case unavailable
     case unsupportedLocale(String)
@@ -239,6 +251,7 @@ enum AppleSpeechAnalyzerError: LocalizedError, Sendable {
     }
 }
 
+// MARK: - 10. APPLE SPEECH LOCALE RESOLVER EXTENSION
 @available(macOS 26.0, *)
 extension AppleSpeechLocaleResolver {
     static let live = AppleSpeechLocaleResolver { locale in
@@ -246,6 +259,7 @@ extension AppleSpeechLocaleResolver {
     }
 }
 
+// MARK: - 11. APPLE SPEECH LANGUAGE OPTION EXTENSION
 @available(macOS 26.0, *)
 extension AppleSpeechLanguageOption {
     static func supportedOptions() async -> [AppleSpeechLanguageOption] {
@@ -260,6 +274,7 @@ extension AppleSpeechLanguageOption {
     }
 }
 
+// MARK: - 12. APPLE SPEECH ANALYZER TRANSCRIBER
 @available(macOS 26.0, *)
 actor AppleSpeechAnalyzerTranscriber {
     static let modelID = "apple-speech-transcriber"
@@ -544,6 +559,7 @@ actor AppleSpeechAnalyzerTranscriber {
     }
 }
 
+// MARK: - 13. APPLE SPEECH PROGRESS BOX
 @available(macOS 26.0, *)
 private final class AppleSpeechProgressBox: @unchecked Sendable {
     let progress: Progress
@@ -553,6 +569,7 @@ private final class AppleSpeechProgressBox: @unchecked Sendable {
     }
 }
 
+// MARK: - 14. APPLE SPEECH PREPARATION CALLBACKS
 private final class AppleSpeechPreparationCallbacks: @unchecked Sendable {
     let progress: ((Double, String?) -> Void)?
     let progressSnapshot: ModelDownloadProgressHandler?

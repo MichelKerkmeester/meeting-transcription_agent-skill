@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Calendar Event Query
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Runs synchronous calendar reads off the main actor and only returns the latest result.

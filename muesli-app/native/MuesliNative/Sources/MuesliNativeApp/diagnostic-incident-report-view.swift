@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Diagnostic Incident Report View
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 struct DiagnosticIncidentReportView: View {

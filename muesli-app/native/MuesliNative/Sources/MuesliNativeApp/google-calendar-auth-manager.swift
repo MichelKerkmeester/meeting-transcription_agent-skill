@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Google Calendar Auth Manager
+// ───────────────────────────────────────────────────────────────
 import MuesliCore
 import AppKit
 import CryptoKit
@@ -48,7 +51,7 @@ final class GoogleCalendarAuthManager {
                              account: "google-calendar-auth", vault: vault ?? KeychainCredentialVault(supportDirectory: supportDirectory))
     }
 
-    // MARK: - Public API
+    // MARK: - 1. PUBLIC API
 
     /// Whether Google Calendar credentials are configured (feature available)
     var isAvailable: Bool { credentials != nil }
@@ -110,7 +113,7 @@ final class GoogleCalendarAuthManager {
         return accessToken
     }
 
-    // MARK: - PKCE (reuses Data.base64URLEncoded() from ChatGPTAuthManager)
+    // MARK: - 2. PKCE (REUSES Data.base64URLEncoded() FROM ChatGPTAuthManager)
 
     private func generatePKCE() -> (verifier: String, challenge: String) {
         var bytes = [UInt8](repeating: 0, count: 32)
@@ -127,7 +130,7 @@ final class GoogleCalendarAuthManager {
         return Data(bytes).base64URLEncoded()
     }
 
-    // MARK: - OAuth Flow
+    // MARK: - 3. OAUTH FLOW
 
     private func buildAuthorizationURL(codeChallenge: String, state: String, clientId: String) -> URL? {
         var components = URLComponents(string: Self.authURL)!
@@ -274,7 +277,7 @@ final class GoogleCalendarAuthManager {
         return components.queryItems?.first(where: { $0.name == name })?.value
     }
 
-    // MARK: - Token Exchange
+    // MARK: - 4. TOKEN EXCHANGE
 
     private struct TokenResponse {
         let accessToken: String
@@ -368,7 +371,7 @@ final class GoogleCalendarAuthManager {
         return TokenResponse(accessToken: accessToken, refreshToken: newRefreshToken, expiresAtMs: expiresAtMs)
     }
 
-    // MARK: - Keychain token storage with verified legacy-file migration
+    // MARK: - 5. KEYCHAIN TOKEN STORAGE WITH VERIFIED LEGACY-FILE MIGRATION
 
     private func saveTokens(_ tokens: TokenResponse) throws {
         let dict: [String: String] = [

@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Audio Process Attribution Collector
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import CoreAudio
 import Foundation
 
+// MARK: - 2. AUDIO PROCESS ACTIVITY
 struct AudioProcessActivity: Equatable {
     let audioObjectID: AudioObjectID?
     let pid: pid_t
@@ -30,6 +35,7 @@ struct AudioProcessActivity: Equatable {
     }
 }
 
+// MARK: - 3. AUDIO PROCESS ATTRIBUTION COLLECTOR
 final class AudioProcessAttributionCollector {
     func activeInputProcesses() -> [AudioProcessActivity] {
         processObjectIDs().compactMap { processID in

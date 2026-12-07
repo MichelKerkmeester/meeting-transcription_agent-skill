@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Buffered Dictation Preview Delivery
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// A slow editor must not replay an unbounded queue of obsolete hypotheses.

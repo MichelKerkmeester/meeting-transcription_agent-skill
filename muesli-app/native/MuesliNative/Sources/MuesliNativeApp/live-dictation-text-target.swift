@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Live Dictation Text Target
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import ApplicationServices
 
+// MARK: - 2. LIVE DICTATION TEXT TARGET
 /// Owns one revisable range for one hands-free session. Never writes AXValue,
 /// or types deletion keystrokes. Codex uses bounded, acknowledged plain-text
 /// pastes for live drafts and one leased paste for final cleanup. Unsupported editors must
@@ -622,7 +627,7 @@ final class LiveDictationTextTarget {
                 selection: NSRange(location: current.selection.location + step.text.utf16.count, length: 0))
             // Codex can expose an empty composer as one newline, then remove
             // that placeholder on the first key. Do not normalize at capture:
-            // only acknowledge this exact observed first-key transformation.
+            // Only acknowledge this exact observed first-key transformation.
             let sentinelRemoved: Snapshot?
             if canAcknowledgeEmptyLineSentinelRemoval,
                current.text.utf16.elementsEqual("\n".utf16),
@@ -947,6 +952,7 @@ final class LiveDictationTextTarget {
     }
 }
 
+// MARK: - 3. ACCESSIBILITY TARGET
 private final class AccessibilityTarget: @unchecked Sendable {
     let application: NSRunningApplication
     private let element: AXUIElement
@@ -1310,6 +1316,7 @@ private final class AccessibilityTarget: @unchecked Sendable {
     }
 }
 
+// MARK: - 4. LIVE DICTATION AX WORKER
 /// Serial AX IPC executor. A provider can ignore messaging timeouts, so callers
 /// also have a wall-clock deadline. Late completions never resume a lease twice.
 final class LiveDictationAXWorker: @unchecked Sendable {

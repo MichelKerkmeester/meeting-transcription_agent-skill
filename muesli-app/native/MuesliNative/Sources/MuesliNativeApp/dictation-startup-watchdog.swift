@@ -1,20 +1,28 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Startup Watchdog
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. STARTUP OWNER
 enum DictationStartupOwner: String, Sendable {
     case dictation, quill, computerUse = "computer_use"
 }
 
+// MARK: - 3. STARTUP PHASE
 enum DictationStartupPhase: String, Sendable {
     case queued, selectingInput = "selecting_input", audioControls = "audio_controls"
     case configuringRecorder = "configuring_recorder", preparingRecorder = "preparing_recorder"
     case startingRecorder = "starting_recorder", awaitingFirstBuffer = "awaiting_first_buffer", capturing, cleanup
 }
 
+// MARK: - 4. STARTUP OUTCOME
 enum DictationStartupOutcome: String, Sendable {
     case ready, warning, failed, cancelled, stopped
     case released, retryBlocked = "retry_blocked"
 }
 
+// MARK: - 5. STARTUP CONTEXT
 struct DictationStartupContext: Sendable {
     enum Route: String, Sendable { case speaker, headphones, unknown }
     enum Input: String, Sendable { case automatic, explicit, unknown }
@@ -22,12 +30,14 @@ struct DictationStartupContext: Sendable {
     var input: Input = .unknown
 }
 
+// MARK: - 6. CAPTURE FAILURE REASON
 enum DictationCaptureFailureReason: String, Sendable {
     case none, recorderError = "recorder_error", stillStopping = "still_stopping"
     case deviceUnavailable = "device_unavailable", ioStoppedAbnormally = "io_stopped_abnormally"
     case queueStoppedUnexpectedly = "queue_stopped_unexpectedly"
 }
 
+// MARK: - 7. STARTUP REPORT
 struct DictationStartupReport: Sendable {
     // Used only for local session ownership. Never included in telemetry.
     let sessionID: UUID
@@ -60,8 +70,9 @@ struct DictationStartupReport: Sendable {
     }
 }
 
+// MARK: - 8. MICROPHONE STARTUP ERROR
 enum DictationMicrophoneStartupError: Int, LocalizedError, CustomNSError {
-    // Code 1 was the retired startup timeout. Do not reuse it.
+    // Code 1 is the retired startup timeout. Do not reuse it.
     case stillStopping = 2
     case deviceUnavailable = 3
     case ioStoppedAbnormally = 4
@@ -88,12 +99,14 @@ enum DictationMicrophoneStartupError: Int, LocalizedError, CustomNSError {
     var errorUserInfo: [String: Any] { [NSLocalizedDescriptionKey: errorDescription ?? "Microphone startup failed."] }
 }
 
+// MARK: - 9. STARTUP WATCHDOG
 /// One advisory timer, independent of the capture queue. A warning never ends
 /// an attempt: slow starts can still become ready. Only events or user actions
 /// terminate it. There is no polling or per-buffer work.
 final class DictationStartupWatchdog: @unchecked Sendable {
     typealias Scheduler = (TimeInterval, @escaping @Sendable () -> Void) -> Void
-    static let defaultWarningDelay: TimeInterval = 3 // Warning presentation only; never a failure deadline.
+    // Warning presentation only; never a failure deadline.
+    static let defaultWarningDelay: TimeInterval = 3
 
     private struct Entry {
         let id: UUID

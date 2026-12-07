@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Input Monitor
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import AVFoundation
 import Carbon
 import MuesliCore
 
+// MARK: - 2. EVENT JOURNAL
 /// File operations and periodic durability stay off the event/UI thread.
 private final class FeedbackCaptureEventJournal: @unchecked Sendable {
     private let queue = DispatchQueue(label: "com.muesli.feedback-events", qos: .utility)
@@ -56,6 +61,7 @@ private final class FeedbackCaptureEventJournal: @unchecked Sendable {
     }
 }
 
+// MARK: - 3. INPUT MONITOR
 @MainActor
 final class FeedbackCaptureInputMonitor {
     private var input: FeedbackCaptureEvents

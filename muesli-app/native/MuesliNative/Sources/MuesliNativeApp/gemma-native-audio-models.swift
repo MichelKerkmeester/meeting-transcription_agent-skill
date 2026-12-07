@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Gemma Native Audio Models
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import CoreML
 import FluidAudio
 import MuesliCore
 
+// MARK: - 2. GEMMA MTP POLICY
 /// One process-wide default for all Gemma interfaces and managed drafter downloads.
 /// Set the diagnostic opt-out before launching the app; resident engines keep this policy.
 enum GemmaMTPPolicy {
@@ -31,6 +36,7 @@ enum GemmaMTPPolicy {
 
 }
 
+// MARK: - 3. GEMMA NATIVE AUDIO MODELS
 /// Pinned, previously evaluated full E-series checkpoints; shared download verification contract.
 enum GemmaNativeAudioModels {
     /// Inject the installed model directly: FluidAudio's directory initializer can repair via download.
@@ -135,6 +141,7 @@ enum GemmaNativeAudioModels {
 
 }
 
+// MARK: - 4. GEMMA PREPARATION PLAN
 /// One ordered preparation sequence; identical models share a resident engine.
 struct GemmaPreparationPlan: Equatable, Sendable {
     struct Entry: Equatable, Sendable {
@@ -185,6 +192,7 @@ struct GemmaPreparationPlan: Equatable, Sendable {
     }
 }
 
+// MARK: - 5. GEMMA RECORDING PREPARATION GATE
 /// A rejected gesture is never queued: readiness only admits a NEW recording gesture.
 @MainActor
 final class GemmaRecordingPreparationGate {
@@ -237,6 +245,7 @@ final class GemmaRecordingPreparationGate {
     func waitForPreparation() async { await task?.value }
 }
 
+// MARK: - 6. LOCAL CLEANUP PREPARATION POLICY
 /// Optional cleanup must not prevent ASR when weights are missing or fail to load.
 enum LocalCleanupPreparationPolicy {
     static func option(enabled: Bool, forQuill: Bool, isHosted: Bool,

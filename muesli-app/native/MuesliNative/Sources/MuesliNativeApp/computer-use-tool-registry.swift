@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Computer Use Tool Registry
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. TOOL DEFINITION
 struct ComputerUseToolDefinition: Codable, Equatable {
     let name: ComputerUseToolName
     let description: String
@@ -16,6 +21,7 @@ struct ComputerUseToolDefinition: Codable, Equatable {
     }
 }
 
+// MARK: - 3. TOOL SCHEMA
 struct ComputerUseToolSchema: Codable, Equatable {
     let type: String
     let properties: [String: ComputerUseToolSchemaProperty]
@@ -33,6 +39,7 @@ struct ComputerUseToolSchema: Codable, Equatable {
     }
 }
 
+// MARK: - 4. TOOL SCHEMA PROPERTY
 struct ComputerUseToolSchemaProperty: Codable, Equatable {
     let type: String
     let description: String
@@ -59,6 +66,7 @@ struct ComputerUseToolSchemaProperty: Codable, Equatable {
     }
 }
 
+// MARK: - 5. TOOL SCHEMA ARRAY ITEMS
 struct ComputerUseToolSchemaArrayItems: Codable, Equatable {
     let type: String
     let enumValues: [String]?
@@ -69,6 +77,7 @@ struct ComputerUseToolSchemaArrayItems: Codable, Equatable {
     }
 }
 
+// MARK: - 6. TOOL REGISTRY
 enum ComputerUseToolRegistry {
     static let catalogVersion = "muesli-cua-tools-v1"
 
@@ -285,6 +294,7 @@ enum ComputerUseToolRegistry {
     }
 }
 
+// MARK: - 7. SCHEMA PROPERTY BUILDERS
 private extension ComputerUseToolSchemaProperty {
     static func string(_ description: String, enumValues: [String]? = nil) -> ComputerUseToolSchemaProperty {
         ComputerUseToolSchemaProperty(type: "string", description: description, enumValues: enumValues)

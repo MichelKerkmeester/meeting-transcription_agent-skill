@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Hosted Dictation Session
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 struct HostedDictationResult: Equatable, Sendable {

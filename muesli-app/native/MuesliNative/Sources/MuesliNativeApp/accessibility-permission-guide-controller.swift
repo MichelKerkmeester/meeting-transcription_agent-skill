@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Accessibility Permission Guide Controller
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import ApplicationServices
 import SwiftUI
 
+// MARK: - 2. ACCESSIBILITY PERMISSION GUIDE FRAMES
 struct AccessibilityPermissionGuideFrames: Equatable {
     let guide: CGRect
     let dragSource: CGRect
@@ -10,6 +15,7 @@ struct AccessibilityPermissionGuideFrames: Equatable {
     let dragDirection: PermissionGuideDragDirection
 }
 
+// MARK: - 3. PERMISSION GUIDE DRAG DIRECTION
 enum PermissionGuideDragDirection: Equatable {
     case up
     case down
@@ -23,6 +29,7 @@ enum PermissionGuideDragDirection: Equatable {
     }
 }
 
+// MARK: - 4. ACCESSIBILITY PERMISSION GUIDE LAYOUT
 enum AccessibilityPermissionGuideLayout {
     static func frames(for settingsWindow: CGRect) -> AccessibilityPermissionGuideFrames? {
         guard settingsWindow.width >= 720, settingsWindow.height >= 500 else { return nil }
@@ -88,6 +95,7 @@ enum AccessibilityPermissionGuideLayout {
     }
 }
 
+// MARK: - 5. ACCESSIBILITY PERMISSION GUIDE DROP POLICY
 enum AccessibilityPermissionGuideDropPolicy {
     static func isLikelyPermissionListDropAttempt(
         operationAccepted: Bool,
@@ -105,6 +113,7 @@ enum AccessibilityPermissionGuideDropPolicy {
     }
 }
 
+// MARK: - 6. ACCESSIBILITY PERMISSION GUIDE COPY
 enum AccessibilityPermissionGuideCopy {
     static func attemptedDropTitle(appName: String) -> String {
         "Turn \(appName) on"
@@ -113,6 +122,7 @@ enum AccessibilityPermissionGuideCopy {
     static let attemptedDropDetail = "If it appears above, turn on its switch"
 }
 
+// MARK: - 7. ACCESSIBILITY PERMISSION GUIDE RETRY POLICY
 enum AccessibilityPermissionGuideRetryPolicy {
     static let permissionCheckInterval: TimeInterval = 0.5
     static let attemptedDropRetryWindow: TimeInterval = 10
@@ -135,6 +145,7 @@ enum AccessibilityPermissionGuideRetryPolicy {
     }
 }
 
+// MARK: - 8. PERMISSION DRAG GUIDE PERMISSION
 enum PermissionDragGuidePermission: Equatable {
     case accessibility
     case inputMonitoring
@@ -179,6 +190,7 @@ enum PermissionDragGuidePermission: Equatable {
     }
 }
 
+// MARK: - 9. ACCESSIBILITY PERMISSION GUIDE PRESENTATION POLICY
 enum AccessibilityPermissionGuidePresentationPolicy {
     static let systemSettingsBundleID = "com.apple.systempreferences"
 
@@ -195,6 +207,7 @@ enum AccessibilityPermissionGuidePresentationPolicy {
     }
 }
 
+// MARK: - 10. ACCESSIBILITY PERMISSION GUIDE SUPPRESSION POLICY
 enum AccessibilityPermissionGuideSuppressionPolicy {
     static func onboardingPresentation(
         isRequested: Bool,
@@ -230,12 +243,14 @@ enum AccessibilityPermissionGuideSuppressionPolicy {
     }
 }
 
+// MARK: - 11. ACCESSIBILITY PERMISSION GUIDE ONBOARDING PRESENTATION
 enum AccessibilityPermissionGuideOnboardingPresentation: Equatable {
     case suppressed
     case restoredWithoutActivation
     case restoredAndActive
 }
 
+// MARK: - 12. SYSTEM SETTINGS WINDOW GEOMETRY
 enum SystemSettingsWindowGeometry {
     static func appKitFrame(fromQuartz frame: CGRect, primaryScreenMaxY: CGFloat) -> CGRect {
         CGRect(
@@ -247,6 +262,7 @@ enum SystemSettingsWindowGeometry {
     }
 }
 
+// MARK: - 13. ACCESSIBILITY PERMISSION GUIDE CONTROLLER
 @MainActor
 final class AccessibilityPermissionGuideController {
     static let shared = AccessibilityPermissionGuideController()
@@ -527,6 +543,7 @@ final class AccessibilityPermissionGuideController {
     }
 }
 
+// MARK: - 14. SYSTEM SETTINGS WINDOW LOCATOR
 /// The frontmost System Settings window, in AppKit coordinates (shared by the setup guides).
 enum SystemSettingsWindowLocator {
     static func mainWindowFrame() -> CGRect? {
@@ -566,6 +583,7 @@ enum SystemSettingsWindowLocator {
     }
 }
 
+// MARK: - 15. ACCESSIBILITY PERMISSION GUIDE MODEL
 @MainActor
 private final class AccessibilityPermissionGuideModel: ObservableObject {
     @Published var permission: PermissionDragGuidePermission = .accessibility
@@ -573,6 +591,7 @@ private final class AccessibilityPermissionGuideModel: ObservableObject {
     @Published var dragDirection: PermissionGuideDragDirection = .up
 }
 
+// MARK: - 16. COMPACT ACCESSIBILITY PERMISSION GUIDE VIEW
 private struct CompactAccessibilityPermissionGuideView: View {
     let appName: String
     @ObservedObject var model: AccessibilityPermissionGuideModel
@@ -648,6 +667,7 @@ private struct CompactAccessibilityPermissionGuideView: View {
     }
 }
 
+// MARK: - 17. ACCESSIBILITY PERMISSION DRAG ROW VIEW
 private struct AccessibilityPermissionDragRowView: View {
     let appName: String
     let appIcon: NSImage
@@ -666,6 +686,7 @@ private struct AccessibilityPermissionDragRowView: View {
     }
 }
 
+// MARK: - 18. PERMISSION GUIDE APP ROW
 struct PermissionGuideAppRow: View {
     let appName: String
     let appIcon: NSImage
@@ -695,6 +716,7 @@ struct PermissionGuideAppRow: View {
     }
 }
 
+// MARK: - 19. ACCESSIBILITY PERMISSION DRAG SOURCE VIEW
 @MainActor
 private final class AccessibilityPermissionDragSourceView: NSView, NSDraggingSource {
     var onDragEnded: ((NSPoint, NSDragOperation) -> Void)?

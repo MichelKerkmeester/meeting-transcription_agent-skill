@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: App Scoped Dictation Recorder
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import CoreAudio
 import Foundation
 
+// MARK: - 2. APP SCOPED DICTATION RECORDER
 final class AppScopedDictationRecorder: DictationAudioRecording {
     var preferredInputDeviceID: AudioObjectID? {
         get {

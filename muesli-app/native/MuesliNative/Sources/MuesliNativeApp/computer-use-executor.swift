@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Computer Use Executor
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import ApplicationServices
 import Foundation
 
+// MARK: - 2. EXECUTION RESULT
 struct ComputerUseExecutionResult: Equatable {
     enum Status: Equatable {
         case executed
@@ -35,6 +40,7 @@ struct ComputerUseExecutionResult: Equatable {
     }
 }
 
+// MARK: - 3. TOOL EXECUTOR
 @MainActor
 enum ComputerUseToolExecutor {
     private static let appAliases: [String: String] = [
@@ -1208,6 +1214,7 @@ enum ComputerUseToolExecutor {
     }
 }
 
+// MARK: - 4. OPEN APPLICATION CONTINUATION BOX
 private final class OpenApplicationContinuationBox: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<NSRunningApplication, Error>?
@@ -1250,6 +1257,7 @@ private final class OpenApplicationContinuationBox: @unchecked Sendable {
     }
 }
 
+// MARK: - 5. EXECUTOR
 @MainActor
 enum ComputerUseExecutor {
     static func bundleIdentifierAlias(for appName: String) -> String? {

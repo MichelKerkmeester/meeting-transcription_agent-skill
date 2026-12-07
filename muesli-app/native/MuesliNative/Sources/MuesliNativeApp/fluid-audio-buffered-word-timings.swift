@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Fluid Audio Buffered Word Timings
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import FluidAudio
 

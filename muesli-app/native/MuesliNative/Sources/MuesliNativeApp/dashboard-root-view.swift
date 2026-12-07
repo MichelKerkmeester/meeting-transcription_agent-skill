@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dashboard Root View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 import MuesliCore
 
+// MARK: - 2. DASHBOARD WINDOW LAYOUT
 enum DashboardWindowLayout {
     /// Narrow enough to sit beside a call window while preserving a useful
     /// notes editor when the sidebar is collapsed or hidden.
@@ -13,10 +18,12 @@ enum DashboardWindowLayout {
     }
 }
 
+// MARK: - 3. COMPACT QUICK NOTES ENVIRONMENT KEY
 private struct CompactQuickNotesEnvironmentKey: EnvironmentKey {
     static let defaultValue = false
 }
 
+// MARK: - 4. ENVIRONMENT VALUES
 extension EnvironmentValues {
     var usesCompactQuickNotes: Bool {
         get { self[CompactQuickNotesEnvironmentKey.self] }
@@ -24,6 +31,7 @@ extension EnvironmentValues {
     }
 }
 
+// MARK: - 5. DASHBOARD SIDEBAR PRESENTATION
 @Observable
 final class DashboardSidebarPresentation {
     var isCollapsed = false
@@ -33,6 +41,7 @@ final class DashboardSidebarPresentation {
     }
 }
 
+// MARK: - 6. DASHBOARD CONTENT LAYOUT
 struct DashboardContentLayout<SidebarContent: View, DetailContent: View>: View {
     let usesCompactQuickNotes: Bool
     @ViewBuilder let sidebar: () -> SidebarContent
@@ -52,6 +61,7 @@ struct DashboardContentLayout<SidebarContent: View, DetailContent: View>: View {
     }
 }
 
+// MARK: - 7. DASHBOARD ROOT VIEW
 struct DashboardRootView: View {
     let appState: AppState
     let controller: MuesliController

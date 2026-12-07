@@ -1,3 +1,7 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Gemma Native Audio Transcriber
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import MLXGuidedGeneration
 import Foundation
 import MuesliCore
@@ -9,6 +13,7 @@ import MLXLMCommon
 import FluidAudio
 import GemmaAudioEvaluation
 
+// MARK: - 2. GEMMA NATIVE AUDIO ERROR
 enum GemmaNativeAudioError: Error, LocalizedError {
     case invalidResponse
     case modelMissing(path: String)
@@ -20,6 +25,7 @@ enum GemmaNativeAudioError: Error, LocalizedError {
     }
 }
 
+// MARK: - 3. GEMMA NATIVE AUDIO POLICY
 /// Native MLX routing. Saved model selections and prompts remain unchanged.
 enum GemmaNativeAudioPolicy {
     static func isEnabled(for model: Gemma4LiteRTModel, bundle: Bundle = .main) -> Bool {
@@ -45,6 +51,7 @@ enum GemmaNativeAudioPolicy {
     }
 }
 
+// MARK: - 4. GEMMA NATIVE AUDIO TRANSCRIBER
 @available(macOS 15, *)
 actor GemmaNativeAudioTranscriber {
     private static let e2bEngine = GemmaNativeAudioTranscriber()
@@ -286,7 +293,8 @@ actor GemmaNativeAudioTranscriber {
                 case .info(let info): completion = info
                 }
             }
-            await producer.value // Drain before releasing mutable model state.
+            // Drain before releasing mutable model state.
+            await producer.value
         } onCancel: { producer.cancel() }
         try Task.checkCancellation()
         if timedOut { throw GemmaMeetingChatError.timedOut }
@@ -551,6 +559,7 @@ actor GemmaNativeAudioTranscriber {
     }
 }
 
+// MARK: - 5. GEMMA TOOL GRAMMAR PROCESSOR
 /// Used only by the synchronous MTP iterator under the engine's operation gate.
 /// The verifier masks each target row, then commits only the accepted/correction
 /// token. Draft candidates never advance this matcher; rejected suffixes cannot
@@ -624,6 +633,7 @@ final class GemmaToolGrammarProcessor: LogitProcessor, @unchecked Sendable {
     }
 }
 
+// MARK: - 6. GEMMA GRAMMAR DRAFTER
 /// Per-generation adapter. Forced prefixes are verified by the normal MTP
 /// iterator, so its existing staged KV commit/rollback remains authoritative.
 @available(macOS 15.0, *)

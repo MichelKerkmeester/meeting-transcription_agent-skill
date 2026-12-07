@@ -1,18 +1,25 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Audio Ducking Controller
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import CoreAudio
 import Foundation
 
+// MARK: - 2. AUDIO DUCKING MANAGING
 protocol AudioDuckingManaging: AnyObject {
     func beginDictationDucking(enabled: Bool)
     func ensureCurrentDefaultDucked()
     func restoreDictationDucking(completion: (() -> Void)?)
 }
 
+// MARK: - 3. AUDIO DUCKING MANAGING EXTENSION
 extension AudioDuckingManaging {
     func restoreDictationDucking() {
         restoreDictationDucking(completion: nil)
     }
 }
 
+// MARK: - 4. AUDIO OUTPUT ACTIVITY STATUS
 enum AudioOutputActivityStatus: Equatable, CustomStringConvertible {
     case active
     case inactive
@@ -27,6 +34,7 @@ enum AudioOutputActivityStatus: Equatable, CustomStringConvertible {
     }
 }
 
+// MARK: - 5. AUDIO DUCKING DEVICE CLIENT
 protocol AudioDuckingDeviceClient {
     func outputActivityStatus() -> AudioOutputActivityStatus
     func defaultOutputRouteKind() -> AudioOutputRouteKind
@@ -41,6 +49,7 @@ protocol AudioDuckingDeviceClient {
     func setVolume(_ volume: Float32, deviceID: AudioObjectID, element: AudioObjectPropertyElement) -> Bool
 }
 
+// MARK: - 6. AUDIO DUCKING CONTROLLER
 final class AudioDuckingController: AudioDuckingManaging {
     private struct MuteMutation {
         let element: AudioObjectPropertyElement
@@ -234,6 +243,7 @@ final class AudioDuckingController: AudioDuckingManaging {
     }
 }
 
+// MARK: - 7. CORE AUDIO DUCKING DEVICE CLIENT
 final class CoreAudioDuckingDeviceClient: AudioDuckingDeviceClient {
     private let currentProcessID = ProcessInfo.processInfo.processIdentifier
     private let inspector: CoreAudioDeviceInspector

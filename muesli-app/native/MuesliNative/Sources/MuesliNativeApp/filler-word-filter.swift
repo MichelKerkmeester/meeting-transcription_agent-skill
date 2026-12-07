@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Filler Word Filter
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 
@@ -11,7 +14,8 @@ struct FillerWordFilter {
         "uh", "um", "uh,", "um,", "uhh", "umm",
         "err", "ah", "ahh",
         "hmm", "hm", "mm", "mmm",
-        "like,",   // "like" as filler only when followed by comma
+        // "like" as filler only when followed by comma
+        "like,",
         "you know,",
     ]
 
@@ -35,7 +39,8 @@ struct FillerWordFilter {
             while let r = result.range(of: phrase.pattern, options: [.caseInsensitive]) {
                 result.replaceSubrange(r, with: phrase.replacement)
             }
-            let _ = range // suppress warning
+            // Suppress warning
+            let _ = range
         }
 
         // Phase 2: Remove single filler words

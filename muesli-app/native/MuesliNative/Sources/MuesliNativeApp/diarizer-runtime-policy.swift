@@ -1,9 +1,14 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Diarizer Runtime Policy
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import CoreML
 import Darwin
 import FluidAudio
 import Foundation
 import TelemetryDeck
 
+// MARK: - 2. DIARIZER COMPUTE POLICY
 enum DiarizerComputePolicy: String, Sendable, Equatable {
     case all
     case cpuAndNeuralEngine = "cpu_and_neural_engine"
@@ -18,10 +23,12 @@ enum DiarizerComputePolicy: String, Sendable, Equatable {
     }
 }
 
+// MARK: - 3. DIARIZER PRELOAD FAILURE
 enum DiarizerPreloadFailure: Error {
     case operationTimedOut
 }
 
+// MARK: - 4. DIARIZER RUNTIME ENVIRONMENT
 struct DiarizerRuntimeEnvironment: Sendable {
     let cpuBrand: String?
     let hardwareModel: String?
@@ -45,6 +52,7 @@ struct DiarizerRuntimeEnvironment: Sendable {
     }
 }
 
+// MARK: - 5. DIARIZER RUNTIME POLICY
 struct DiarizerRuntimePolicy: Sendable, Equatable {
     static let defaultCompatibilityRule = "default_v1"
     static let m1MacOS151CompatibilityRule = "m1_macos_15_1_gpu_avoidance_v1"
@@ -76,7 +84,7 @@ struct DiarizerRuntimePolicy: Sendable, Equatable {
             ?? environment.hardwareModel.map(m1HardwareModels.contains)
             ?? false
 
-        // Issue #344's crash stack enters MPSGraph/Metal while FluidAudio loads
+        // The crash stack enters MPSGraph/Metal while FluidAudio loads
         // the diarizer on M1 + macOS 15.1.x. Excluding GPU here leaves CoreML free
         // to use CPU/ANE fallbacks without slowing unaffected hardware and OSes.
         if isMacOS151, isM1Family {
@@ -104,6 +112,7 @@ struct DiarizerRuntimePolicy: Sendable, Equatable {
     }
 }
 
+// MARK: - 6. DIARIZER PRELOAD TRIGGER
 enum DiarizerPreloadTrigger: String, Sendable {
     case appLaunch = "app_launch"
     case audioImport = "audio_import"
@@ -115,6 +124,7 @@ enum DiarizerPreloadTrigger: String, Sendable {
     case unspecified
 }
 
+// MARK: - 7. DIARIZER MODEL CACHE STATE
 enum DiarizerModelCacheState: String, Sendable {
     case absent
     case partial
@@ -137,6 +147,7 @@ enum DiarizerModelCacheState: String, Sendable {
     }
 }
 
+// MARK: - 8. DIARIZER PRELOAD CONTEXT
 struct DiarizerPreloadContext: Sendable {
     static let telemetrySchemaVersion = "1"
     // Keep synchronized with the exact FluidAudio pin in Package.swift.
@@ -159,6 +170,7 @@ struct DiarizerPreloadContext: Sendable {
     }
 }
 
+// MARK: - 9. DIARIZER PRELOAD DIAGNOSTICS
 struct DiarizerPreloadDiagnostics {
     typealias SignalSink = (_ event: String, _ parameters: [String: String]) -> Void
 

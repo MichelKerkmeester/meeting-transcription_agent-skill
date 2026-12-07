@@ -1,10 +1,15 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Live Transcript View
+// ───────────────────────────────────────────────────────────────
 // Purpose: Scrolling live transcript view with auto-scroll during active meetings
 // Created: 2026-05-22
 
+// MARK: - 1. IMPORTS
 import AppKit
 import Observation
 import SwiftUI
 
+// MARK: - 2. LIVE TRANSCRIPT COPY CONTENT
 enum LiveTranscriptCopyContent {
     static func text(transcript: String, partialYou: String, partialOthers: String) -> String {
         var sections: [String] = []
@@ -24,6 +29,7 @@ enum LiveTranscriptCopyContent {
     }
 }
 
+// MARK: - 3. LIVE TRANSCRIPT BUBBLE
 struct LiveTranscriptBubble: View {
     let speaker: String?
     let timestamp: String?
@@ -110,6 +116,7 @@ struct LiveTranscriptBubble: View {
     }
 }
 
+// MARK: - 4. LIVE TRANSCRIPT PRESENTATION MODEL
 @MainActor
 @Observable
 final class LiveTranscriptPresentationModel {
@@ -147,6 +154,7 @@ final class LiveTranscriptPresentationModel {
     }
 }
 
+// MARK: - 5. LIVE TRANSCRIPT FEED VIEW
 struct LiveTranscriptFeedView: View {
     static let bottomAnchorID = "liveTranscriptBottom"
 
@@ -211,6 +219,7 @@ struct LiveTranscriptFeedView: View {
 
 }
 
+// MARK: - 6. LIVE TRANSCRIPT VIEW
 struct LiveTranscriptView: View {
     let transcript: String
     /// Provisional streaming tails render above committed captions and remain
@@ -323,12 +332,14 @@ struct LiveTranscriptView: View {
     }
 }
 
+// MARK: - 7. LIVE TRANSCRIPT INPUT
 private struct LiveTranscriptInput: Equatable {
     let transcript: String
     let partialYou: String
     let partialOthers: String
 }
 
+// MARK: - 8. LIVE TRANSCRIPT SCROLL OBSERVER
 /// Observe the actual clip view: SwiftUI geometry preferences on macOS do not
 /// reliably update when the native scroll view moves its content.
 private struct LiveTranscriptScrollObserver: NSViewRepresentable {
@@ -378,6 +389,7 @@ private struct LiveTranscriptScrollObserver: NSViewRepresentable {
     }
 }
 
+// MARK: - 9. LIVE TRANSCRIPT FOLLOW STATE
 /// Hold the visible snapshot while reading history. Prepending captions or
 /// growing partials cannot shift that snapshot; pending updates appear on return.
 struct LiveTranscriptFollowState: Equatable {

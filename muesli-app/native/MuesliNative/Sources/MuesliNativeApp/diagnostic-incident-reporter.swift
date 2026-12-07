@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Diagnostic Incident Reporter
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import TelemetryDeck
 

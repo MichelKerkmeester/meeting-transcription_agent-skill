@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feature Tour
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. MARKETING VERSION
 struct MarketingVersion: Comparable, Equatable {
     let components: [Int]
 
@@ -34,6 +39,7 @@ struct MarketingVersion: Comparable, Equatable {
     }
 }
 
+// MARK: - 3. FEATURE TOUR TARGET
 enum FeatureTourTarget: String, Hashable {
     case chatSidebar
     case timeTurnerSidebar
@@ -114,6 +120,7 @@ enum FeatureTourTarget: String, Hashable {
     }
 }
 
+// MARK: - 4. FEATURE TOUR NAVIGATION ROUTE
 enum FeatureTourNavigationRoute: Equatable {
     case settings(SettingsPane)
     case tab(DashboardTab)
@@ -124,6 +131,7 @@ enum FeatureTourNavigationRoute: Equatable {
     case meetingRetranscription
 }
 
+// MARK: - 5. FEATURE TOUR ICON
 enum FeatureTourIcon: Equatable {
     case symbol(String)
     case quill
@@ -131,6 +139,7 @@ enum FeatureTourIcon: Equatable {
     case vidshot
 }
 
+// MARK: - 6. FEATURE TOUR STEP
 struct FeatureTourStep: Identifiable, Equatable {
     let id: String
     let eyebrow: String
@@ -140,6 +149,7 @@ struct FeatureTourStep: Identifiable, Equatable {
     let target: FeatureTourTarget?
 }
 
+// MARK: - 7. FEATURE TOUR
 struct FeatureTour: Equatable {
     let version: String
     let steps: [FeatureTourStep]
@@ -154,6 +164,7 @@ struct FeatureTour: Equatable {
     }
 }
 
+// MARK: - 8. APP STATE
 extension AppState {
     var activeFeatureTourTarget: FeatureTourTarget? {
         guard let activeFeatureTour,
@@ -162,6 +173,7 @@ extension AppState {
     }
 }
 
+// MARK: - 9. FEATURE TOUR CATALOG
 enum FeatureTourCatalog {
     static var latest: FeatureTour {
         FeatureTour(version: "0.8.6", steps: [
@@ -265,6 +277,7 @@ enum FeatureTourCatalog {
     }
 }
 
+// MARK: - 10. FEATURE TOUR PRESENTATION POLICY
 enum FeatureTourPresentationPolicy {
     static func shouldPresentAutomatically(
         currentVersion: String,
@@ -302,6 +315,7 @@ enum FeatureTourPresentationPolicy {
     }
 }
 
+// MARK: - 11. FEATURE TOUR STORE
 final class FeatureTourStore {
     private enum Key {
         static let lastLaunchedVersion = "featureTour.lastLaunchedVersion"
@@ -345,6 +359,7 @@ final class FeatureTourStore {
     }
 }
 
+// MARK: - 12. SETTINGS TOUR SCROLL REQUEST
 /// A scroll belongs to one tour target and its destination pane, never an old onAppear.
 struct SettingsTourScrollRequest: Equatable {
     let target: FeatureTourTarget?
@@ -358,6 +373,7 @@ struct SettingsTourScrollRequest: Equatable {
 }
 
 
+// MARK: - 13. MODELS TOUR SCROLL REQUEST
 /// Category changes cancel old model-card scrolls, including rapid Next/Back.
 struct ModelsTourScrollRequest: Equatable {
     let target: FeatureTourTarget?
@@ -370,6 +386,7 @@ struct ModelsTourScrollRequest: Equatable {
 }
 
 
+// MARK: - 14. DASHBOARD TAB
 extension DashboardTab {
     var sidebarFeatureTourTarget: FeatureTourTarget? {
         switch self {

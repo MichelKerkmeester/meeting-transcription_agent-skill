@@ -1,9 +1,14 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Correction Monitor
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import ApplicationServices
 import Foundation
 import MuesliCore
 import os
 
+// MARK: - 2. CORRECTION TARGET APP
 struct DictationCorrectionTargetApp: Sendable {
     let processID: pid_t
     let appName: String
@@ -21,6 +26,7 @@ struct DictationCorrectionTargetApp: Sendable {
     }
 }
 
+// MARK: - 3. DICTIONARY CORRECTION DETECTOR
 struct DictionaryCorrectionDetector {
     private static let minimumCorrectionSimilarity = 0.64
     private static let maxObservedTokensPerDictionaryWord = 2
@@ -882,6 +888,7 @@ struct DictionaryCorrectionDetector {
 
 }
 
+// MARK: - 4. CORRECTION SNAPSHOT STABILIZER
 struct DictationCorrectionSnapshotStabilizer {
     private var snapshotChangedAt: [String: Date] = [:]
     private var evaluatedSnapshots = Set<String>()
@@ -909,6 +916,7 @@ struct DictationCorrectionSnapshotStabilizer {
     }
 }
 
+// MARK: - 5. ENGLISH WORD RECOGNIZER
 private actor EnglishWordRecognizer {
     private let maxEntries: Int
     private let spellChecker = NSSpellChecker()
@@ -962,6 +970,7 @@ private actor EnglishWordRecognizer {
     }
 }
 
+// MARK: - 6. CORRECTION MONITOR
 @MainActor
 final class DictationCorrectionMonitor {
     nonisolated private static let logger = Logger(subsystem: "com.muesli.native", category: "DictionaryCorrection")

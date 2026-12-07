@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Chat Library Tools
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import CoreFoundation
 import Foundation
 import MuesliCore
 import SQLite3
 
+// MARK: - 2. HISTORY TEXT PAGE
 /// Both Chat and Recap express offsets in Unicode scalars. Advance only by
 /// what actually fit so the next page never skips or repeats part of a source.
 struct HistoryTextPage {
@@ -28,6 +33,7 @@ struct HistoryTextPage {
     }
 }
 
+// MARK: - 3. CHAT LIBRARY CALL
 /// Discovery and reads use the same contract on every transport. Pagination tokens
 /// are issued by a single attempt and never carry permissions across turns.
 enum ChatLibraryCall: Equatable, Sendable {
@@ -136,6 +142,7 @@ enum ChatLibraryCall: Equatable, Sendable {
     }
 }
 
+// MARK: - 4. CHAT LIBRARY TOOLS
 actor ChatLibraryTools {
     private struct Document {
         var title: String

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Cotypist Analytics
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// One bounded summary after 60 seconds without a completed suggestion (or a

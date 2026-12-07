@@ -1,3 +1,7 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Chat File Reader
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import CryptoKit
 import Foundation
@@ -8,6 +12,7 @@ import UniformTypeIdentifiers
 import Vision
 import MuesliCore
 
+// MARK: - 2. CHAT FILE ERROR
 enum ChatFileError: Error, LocalizedError, Equatable {
     case unavailable, changed, unsupported, tooLarge, tooMany, unreadablePDF, unreadableText, unsupportedProvider
     var errorDescription: String? {
@@ -24,6 +29,7 @@ enum ChatFileError: Error, LocalizedError, Equatable {
     }
 }
 
+// MARK: - 3. CHAT IMAGE INPUT
 struct ChatImageInput: Sendable {
     let name: String
     let data: Data
@@ -35,6 +41,7 @@ struct ChatImageInput: Sendable {
     }
 }
 
+// MARK: - 4. PREPARED CHAT FILES
 struct PreparedChatFiles: Sendable {
     var context = ""
     var images: [ChatImageInput] = []
@@ -44,6 +51,7 @@ struct PreparedChatFiles: Sendable {
     static let empty = PreparedChatFiles()
 }
 
+// MARK: - 5. CHAT FILE READER
 /// Called only by MeetingChatWorker. No body evaluation, disk thumbnail cache, imported
 /// file directory, remote Files API, or persisted base64 representation is used.
 enum ChatFileReader {
@@ -164,7 +172,8 @@ enum ChatFileReader {
                 case .markdown, .text:
                     let label = file.kind == .markdown ? "Markdown" : "Plain-text"
                     prepared.context += "\n" + label + " attachment: " + quoted(file.name) + "\n" + (try text(url))
-                case .pdf: throw ChatFileError.unsupported // PDFs use the incremental reader.
+                // PDFs use the incremental reader.
+                case .pdf: throw ChatFileError.unsupported
                 }
             }
             guard prepared.context.count <= maximumContextCharacters else { throw ChatFileError.tooLarge }

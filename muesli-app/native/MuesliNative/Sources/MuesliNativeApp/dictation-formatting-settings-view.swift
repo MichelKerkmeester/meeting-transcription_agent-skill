@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Formatting Settings View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 import MuesliCore
 
+// MARK: - 2. FORMATTING SETTINGS VIEW
 struct DictationFormattingSettingsView: View {
     let appState: AppState
     let controller: MuesliController
@@ -206,6 +211,7 @@ struct DictationFormattingSettingsView: View {
     }
 }
 
+// MARK: - 3. TEMPLATE SHEET
 private struct DictationFormattingTemplateSheet: View {
     let controller: MuesliController
     let rule: DictationAppFormattingRule
@@ -247,6 +253,7 @@ private struct DictationFormattingTemplateSheet: View {
     }
 }
 
+// MARK: - 4. SETUP CARD
 /// A skippable, one-time invitation for both existing and newly onboarded users.
 /// Configuration remains available in Dictation settings after dismissal.
 struct DictationFormattingSetupCard: View {

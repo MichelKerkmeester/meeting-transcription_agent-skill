@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Paste Spacing
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Presentation-only spacing for dictation paste. Recognition and saved text

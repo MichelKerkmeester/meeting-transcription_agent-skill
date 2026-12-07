@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Computer Use Planner Types
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. TOOL NAME
 enum ComputerUseToolName: String, Codable, Equatable, CaseIterable {
     case listApps = "list_apps"
     case launchApp = "launch_app"
@@ -30,6 +35,7 @@ enum ComputerUseToolName: String, Codable, Equatable, CaseIterable {
     case fail
 }
 
+// MARK: - 3. SCROLL DIRECTION
 enum ComputerUseScrollDirection: String, Codable, Equatable {
     case up
     case down
@@ -37,11 +43,13 @@ enum ComputerUseScrollDirection: String, Codable, Equatable {
     case right
 }
 
+// MARK: - 4. KEY COMMAND
 struct ComputerUseKeyCommand: Equatable {
     let modifiers: [ComputerUseKeyModifier]
     let key: String
 }
 
+// MARK: - 5. KEY MODIFIER
 enum ComputerUseKeyModifier: String, Codable, CaseIterable, Equatable {
     case command
     case option
@@ -80,6 +88,7 @@ enum ComputerUseKeyModifier: String, Codable, CaseIterable, Equatable {
     }
 }
 
+// MARK: - 6. APP INFO
 struct ComputerUseAppInfo: Codable, Equatable {
     let name: String
     let bundleID: String
@@ -94,6 +103,7 @@ struct ComputerUseAppInfo: Codable, Equatable {
     }
 }
 
+// MARK: - 7. WINDOW INFO
 struct ComputerUseWindowInfo: Codable, Equatable {
     let windowID: Int?
     let appName: String
@@ -114,6 +124,7 @@ struct ComputerUseWindowInfo: Codable, Equatable {
     }
 }
 
+// MARK: - 8. BROWSER TAB INFO
 struct ComputerUseBrowserTabInfo: Codable, Equatable {
     let appBundleID: String
     let windowIndex: Int
@@ -132,6 +143,7 @@ struct ComputerUseBrowserTabInfo: Codable, Equatable {
     }
 }
 
+// MARK: - 9. VERIFICATION STATUS
 enum ComputerUseVerificationStatus: String, Codable, Equatable {
     case changed
     case unchanged
@@ -140,6 +152,7 @@ enum ComputerUseVerificationStatus: String, Codable, Equatable {
     case unknown
 }
 
+// MARK: - 10. STATE DELTA
 struct ComputerUseStateDelta: Codable, Equatable {
     let status: ComputerUseVerificationStatus
     let summary: String
@@ -154,6 +167,7 @@ struct ComputerUseStateDelta: Codable, Equatable {
     }
 }
 
+// MARK: - 11. WINDOW STATE
 struct ComputerUseWindowState: Codable, Equatable {
     let stateID: String
     let appName: String
@@ -244,6 +258,7 @@ struct ComputerUseWindowState: Codable, Equatable {
     }
 }
 
+// MARK: - 12. TOOL INVOCATION
 struct ComputerUseToolInvocation: Codable, Equatable {
     let tool: ComputerUseToolName
     let appName: String?
@@ -706,8 +721,10 @@ struct ComputerUseToolInvocation: Codable, Equatable {
     }
 }
 
+// MARK: - 13. TOOL CALL
 typealias ComputerUseToolCall = ComputerUseToolInvocation
 
+// MARK: - 14. PLANNER RESPONSE
 struct ComputerUsePlannerResponse: Codable, Equatable {
     let toolCall: ComputerUseToolInvocation
     let rawModelOutput: String?
@@ -855,6 +872,7 @@ struct ComputerUsePlannerResponse: Codable, Equatable {
     }
 }
 
+// MARK: - 15. TOOL OUTCOME
 struct ComputerUseToolOutcome: Codable, Equatable {
     let step: Int
     let tool: ComputerUseToolName
@@ -913,8 +931,10 @@ struct ComputerUseToolOutcome: Codable, Equatable {
     }
 }
 
+// MARK: - 16. TOOL RESULT
 typealias ComputerUseToolResult = ComputerUseToolOutcome
 
+// MARK: - 17. PLANNER REQUEST
 struct ComputerUsePlannerRequest: Codable, Equatable {
     let command: String
     let step: Int

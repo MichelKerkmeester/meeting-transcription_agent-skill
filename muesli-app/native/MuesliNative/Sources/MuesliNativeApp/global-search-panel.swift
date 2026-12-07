@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Global Search Panel
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import SwiftUI
 import MuesliCore
 
+// MARK: - 2. KIND PRESENTATION
 extension GlobalSearchKind {
     var searchLabel: String {
         switch self {
@@ -36,6 +41,7 @@ extension GlobalSearchKind {
     }
 }
 
+// MARK: - 3. REQUEST
 struct GlobalSearchRequest: Equatable {
     var text = ""
     var kind: GlobalSearchKind?
@@ -58,10 +64,12 @@ struct GlobalSearchRequest: Equatable {
     }
 }
 
+// MARK: - 4. PERIOD
 enum GlobalSearchPeriod: String, CaseIterable {
     case all = "Any time", today = "Today", week = "Past 7 days", month = "Past 30 days"
 }
 
+// MARK: - 5. PRESENTATION
 @MainActor @Observable
 final class GlobalSearchPresentation {
     var results: [GlobalSearchResult] = []
@@ -198,6 +206,7 @@ final class GlobalSearchPresentation {
     }
 }
 
+// MARK: - 6. PREVIEW
 /// Retain readable text across transient errors, but only a fresh successful
 /// resolution permits copying. Navigation/close invalidates in-flight refreshes.
 @MainActor @Observable
@@ -227,6 +236,7 @@ final class GlobalSearchPreview {
     }
 }
 
+// MARK: - 7. PANEL
 struct GlobalSearchPanel: View {
     let controller: MuesliController
     let appState: AppState
@@ -526,6 +536,7 @@ struct GlobalSearchPanel: View {
     }
 }
 
+// MARK: - 8. SEARCH FIELD
 /// Keep native editing/undo/IME; handle navigation only after composition has finished.
 private struct GlobalSearchField: NSViewRepresentable {
     @Binding var text: String

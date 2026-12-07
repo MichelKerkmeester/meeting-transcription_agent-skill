@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Row View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 import MuesliCore
 
+// MARK: - 2. DICTATION ROW VIEW
 struct DictationRowView: View {
     let record: DictationRecord
     let timeOnly: String
@@ -350,6 +355,7 @@ struct DictationRowView: View {
     }
 }
 
+// MARK: - 3. ROW ACTION BUTTON
 /// The shared quiet copy/delete control used by Timeline activity rows.
 struct TimelineRowActionButton: View {
     let symbol: String

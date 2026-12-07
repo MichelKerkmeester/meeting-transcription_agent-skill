@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Picker
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import CoreGraphics
 import MuesliCore

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Capture Health
+// ───────────────────────────────────────────────────────────────
 import CoreAudio
 import Foundation
 
@@ -106,7 +109,8 @@ final class CoreAudioDictationInputObserver: DictationInputObserving, @unchecked
         deviceID = device
         guard device != kAudioObjectUnknown else {
             if !followsDefault { fail(.deviceUnavailable) }
-            return // A default-route transition may temporarily have no input.
+            // A default-route transition may temporarily have no input.
+            return
         }
         listen(device, kAudioDevicePropertyDeviceIsAlive) { [weak self] in
             guard let self, self.sessionID == session, self.bindingID == binding, self.deviceID == device else { return }
@@ -135,7 +139,8 @@ final class CoreAudioDictationInputObserver: DictationInputObserving, @unchecked
 
     private func fail(_ error: DictationMicrophoneStartupError) {
         let callback = failure
-        failure = nil // One failure per observed attempt.
+        // One failure per observed attempt.
+        failure = nil
         callback?(error)
     }
 

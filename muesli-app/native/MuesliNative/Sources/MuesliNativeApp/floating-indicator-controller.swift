@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Floating Indicator Controller
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import CoreText
 import SwiftUI
@@ -1859,7 +1862,7 @@ final class FloatingIndicatorController: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.18, execute: workItem)
     }
 
-    // MARK: - Stop Layer (toggle dictation)
+    // MARK: - 1. STOP LAYER (TOGGLE DICTATION)
 
     @objc private func discardMeetingFromPill() {
         if hasDictationOverlap { onCancelDictation?() } else { onDiscardMeeting?() }
@@ -2366,7 +2369,8 @@ final class FloatingIndicatorController: NSObject {
             // Waveform bars replace mic icon during recording.
             wandIconView?.isHidden = true
             quillIconView?.isHidden = true
-            iconLabel?.isHidden = isMeetingRecording // Meetings have explicit controls.
+            // Meetings have explicit controls.
+            iconLabel?.isHidden = isMeetingRecording
             micIconView?.isHidden = true
 
         case .transcribing:
@@ -2398,7 +2402,6 @@ final class FloatingIndicatorController: NSObject {
                 let startX = (frameSize.width - totalW) / 2
                 wand.frame = NSRect(x: startX, y: (frameSize.height - iconSize.height) / 2,
                                     width: iconSize.width, height: iconSize.height)
-                // Reposition text label to sit right of the wand.
                 let textH = max(16, ceil(textLabel?.intrinsicContentSize.height ?? 16))
                 textLabel?.frame = NSRect(x: startX + iconSize.width + gap,
                                           y: (frameSize.height - textH) / 2,
@@ -2919,7 +2922,7 @@ final class FloatingIndicatorController: NSObject {
     }
 
 
-    // MARK: - Shortcut-pill hover (IndicatorHoverStyle.shortcutPill)
+    // MARK: - 2. SHORTCUT-PILL HOVER (IndicatorHoverStyle.shortcutPill)
 
     private enum IdleHoverPlacement {
         case above, below, leading, trailing

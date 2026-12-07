@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation App Formatting
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import Observation
 import MuesliCore

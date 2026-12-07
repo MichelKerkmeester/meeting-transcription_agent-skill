@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Recording Cleanup
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// The existing temporary-file deletion on success and cancellation. Ownership

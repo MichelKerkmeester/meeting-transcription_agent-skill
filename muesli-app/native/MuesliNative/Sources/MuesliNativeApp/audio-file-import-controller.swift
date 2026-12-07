@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Audio File Import Controller
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import AVFoundation
 import FluidAudio
@@ -33,7 +36,7 @@ enum AudioFileImportController {
         supportedExtensions.contains(url.pathExtension.lowercased())
     }
 
-    // MARK: - File Selection
+    // MARK: - 1. FILE SELECTION
 
     /// Presents an NSOpenPanel for selecting an audio file and returns the chosen URL.
     static func selectFile() async -> URL? {
@@ -65,7 +68,7 @@ enum AudioFileImportController {
         }
     }
 
-    // MARK: - Audio Conversion
+    // MARK: - 2. AUDIO CONVERSION
 
     enum ImportError: Error, Equatable, LocalizedError {
         case unsupportedFormat
@@ -119,7 +122,7 @@ enum AudioFileImportController {
         return (wavURL, resolvedDuration)
     }
 
-    // MARK: - Import Pipeline
+    // MARK: - 3. IMPORT PIPELINE
 
     struct ImportResult {
         let meetingID: Int64
@@ -288,7 +291,7 @@ enum AudioFileImportController {
         )
     }
 
-    // MARK: - Helpers
+    // MARK: - 4. HELPERS
 
     private static func temporaryWAVURL() throws -> URL {
         let directory = FileManager.default.temporaryDirectory

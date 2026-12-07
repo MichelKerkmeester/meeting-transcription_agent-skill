@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Cleanup Model Release
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 
@@ -264,7 +267,7 @@ enum CleanupModelInstallation {
     }
 }
 
-// MARK: - Releases known to this build
+// MARK: - 1. RELEASES KNOWN TO THIS BUILD
 
 extension CleanupModelRelease {
     static let qwen08V14 = Self(slot: CleanupModelSlot.liteID, version: "v14", sequence: 14, runtime: .mlxQwen35,

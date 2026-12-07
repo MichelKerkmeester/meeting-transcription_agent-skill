@@ -1,10 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Cohere Transcribe Backend
+// ───────────────────────────────────────────────────────────────
 import Accelerate
 @preconcurrency import CoreML
 import FluidAudio
 import Foundation
 import MuesliCore
 
-// MARK: - Testable Utilities
+// MARK: - 1. TESTABLE UTILITIES
 
 enum CohereTranscribeUtils {
     /// Merge transcripts from overlapping audio chunks by deduplicating shared content.
@@ -116,7 +119,7 @@ enum CohereTranscribeUtils {
     }
 }
 
-// MARK: - Configuration
+// MARK: - 2. CONFIGURATION
 
 enum CohereTranscribeLanguage: String, CaseIterable, Codable, Sendable {
     case english = "en"
@@ -227,14 +230,16 @@ private enum CohereTranscribeConfig {
     static let noDiarizationTokenId: Int32 = 13
     static let maxSeqLen = 512
     static let vocabSize = 16384
-    static let eosTokenId = 3 // <|endoftext|>
+    // <|endoftext|>
+    static let eosTokenId = 3
 
     // Mel spectrogram parameters
     static let sampleRate = 16_000
     static let nFFT = 512
     static let hopLength = 160
     static let nMels = 128
-    static let winLength = 400 // 0.025 * 16000
+    // 0.025 * 16000
+    static let winLength = 400
 
     // Audio chunking
     static let maxAudioSamples = 35 * 16_000
@@ -270,7 +275,7 @@ private enum CohereTranscribeConfig {
 
 }
 
-// MARK: - Logging
+// MARK: - 3. LOGGING
 
 private enum CohereProfilingLog {
     static func write(_ message: String) {
@@ -340,7 +345,7 @@ private struct CohereTimingBreakdown {
     var totalMs: Double { encoderMs + prefillMs + decodeMs }
 }
 
-// MARK: - Mel Spectrogram
+// MARK: - 4. MEL SPECTROGRAM
 //
 // Matches Cohere's NeMo-style FilterbankFeatures exactly:
 //   - Pre-emphasis (0.97)
@@ -350,8 +355,10 @@ private struct CohereTimingBreakdown {
 //   - Per-feature normalization with Bessel-corrected std (/ (N-1)) + dither in std
 
 private final class CohereMelSpectrogram {
-    private let filterBank: [Float] // flat [nMels * nBins], loaded from librosa Slaney binary
-    private let window: [Float]     // Hann window [winLength], loaded from torch-style binary
+    // Flat [nMels * nBins], loaded from librosa Slaney binary
+    private let filterBank: [Float]
+    // Hann window [winLength], loaded from torch-style binary
+    private let window: [Float]
     private let nMels: Int
     private let nBins: Int
     private let nFFT: Int
@@ -360,7 +367,8 @@ private final class CohereMelSpectrogram {
     private let fftSetup: FFTSetup
     private let fftLog2n: vDSP_Length
     private static let preemph: Float = 0.97
-    private static let logZeroGuard: Float = 5.960464477539063e-08 // 2^-24
+    // 2^-24
+    private static let logZeroGuard: Float = 5.960464477539063e-08
     private static let ditherConstant: Float = 1e-05
 
     init(directory: URL) throws {
@@ -432,7 +440,7 @@ private final class CohereMelSpectrogram {
             // preemph[1:] = audio[1:] + (-0.97) * audio[0:count-1]
             audio.withUnsafeBufferPointer { audioBuf in
                 preemph.withUnsafeMutableBufferPointer { outBuf in
-                    // scaled = audio[0..count-2] * (-0.97)
+                    // Scaled = audio[0..count-2] * (-0.97)
                     vDSP_vsmul(audioBuf.baseAddress!, 1, &negCoeff, outBuf.baseAddress! + 1, 1, vDSP_Length(count - 1))
                     // outBuf[1:] += audio[1:]
                     vDSP_vadd(outBuf.baseAddress! + 1, 1, audioBuf.baseAddress! + 1, 1, outBuf.baseAddress! + 1, 1, vDSP_Length(count - 1))
@@ -523,7 +531,7 @@ private final class CohereMelSpectrogram {
         var logMel = [Float](repeating: 0, count: nMels * nRealFrames)
         // melRaw += guardVal
         vDSP_vsadd(melRaw, 1, &guardVal, &logMel, 1, vDSP_Length(nMels * nRealFrames))
-        // in-place log
+        // In-place log
         var vecLen = Int32(nMels * nRealFrames)
         vvlogf(&logMel, logMel, &vecLen)
 
@@ -537,7 +545,7 @@ private final class CohereMelSpectrogram {
             let srcOffset = m * nRealFrames
             let dstOffset = m * melLength
 
-            // mean
+            // Mean
             var mean: Float = 0
             vDSP_meanv(logMel.withUnsafeBufferPointer { $0.baseAddress! + srcOffset }, 1, &mean, nrf)
 
@@ -564,7 +572,7 @@ private final class CohereMelSpectrogram {
 
 }
 
-// MARK: - SentencePiece Tokenizer
+// MARK: - 5. SENTENCEPIECE TOKENIZER
 
 private final class CohereSentencePieceDecoder {
     private let vocabulary: [Int: String]
@@ -612,7 +620,7 @@ private final class CohereSentencePieceDecoder {
                     let innerWire = innerTag & 0x07
 
                     if innerField == 1 && innerWire == 2 {
-                        // string piece
+                        // String piece
                         let (strLen, strStart) = readVarint(data: data, offset: innerIndex)
                         innerIndex = strStart
                         let strEnd = innerIndex + Int(strLen)
@@ -621,11 +629,11 @@ private final class CohereSentencePieceDecoder {
                         }
                         innerIndex = strEnd
                     } else if innerWire == 0 {
-                        // varint — skip
+                        // Varint — skip
                         let (_, next) = readVarint(data: data, offset: innerIndex)
                         innerIndex = next
                     } else if innerWire == 2 {
-                        // length-delimited — skip
+                        // Length-delimited — skip
                         let (skipLen, skipStart) = readVarint(data: data, offset: innerIndex)
                         innerIndex = skipStart + Int(skipLen)
                     } else if innerWire == 5 {
@@ -677,13 +685,14 @@ private final class CohereSentencePieceDecoder {
             pos += 1
             if byte & 0x80 == 0 { break }
             shift += 7
-            if shift >= 64 { break } // malformed varint guard
+            // Malformed varint guard
+            if shift >= 64 { break }
         }
         return (result, pos)
     }
 }
 
-// MARK: - Model Store
+// MARK: - 6. MODEL STORE
 
 enum CohereTranscribeModelStore {
     static func isAvailableLocally() -> Bool {
@@ -809,7 +818,7 @@ enum CohereTranscribeModelStore {
 
 }
 
-// MARK: - Model Loading
+// MARK: - 7. MODEL LOADING
 
 private struct CohereTranscribeModels {
     let encoder: MLModel
@@ -875,7 +884,7 @@ private struct CohereTranscribeModels {
     }
 }
 
-// MARK: - Inference Manager
+// MARK: - 8. INFERENCE MANAGER
 
 @available(macOS 15, *)
 private final class CohereTranscribeManager {
@@ -1025,7 +1034,6 @@ private final class CohereTranscribeManager {
         }
         timing.prefillMs = (CFAbsoluteTimeGetCurrent() - prefillStart) * 1000
 
-        // Argmax on last position of prefill logits
         var nextToken = argmaxLastPosition(logits: prefillLogits, seqLen: promptLength)
         var generatedIds: [Int] = []
         var currentPosition = promptLength
@@ -1051,7 +1059,7 @@ private final class CohereTranscribeManager {
             let updateMask = try updateMask(for: currentPosition)
             let validMask = try validMask(for: currentPosition)
 
-            // autoreleasepool prevents CoreML GPU/ANE buffer accumulation in long decode loops
+            // The autoreleasepool prevents CoreML GPU/ANE buffer accumulation in long decode loops
             try autoreleasepool {
                 tokenIdPtr[0] = Int32(nextToken)
                 let decodeInput = try MLDictionaryFeatureProvider(dictionary: [
@@ -1181,7 +1189,7 @@ private final class CohereTranscribeManager {
     }
 }
 
-// MARK: - Public Transcriber Actor
+// MARK: - 9. PUBLIC TRANSCRIBER ACTOR
 
 @available(macOS 15, *)
 actor CohereTranscribeTranscriber {

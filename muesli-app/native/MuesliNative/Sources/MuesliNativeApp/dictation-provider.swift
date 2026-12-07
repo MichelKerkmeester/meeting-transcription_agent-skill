@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Provider
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Selects which transcription engine handles dictation. Local models run on

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Cotypist Setup
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Carbon
 import Foundation
@@ -133,7 +136,7 @@ final class CotypistSetup: ObservableObject {
         }
     }
 
-    // MARK: - Model
+    // MARK: - 1. MODEL
 
     /// Downloads the selected model when it's missing.
     func downloadModelIfNeeded() { download(selectedModel()) }
@@ -183,7 +186,7 @@ final class CotypistSetup: ObservableObject {
         modelStates[model] = Self.diskState(model)
     }
 
-    // MARK: - Guidance
+    // MARK: - 2. GUIDANCE
 
     private func startGuidance() {
         state = .addingInputSource
@@ -232,7 +235,7 @@ final class CotypistSetup: ObservableObject {
         if state == .addingInputSource { state = .off }
     }
 
-    // MARK: - Text Input Sources
+    // MARK: - 3. TEXT INPUT SOURCES
 
     private func rememberPreviousSource() {
         guard let current = Self.currentSourceID(), current != Self.inputModeID else { return }

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Calendar Monitor
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import EventKit
 import Foundation
@@ -61,9 +64,11 @@ struct UpcomingMeetingEvent {
 /// Account–linked Google calendar, etc.). Used by Settings to show which
 /// calendars Muesli is reading from and to drive per-calendar enable/disable.
 struct AvailableCalendar: Identifiable, Equatable, Sendable {
-    let id: String           // EKCalendar.calendarIdentifier
+    // EKCalendar.calendarIdentifier
+    let id: String
     let title: String
-    let sourceTitle: String  // e.g. "iCloud", "spencer@dockstreet.com"
+    // e.g. "iCloud", "spencer@dockstreet.com"
+    let sourceTitle: String
     let colorHex: String?
     let typeLabel: String
 }
@@ -372,7 +377,7 @@ final class CalendarMonitor {
         }
     }
 
-    // MARK: - Meeting URL Extraction
+    // MARK: - 1. MEETING URL EXTRACTION
 
     /// Extract a meeting join URL from an EventKit event.
     /// Checks the event URL, location, and notes for known meeting link patterns.

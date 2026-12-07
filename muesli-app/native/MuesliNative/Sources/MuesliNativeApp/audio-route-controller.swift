@@ -1,3 +1,7 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Audio Route Controller
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import AudioToolbox
 @preconcurrency import AVFoundation
@@ -5,6 +9,7 @@ import CoreAudio
 import Foundation
 import IOKit
 
+// MARK: - 2. AUDIO OUTPUT ROUTE KIND
 enum AudioOutputRouteKind: Equatable, CustomStringConvertible {
     case speakerLike
     case headphoneLike
@@ -19,6 +24,7 @@ enum AudioOutputRouteKind: Equatable, CustomStringConvertible {
     }
 }
 
+// MARK: - 3. AUDIO OUTPUT DEVICE DESCRIPTION
 struct AudioOutputDeviceDescription: Equatable {
     let name: String?
     let transportType: UInt32?
@@ -47,6 +53,7 @@ struct AudioOutputDeviceDescription: Equatable {
     }
 }
 
+// MARK: - 4. AUDIO INPUT DEVICE INFO
 struct AudioInputDeviceInfo: Equatable, Identifiable, Sendable {
     let uid: String
     let name: String
@@ -56,6 +63,7 @@ struct AudioInputDeviceInfo: Equatable, Identifiable, Sendable {
     var id: String { uid }
 }
 
+// MARK: - 5. AUDIO ROUTE CLASSIFIER
 enum AudioRouteClassifier {
     struct Classification: Equatable {
         let kind: AudioOutputRouteKind
@@ -110,6 +118,7 @@ enum AudioRouteClassifier {
 
 }
 
+// MARK: - 6. DICTATION AUDIO ROUTING
 protocol DictationAudioRouting: AnyObject {
     var onPreferredInputDeviceChanged: ((AudioObjectID?) -> Void)? { get set }
     var onMeetingPreferredInputDeviceChanged: ((AudioObjectID?) -> Void)? { get set }
@@ -133,6 +142,7 @@ protocol DictationAudioRouting: AnyObject {
     func refreshRouteAfterDictationSession()
 }
 
+// MARK: - 7. DICTATION AUDIO ROUTING DEFAULTS
 extension DictationAudioRouting {
     var onMeetingPreferredInputDeviceChanged: ((AudioObjectID?) -> Void)? {
         get { nil }
@@ -174,6 +184,7 @@ extension DictationAudioRouting {
     }
 }
 
+// MARK: - 8. DICTATION AUDIO ROUTE CONTROLLER
 final class DictationAudioRouteController: DictationAudioRouting {
     enum RouteChangeEvent {
         case defaultOutput
@@ -749,6 +760,7 @@ final class DictationAudioRouteController: DictationAudioRouting {
     }
 }
 
+// MARK: - 9. CLAMSHELL STATE
 enum ClamshellState {
     /// Desktop Macs publish no clamshell state and report open.
     static func isClosed() -> Bool {
@@ -762,6 +774,7 @@ enum ClamshellState {
     }
 }
 
+// MARK: - 10. CORE AUDIO DEVICE INSPECTING
 protocol CoreAudioDeviceInspecting {
     func defaultOutputDeviceID() -> AudioObjectID?
     func defaultInputDeviceID() -> AudioObjectID?
@@ -774,6 +787,7 @@ protocol CoreAudioDeviceInspecting {
     func builtInInputDeviceID() -> AudioObjectID?
 }
 
+// MARK: - 11. CORE AUDIO DEVICE INSPECTOR
 final class CoreAudioDeviceInspector: CoreAudioDeviceInspecting {
     private let isLidClosed: @Sendable () -> Bool
 
@@ -1142,6 +1156,7 @@ final class CoreAudioDeviceInspector: CoreAudioDeviceInspecting {
     }
 }
 
+// MARK: - 12. AUDIO INPUT DEVICE SELECTION
 enum AudioInputDeviceSelection {
     static func applyPreferredInputDeviceID(
         _ preferredInputDeviceID: AudioObjectID?,

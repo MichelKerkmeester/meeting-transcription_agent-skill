@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Core Audio System Recorder
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Atomics
 import AudioToolbox
@@ -286,13 +289,13 @@ final class CoreAudioSystemRecorder: SystemAudioCapturing, SystemAudioDiagnostic
         isPaused = false
     }
 
-    // MARK: - Tap + Aggregate Device Setup
+    // MARK: - 1. TAP + AGGREGATE DEVICE SETUP
 
     private func createTapAndAggregateDevice() throws {
         // Use the global stereo process mix. This is the closest CoreAudio tap
         // equivalent to ScreenCaptureKit's "system audio" stream: all process
-        // output mixed to stereo, excluding Muesli itself. The previous
-        // device-stream tap could be valid but zero-filled on some routes.
+        // output mixed to stereo, excluding Muesli itself. A
+        // device-stream tap can be valid but zero-filled on some routes.
         guard let ownProcessID = Self.currentProcessAudioObjectID() else {
             throw RecorderError.coreAudioSetupFailed("resolve own process for tap exclusion", kAudioHardwareBadObjectError)
         }
@@ -383,7 +386,7 @@ final class CoreAudioSystemRecorder: SystemAudioCapturing, SystemAudioDiagnostic
             // Start explicitly via AudioDeviceStart, even while the mix is silent.
             // Tap autostart waits for a tapped client to produce audio; that
             // dependency reproduced Zoom's audio-startup hang when we recorded
-            // first (#600). Keep the global tap alive without that startup gate.
+            // first. Keep the global tap alive without that startup gate.
             kAudioAggregateDeviceTapAutoStartKey: false,
         ]
     }
@@ -438,7 +441,7 @@ final class CoreAudioSystemRecorder: SystemAudioCapturing, SystemAudioDiagnostic
         }
     }
 
-    // MARK: - Audio Processing (processing queue)
+    // MARK: - 2. AUDIO PROCESSING (PROCESSING QUEUE)
 
     private struct CapturedAudioBuffer {
         let numberChannels: UInt32
@@ -679,7 +682,7 @@ final class CoreAudioSystemRecorder: SystemAudioCapturing, SystemAudioDiagnostic
         return mono
     }
 
-    // MARK: - Permission
+    // MARK: - 3. PERMISSION
 
     /// Check whether system audio capture permission (`kTCCServiceAudioCapture`)
     /// is granted by attempting to create a device tap on the default output device.
@@ -771,7 +774,7 @@ final class CoreAudioSystemRecorder: SystemAudioCapturing, SystemAudioDiagnostic
         }
     }
 
-    // MARK: - Stale Device Cleanup
+    // MARK: - 4. STALE DEVICE CLEANUP
 
     /// Remove any phantom aggregate devices left behind by a previous crash.
     /// Call once at app launch before starting any recording.
@@ -960,7 +963,7 @@ final class CoreAudioSystemRecorder: SystemAudioCapturing, SystemAudioDiagnostic
         isRecording = value
     }
 
-    // MARK: - Helpers
+    // MARK: - 5. HELPERS
 
     enum RecorderError: LocalizedError {
         case fileCreationFailed
@@ -1017,7 +1020,7 @@ final class CoreAudioSystemRecorder: SystemAudioCapturing, SystemAudioDiagnostic
         deviceIOBlock = nil
 
         if aggregateDeviceID != kAudioObjectUnknown {
-            // A failure here previously went silent: we would drop the ID and
+            // A failure here would otherwise go silent: we would drop the ID and
             // lose any chance to retry, leaving the object for the daemon to
             // reclaim (or not). Log loudly so field diagnostics can see it.
             let destroyStatus = AudioHardwareDestroyAggregateDevice(aggregateDeviceID)

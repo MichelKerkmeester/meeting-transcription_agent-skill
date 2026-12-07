@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Recovery Store
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 
@@ -12,7 +15,7 @@ struct FailedDictation: Codable, Identifiable, Equatable, Sendable {
 
 /// Called only after a failed attempt or from the recovery UI. Successful
 /// dictations never create a recovery directory, copy audio, or write metadata.
-/// Uses #677's private, unique recovery folders and preserves the original WAV
+/// Uses private, unique recovery folders and preserves the original WAV
 /// until every part of the recovery has been saved successfully.
 struct DictationRecoveryStore: Sendable {
     let directory: URL

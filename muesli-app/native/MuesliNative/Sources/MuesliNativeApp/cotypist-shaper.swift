@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Cotypist Shaper
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Turns a raw continuation into what Cotypist shows, or a reason to stay quiet:
@@ -38,7 +41,8 @@ enum CotypistShaper {
             if words.isEmpty || token.text.hasPrefix(" ") { words.append(Word()) }
             words[words.count - 1].text += token.text
             consumed += token.text.count
-            if consumed <= healLength { continue }  // forced by the typed word, not the model's choice
+            // Forced by the typed word, not the model's choice
+            if consumed <= healLength { continue }
             words[words.count - 1].logprob += token.logprob
             words[words.count - 1].count += 1
         }

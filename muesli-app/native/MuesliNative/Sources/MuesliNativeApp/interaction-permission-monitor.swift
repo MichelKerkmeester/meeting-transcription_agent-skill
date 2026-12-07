@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Interaction Permission Monitor
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import AVFoundation
 import Foundation
 import Observation
 
+// MARK: - 2. INTERACTION PERMISSION SNAPSHOT
 struct InteractionPermissionSnapshot: Equatable, Sendable {
     let microphone: Bool
     let accessibility: Bool
@@ -29,6 +34,7 @@ struct InteractionPermissionSnapshot: Equatable, Sendable {
     }
 }
 
+// MARK: - 3. INTERACTION PERMISSION MONITOR
 actor InteractionPermissionMonitor {
     typealias SnapshotReader = @Sendable () -> InteractionPermissionSnapshot
     typealias ChangeHandler = @MainActor @Sendable (InteractionPermissionSnapshot) -> Void
@@ -108,6 +114,7 @@ actor InteractionPermissionMonitor {
     }
 }
 
+// MARK: - 4. FEATURE PERMISSION
 /// Manual recovery actions are shared by setup, Settings, and recording entry points.
 /// Denial never changes navigation or enables a feature on the user's behalf.
 enum FeaturePermission: String, Equatable, Sendable {
@@ -188,6 +195,7 @@ enum FeaturePermission: String, Equatable, Sendable {
     }
 }
 
+// MARK: - 5. SYSTEM AUDIO PERMISSION CHECK
 /// Single-flight, cancellable permission checks. Returning from Settings can recheck
 /// after a failed request without allowing an old completion to update a new screen.
 @MainActor @Observable

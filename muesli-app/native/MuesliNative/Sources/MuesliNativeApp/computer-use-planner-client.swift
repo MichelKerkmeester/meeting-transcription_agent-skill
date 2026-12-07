@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Computer Use Planner Client
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. PLANNER ERROR
 enum ComputerUsePlannerError: LocalizedError, Equatable {
     case notAuthenticated
     case invalidResponse(String)
@@ -23,6 +28,7 @@ enum ComputerUsePlannerError: LocalizedError, Equatable {
     }
 }
 
+// MARK: - 3. PLANNER CLIENT
 enum ComputerUsePlannerClient {
     static let defaultModel = "gpt-6.1-sol"
 

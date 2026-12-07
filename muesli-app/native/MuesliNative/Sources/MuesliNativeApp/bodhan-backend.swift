@@ -1,13 +1,19 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Bodhan Backend
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import FluidAudio
 import MuesliCore
 
+// MARK: - 2. BODHAN TRANSCRIPTION
 struct BodhanTranscription: Sendable {
     let text: String
     let processingTime: Double
     let languageSamples: [BodhanLanguageSample]
 }
 
+// MARK: - 3. BODHAN PREVIEW METADATA
 /// Session-owned metadata; disjoint preview samples advance one shared audio clock.
 final class BodhanPreviewMetadata: @unchecked Sendable {
     private let lock = NSLock()
@@ -35,6 +41,7 @@ final class BodhanPreviewMetadata: @unchecked Sendable {
     }
 }
 
+// MARK: - 4. BODHAN DECODING POLICY
 /// Batch recognition requires EOS. A short live chunk instead returns its bounded
 /// best effort, so a decoder repetition loop cannot terminate the entire session.
 enum BodhanDecodingPolicy {
@@ -52,6 +59,7 @@ enum BodhanDecodingPolicy {
     }
 }
 
+// MARK: - 5. BODHAN OUTPUT MODE
 enum BodhanOutputMode: String, CaseIterable, Codable, Sendable {
     case native, mixed, romanized
     var label: String { rawValue.capitalized }
@@ -64,6 +72,7 @@ enum BodhanOutputMode: String, CaseIterable, Codable, Sendable {
     var maximumGeneratedTokens: Int { self == .romanized ? 512 : 256 }
 }
 
+// MARK: - 6. BODHAN LANGUAGE
 enum BodhanLanguage: String, CaseIterable, Codable, Sendable {
     case automatic = "auto"
     case english = "en"
@@ -154,6 +163,7 @@ enum BodhanLanguage: String, CaseIterable, Codable, Sendable {
     }
 }
 
+// MARK: - 7. BODHAN LOGGING
 enum BodhanLogging {
     private static let verboseEnv = "MUESLI_DEBUG_BODHAN_LOGS"
 
@@ -168,6 +178,7 @@ enum BodhanLogging {
     }
 }
 
+// MARK: - 8. BODHAN TRANSCRIPT MERGER
 enum BodhanTranscriptMerger {
     static func mergeOverlappingTranscripts(_ transcripts: [String]) -> String {
         var mergedWords: [String] = []
@@ -205,6 +216,7 @@ enum BodhanTranscriptMerger {
     }
 }
 
+// MARK: - 9. BODHAN RUNTIME
 @available(macOS 15, *)
 protocol BodhanRuntime: AnyObject {
     func warmup(outputMode: BodhanOutputMode) async throws
@@ -212,6 +224,7 @@ protocol BodhanRuntime: AnyObject {
     func transcribePreview(samples: [Float], language: String?, outputMode: BodhanOutputMode) throws -> BodhanCoreML.Result
 }
 
+// MARK: - 10. BODHAN RUNTIME DEFAULTS
 @available(macOS 15, *)
 extension BodhanRuntime {
     func transcribePreview(samples: [Float], language: String?, outputMode: BodhanOutputMode) throws -> BodhanCoreML.Result {
@@ -219,6 +232,7 @@ extension BodhanRuntime {
     }
 }
 
+// MARK: - 11. BODHAN COREML RUNTIME CONFORMANCE
 @available(macOS 15, *)
 extension BodhanCoreML: BodhanRuntime {
     func warmup(outputMode: BodhanOutputMode) async throws {
@@ -229,6 +243,7 @@ extension BodhanCoreML: BodhanRuntime {
     }
 }
 
+// MARK: - 12. BODHAN TRANSCRIBER
 @available(macOS 15, *)
 actor BodhanTranscriber {
     private var runtime: (any BodhanRuntime)?

@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 import AVKit
 import MuesliCore
 
+// MARK: - 2. FEEDBACK CAPTURE VIEW
 struct FeedbackCaptureView: View {
     struct Loaded: @unchecked Sendable {
         let manifest: FeedbackCaptureManifest

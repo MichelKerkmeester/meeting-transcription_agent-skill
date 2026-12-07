@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Control Center Sensor Attribution Monitor
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import os
 

@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Renderer
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import AVFoundation
 import CoreText
 import MuesliCore
 
+// MARK: - 2. DECODE CANCELLATION
 /// Native cancellation is registered before decoding, including when expiry won the race.
 final class FeedbackCaptureDecodeCancellation: @unchecked Sendable {
     private let lock = NSLock()
@@ -24,6 +29,7 @@ final class FeedbackCaptureDecodeCancellation: @unchecked Sendable {
     }
 }
 
+// MARK: - 3. MEDIA JOB
 /// Returning on expiry never waits for a noncooperative native decoder. Its result
 /// is retired, and only the successful caller may subsequently write artifacts.
 actor FeedbackCaptureMediaJob<Value: Sendable> {
@@ -68,6 +74,7 @@ actor FeedbackCaptureMediaJob<Value: Sendable> {
     }
 }
 
+// MARK: - 4. MEDIA LIMITER
 /// Each kind has its own permit. Expired native work retains its permit until it
 /// actually returns; a subsequent capture cannot multiply still-running decoders.
 actor FeedbackCaptureMediaLimiter {
@@ -82,6 +89,7 @@ actor FeedbackCaptureMediaLimiter {
     }
 }
 
+// MARK: - 5. FEEDBACK CAPTURE RENDERER
 public enum FeedbackCaptureRenderer {
     public struct ZoomFrame: Sendable {
         public let index: Int

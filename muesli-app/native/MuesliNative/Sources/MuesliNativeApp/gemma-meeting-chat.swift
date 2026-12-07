@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Gemma Meeting Chat
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 import MLXLMCommon
@@ -107,7 +110,8 @@ enum GemmaChatCodec {
                 guard let id = item["call_id"] as? String, let name = names[id], waiting.remove(id) != nil,
                       let output = item["output"] as? String else { throw MeetingChatHarnessError.toolProtocol }
                 prompt += "<|tool_response>response:" + name + "{value:" + GemmaToolCalling.argument(quoted(output)) + "}<tool_response|>"
-            case "reasoning": throw MeetingChatHarnessError.toolProtocol // Opaque cloud state cannot enter a local attempt.
+            // Opaque cloud state cannot enter a local attempt.
+            case "reasoning": throw MeetingChatHarnessError.toolProtocol
             default:
                 guard waiting.isEmpty, item["role"] as? String == "user", let blocks = item["content"] as? [[String: Any]],
                       blocks.allSatisfy({ $0["type"] as? String == "input_text" }) else { throw MeetingChatHarnessError.toolProtocol }

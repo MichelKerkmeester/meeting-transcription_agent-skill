@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Buffered Dictation Recovery
+// ───────────────────────────────────────────────────────────────
 import MuesliCore
 import Foundation
 import Darwin

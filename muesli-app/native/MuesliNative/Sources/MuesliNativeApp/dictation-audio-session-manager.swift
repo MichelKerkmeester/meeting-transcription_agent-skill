@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Audio Session Manager
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import CoreAudio
 import Foundation
 
+// MARK: - 2. DICTATION AUDIO SESSION STATE
 enum DictationAudioSessionState: Equatable {
     case idle
     case armed(UUID)
@@ -18,6 +23,7 @@ enum DictationAudioSessionState: Equatable {
     }
 }
 
+// MARK: - 3. DICTATION AUDIO SESSION EVENT
 enum DictationAudioSessionEvent {
     case armed(UUID, source: String)
     case acquiringAudio(UUID)
@@ -32,6 +38,7 @@ enum DictationAudioSessionEvent {
     case latency(String, Date)
 }
 
+// MARK: - 4. DICTATION WARMUP INTENT
 enum DictationWarmupIntent: Equatable {
     case idlePrewarm(IdlePrewarmTrigger)
     case postDictation(PostDictationTrigger)
@@ -46,6 +53,7 @@ enum DictationWarmupIntent: Equatable {
     }
 }
 
+// MARK: - 5. IDLE PREWARM TRIGGER
 enum IdlePrewarmTrigger: String {
     case startup
     case routeChange
@@ -57,6 +65,7 @@ enum IdlePrewarmTrigger: String {
     var debugName: String { rawValue }
 }
 
+// MARK: - 6. POST DICTATION TRIGGER
 enum PostDictationTrigger: String {
     case cancel
     case stopWithoutWav
@@ -69,6 +78,7 @@ enum PostDictationTrigger: String {
     var debugName: String { rawValue }
 }
 
+// MARK: - 7. DICTATION AUDIO RECORDING
 protocol DictationAudioRecording: AnyObject {
     var preferredInputDeviceID: AudioObjectID? { get set }
     var keepsAudioGraphWarm: Bool { get set }
@@ -90,6 +100,7 @@ protocol DictationAudioRecording: AnyObject {
     func currentPower() -> Float
 }
 
+// MARK: - 8. DICTATION AUDIO RECORDING DEFAULT
 extension DictationAudioRecording {
     var onAudioBuffer: (([Float]) -> Void)? {
         get { nil }
@@ -97,8 +108,10 @@ extension DictationAudioRecording {
     }
 }
 
+// MARK: - 9. MICROPHONE RECORDER CONFORMANCE
 extension MicrophoneRecorder: DictationAudioRecording {}
 
+// MARK: - 10. DICTATION AUDIO SESSION MANAGER
 final class DictationAudioSessionManager: @unchecked Sendable {
     private struct RouteSnapshot {
         let routeKind: AudioOutputRouteKind

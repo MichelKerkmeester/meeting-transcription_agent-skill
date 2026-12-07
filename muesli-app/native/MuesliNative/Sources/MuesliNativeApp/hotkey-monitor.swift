@@ -1,9 +1,14 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Hotkey Monitor
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
 import Foundation
 import MuesliCore
 
+// MARK: - 2. MUESLI SYNTHETIC KEYBOARD EVENT
 enum MuesliSyntheticKeyboardEvent {
     // "MUESLI" encoded as a small Int64. CGEvent preserves eventSourceUserData
     // when an injected event is surfaced through NSEvent monitors.
@@ -18,6 +23,7 @@ enum MuesliSyntheticKeyboardEvent {
     }
 }
 
+// MARK: - 3. HOTKEY TRIGGER TIMING
 enum HotkeyTriggerTiming {
     static let defaultThresholdMilliseconds = 250
     static let defaultMeetingThresholdMilliseconds = 600
@@ -39,6 +45,7 @@ enum HotkeyTriggerTiming {
     }
 }
 
+// MARK: - 4. HOTKEY CAPTURE SUSPENSION
 /// A capture pause is not an enable request. Only listeners running before the
 /// pause may resume, and an explicit stop while paused revokes that permission.
 struct HotkeyCaptureSuspension {
@@ -62,6 +69,7 @@ struct HotkeyCaptureSuspension {
     }
 }
 
+// MARK: - 5. FEEDBACK CAPTURE HOTKEY STATE
 /// Feedback's release-toggle is independent of the hold/double-tap policies.
 struct FeedbackCaptureHotkeyState {
     enum Action: Equatable { case start, stop }
@@ -96,6 +104,7 @@ struct FeedbackCaptureHotkeyState {
     mutating func reset() { self = Self() }
 }
 
+// MARK: - 6. HOTKEY MONITOR
 final class HotkeyMonitor {
     private var captureSuspension = HotkeyCaptureSuspension()
     enum CombinationActivation: String, Codable {
@@ -190,7 +199,8 @@ final class HotkeyMonitor {
         self.scheduleAfter = scheduleAfter
         self.now = now
         Self.lastRegisteredHotKeyID &+= 1
-        registeredHotKeyID = EventHotKeyID(signature: 0x4D55_4553, id: Self.lastRegisteredHotKeyID) // "MUES"
+        // "MUES"
+        registeredHotKeyID = EventHotKeyID(signature: 0x4D55_4553, id: Self.lastRegisteredHotKeyID)
     }
 
     func configureTriggerThreshold(milliseconds: Int) {
@@ -779,12 +789,10 @@ final class HotkeyMonitor {
                         return
                     }
 
-                    // Check for double-tap
                     if doubleTapEnabled,
                        lastTapWasShort,
                        let lastUp = lastTapUpTime,
                        now().timeIntervalSince(lastUp) < doubleTapWindow {
-                        // Double-tap detected!
                         fputs("[hotkey] double-tap → toggle start\n", stderr)
                         lastTapWasShort = false
                         lastTapUpTime = nil
@@ -914,7 +922,8 @@ final class HotkeyMonitor {
             self.armCancelWorkItem = nil
             self.prepared = true
             self.armed = false
-            self.lastTapWasShort = false // Held long enough — not a tap
+            // Held long enough — not a tap
+            self.lastTapWasShort = false
             fputs("[hotkey] prepared\n", stderr)
             self.onPrepare?()
         }
@@ -1027,6 +1036,7 @@ final class HotkeyMonitor {
     }
 }
 
+// MARK: - 7. REGISTERED HOTKEY HANDLER
 private func muesliRegisteredHotKeyHandler(
     _ nextHandler: EventHandlerCallRef?,
     _ event: EventRef?,

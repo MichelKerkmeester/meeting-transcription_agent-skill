@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Computer Use Browser Automation
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. COMPUTER USE BROWSER AUTOMATION
 enum ComputerUseBrowserAutomation {
     static var runAppleScriptForTests: ((String) throws -> String)?
 
@@ -342,6 +347,7 @@ enum ComputerUseBrowserAutomation {
     }
 }
 
+// MARK: - 3. APPLESCRIPT PROCESS BOX
 private final class AppleScriptProcessBox: @unchecked Sendable {
     private let lock = NSLock()
     private var process: Process?

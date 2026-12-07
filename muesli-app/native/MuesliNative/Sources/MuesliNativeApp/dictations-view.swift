@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictations View
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 import MuesliCore
 
@@ -304,7 +307,7 @@ struct DictationsView: View {
         }
     }
 
-    // MARK: - Date parsing
+    // MARK: - 1. DATE PARSING
 
     private static let parsers: [DateFormatterProtocol] = {
         let iso1 = ISO8601DateFormatter()

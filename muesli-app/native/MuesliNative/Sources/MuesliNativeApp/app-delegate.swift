@@ -1,3 +1,7 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: App Delegate
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import CloudKit
 import Foundation
@@ -5,6 +9,7 @@ import Sparkle
 import TelemetryDeck
 import MuesliCore
 
+// MARK: - 2. APP DELEGATE
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var controller: MuesliController?
@@ -129,7 +134,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         // During native shutdown the recording flag can outlive the active ID.
         if !openActiveNotes() { openHistory() }
-        return false // The meeting reopen has been handled here.
+        // The meeting reopen has been handled here.
+        return false
     }
 
     private static var hasConfiguredSparkleFeed: Bool {
@@ -345,6 +351,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 }
 
+// MARK: - 3. SPARKLE UPDATE DELEGATE
 @MainActor
 final class SparkleUpdateDelegate: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
     weak var appState: AppState?
@@ -508,6 +515,7 @@ final class SparkleUpdateDelegate: NSObject, SPUUpdaterDelegate, SPUStandardUser
     }
 }
 
+// MARK: - 4. UPDATE FAILURE GUIDANCE
 enum UpdateFailureGuidance {
     private static let noUpdateErrorCode = 1001
 
@@ -529,16 +537,26 @@ enum UpdateFailureGuidance {
         guard error.domain == SUSparkleErrorDomain else { return false }
 
         let installStageCodes: Set<Int> = [
-            4000, // SUFileCopyFailure
-            4001, // SUAuthenticationFailure
-            4002, // SUMissingUpdateError
-            4003, // SUMissingInstallerToolError
-            4004, // SURelaunchError
-            4005, // SUInstallationError
-            4009, // SUNotValidUpdateError
-            4010, // SUAgentInvalidationError
-            4012, // SUInstallationWriteNoPermissionError
-            4013, // SUInstallationTranslocationError
+            // SUFileCopyFailure
+            4000,
+            // SUAuthenticationFailure
+            4001,
+            // SUMissingUpdateError
+            4002,
+            // SUMissingInstallerToolError
+            4003,
+            // SURelaunchError
+            4004,
+            // SUInstallationError
+            4005,
+            // SUNotValidUpdateError
+            4009,
+            // SUAgentInvalidationError
+            4010,
+            // SUInstallationWriteNoPermissionError
+            4012,
+            // SUInstallationTranslocationError
+            4013,
         ]
 
         return installStageCodes.contains(error.code)

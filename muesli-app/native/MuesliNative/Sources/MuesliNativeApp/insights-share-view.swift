@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Insights Share View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import MuesliCore
 import SwiftUI
 import UniformTypeIdentifiers
 
+// MARK: - 2. INSIGHTS SHARE SHEET
 struct InsightsShareSheet: View {
     let snapshot: InsightsSnapshot
     let rangeLabel: String
@@ -159,11 +164,13 @@ struct InsightsShareSheet: View {
     }
 }
 
+// MARK: - 3. INSIGHTS SHARE SAVE RESULT
 enum InsightsShareSaveResult: Equatable, Sendable {
     case saved
     case failed(String)
 }
 
+// MARK: - 4. INSIGHTS SHARE FILE WRITER
 enum InsightsShareFileWriter {
     static func write(_ png: Data, to url: URL) -> InsightsShareSaveResult {
         do {
@@ -175,6 +182,7 @@ enum InsightsShareFileWriter {
     }
 }
 
+// MARK: - 5. INSIGHTS SHARE RENDERER
 @MainActor
 enum InsightsShareRenderer {
     static let size = CGSize(width: 1200, height: 630)
@@ -221,6 +229,7 @@ enum InsightsShareRenderer {
     }
 }
 
+// MARK: - 6. INSIGHTS SHARE CARD
 private struct InsightsShareCard: View {
     let snapshot: InsightsSnapshot
     let rangeLabel: String
@@ -341,6 +350,7 @@ private struct InsightsShareCard: View {
     }
 }
 
+// MARK: - 7. MUESLI SHARE MARK
 private struct MuesliShareMark: View {
     let color: Color
 
@@ -363,6 +373,7 @@ private struct MuesliShareMark: View {
     }
 }
 
+// MARK: - 8. INSIGHTS BRAND ASSETS
 enum InsightsBrandAssets {
     static let shareBackground = image(
         bundledName: "insights-share-background",
@@ -393,6 +404,7 @@ enum InsightsBrandAssets {
     }
 }
 
+// MARK: - 9. INSIGHTS NATIVE SHARE PICKER
 @MainActor
 private enum InsightsNativeSharePicker {
     private static var picker: NSSharingServicePicker?

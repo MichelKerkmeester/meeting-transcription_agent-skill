@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Startup Telemetry
+// ───────────────────────────────────────────────────────────────
 import TelemetryDeck
 
 enum DictationStartupTelemetry {

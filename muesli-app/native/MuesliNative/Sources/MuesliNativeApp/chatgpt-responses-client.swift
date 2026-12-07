@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: ChatGPT Responses Client
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. CHATGPT RESPONSES ERROR
 enum ChatGPTResponsesError: LocalizedError {
     case backendFailed(statusCode: Int, message: String)
 
@@ -11,6 +16,7 @@ enum ChatGPTResponsesError: LocalizedError {
     }
 }
 
+// MARK: - 3. CHATGPT RESPONSES TRANSPORT
 /// Shared request construction for ChatGPT-authenticated Responses calls.
 ///
 /// Muesli routes its existing ChatGPT OAuth credentials to the Codex inference
@@ -91,6 +97,7 @@ enum ChatGPTResponsesTransport {
     }
 }
 
+// MARK: - 4. CHATGPT REASONING SUMMARY ACCUMULATOR
 /// Collect only provider-designated reasoning summaries. Raw reasoning text,
 /// encrypted reasoning, and unrelated output events never enter this display channel.
 struct ChatGPTReasoningSummaryAccumulator {
@@ -163,6 +170,7 @@ struct ChatGPTReasoningSummaryAccumulator {
     }
 }
 
+// MARK: - 5. CHATGPT RESPONSES CLIENT
 enum ChatGPTResponsesClient {
     static func respond(
         systemPrompt: String,

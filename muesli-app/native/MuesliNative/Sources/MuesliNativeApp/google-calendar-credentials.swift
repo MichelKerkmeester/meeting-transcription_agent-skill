@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Google Calendar Credentials
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 struct GoogleCalendarCredentials {

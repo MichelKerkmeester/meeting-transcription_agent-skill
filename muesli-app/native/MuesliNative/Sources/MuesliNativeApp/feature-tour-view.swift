@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feature Tour View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 
+// MARK: - 2. TARGET PREFERENCE KEY
 struct FeatureTourTargetPreferenceKey: PreferenceKey {
     static var defaultValue: [FeatureTourTarget: CGRect] = [:]
 
@@ -11,6 +16,7 @@ struct FeatureTourTargetPreferenceKey: PreferenceKey {
     }
 }
 
+// MARK: - 3. FRAME TRACKING
 struct FeatureTourFrameTracking {
     static func hasMeaningfulChange(
         from current: [FeatureTourTarget: CGRect],
@@ -28,6 +34,7 @@ struct FeatureTourFrameTracking {
     }
 }
 
+// MARK: - 4. HIT REGIONS
 struct FeatureTourHitRegions {
     static func background(around spotlight: CGRect, in bounds: CGRect) -> [CGRect] {
         let hole = spotlight.intersection(bounds)
@@ -41,6 +48,7 @@ struct FeatureTourHitRegions {
     }
 }
 
+// MARK: - 5. CALLOUT SIZE PREFERENCE KEY
 private struct FeatureTourCalloutSizePreferenceKey: PreferenceKey {
     static var defaultValue: CGSize = .zero
 
@@ -52,6 +60,7 @@ private struct FeatureTourCalloutSizePreferenceKey: PreferenceKey {
     }
 }
 
+// MARK: - 6. CALLOUT EDGE
 private enum FeatureTourCalloutEdge {
     case above
     case below
@@ -59,6 +68,7 @@ private enum FeatureTourCalloutEdge {
     case trailing
 }
 
+// MARK: - 7. CALLOUT LAYOUT
 struct FeatureTourCalloutLayout {
     static func position(
         spotlight: CGRect?,
@@ -168,6 +178,7 @@ struct FeatureTourCalloutLayout {
     }
 }
 
+// MARK: - 8. VIEW EXTENSION
 extension View {
     @ViewBuilder
     func featureTourTarget(_ target: FeatureTourTarget?) -> some View {
@@ -188,6 +199,7 @@ extension View {
     }
 }
 
+// MARK: - 9. OVERLAY
 struct FeatureTourOverlay: View {
     let tour: FeatureTour
     let stepIndex: Int
@@ -353,6 +365,7 @@ struct FeatureTourOverlay: View {
     }
 }
 
+// MARK: - 10. ICON VIEW
 private struct FeatureTourIconView: View {
     let icon: FeatureTourIcon
 
@@ -374,6 +387,7 @@ private struct FeatureTourIconView: View {
     }
 }
 
+// MARK: - 11. INVITATION VIEW
 struct FeatureTourInvitationView: View {
     let tour: FeatureTour
     let onAccept: () -> Void
@@ -442,6 +456,7 @@ struct FeatureTourInvitationView: View {
     }
 }
 
+// MARK: - 12. DIMMING SHAPE
 struct FeatureTourDimmingShape: Shape {
     let spotlight: CGRect
     let cornerRadius: CGFloat

@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Floating Meeting Transcript Panel
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import Observation
 import SwiftUI
 
+// MARK: - 2. FLOATING MEETING TRANSCRIPT PLACEMENT
 enum FloatingMeetingTranscriptPlacement {
     static let panelSize = NSSize(width: 360, height: 320)
     static let gap: CGFloat = 0
@@ -31,6 +36,7 @@ enum FloatingMeetingTranscriptPlacement {
     }
 }
 
+// MARK: - 3. FLOATING MEETING TRANSCRIPT INTERACTION
 enum FloatingMeetingTranscriptInteraction: Equatable {
     case dismiss
     case copy
@@ -58,6 +64,7 @@ enum FloatingMeetingTranscriptInteraction: Equatable {
     }
 }
 
+// MARK: - 4. FLOATING MEETING TRANSCRIPT MODEL
 @MainActor
 @Observable
 final class FloatingMeetingTranscriptModel {
@@ -101,12 +108,14 @@ final class FloatingMeetingTranscriptModel {
     }
 }
 
+// MARK: - 5. FIRST MOUSE HOSTING VIEW
 private final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
         true
     }
 }
 
+// MARK: - 6. FLOATING MEETING TRANSCRIPT PANEL CONTROLLER
 @MainActor
 final class FloatingMeetingTranscriptPanelController {
     private let model = FloatingMeetingTranscriptModel()
@@ -235,6 +244,7 @@ final class FloatingMeetingTranscriptPanelController {
     }
 }
 
+// MARK: - 7. FLOATING MEETING TRANSCRIPT PANEL VIEW
 private struct FloatingMeetingTranscriptPanelView: View {
     let model: FloatingMeetingTranscriptModel
     let usesNotchBackground: Bool

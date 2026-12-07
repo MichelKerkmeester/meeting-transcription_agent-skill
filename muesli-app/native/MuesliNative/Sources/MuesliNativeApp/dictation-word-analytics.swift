@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Word Analytics
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 
@@ -71,7 +74,8 @@ final class DictationWordAnalytics: @unchecked Sendable {
                 let today = Self.day()
                 if FileManager.default.fileExists(atPath: stateURL.path) {
                     let loaded = try JSONDecoder().decode(DictationWordState.self, from: Data(contentsOf: stateURL))
-                    guard loaded.version == 1 else { return } // Fail closed on unknown/corrupt state.
+                    // Fail closed on unknown/corrupt state.
+                    guard loaded.version == 1 else { return }
                     state = loaded
                 } else {
                     state = .init(consent: launchToken, day: today)
@@ -125,9 +129,11 @@ final class DictationWordAnalytics: @unchecked Sendable {
             try JSONEncoder().encode(state).write(to: stateURL, options: .atomic)
             if let batch, let consent = state.consent, token() == consent { sink(batch, consent) }
         } catch {
-            self.state = nil // Fail closed rather than risk replaying a baseline.
+            // Fail closed rather than risk replaying a baseline.
+            self.state = nil
         }
     }
-    func drain() { queue.sync {} } // Synthetic tests only.
+    // Synthetic tests only.
+    func drain() { queue.sync {} }
     deinit { timer?.cancel() }
 }

@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Global Search Worker
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import SQLite3
 import MuesliCore
 
+// MARK: - 2. WORKER
 /// App-owned validation keeps derived answers/recaps out of search after their evidence changes.
 /// UI integration must discard superseded requests and refresh on source mutation before publication.
 actor GlobalSearchWorker {
@@ -78,7 +83,8 @@ actor GlobalSearchWorker {
               (!query.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || query.person != nil),
               query.text.utf8.count <= 4096 else { return .init() }
         if case .unavailable = try GlobalSearchRead<Int64>.perform({ try mainMonitor.revision() }) {
-            service = nil // never query an old connection after removal/replacement
+            // Never query an old connection after removal/replacement
+            service = nil
             peopleIndex = nil
         }
         if service == nil || mainIdentity != mainMonitor.fileIdentity {
@@ -129,6 +135,7 @@ actor GlobalSearchWorker {
     }
 }
 
+// MARK: - 3. DESTINATION
 /// Resolved from the source store at activation time, never from the cached search snippet.
 enum GlobalSearchDestination: Sendable {
     case text(String)
@@ -139,6 +146,7 @@ enum GlobalSearchDestination: Sendable {
     case vidshot(String)
 }
 
+// MARK: - 4. DESTINATION RESOLUTION
 extension GlobalSearchWorker {
     /// Match the index projection: deleted-source turns contribute no searchable
     /// text, but must not hide unrelated surviving turns in the same conversation.
@@ -194,6 +202,7 @@ extension GlobalSearchWorker {
     }
 }
 
+// MARK: - 5. DATABASE MONITOR
 /// A persistent connection compares SQLite data_version across polls. File identity
 /// detects replacement; a failed optional catalog is retried only after its file/WAL
 /// changes. Transient lock/I/O errors are retried without manufacturing new revisions.

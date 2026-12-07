@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Calendar Integration Views
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import EventKit
 import Observation

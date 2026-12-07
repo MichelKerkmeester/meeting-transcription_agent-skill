@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictionary Browser
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import MuesliCore
 
+// MARK: - 2. DICTIONARY SORT
 enum DictionarySort: String, CaseIterable, Identifiable, Sendable {
     case newest, oldest, alphabetical, reverseAlphabetical
 
@@ -16,6 +21,7 @@ enum DictionarySort: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+// MARK: - 3. DICTIONARY REPLACEMENT FILTER
 enum DictionaryReplacementFilter: String, CaseIterable, Identifiable, Sendable {
     case all, withReplacement, plain
 
@@ -30,6 +36,7 @@ enum DictionaryReplacementFilter: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+// MARK: - 4. DICTIONARY THRESHOLD FILTER
 enum DictionaryThresholdFilter: String, CaseIterable, Identifiable, Sendable {
     case all, strict, standard, loose
 
@@ -45,17 +52,20 @@ enum DictionaryThresholdFilter: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+// MARK: - 5. DICTIONARY TAG FILTER
 enum DictionaryTagFilter: Hashable, Sendable {
     case all
     case untagged
     case tag(String)
 }
 
+// MARK: - 6. DICTIONARY TAG COUNT
 struct DictionaryTagCount: Equatable, Sendable {
     let tag: String
     let count: Int
 }
 
+// MARK: - 7. DICTIONARY QUERY
 struct DictionaryQuery: Equatable, Sendable {
     var search = ""
     var sort: DictionarySort = .newest
@@ -85,6 +95,7 @@ struct DictionaryQuery: Equatable, Sendable {
     }
 }
 
+// MARK: - 8. DICTIONARY BROWSER
 enum DictionaryBrowser {
     static let defaultThresholdPercent = 85
 
@@ -192,6 +203,7 @@ enum DictionaryBrowser {
     }
 }
 
+// MARK: - 9. DICTIONARY EDITS
 enum DictionaryEdits {
     static func adding(tag: String, to ids: Set<UUID>, in words: [CustomWord]) -> [CustomWord] {
         let existing = DictionaryBrowser.tagCounts(in: words).map(\.tag)

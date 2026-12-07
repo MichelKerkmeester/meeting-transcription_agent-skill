@@ -1,9 +1,14 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Browser Meeting Activity Collector
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import ApplicationServices
 import Foundation
 import ScriptingBridge
 import os.log
 
+// MARK: - 2. RUNNING APP SNAPSHOT
 struct RunningAppSnapshot: Sendable {
     let bundleID: String
     let appName: String
@@ -11,6 +16,7 @@ struct RunningAppSnapshot: Sendable {
     let isActive: Bool
 }
 
+// MARK: - 3. BROWSER MEETING ACTIVITY COLLECTOR
 // Not thread-safe; MeetingSignalCollector owns this collector from a single actor context.
 final class BrowserMeetingActivityCollector {
     private static let logger = Logger(subsystem: "com.muesli.native", category: "MeetingDetection")
@@ -342,6 +348,7 @@ final class BrowserMeetingActivityCollector {
     }
 }
 
+// MARK: - 4. BROWSER MEETING URL PROBE RESULT
 private enum BrowserMeetingURLProbeResult {
     case meeting(NormalizedMeetingURL, isFocused: Bool)
     case noMeeting
@@ -349,12 +356,14 @@ private enum BrowserMeetingURLProbeResult {
     case skipped
 }
 
+// MARK: - 5. BROWSER DOCUMENT URL PROBE RESULT
 enum BrowserDocumentURLProbeResult {
     case meeting(NormalizedMeetingURL, isFocused: Bool)
     case nonMeetingDocument(isFocused: Bool)
     case noDocumentURL
 }
 
+// MARK: - 6. BROWSER ACTIVE TAB PROBE RESULT
 enum BrowserActiveTabProbeResult {
     case url(String)
     case noURL
@@ -362,11 +371,13 @@ enum BrowserActiveTabProbeResult {
     case failed(Int)
 }
 
+// MARK: - 7. CACHED BROWSER MEETING
 private struct CachedBrowserMeeting {
     let context: BrowserMeetingContext
     let observedAt: Date
 }
 
+// MARK: - 8. BROWSER SCRIPTING BRIDGE ERROR DELEGATE
 private final class BrowserScriptingBridgeErrorDelegate: NSObject, SBApplicationDelegate {
     private(set) var errorCode: Int?
     func eventDidFail(_ event: UnsafePointer<AppleEvent>, withError error: Error) -> Any? {
@@ -375,6 +386,7 @@ private final class BrowserScriptingBridgeErrorDelegate: NSObject, SBApplication
     }
 }
 
+// MARK: - 9. BROWSER ACTIVE TAB PROBE COMPLETION
 private final class BrowserActiveTabProbeCompletion: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<BrowserActiveTabProbeResult, Never>?

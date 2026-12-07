@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Local Chat Tool Transport
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import CryptoKit
 import MuesliCore
 
+// MARK: - 2. LOCAL CHAT CAPABILITIES
 /// An attempt-owned capability snapshot. Never infer tool support from a model name.
 struct LocalChatCapabilities: Sendable {
     enum Wire: String, Sendable { case ollama, openAI }
@@ -20,6 +25,7 @@ struct LocalChatCapabilities: Sendable {
     }
 }
 
+// MARK: - 3. LOCAL CHAT PROBE CACHE
 /// Only synthetic probe verdicts are cached; live context metadata is refreshed
 /// each turn. Keys include authorization/headers without retaining their plaintext.
 actor LocalChatProbeCache {
@@ -36,6 +42,7 @@ actor LocalChatProbeCache {
     }
 }
 
+// MARK: - 4. LOCAL CHAT TOOL TRANSPORT
 enum LocalChatToolTransport {
     typealias Load = @Sendable (URLRequest) async throws -> (Data, URLResponse)
 

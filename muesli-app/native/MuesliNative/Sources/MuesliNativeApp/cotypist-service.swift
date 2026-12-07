@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Cotypist Service
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import ApplicationServices
 import Carbon
@@ -58,7 +61,8 @@ final class CotypistService {
             return
         }
         Task.detached(priority: .utility) { Self.installInputSource() }
-        retentionTimer?.invalidate()  // `start()` runs again if the socket failed last time
+        // `start()` runs again if the socket failed last time
+        retentionTimer?.invalidate()
         retentionTimer = Timer.scheduledTimer(withTimeInterval: 24 * 60 * 60, repeats: true) { _ in
             Task { @MainActor in
                 guard let store = CotypistService.shared.store else { return }
@@ -75,7 +79,7 @@ final class CotypistService {
         }
     }
 
-    // MARK: - Input source
+    // MARK: - 1. INPUT SOURCE
 
     /// Installs the embedded input method into ~/Library/Input Methods and registers it. Text Input
     /// Sources only discovers input methods there, and System Settings doesn't list one reached
@@ -144,7 +148,7 @@ final class CotypistService {
         return requirement
     }
 
-    // MARK: - Requests
+    // MARK: - 2. REQUESTS
 
     private func handle(_ request: [String: Any]) async -> [String: Any] {
         guard !ContentPrivacy.shared.isEnabled else { return ["rejection": "Privacy mode"] }
@@ -285,7 +289,7 @@ final class CotypistService {
         }
     }
 
-    // MARK: - Context
+    // MARK: - 3. CONTEXT
 
     /// The text before the caret: the field's own text when the client hands it over; otherwise the
     /// dictation context capture (Accessibility, read further back) — for a terminal, Claude Code's
@@ -336,7 +340,8 @@ final class CotypistService {
             screenInFlight.remove(bundleID)
             let text = captured.bundleID == bundleID ? Self.promptReadyScreenText(captured.ocrText) : ""
             screenText[bundleID] = (text, Date(), captured.documentIdentifier)
-            log("OCR \(text.count) chars")  // lengths only, and no app: that's kept only for accepted suggestions
+            // Lengths only, and no app: that's kept only for accepted suggestions
+            log("OCR \(text.count) chars")
         }
     }
 
@@ -370,7 +375,7 @@ final class CotypistService {
         return kept.joined(separator: " ")
     }
 
-    // MARK: - History
+    // MARK: - 4. HISTORY
 
     /// Records a suggestion's outcome: the suggestion, what was accepted of it, and the sentence it
     /// continued (the user's own text, kept to that one sentence, in the local database only).

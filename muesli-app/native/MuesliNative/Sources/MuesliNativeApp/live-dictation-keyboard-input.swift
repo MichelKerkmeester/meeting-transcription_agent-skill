@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Live Dictation Keyboard Input
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import ApplicationServices
 import Carbon
 
+// MARK: - 2. LIVE DICTATION KEYBOARD INPUT
 /// Targeted keyboard transport for editors that acknowledge AXSelectedText
 /// without changing their document. Dispatch is not proof of insertion: the
 /// owner must verify text and selection after each step or bounded burst.

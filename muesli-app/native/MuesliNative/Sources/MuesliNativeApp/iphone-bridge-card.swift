@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: IPhone Bridge Card
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 import TelemetryDeck
 
+// MARK: - 2. ICLOUD BRIDGE WORKING COPY
 enum ICloudBridgeWorkingCopy {
     static func title(isActivationPending: Bool) -> String {
         isActivationPending
@@ -23,12 +28,14 @@ enum ICloudBridgeWorkingCopy {
     }
 }
 
+// MARK: - 3. ICLOUD SYNC ENABLE ACTION
 enum ICloudSyncEnableAction: Equatable {
     case beginActivation
     case performSync
     case ignore
 }
 
+// MARK: - 4. ICLOUD SYNC ACTIVATION POLICY
 enum ICloudSyncActivationPolicy {
     static func action(isEnabled: Bool, isActivationPending: Bool) -> ICloudSyncEnableAction {
         if isActivationPending {
@@ -38,6 +45,7 @@ enum ICloudSyncActivationPolicy {
     }
 }
 
+// MARK: - 5. ICLOUD SYNC AUTOMATIC RECOVERY POLICY
 enum ICloudSyncAutomaticRecoveryPolicy {
     static func shouldRecover(
         state: ICloudBridgeState,
@@ -54,11 +62,13 @@ enum ICloudSyncAutomaticRecoveryPolicy {
     }
 }
 
+// MARK: - 6. ICLOUD SYNC RECOVERY ACTION
 enum ICloudSyncRecoveryAction: Equatable {
     case reconnectLegacyLibrary
     case resetAccountLink
 }
 
+// MARK: - 7. ICLOUD SYNC RECOVERY POLICY
 enum ICloudSyncRecoveryPolicy {
     static func action(
         for state: ICloudBridgeState,
@@ -75,6 +85,7 @@ enum ICloudSyncRecoveryPolicy {
     }
 }
 
+// MARK: - 8. ICLOUD SYNC FLOW ACTION
 enum ICloudSyncFlowAction: Equatable {
     case setUp
     case continueSetup
@@ -87,6 +98,7 @@ enum ICloudSyncFlowAction: Equatable {
     case working
 }
 
+// MARK: - 9. ICLOUD SYNC FLOW POLICY
 enum ICloudSyncFlowPolicy {
     static func action(
         for state: ICloudBridgeState,
@@ -122,11 +134,13 @@ enum ICloudSyncFlowPolicy {
     }
 }
 
+// MARK: - 10. ICLOUD BRIDGE ACTIVATION SYNC ACTION
 enum ICloudBridgeActivationSyncAction: Equatable {
     case waitForCompanion
     case startSync
 }
 
+// MARK: - 11. ICLOUD BRIDGE ACTIVATION SYNC POLICY
 enum ICloudBridgeActivationSyncPolicy {
     static func action(
         isActivationPending: Bool,
@@ -150,12 +164,14 @@ enum ICloudBridgeActivationSyncPolicy {
     }
 }
 
+// MARK: - 12. ICLOUD SYNC QR CODE PRESENTATION PHASE
 enum ICloudSyncQRCodePresentationPhase: Equatable {
     case hidden
     case readyToScan
     case dismiss
 }
 
+// MARK: - 13. ICLOUD SYNC QR CODE PRESENTATION POLICY
 enum ICloudSyncQRCodePresentationPolicy {
     static func phase(
         isPresented: Bool,
@@ -166,6 +182,7 @@ enum ICloudSyncQRCodePresentationPolicy {
     }
 }
 
+// MARK: - 14. IPHONE BRIDGE CARD
 struct IPhoneBridgeCard: View {
     let appState: AppState
     let controller: MuesliController
@@ -488,6 +505,7 @@ struct IPhoneBridgeCard: View {
     }
 }
 
+// MARK: - 15. IPHONE BRIDGE QR CODE SHEET
 struct IPhoneBridgeQRCodeSheet: View {
     let deepLinkURL: URL
     let installURL: URL
@@ -570,6 +588,7 @@ struct IPhoneBridgeQRCodeSheet: View {
     }
 }
 
+// MARK: - 16. QR CODE IMAGE
 private struct QRCodeImage: View {
     let payload: String
     @State private var cachedImage: NSImage?

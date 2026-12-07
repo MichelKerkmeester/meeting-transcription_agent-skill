@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Chat History SQL
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import MuesliCore
 import NaturalLanguage
 import SQLite3
 
+// MARK: - 2. CHAT HISTORY SQL
 /// A fresh private SQLite database per call. Model SQL never runs on an app-store connection.
 final class ChatHistorySQL {
     static let tables = ["dictations", "commands", "meetings", "quill", "cotypist", "screens", "chats", "recaps", "vidshots"]
@@ -333,6 +338,7 @@ final class ChatHistorySQL {
     }
 }
 
+// MARK: - 3. HISTORY SQL VERSION
 final class HistorySQLVersion {
     private let db: OpaquePointer
     private let version: Int64

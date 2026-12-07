@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Bodhan CoreML
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Accelerate
 import CoreML
 import Foundation
 import Darwin
 
+// MARK: - 2. BODHAN COREML
 @available(macOS 15, *)
 final class BodhanCoreML {
     static var weightPrecision: String {

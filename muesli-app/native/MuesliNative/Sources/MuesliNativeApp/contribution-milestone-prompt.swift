@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Contribution Milestone Prompt
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. CONTRIBUTION MILESTONE ACTION
 enum ContributionMilestoneAction: String, CaseIterable {
     case githubStar = "github_star"
     case buyMeCoffee = "buy_me_coffee"
@@ -18,11 +23,13 @@ enum ContributionMilestoneAction: String, CaseIterable {
     }
 }
 
+// MARK: - 3. CONTRIBUTION MILESTONE KIND
 enum ContributionMilestoneKind: String {
     case dictationWords = "dictation_words"
     case meetings
 }
 
+// MARK: - 4. CONTRIBUTION MILESTONE PROMPT
 struct ContributionMilestonePrompt: Equatable, Identifiable {
     let kind: ContributionMilestoneKind
     let count: Int
@@ -55,6 +62,7 @@ struct ContributionMilestonePrompt: Equatable, Identifiable {
     }
 }
 
+// MARK: - 5. CONTRIBUTION SOCIAL SHARE
 enum ContributionSocialShare {
     static let muesliURL = URL(string: "https://muesli.works")!
 
@@ -109,6 +117,7 @@ enum ContributionSocialShare {
     }
 }
 
+// MARK: - 6. CONTRIBUTION MILESTONE POLICY
 enum ContributionMilestonePolicy {
     static let dictationWordInterval = 1_000
     static let meetingInterval = 25

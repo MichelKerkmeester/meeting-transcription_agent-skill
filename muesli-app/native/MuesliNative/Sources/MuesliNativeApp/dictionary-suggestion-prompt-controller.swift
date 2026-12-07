@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictionary Suggestion Prompt Controller
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import QuartzCore
 
+// MARK: - 2. DICTIONARY SUGGESTION PROMPT CONTROLLER
 @MainActor
 final class DictionarySuggestionPromptController: NSObject {
     private static let dismissDuration: TimeInterval = 15
@@ -247,12 +252,14 @@ final class DictionarySuggestionPromptController: NSObject {
     }
 }
 
+// MARK: - 3. DICTIONARY SUGGESTION PANEL
 @MainActor
 private final class DictionarySuggestionPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
 }
 
+// MARK: - 4. DICTIONARY SUGGESTION HOVER VIEW
 @MainActor
 private final class DictionarySuggestionHoverView: NSView {
     var onMouseEntered: (() -> Void)?
@@ -283,6 +290,7 @@ private final class DictionarySuggestionHoverView: NSView {
     }
 }
 
+// MARK: - 5. DICTIONARY SUGGESTION PROMPT VIEW
 @MainActor
 private final class DictionarySuggestionPromptView: NSView {
     private let cardFrame: NSRect

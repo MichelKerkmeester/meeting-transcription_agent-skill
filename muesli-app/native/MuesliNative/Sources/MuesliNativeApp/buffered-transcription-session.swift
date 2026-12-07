@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Buffered Transcription Session
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import MuesliCore
 
+// MARK: - 2. BUFFERED TRANSCRIPTION PREVIEW DEFERRAL
 /// A decoder produced a hypothesis that cannot yet be tied to the supplied
 /// audio. Preserve the last valid preview and retry only after more audio.
 enum BufferedTranscriptionPreviewDeferral: String, Error, Sendable {
@@ -10,6 +15,7 @@ enum BufferedTranscriptionPreviewDeferral: String, Error, Sendable {
     case collapsedWordTimings = "collapsed_word_timings"
 }
 
+// MARK: - 3. BUFFERED TRANSCRIPTION WORD
 /// Word times are relative to the start of the PCM supplied to the decoder.
 struct BufferedTranscriptionWord: Sendable, Equatable {
     let text: String
@@ -25,6 +31,7 @@ struct BufferedTranscriptionWord: Sendable, Equatable {
     }
 }
 
+// MARK: - 4. BUFFERED TRANSCRIPTION WINDOW
 struct BufferedTranscriptionWindow: Sendable {
     let text: String
     let words: [BufferedTranscriptionWord]
@@ -52,6 +59,7 @@ struct BufferedTranscriptionWindow: Sendable {
     }
 }
 
+// MARK: - 5. BUFFERED TRANSCRIPTION UPDATE
 struct BufferedTranscriptionUpdate: Sendable, Equatable {
     let committedText: String
     let tail: String
@@ -65,6 +73,7 @@ struct BufferedTranscriptionUpdate: Sendable, Equatable {
     }
 }
 
+// MARK: - 6. BUFFERED TRANSCRIPTION SESSION
 /// Buffered previews supply final text after validated ownership and complete
 /// audio coverage. Confidence is diagnostic; structural failures retain partial
 /// text and the recording for explicit recovery.
@@ -512,7 +521,7 @@ final class BufferedTranscriptionSession: @unchecked Sendable {
                     let decodeMilliseconds = Int((ProcessInfo.processInfo.systemUptime - decodeStarted) * 1_000)
                     onDiagnostic("decode:audioMs=\(snapshot.audio.count / 16):decodeMs=\(decodeMilliseconds):final=\(snapshot.final)")
                     guard !state.closed else { return }
-                    // accept can update anchors before discovering that a roll
+                    // The accept call can update anchors before discovering that a roll
                     // cannot advance. Recovery must restore the entire proposal,
                     // including PCM, before deferring this observation.
                     let checkpoint = state
@@ -717,7 +726,7 @@ final class BufferedTranscriptionSession: @unchecked Sendable {
                 // An owned onset can move into a preceding pause after cropping.
                 // Keep its predecessor so the existing two-sided boundary check
                 // still has evidence. Long words/gaps must not pin the window:
-                // retain this extra context only when a full update can advance.
+                // Retain this extra context only when a full update can advance.
                 let contextualStart = min(retainFrom, preceding.start)
                 let contextualDiscard = Int(contextualStart * 16_000) - configuration.leftContextSamples - state.offset
                 if contextualDiscard >= configuration.updateSamples { retainFrom = contextualStart }
@@ -909,7 +918,7 @@ final class BufferedTranscriptionSession: @unchecked Sendable {
                                  following: BufferedTranscriptionWord?) -> Int? {
         guard anchors.count >= 3, let last = anchors.last, last.end > last.start else { return nil }
         let context = Array(anchors.dropLast())
-        // scores[j] is the longest ordered, lexical/timed match between the
+        // The entry scores[j] is the longest ordered, lexical/timed match between the
         // context and words before j. Gaps represent decoder token revisions.
         var scores = Array(repeating: 0, count: words.count + 1)
         for anchor in context {

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: LLM Backend Option
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 struct LLMBackendOption: Equatable, Identifiable {

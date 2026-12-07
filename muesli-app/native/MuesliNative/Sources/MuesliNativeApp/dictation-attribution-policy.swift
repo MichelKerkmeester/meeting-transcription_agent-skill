@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Attribution Policy
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 enum DictationAttributionPolicy {

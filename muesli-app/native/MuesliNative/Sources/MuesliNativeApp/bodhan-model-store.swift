@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Bodhan Model Store
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import CryptoKit
 import MuesliCore

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Pill State
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Shared by floating and notch presentations. Later delivery cases are rendered but unused in slice 1.

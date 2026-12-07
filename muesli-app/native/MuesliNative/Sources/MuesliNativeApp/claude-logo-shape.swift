@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Claude Logo Shape
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 
+// MARK: - 2. CLAUDE LOGO SHAPE
 // Claude symbol from https://commons.wikimedia.org/wiki/File:Claude_AI_symbol.svg (CC0).
 struct ClaudeLogoShape: Shape {
     static let color = Color(red: 217.0 / 255, green: 119.0 / 255, blue: 87.0 / 255)
@@ -170,6 +175,7 @@ struct ClaudeLogoShape: Shape {
     }
 }
 
+// MARK: - 3. CLAUDE CODE SIGN IN BUTTON
 struct ClaudeCodeSignInButton: View {
     var compact = false
     let action: () -> Void

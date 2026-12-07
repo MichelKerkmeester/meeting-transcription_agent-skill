@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: About View
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 import MuesliCore
 
@@ -32,7 +35,7 @@ struct AboutView<AnalyticsControl: View>: View {
                     updateBannerView(banner)
                 }
 
-                // MARK: - App Info
+                // MARK: - 1. APP INFO
                 sectionHeader("App Info")
                 aboutCard {
                     aboutRow("Version") {
@@ -51,7 +54,7 @@ struct AboutView<AnalyticsControl: View>: View {
                     }
                 }
 
-                // MARK: - Support
+                // MARK: - 2. SUPPORT
                 sectionHeader("Support")
                 aboutCard {
                     aboutRow("Support Development") {
@@ -127,7 +130,7 @@ struct AboutView<AnalyticsControl: View>: View {
                     }
                 }
 
-                // MARK: - Data
+                // MARK: - 3. DATA
                 sectionHeader("Data")
                 aboutCard {
                     VStack(alignment: .leading, spacing: MuesliTheme.spacing12) {
@@ -150,7 +153,7 @@ struct AboutView<AnalyticsControl: View>: View {
                     }
                 }
 
-                // MARK: - Acknowledgements
+                // MARK: - 4. ACKNOWLEDGEMENTS
                 sectionHeader("Acknowledgements")
                 aboutCard {
                     acknowledgement(
@@ -187,7 +190,7 @@ struct AboutView<AnalyticsControl: View>: View {
         .background(MuesliTheme.backgroundBase)
     }
 
-    // MARK: - Components
+    // MARK: - 5. COMPONENTS
 
     @ViewBuilder
     private func sectionHeader(_ title: String) -> some View {

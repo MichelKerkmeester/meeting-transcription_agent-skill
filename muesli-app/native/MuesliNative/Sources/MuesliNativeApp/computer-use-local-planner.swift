@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Computer Use Local Planner
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import CoreFoundation
 

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Dev Faults
+// ───────────────────────────────────────────────────────────────
 #if DEBUG
 import Foundation
 import TelemetryDeck

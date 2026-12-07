@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Audio Writing
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 protocol FeedbackCaptureAudioWriting: AnyObject {

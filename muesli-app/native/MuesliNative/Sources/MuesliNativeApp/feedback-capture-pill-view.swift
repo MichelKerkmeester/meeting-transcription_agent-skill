@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Pill View
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 struct FeedbackCapturePillView: View {

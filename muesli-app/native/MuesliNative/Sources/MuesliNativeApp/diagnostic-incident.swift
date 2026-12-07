@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Diagnostic Incident
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. DIAGNOSTIC INCIDENT KIND
 enum DiagnosticIncidentKind: String, Codable, CaseIterable, Sendable {
     case manualReport = "manual_report"
     case dictationAudioFailed = "dictation_audio_failed"
@@ -41,6 +46,7 @@ enum DiagnosticIncidentKind: String, Codable, CaseIterable, Sendable {
     }
 }
 
+// MARK: - 3. DIAGNOSTIC INCIDENT STAGE
 enum DiagnosticIncidentStage: String, Codable, CaseIterable, Sendable {
     case manualReport = "manual_report"
     case createLiveMeeting = "create_live_meeting"
@@ -55,23 +61,27 @@ enum DiagnosticIncidentStage: String, Codable, CaseIterable, Sendable {
     case standardDictationTranscribe = "standard_dictation_transcribe"
 }
 
+// MARK: - 4. DIAGNOSTIC INCIDENT SEVERITY
 enum DiagnosticIncidentSeverity: String, Codable, Sendable {
     case info
     case warning
     case error
 }
 
+// MARK: - 5. DIAGNOSTIC USER IMPACT
 enum DiagnosticUserImpact: String, Codable, Sendable {
     case operationBlocked = "operation_blocked"
     case degradedResult = "degraded_result"
     case informational
 }
 
+// MARK: - 6. DIAGNOSTIC TELEMETRY CATEGORY
 enum DiagnosticTelemetryCategory: String, Codable, Sendable {
     case thrownException = "thrown-exception"
     case appState = "app-state"
 }
 
+// MARK: - 7. DIAGNOSTIC APP METADATA
 struct DiagnosticAppMetadata: Codable, Equatable, Sendable {
     let appVersion: String
     let buildNumber: String
@@ -114,6 +124,7 @@ struct DiagnosticAppMetadata: Codable, Equatable, Sendable {
     }
 }
 
+// MARK: - 8. DIAGNOSTIC INCIDENT
 struct DiagnosticIncident: Codable, Equatable, Identifiable, Sendable {
     static let telemetrySchemaVersion = "2"
 

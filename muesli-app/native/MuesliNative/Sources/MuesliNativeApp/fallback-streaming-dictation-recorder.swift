@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Fallback Streaming Dictation Recorder
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import CoreAudio
 import Foundation
 
+// MARK: - 2. FALLBACK STREAMING DICTATION RECORDER
 final class FallbackStreamingDictationRecorder: StreamingDictationRecording, StreamingDictationLatencyReporting, PausableStreamingDictationRecording, MicrophoneCaptureReporting {
     var onCapturedAudio: ((MicrophoneCaptureAudio) -> Void)? {
         get { lock.withLock { capturedHandler } }
