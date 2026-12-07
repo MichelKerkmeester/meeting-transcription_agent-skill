@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dump Swift Mel
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Accelerate
 import Foundation
 
+// MARK: - 2. CONFIG
 private enum Config {
     static let nFFT = 512
     static let hopLength = 160
@@ -9,11 +14,13 @@ private enum Config {
     static let melFrames = 1_024
 }
 
+// MARK: - 3. WAV AUDIO
 private struct WavAudio {
     let sampleRate: Int
     let samples: [Float]
 }
 
+// MARK: - 4. WAV READER
 private func readWav(_ url: URL) throws -> WavAudio {
     let data = try Data(contentsOf: url)
     guard data.count > 44 else { throw NSError(domain: "Wav", code: 1) }
@@ -109,6 +116,7 @@ private func readWav(_ url: URL) throws -> WavAudio {
     return WavAudio(sampleRate: sampleRate, samples: samples)
 }
 
+// MARK: - 5. MEL SPECTROGRAM
 private final class SwiftMelSpectrogram {
     private struct PreprocessorConstants {
         let preemphasis: Float
@@ -331,6 +339,7 @@ private final class SwiftMelSpectrogram {
     }
 }
 
+// MARK: - 6. ENTRY POINT
 guard CommandLine.arguments.count == 4 else {
     fputs("usage: swift dump-swift-mel.swift input_16k.wav output.bin preprocessor_constants.bin\n", stderr)
     exit(2)

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: History Command
+// ───────────────────────────────────────────────────────────────
 import ArgumentParser
 import Foundation
 import MuesliCore

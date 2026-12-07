@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Test Meeting Video Encoding
+# ───────────────────────────────────────────────────────────────
 """macOS regression: exercise production AAC settings and PCM sample construction.
 Uses only synthetic audio; does not capture the screen or microphone.
 """

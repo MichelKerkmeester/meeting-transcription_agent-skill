@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Attachment
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 /// A compact removable context attachment. Removal semantics belong to the host.

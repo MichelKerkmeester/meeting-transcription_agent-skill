@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Passages
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 public struct MeetingChatPassage: Codable, Identifiable, Sendable {

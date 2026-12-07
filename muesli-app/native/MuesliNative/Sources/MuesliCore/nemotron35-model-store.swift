@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Nemotron35 Model Store
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. NEMOTRON35 MODEL STORE ERROR
 public enum Nemotron35ModelStoreError: Error, LocalizedError {
     case invalidURL(String)
     case invalidResponse(String)
@@ -20,6 +25,7 @@ public enum Nemotron35ModelStoreError: Error, LocalizedError {
     }
 }
 
+// MARK: - 3. NEMOTRON35 MODEL STORE
 /// The shared on-disk Nemotron 3.5 model store used by the app and CLI.
 ///
 /// The app's RNNT engine and FluidAudio's multilingual manager can both load

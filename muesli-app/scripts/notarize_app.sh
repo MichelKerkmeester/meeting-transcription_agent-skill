@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: NOTARIZE APP
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 # Troubleshooting helper only.

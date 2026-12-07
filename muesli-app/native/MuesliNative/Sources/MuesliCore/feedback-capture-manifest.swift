@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Manifest
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 public enum FeedbackCaptureState: String, Codable, Sendable {

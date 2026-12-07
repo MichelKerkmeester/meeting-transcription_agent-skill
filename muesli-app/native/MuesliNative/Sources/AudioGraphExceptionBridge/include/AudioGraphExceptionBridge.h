@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Audio Graph Exception Bridge
+// ───────────────────────────────────────────────────────────────
 #import <Foundation/Foundation.h>
 #import <AVFAudio/AVFAudio.h>
 #import <CoreAudio/CoreAudio.h>

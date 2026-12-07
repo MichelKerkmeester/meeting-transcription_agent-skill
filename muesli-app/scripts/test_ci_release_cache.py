@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Test Ci Release Cache
+# ───────────────────────────────────────────────────────────────
 """Portable regression checks for the release cache rollout (no Swift required)."""
 
 import json

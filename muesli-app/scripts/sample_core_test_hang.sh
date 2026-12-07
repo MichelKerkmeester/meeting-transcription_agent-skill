@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: SAMPLE CORE TEST HANG
+# ───────────────────────────────────────────────────────────────
 # Emit a stack sample before the CI job timeout if core tests remain running.
 set -u
 

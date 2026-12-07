@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: INSTALL BLACKSMITH CLI
+# ───────────────────────────────────────────────────────────────
 # Pinned CLI for the Linux cache-maintenance job. Never run a mutable installer.
 set -euo pipefail
 if [[ "$(uname -s)" != Linux || "$(uname -m)" != x86_64 ]]; then

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Med ASR Model
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// The independently validated Google MedASR Conformer-CTC export.

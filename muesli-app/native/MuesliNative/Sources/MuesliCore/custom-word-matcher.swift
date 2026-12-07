@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Custom Word Matcher
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// A user-defined dictionary entry: a word or phrase Muesli's ASR output should be
@@ -233,7 +236,7 @@ public struct CustomWordMatcher {
         character.unicodeScalars.allSatisfy { boundaryPunctuation.contains($0) }
     }
 
-    // MARK: - Jaro-Winkler Similarity
+    // MARK: - 1. JARO-WINKLER SIMILARITY
 
     /// Computes Jaro-Winkler similarity between two strings (0.0 to 1.0).
     public static func jaroWinklerSimilarity(_ s1: String, _ s2: String) -> Double {

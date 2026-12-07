@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Global Search Service
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// A failed read is not proof that a source was deleted. Never publish unverified text.

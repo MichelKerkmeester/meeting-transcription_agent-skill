@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Benchmark Dictation Startup
+// ───────────────────────────────────────────────────────────────
 // swiftc -O -whole-module-optimization \
 //   native/MuesliNative/Sources/MuesliNativeApp/dictation-startup-watchdog.swift \
 //   scripts/benchmark-dictation-startup.swift -o /tmp/benchmark-dictation-startup
@@ -28,7 +31,8 @@ struct DictationStartupBenchmark {
         }
         var elapsed: [Double] = []
         for index in 0..<(iterations + 100) {
-            let id = UUID() // Same session creation as before; excluded from timing.
+            // Same session creation as before; excluded from timing.
+            let id = UUID()
             let start = DispatchTime.now().uptimeNanoseconds
             watchdog.begin(id)
             watchdog.phase(.selectingInput, session: id)

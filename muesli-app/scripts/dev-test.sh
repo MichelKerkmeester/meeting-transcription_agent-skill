@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: DEV TEST
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 # Builds and launches an isolated dev app for end-to-end testing.
@@ -24,9 +27,11 @@ set -euo pipefail
 #   MUESLI_SIGN_IDENTITY="Apple Development: Name (TEAMID)" \
 #   MUESLI_CODESIGN_TIMESTAMP=none ./scripts/dev-test.sh --cloud-entitlements
 
+# 1. SETUP
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/scripts/muesli_telemetry_channels.sh"
 
+# 2. USAGE
 usage() {
   cat <<'EOF'
 Build and launch a local Muesli dev app.
@@ -57,6 +62,7 @@ com.muesli.dev CloudKit profile from ../muesli-ios/secrets when
 EOF
 }
 
+# 3. ARGUMENTS
 # Parse args
 RESET=0
 BUILD_CONFIG="debug"
@@ -109,6 +115,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# 4. LANE
 case "$LANE" in
   "")
     DEV_APP_NAME="MuesliDev"
@@ -126,6 +133,7 @@ case "$LANE" in
     ;;
 esac
 
+# 5. IDENTITY
 if [[ -z "$ENTITLEMENTS_MODE" ]]; then
   ENTITLEMENTS_MODE="local-only"
 fi
@@ -145,6 +153,7 @@ RESOLVED_CODESIGN_TIMESTAMP="${MUESLI_CODESIGN_TIMESTAMP:-}"
 # xcodegen/xcodebuild aren't available or something regresses.
 RESOLVED_USE_XCODE_BUILD="${MUESLI_USE_XCODE_BUILD:-1}"
 
+# 6. BUILD ENVIRONMENT
 BUILD_ENV=(
   MUESLI_APP_NAME="$DEV_APP_NAME"
   MUESLI_BUNDLE_ID="$DEV_BUNDLE_ID"
@@ -159,6 +168,7 @@ if [[ -n "$LANE" ]]; then
   BUILD_ENV+=(MUESLI_EXECUTABLE_NAME="$DEV_APP_NAME")
 fi
 
+# 7. ENTITLEMENTS
 use_local_only_entitlements() {
   RESOLVED_PROVISIONING_PROFILE=""
   RESOLVED_SIGN_IDENTITY=""
@@ -222,6 +232,7 @@ case "$ENTITLEMENTS_MODE" in
     ;;
 esac
 
+# 8. BUILD AND LAUNCH
 # Kill any running dev instance
 pkill -f "$DEV_APP" 2>/dev/null || true
 sleep 0.5

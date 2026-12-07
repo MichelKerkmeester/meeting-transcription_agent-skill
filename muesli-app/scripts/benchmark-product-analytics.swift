@@ -1,6 +1,9 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Benchmark Product Analytics
+// ───────────────────────────────────────────────────────────────
 // Compile the actual production product-analytics.swift with this file using
 // swiftc -O -whole-module-optimization. The SDK symbol stand-in below is unused:
-// every measured emitter has an injected sink. No app data/network/audio is used.
+// Every measured emitter has an injected sink. No app data/network/audio is used.
 // Measures caller overhead, including ownership, queue admission and consent;
 // not physical microphone, model inference, networking or an external editor.
 import Foundation

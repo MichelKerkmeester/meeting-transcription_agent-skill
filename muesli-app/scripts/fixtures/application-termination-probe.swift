@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Application Termination Probe
+// ───────────────────────────────────────────────────────────────
 import AppKit
 
 // Run in a separate process: a real AppKit termination loop cannot safely be

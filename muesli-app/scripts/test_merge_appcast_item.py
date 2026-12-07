@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Test Merge Appcast Item
+# ───────────────────────────────────────────────────────────────
 import tempfile
 import unittest
 from pathlib import Path

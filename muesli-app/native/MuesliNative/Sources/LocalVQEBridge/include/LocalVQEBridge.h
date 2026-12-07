@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Local VQE Bridge
+// ───────────────────────────────────────────────────────────────
 #ifndef MUESLI_LOCALVQE_BRIDGE_H
 #define MUESLI_LOCALVQE_BRIDGE_H
 

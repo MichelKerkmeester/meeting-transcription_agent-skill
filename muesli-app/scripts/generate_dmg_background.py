@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Generate Dmg Background
+# ───────────────────────────────────────────────────────────────
 """
 Generate DMG background images for Muesli installer.
 Produces:

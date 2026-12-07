@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: RELEASE PREPROD
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 # Pre-production Sparkle release pipeline.
@@ -21,6 +24,7 @@ set -euo pipefail
 #   e.g. ./scripts/release-preprod.sh 0.6.3-preprod.1
 #   If no version is given, auto-increments from the next stable patch base.
 
+# 1. SETUP
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 source "$ROOT/scripts/muesli_spm_cache.sh"
@@ -67,6 +71,7 @@ VERIFY_DIR=""
 MOUNT_POINT=""
 HOSTED_MOUNT_POINT=""
 
+# 2. CLEANUP
 cleanup() {
   if [[ -n "$MOUNT_POINT" ]]; then
     hdiutil detach "$MOUNT_POINT" -quiet 2>/dev/null || true
@@ -81,6 +86,7 @@ cleanup() {
 
 trap cleanup EXIT
 
+# 3. VERSION RESOLUTION
 VERSION="${1:-}"
 if [[ -z "$VERSION" ]]; then
   LATEST_STABLE=$(gh release list --limit 30 --json tagName,isPrerelease \
@@ -115,6 +121,7 @@ if [[ -z "$VERSION" ]]; then
   fi
 fi
 
+# 4. VALIDATION
 if [[ -n "$(git status --porcelain)" ]]; then
   echo "ERROR: Working tree must be clean before running the preprod release pipeline." >&2
   exit 1
@@ -136,6 +143,7 @@ if [[ ! -f "$PROVISIONING_PROFILE" ]]; then
   exit 1
 fi
 
+# 5. RELEASE METADATA
 TAG="v${VERSION}"
 DMG_PATH="$OUTPUT_DIR/${APP_NAME}-${VERSION}.dmg"
 RELEASE_TITLE="${APP_NAME} ${VERSION}"
@@ -164,6 +172,7 @@ Pre-production build for validating the Sparkle update flow before a stable rele
 EOF
 )"
 
+# 6. RELEASE PIPELINE
 echo "=== ${APP_NAME} Preprod v${VERSION} ==="
 echo ""
 

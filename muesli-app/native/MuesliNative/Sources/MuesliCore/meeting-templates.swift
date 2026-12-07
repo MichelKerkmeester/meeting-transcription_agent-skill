@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Templates
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. CUSTOM MEETING TEMPLATE
 package struct CustomMeetingTemplate: Codable, Equatable, Identifiable, Sendable {
     package let id: String
     package var name: String
@@ -44,6 +49,7 @@ package struct CustomMeetingTemplate: Codable, Equatable, Identifiable, Sendable
     }
 }
 
+// MARK: - 3. MEETING TEMPLATE SNAPSHOT
 package struct MeetingTemplateSnapshot: Equatable, Sendable {
     package init(id: String, name: String, kind: MeetingTemplateKind, prompt: String) {
         self.id = id
@@ -58,6 +64,7 @@ package struct MeetingTemplateSnapshot: Equatable, Sendable {
     package let prompt: String
 }
 
+// MARK: - 4. MEETING TEMPLATE DEFINITION
 package struct MeetingTemplateDefinition: Identifiable, Equatable, Sendable {
     package init(id: String, title: String, category: String?, icon: String, kind: MeetingTemplateKind, promptBody: String) {
         self.id = id
@@ -85,6 +92,7 @@ package struct MeetingTemplateDefinition: Identifiable, Equatable, Sendable {
     }
 }
 
+// MARK: - 5. MEETING TEMPLATES
 package enum MeetingTemplates {
     package static let autoID = "auto"
     package static let customIconFallback = "square.and.pencil"

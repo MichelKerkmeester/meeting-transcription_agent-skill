@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: DEV SEED FROM PROD
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 # Safely seed MuesliDev from production data without touching production files.
@@ -18,6 +21,7 @@ set -euo pipefail
 #   ./scripts/dev-seed-from-prod.sh --prod-dir "/path/to/Muesli" --dev-dir "/path/to/MuesliDev"
 #   ./scripts/dev-seed-from-prod.sh --dry-run
 
+# 1. CONFIGURATION
 PROD_SUPPORT_DIR="${MUESLI_PROD_SUPPORT_DIR:-$HOME/Library/Application Support/Muesli}"
 DEV_SUPPORT_DIR="${MUESLI_DEV_SUPPORT_DIR:-$HOME/Library/Application Support/MuesliDev}"
 COPY_CONFIG=1
@@ -26,6 +30,7 @@ FORCE=0
 SWAPPED_OLD_DEV=0
 SEEDED_DEV=0
 
+# 2. HELPERS
 usage() {
   cat <<'EOF'
 Safely seed MuesliDev from production data.
@@ -112,6 +117,7 @@ json.loads(Path(sys.argv[1]).read_text())
 PY
 }
 
+# 3. ARGUMENTS
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --prod-dir)
@@ -146,6 +152,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# 4. PATHS
 PROD_SUPPORT_DIR="$(resolve_path "$PROD_SUPPORT_DIR")"
 DEV_SUPPORT_DIR="$(resolve_path "$DEV_SUPPORT_DIR")"
 
@@ -153,6 +160,7 @@ require_safe_support_dir "Production support directory" "$PROD_SUPPORT_DIR"
 require_safe_support_dir "Dev support directory" "$DEV_SUPPORT_DIR"
 [[ "$PROD_SUPPORT_DIR" != "$DEV_SUPPORT_DIR" ]] || die "Production and dev support directories must differ."
 
+# 5. STAGING
 PROD_DB="$PROD_SUPPORT_DIR/muesli.db"
 PROD_DB_SHM="$PROD_SUPPORT_DIR/muesli.db-shm"
 PROD_DB_WAL="$PROD_SUPPORT_DIR/muesli.db-wal"
@@ -168,6 +176,7 @@ else
   STAGE_DIR="$(mktemp -d "${DEV_PARENT}/muesli-dev-seed-stage.XXXXXX")"
 fi
 
+# 6. CLEANUP
 cleanup() {
   if [[ -d "$STAGE_DIR" ]]; then
     rm -rf "$STAGE_DIR"
@@ -179,6 +188,7 @@ cleanup() {
 
 trap cleanup EXIT
 
+# 7. PREFLIGHT
 if [[ "$FORCE" -ne 1 ]]; then
   if running="$(running_processes)" && [[ -n "$running" ]]; then
     printf 'Refusing to seed while Muesli or MuesliDev is running:\n%s\n' "$running" >&2
@@ -192,6 +202,7 @@ if [[ "$COPY_CONFIG" -eq 1 && ! -f "$PROD_CONFIG" ]]; then
   COPY_CONFIG=0
 fi
 
+# 8. SEED
 log "Seeding dev data with professional safety guards."
 log "  Production: $PROD_SUPPORT_DIR"
 log "  Dev:        $DEV_SUPPORT_DIR"
@@ -213,6 +224,7 @@ if [[ "$COPY_CONFIG" -eq 1 ]]; then
   run_or_echo ditto "$PROD_CONFIG" "$STAGE_DIR/config.json"
 fi
 
+# 9. VALIDATION
 if [[ "$DRY_RUN" -eq 0 ]]; then
   validate_sqlite_db "$STAGE_DIR/muesli.db"
   if [[ -f "$STAGE_DIR/config.json" ]]; then
@@ -220,6 +232,7 @@ if [[ "$DRY_RUN" -eq 0 ]]; then
   fi
 fi
 
+# 10. SWAP
 if [[ -d "$DEV_SUPPORT_DIR" ]]; then
   run_or_echo ditto "$DEV_SUPPORT_DIR" "$BACKUP_DIR"
   run_or_echo mv "$DEV_SUPPORT_DIR" "$ROLLOVER_DIR"
@@ -240,6 +253,7 @@ fi
 trap - EXIT
 cleanup
 
+# 11. SUMMARY
 log ""
 if [[ "$DRY_RUN" -eq 1 ]]; then
   log "Dry run complete. No files were modified."

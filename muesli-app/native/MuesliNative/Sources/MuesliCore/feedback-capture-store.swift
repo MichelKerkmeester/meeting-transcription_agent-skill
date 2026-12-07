@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Store
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import Darwin
 import Darwin.sys.file
 import SQLite3
 
+// MARK: - 2. FEEDBACK CAPTURE STORE
 /// Local-only bundles. The journal remains authoritative until manifest AND row publication succeed.
 public final class FeedbackCaptureStore: @unchecked Sendable {
     public let support: URL

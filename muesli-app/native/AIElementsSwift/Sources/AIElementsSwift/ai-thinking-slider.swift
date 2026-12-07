@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Thinking Slider
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 public struct AIThinkingChoice: Identifiable, Equatable, Sendable {

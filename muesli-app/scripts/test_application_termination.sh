@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: TEST APPLICATION TERMINATION
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp_dir="$(mktemp -d)"

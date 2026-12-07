@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: RUN CI MACOS CHECK
+# ───────────────────────────────────────────────────────────────
 # Private CI selects an exact PR revision before invoking these shared checks.
 set -euo pipefail
 cd "$(dirname "$0")/.."

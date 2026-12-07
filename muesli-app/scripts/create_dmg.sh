@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: CREATE DMG
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 # Creates a signed DMG from the installed app bundle with a custom Finder

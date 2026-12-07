@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Retrieval
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import NaturalLanguage
 import SQLite3
 
+// MARK: - 2. MEETING CHAT RETRIEVAL
 /// Local, revision-aware passage search. Provider calls never happen here.
 public struct MeetingChatRetrieval: Sendable {
     public let databaseURL: URL

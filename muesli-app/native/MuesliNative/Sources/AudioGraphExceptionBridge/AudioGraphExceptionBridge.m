@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Audio Graph Exception Bridge
+// ───────────────────────────────────────────────────────────────
 #import "AudioGraphExceptionBridge.h"
 
 static NSString *const MuesliAudioGraphErrorDomain = @"MuesliAudioGraph";

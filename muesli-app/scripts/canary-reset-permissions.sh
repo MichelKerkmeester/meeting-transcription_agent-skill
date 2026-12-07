@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: CANARY RESET PERMISSIONS
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 # Reset macOS TCC permissions for the Canary app bundle without touching its data.

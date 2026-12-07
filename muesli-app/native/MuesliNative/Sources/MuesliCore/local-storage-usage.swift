@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Local Storage Usage
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 public struct LocalStorageUsage: Sendable {

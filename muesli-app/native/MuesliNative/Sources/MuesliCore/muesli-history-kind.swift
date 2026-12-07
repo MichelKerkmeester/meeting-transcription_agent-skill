@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli History Kind
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 public enum MuesliHistoryKind: String, CaseIterable, Codable, Sendable {

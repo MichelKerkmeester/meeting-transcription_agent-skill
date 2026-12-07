@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Custom Word Metadata
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 public extension CustomWord {

@@ -1,3 +1,6 @@
+# ───────────────────────────────────────────────────────────────
+# MODULE: Generate Gemma Audio References
+# ───────────────────────────────────────────────────────────────
 """Offline reference generation only; never imported by Muesli or its build.
 
 Install the isolated tools listed in Context/gemma-audio-parity-2026-10-24.md.
@@ -70,7 +73,7 @@ for case,n in [('masked',319),('masked_block',7839),('boundary',641),('silence',
     trace['encoder']=result.last_hidden_state.float().contiguous().clone(); trace['encoder_mask']=result.attention_mask[0].bool().clone()
     dest=out/case; dest.mkdir(exist_ok=True); save_file({k:v.cpu() for k,v in trace.items()},str(dest/'reference.safetensors'))
     # BF16 keeps its initial diagnostic budget. FP32 uses 5e-4 absolute + 1e-4 relative:
-    # the original CPU/MPS control itself differs by 3.49e-4 on final features.
+    # The original CPU/MPS control itself differs by 3.49e-4 on final features.
     # Earlier failures at 1e-4 are retained in the experiment logs.
     stages=[dict(name=k,absoluteTolerance=0 if k.endswith('_mask') else (1e-5 if k=='mel' else (5e-4 if a.precision=='float32' else .02)),relativeTolerance=0 if k.endswith('_mask') else (1e-6 if k=='mel' else (1e-4 if a.precision=='float32' else .02))) for k in trace if k!='samples']
     manifest=dict(precision=a.precision,weightLayout=a.layout,producer=f'Hugging Face Gemma4AudioModel, torch {torch.__version__}, {a.device} {platform.machine()}, {a.precision} precision',referenceCommit='50e35cc0ca18ec19b80653690de553e6decf74f5',**hashes,tensorsSHA256=digest(dest/'reference.safetensors'),featureConfiguration=feature,sampleRate=16000,stages=stages)

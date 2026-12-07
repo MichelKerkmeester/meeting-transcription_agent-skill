@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: SIGN CLEANUP MODEL CATALOG
+# ───────────────────────────────────────────────────────────────
 # Sign docs/models/cleanup-models.json with the Sparkle EdDSA key (the same key
 # that signs app updates) and verify the result against the app's public key.
 # The app ignores the catalog unless cleanup-models.json.sig verifies.

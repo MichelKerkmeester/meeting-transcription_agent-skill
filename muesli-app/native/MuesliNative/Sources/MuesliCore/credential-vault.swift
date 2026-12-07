@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Credential Vault
+// ───────────────────────────────────────────────────────────────
 import CryptoKit
 import Foundation
 import Security

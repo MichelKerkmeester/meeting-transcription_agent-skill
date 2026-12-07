@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Message
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 public enum AIMessageRole: Equatable, Sendable {

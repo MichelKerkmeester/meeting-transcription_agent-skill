@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli History Access
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Shared by local task execution and external agents. Never silently widens an

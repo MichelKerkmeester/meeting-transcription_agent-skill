@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: DEV PRODUCTION SYNC SOAK
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 # Local-only Production CloudKit smoke/soak harness for the maintainer's
 # MuesliDev lane. This script is not bundled into Muesli.app.
 
+# 1. CONFIGURATION
 APP_PATH="/Applications/MuesliDev.app"
 SUPPORT_DIR="$HOME/Library/Application Support/MuesliDev"
 DATABASE_PATH="$SUPPORT_DIR/muesli.db"
@@ -14,6 +18,7 @@ INTERVAL_SECONDS=30
 TIMEOUT_SECONDS=120
 CHECK_ONLY=0
 
+# 2. HELPERS
 usage() {
   cat <<'EOF'
 Run a privacy-preserving Production CloudKit sync soak from MuesliDev.
@@ -49,6 +54,7 @@ is_positive_integer() {
   [[ "$1" =~ ^[1-9][0-9]*$ ]]
 }
 
+# 3. ARGUMENT PARSING
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --direction)
@@ -85,6 +91,7 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+# 4. PREFLIGHT CHECKS
 case "$DIRECTION" in
   mac-to-ios|ios-to-mac|both) ;;
   *) fail "unsupported direction '$DIRECTION'." ;;
@@ -122,6 +129,7 @@ fi
 
 mkdir -p "$SUPPORT_DIR"
 
+# 5. RESULT AND WAIT HELPERS
 json_result() {
   local status="$1"
   local direction="$2"
@@ -151,6 +159,7 @@ wait_for_mac_probe_upload() {
   return 1
 }
 
+# 6. MAC TO IOS LEG
 run_mac_to_ios() {
   local index
   for (( index=1; index<=COUNT; index++ )); do
@@ -186,6 +195,7 @@ run_mac_to_ios() {
   done
 }
 
+# 7. IOS TO MAC LEG
 run_ios_to_mac() {
   local baseline started_epoch started_iso deadline count finished_epoch finished_iso latency_ms
   baseline="$(sqlite3 -readonly "$DATABASE_PATH" "SELECT COALESCE(MAX(id), 0) FROM dictations WHERE lower(trim(COALESCE(source, '')))='ios';")"
@@ -215,6 +225,7 @@ run_ios_to_mac() {
   return 1
 }
 
+# 8. MAIN
 case "$DIRECTION" in
   mac-to-ios)
     run_mac_to_ios

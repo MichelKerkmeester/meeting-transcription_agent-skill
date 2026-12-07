@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: BUILD NATIVE APP
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
+# 1. CONFIGURATION
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/scripts/muesli_spm_cache.sh"
 source "$ROOT/scripts/localvqe_runtime.sh"
@@ -48,6 +52,7 @@ USE_XCODE_BUILD="${MUESLI_USE_XCODE_BUILD:-0}"
 XCODE_PROJECT_DIR="$ROOT/native/MuesliXcode"
 XCODE_PRODUCT_NAME="Muesli"
 
+# 2. ARCH THINNING HELPER
 thin_macho_to_bundle_arch() {
   local binary="$1"
   [[ -n "$BUNDLE_THIN_ARCH" ]] || return 0
@@ -67,6 +72,7 @@ thin_macho_to_bundle_arch() {
   mv "$tmp" "$binary"
 }
 
+# 3. TELEMETRY CHECKS
 if [[ -n "$TELEMETRYDECK_APP_ID" && ! "$TELEMETRYDECK_APP_ID" =~ ^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$ ]]; then
   echo "Invalid MUESLI_TELEMETRYDECK_APP_ID: expected a UUID." >&2
   exit 2
@@ -87,6 +93,7 @@ if [[ -z "$TELEMETRYDECK_APP_ID" && "$TELEMETRY_CHANNEL" != "unconfigured" ]]; t
   exit 2
 fi
 
+# 4. SWIFTPM SCRATCH PATH
 SWIFT_BUILD_ARGS=(--package-path "$PACKAGE_DIR" -c "$BUILD_CONFIG")
 if ! muesli_spm_scratch_disabled; then
   DEFAULT_SCRATCH_CHANNEL="release"
@@ -101,6 +108,7 @@ fi
 
 mkdir -p "$DIST_DIR"
 
+# 5. APP BUILD
 XCODE_APP_DIR=""
 if [[ "$USE_XCODE_BUILD" == "1" ]]; then
   if ! command -v xcodegen >/dev/null 2>&1; then
@@ -167,6 +175,7 @@ else
   fi
 fi
 
+# 6. CLI BUILD
 set +e
 swift build "${SWIFT_BUILD_ARGS[@]}" --product "$CLI_BINARY"
 status=$?
@@ -177,6 +186,7 @@ if [[ $status -ne 0 ]]; then
   exit $status
 fi
 
+# 7. STAGE APP BUNDLE
 BIN_DIR="$(swift build "${SWIFT_BUILD_ARGS[@]}" --show-bin-path)"
 CLI_BIN="$BIN_DIR/$CLI_BINARY"
 if [[ "$USE_XCODE_BUILD" == "1" ]]; then
@@ -193,6 +203,7 @@ chmod +x "$STAGED_APP_DIR/Contents/MacOS/$APP_EXECUTABLE_NAME"
 cp "$CLI_BIN" "$STAGED_APP_DIR/Contents/MacOS/$CLI_BINARY"
 chmod +x "$STAGED_APP_DIR/Contents/MacOS/$CLI_BINARY"
 
+# 8. EMBED FRAMEWORKS AND RESOURCE BUNDLES
 # In xcodebuild mode, frameworks/dylibs come from $XCODE_APP_DIR/Contents/Frameworks
 # below instead — $BIN_DIR is SwiftPM's shared scratch path and may hold stale
 # artifacts from an earlier non-xcodebuild build, which would otherwise get
@@ -250,6 +261,7 @@ if [[ "$USE_XCODE_BUILD" == "1" ]]; then
   fi
 fi
 
+# 9. LOCALVQE RUNTIME
 # Bundle LocalVQE runtime (default meeting AEC). The .gguf model is committed;
 # the shared libraries under LocalVQE/lib/ are gitignored and produced by
 # scripts/build_localvqe.sh. Without them the app silently falls back to DTLN.
@@ -328,6 +340,7 @@ if [[ -f "$LOCALVQE_MODEL_PATH" ]]; then
   cp "$LOCALVQE_MODEL_PATH" "$STAGED_APP_DIR/Contents/Resources/Models/localvqe/localvqe-v1.2-1.3M-f32.gguf"
 fi
 
+# 10. BUNDLE ASSETS
 # Bundle assets
 cp "$ROOT/assets/menu_m_template.png" "$STAGED_APP_DIR/Contents/Resources/menu_m_template.png"
 cp "$ROOT/assets/muesli.icns" "$STAGED_APP_DIR/Contents/Resources/muesli.icns"
@@ -356,6 +369,7 @@ fi
 
 rm -f "$STAGED_APP_DIR/Contents/Frameworks/libCLiteRTLM_mac.dylib" "$STAGED_APP_DIR/Contents/MacOS/libCLiteRTLM_mac.dylib"
 
+# 11. INFO PLIST
 cat > "$STAGED_APP_DIR/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -433,6 +447,7 @@ fi
 
 bash "$ROOT/scripts/verify_no_litert.sh" "$STAGED_APP_DIR" "$APP_EXECUTABLE_NAME"
 
+# 12. COTYPIST INPUT METHOD
 # Cotypist (experimental): the typeahead input method lives inside the app and is registered by
 # Muesli at launch. It owns keys and the inline ghost; Muesli does the rest. Muesli enables the
 # feature only when this helper is bundled. Include it in all builds by default; users still
@@ -505,6 +520,7 @@ if [[ "$INCLUDE_COTYPIST" == 1 ]]; then
 COTYPIST_PLIST
 fi
 
+# 13. INSTALL APP BUNDLE
 # Replace existing app (no prompt — that's what this script is for)
 if [[ -d "$APP_DIR" ]]; then
   echo "Replacing $APP_DIR"
@@ -518,6 +534,7 @@ ditto "$STAGED_APP_DIR" "$APP_DIR"
 # metadata that codesign rejects as detritus; strip it before signing.
 xattr -cr "$APP_DIR" 2>/dev/null || true
 
+# 14. CODESIGN
 if [[ "$SKIP_SIGN" != "1" ]]; then
   if ! security find-identity -v -p codesigning | grep -Fq "$SIGN_IDENTITY"; then
     echo "Signing identity not found: $SIGN_IDENTITY" >&2
@@ -789,6 +806,7 @@ else
   echo "  Local signature valid. Re-approve macOS privacy permissions if prompted after ad-hoc rebuilds."
 fi
 
+# 15. SUMMARY
 rm -rf "$STAGED_APP_DIR"
 
 echo "Installed $APP_DIR ($(du -sh "$APP_DIR" | cut -f1))"

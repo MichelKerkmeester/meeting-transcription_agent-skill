@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: TEST CLASSIFY CHANGED FILES
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
+# 1. SETUP
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CLASSIFIER="$ROOT_DIR/scripts/classify_changed_files.sh"
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
 
+# 2. CASE RUNNER
 run_case() {
   local name="$1"
   local files="$2"
@@ -23,6 +28,7 @@ run_case() {
   fi
 }
 
+# 3. CLASSIFICATION CASES
 run_case readme_docs_only \
   "README.md" \
   "docs_only=true" \
@@ -263,6 +269,7 @@ run_case mixed_docs_and_source \
   "review_worthy=true" \
   "native_or_packaging=true"
 
+# 4. GATE CASES
 # Exercise native gating separately from metadata validation and review. Mixed
 # changes must never let a cheap metadata path suppress expensive checks.
 run_gate_case() {

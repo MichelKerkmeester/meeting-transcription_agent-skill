@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: MONITOR MEMORY
+# ───────────────────────────────────────────────────────────────
 # Purpose: Monitor Muesli process memory health during meeting recording
 # Created: 2026-05-26
 #

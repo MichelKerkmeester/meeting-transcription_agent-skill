@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Source Passage
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 /// A passage within a source group. The caller supplies the original citation

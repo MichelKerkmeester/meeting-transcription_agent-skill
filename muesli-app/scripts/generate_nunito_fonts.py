@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Generate Nunito Fonts
+# ───────────────────────────────────────────────────────────────
 """Generate bundled native faces; requires fontTools==4.68.0 (not a build dependency).
 
 Usage: generate_nunito_fonts.py UPRIGHT_VARIABLE.ttf ITALIC_VARIABLE.ttf OUTPUT_DIR

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Update Appcast Release Notes
+# ───────────────────────────────────────────────────────────────
 import argparse
 import html
 import re

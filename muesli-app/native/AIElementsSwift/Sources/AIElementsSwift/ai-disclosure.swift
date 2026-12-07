@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Disclosure
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 /// Progressive disclosure for tool activity, provider summaries, or sources.

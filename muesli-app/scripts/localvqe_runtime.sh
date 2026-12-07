@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: LOCALVQE RUNTIME
+# ───────────────────────────────────────────────────────────────
 
 # Shared LocalVQE runtime discovery and completeness validation.
 # This file is sourced by packaging and smoke-test scripts.

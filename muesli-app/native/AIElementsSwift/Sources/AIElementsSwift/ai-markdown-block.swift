@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Markdown Block
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Local Markdown block parsing. No HTML execution or external resource loading.

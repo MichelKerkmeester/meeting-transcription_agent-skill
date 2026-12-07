@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: RELEASE PUBLICATION GATE
+# ───────────────────────────────────────────────────────────────
 
 # Keep the public GitHub transition behind both release-metadata gates. This is
 # deliberately a small sourceable function so CI can prove a failed appcast

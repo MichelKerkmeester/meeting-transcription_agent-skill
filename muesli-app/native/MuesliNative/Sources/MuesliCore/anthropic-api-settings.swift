@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Anthropic API Settings
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 public enum AnthropicAPISettings {

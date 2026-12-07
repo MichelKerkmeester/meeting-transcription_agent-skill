@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Custom Meeting Template Codec
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Portable import/export support for custom meeting templates.

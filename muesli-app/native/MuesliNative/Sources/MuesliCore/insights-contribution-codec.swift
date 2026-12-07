@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Insights Contribution Codec
+// ───────────────────────────────────────────────────────────────
 import Compression
 import Foundation
 

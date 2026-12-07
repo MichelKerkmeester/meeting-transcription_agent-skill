@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: RELEASE ALPHA
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 # Alpha release pipeline — signed, notarized, GitHub prerelease.
@@ -22,6 +25,7 @@ set -euo pipefail
 #   e.g.: ./scripts/release-alpha.sh 0.5.6-alpha.1
 #   If no version given, auto-increments from the current stable base.
 
+# 1. SETUP
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 source "$ROOT/scripts/muesli_spm_cache.sh"
@@ -57,6 +61,7 @@ OUTPUT_DIR="$ROOT/dist-release"
 HOSTED_MOUNT_POINT=""
 VERIFY_DIR=""
 
+# 2. CLEANUP
 cleanup() {
   if [[ -n "$HOSTED_MOUNT_POINT" ]]; then
     hdiutil detach "$HOSTED_MOUNT_POINT" -quiet 2>/dev/null || true
@@ -68,6 +73,7 @@ cleanup() {
 
 trap cleanup EXIT
 
+# 3. VERSION
 VERSION="${1:-}"
 if [[ -z "$VERSION" ]]; then
   # Derive base from latest stable: bump patch by 1
@@ -109,6 +115,7 @@ if [[ -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 
+# 4. RELEASE METADATA
 TAG="v${VERSION}"
 RELEASE_TITLE="MuesliCanary ${VERSION}"
 DMG_PATH="$OUTPUT_DIR/MuesliCanary-${VERSION}.dmg"
@@ -139,6 +146,7 @@ echo ""
 
 mkdir -p "$OUTPUT_DIR"
 
+# 5. TESTS
 # --- Step 1: Run tests ---
 echo "[1/10] Running tests..."
 if [[ -n "$SWIFTPM_SCRATCH_PATH" ]]; then
@@ -150,6 +158,7 @@ fi
 swift test "${SWIFT_TEST_ARGS[@]}"
 echo "  Tests passed."
 
+# 6. BUILD AND SIGN
 # --- Step 2: Build and sign ---
 echo "[2/10] Building and signing (version: ${VERSION})..."
 ALPHA_BUILD_ENV=(
@@ -169,6 +178,7 @@ echo "  Installed to $APP_DIR"
 FLAGS=$(codesign -dvvv "$APP_DIR" 2>&1 | grep -o 'flags=0x[0-9a-f]*([^)]*)')
 echo "  Signature: $FLAGS"
 
+# 7. NOTARIZE APP
 # --- Step 3: Notarize app bundle ---
 echo "[3/10] Notarizing app bundle (this may take several minutes)..."
 APP_ZIP="$OUTPUT_DIR/MuesliCanary-app-${VERSION}.zip"
@@ -187,17 +197,20 @@ if ! echo "$NOTARY_OUTPUT" | grep -q "status: Accepted"; then
 fi
 echo "  App notarization accepted."
 
+# 8. STAPLE APP
 # --- Step 4: Staple app bundle ---
 echo "[4/10] Stapling app bundle..."
 xcrun stapler staple "$APP_DIR"
 echo "  App stapled."
 
+# 9. CREATE DMG
 # --- Step 5: Create DMG from stapled app ---
 echo "[5/10] Creating DMG from stapled app..."
 "$ROOT/scripts/create_dmg.sh" "$APP_DIR" "$OUTPUT_DIR"
 # create_dmg.sh reads CFBundleShortVersionString from the app, so the DMG is
 # already named MuesliCanary-{VERSION}.dmg — no rename needed.
 
+# 10. NOTARIZE DMG
 # --- Step 6: Notarize DMG ---
 echo "[6/10] Notarizing DMG..."
 NOTARY_OUTPUT=$(xcrun notarytool submit "$DMG_PATH" \
@@ -213,6 +226,7 @@ if ! echo "$NOTARY_OUTPUT" | grep -q "status: Accepted"; then
 fi
 echo "  DMG notarization accepted."
 
+# 11. VERIFY DMG
 # --- Step 7: Staple + verify DMG ---
 echo "[7/10] Stapling and verifying DMG..."
 xcrun stapler staple "$DMG_PATH"
@@ -243,6 +257,7 @@ if ! echo "$DMG_FLAGS" | grep -q "runtime"; then
 fi
 echo "  Gatekeeper, staple, and hardened runtime verified."
 
+# 12. TAG RELEASE
 # --- Step 8: Tag ---
 echo "[8/10] Tagging..."
 if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
@@ -258,6 +273,7 @@ git tag -a "$TAG" -m "Alpha release ${VERSION}"
 git push origin "$TAG"
 echo "  Pushed tag $TAG (pointing at current main HEAD — no commit to main)."
 
+# 13. DRAFT PRERELEASE
 # --- Step 9: Create draft GitHub prerelease + upload DMG ---
 echo "[9/10] Creating draft GitHub prerelease..."
 gh release create "$TAG" \
@@ -271,6 +287,7 @@ gh release create "$TAG" \
 DRAFT_URL=$(gh release view "$TAG" --json url -q .url)
 echo "  Draft prerelease: $DRAFT_URL"
 
+# 14. PUBLISH
 # --- Step 10: Verify hosted asset + publish ---
 echo "[10/10] Verifying hosted DMG and publishing..."
 VERIFY_DIR=$(mktemp -d)

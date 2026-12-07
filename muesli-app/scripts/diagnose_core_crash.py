@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Diagnose Core Crash
+# ───────────────────────────────────────────────────────────────
 """Narrow a crashed core shard without changing the required parallel run."""
 
 import os

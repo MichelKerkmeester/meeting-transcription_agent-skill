@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: BUILD MLX TEST METALLIB
+# ───────────────────────────────────────────────────────────────
 # Compile only the pinned MLX package's prepared Metal sources for SwiftPM tests.
 # The legacy SwiftPM engine copies shaders but does not compile them; Swift 6.3's
 # preview engine cannot build this package's app/test target graph reliably.

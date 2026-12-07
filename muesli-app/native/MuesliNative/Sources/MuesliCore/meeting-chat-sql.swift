@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat SQL
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import SQLite3
 import CryptoKit
 
+// MARK: - 2. MEETING CHAT SQL
 enum MeetingChatSQL {
     enum Value { case text(String), integer(Int64), real(Double), null }
     static func execute(_ sql: String, _ values: [Value] = [], db: OpaquePointer?) throws {
@@ -369,6 +374,7 @@ enum MeetingChatSQL {
     }
 }
 
+// MARK: - 3. MEETING HISTORY DATE PARSER
 /// Same historical timestamp interpretation for retrieval and SQL projections.
 /// Owned by a single query; formatters are reused rather than created per row.
 package final class MeetingHistoryDateParser {

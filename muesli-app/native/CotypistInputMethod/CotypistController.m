@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Cotypist Controller
+// ───────────────────────────────────────────────────────────────
 // Muesli Cotypist input method — the thin half of Cotypist (experimental).
 //
 // Every key passes through to the app untouched. After a word boundary (space, punctuation) or a
@@ -155,14 +158,19 @@ static void TellMuesli(NSDictionary *message) {
 
 @implementation CotypistController {
     NSTimer *_debounce;
-    NSString *_ghost;             // the suggestion on screen, nil when none
-    NSUInteger _generation;       // bumped on every key: a reply for an older generation is stale
+    // The suggestion on screen, nil when none
+    NSString *_ghost;
+    // Bumped on every key: a reply for an older generation is stale
+    NSUInteger _generation;
     BOOL _afterSpace;
     BOOL _midWord;
     CFAbsoluteTime _triggeredAt;
-    NSMutableDictionary *_shown;  // outcome record for the suggestion on screen
-    NSMutableString *_acceptedSoFar;  // words of it taken one at a time
-    NSString *_clientID;              // this controller, so Muesli can drop its superseded requests
+    // Outcome record for the suggestion on screen
+    NSMutableDictionary *_shown;
+    // Words of it taken one at a time
+    NSMutableString *_acceptedSoFar;
+    // This controller, so Muesli can drop its superseded requests
+    NSString *_clientID;
     // What the user typed into the current field — context for clients that hand input methods no
     // text (cmux/Ghostty) when Muesli can't read the screen either.
     NSMutableString *_typed;
@@ -189,7 +197,8 @@ static void TellMuesli(NSDictionary *message) {
                                                     NSEventModifierFlagControl | NSEventModifierFlagOption)) == 0;
     if (_ghost && plainTab) {
         [self accept:_ghost rest:nil client:sender];
-        return YES;  // consumed: the app never sees this Tab
+        // consumed: the app never sees this Tab
+        return YES;
     }
     BOOL optionRight = event.keyCode == 124 && (mods & (NSEventModifierFlagShift | NSEventModifierFlagCommand |
                                                         NSEventModifierFlagControl | NSEventModifierFlagOption)) == NSEventModifierFlagOption;
@@ -271,13 +280,17 @@ static NSUInteger NextWordLength(NSString *text) {
     if (!_typed) _typed = [NSMutableString string];
     NSEventModifierFlags mods = event.modifierFlags & NSEventModifierFlagDeviceIndependentFlagsMask;
     switch (event.keyCode) {
-        case 51:  // Backspace
+        // Backspace
+        case 51:
             if (mods & (NSEventModifierFlagOption | NSEventModifierFlagCommand)) { [_typed setString:@""]; return; }
             if (_typed.length) [_typed deleteCharactersInRange:[_typed rangeOfComposedCharacterSequenceAtIndex:_typed.length - 1]];
             return;
-        case 36: case 76: case 53:                // Return, Enter, Escape: sent or abandoned
-        case 123: case 124: case 125: case 126:   // arrows: the record no longer matches the caret
-        case 48:  // Tab that didn't accept a suggestion: shell completion and the like rewrite the line
+        // Return, Enter, Escape: sent or abandoned
+        case 36: case 76: case 53:
+        // arrows: the record no longer matches the caret
+        case 123: case 124: case 125: case 126:
+        // Tab that didn't accept a suggestion: shell completion and the like rewrite the line
+        case 48:
             [_typed setString:@""];
             return;
     }
@@ -307,7 +320,8 @@ static NSUInteger NextWordLength(NSString *text) {
         NSUInteger start = selection.location > kContextChars ? selection.location - kContextChars : 0;
         field = [client attributedSubstringFromRange:NSMakeRange(start, selection.location - start)].string ?: @"";
     } else if (selection.length > 0) {
-        return;  // a selection: typing would replace it, nothing to continue
+        // A selection: typing would replace it, nothing to continue
+        return;
     }
     NSDictionary *base = @{
         @"type": @"suggest",
@@ -340,9 +354,11 @@ static NSUInteger NextWordLength(NSString *text) {
                               @"source": one[@"source"] ?: @"", @"first_ms": @(round((CFAbsoluteTimeGetCurrent() - triggeredAt) * 1000)),
                               @"first_word_logprob": one[@"firstWordLogProb"] ?: @0} mutableCopy];
         } else if (![one[@"retryFull"] boolValue]) {
-            return;  // the gate said no (or Muesli isn't there): don't spend a second request
+            // The gate said no (or Muesli isn't there): don't spend a second request
+            return;
         }
-        if ([one[@"complete"] boolValue]) return;  // one-word suggestions: nothing more to fetch
+        // One-word suggestions: nothing more to fetch
+        if ([one[@"complete"] boolValue]) return;
         // Stage 2: the full suggestion, extending the ghost in place if nothing changed meanwhile.
         NSMutableDictionary *full = [base mutableCopy];
         full[@"firstWordOnly"] = @NO;

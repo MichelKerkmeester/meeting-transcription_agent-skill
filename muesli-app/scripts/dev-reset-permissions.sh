@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: DEV RESET PERMISSIONS
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 # Reset macOS TCC permissions for the dev app bundle without touching app data.

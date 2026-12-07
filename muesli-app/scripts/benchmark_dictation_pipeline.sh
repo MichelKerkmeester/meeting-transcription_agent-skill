@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: BENCHMARK DICTATION PIPELINE
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 # Compare the actual baseline/current manager and recorder sources, optimized.
 # Physical IO, routing, stream consumption, and SDK delivery use synthetic stand-ins.

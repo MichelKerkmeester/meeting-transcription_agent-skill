@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Test Verify Cloud Entitlements
+# ───────────────────────────────────────────────────────────────
 
 import os
 import plistlib

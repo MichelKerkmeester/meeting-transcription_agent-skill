@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli History Skill
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// One invocation descriptor for bundled history skills and existing meeting templates.

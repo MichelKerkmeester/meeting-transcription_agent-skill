@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Audit Chat Icons
+# ───────────────────────────────────────────────────────────────
 """Audit pinned upstream Chatbot sources + in-repo component dependencies.
 
 Usage: python3 Scripts/audit_chat_icons.py AI_ELEMENTS_CHECKOUT LUCIDE_CHECKOUT

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Ink
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 public enum FeedbackCaptureDrawModifier: String, Codable, CaseIterable, Sendable {

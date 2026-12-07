@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Activity Row
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 public enum AIActivityState: Equatable, Sendable {

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Test Time Turner Cli
+# ───────────────────────────────────────────────────────────────
 """Exercise a built muesli-cli against an isolated visual catalog.
 Usage: python3 scripts/test_time_turner_cli.py /path/to/muesli-cli [archive.mp4]
 """

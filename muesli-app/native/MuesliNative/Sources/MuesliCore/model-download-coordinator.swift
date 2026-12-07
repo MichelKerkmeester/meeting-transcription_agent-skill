@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Model Download Coordinator
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import CryptoKit
 import Foundation
 
+// MARK: - 2. MODEL DOWNLOAD PHASE
 /// The lifecycle phase reported for a model download.
 public enum ModelDownloadPhase: String, Codable, Sendable {
     /// One or more model files are being transferred.
@@ -15,6 +20,7 @@ public enum ModelDownloadPhase: String, Codable, Sendable {
     case failed
 }
 
+// MARK: - 3. MODEL DOWNLOAD FILE
 /// A single file required by a model manifest.
 public struct ModelDownloadFile: Codable, Hashable, Sendable {
     /// The path relative to the model directory.
@@ -35,6 +41,7 @@ public struct ModelDownloadFile: Codable, Hashable, Sendable {
     }
 }
 
+// MARK: - 4. MODEL DOWNLOAD MANIFEST
 /// The complete set of files and policies needed to install one model revision.
 public struct ModelDownloadManifest: Sendable {
     /// A stable model identifier used for progress, cancellation, and persisted state.
@@ -62,6 +69,7 @@ public struct ModelDownloadManifest: Sendable {
     }
 }
 
+// MARK: - 5. MODEL DOWNLOAD PROGRESS
 /// A point-in-time progress report for a model download or preparation job.
 public struct ModelDownloadProgress: Sendable {
     /// The stable model identifier associated with this snapshot.
@@ -175,9 +183,11 @@ public struct ModelDownloadProgress: Sendable {
     }
 }
 
+// MARK: - 6. MODEL DOWNLOAD PROGRESS HANDLER
 /// Receives progress snapshots on the coordinator's actor context.
 public typealias ModelDownloadProgressHandler = @Sendable (ModelDownloadProgress) -> Void
 
+// MARK: - 7. MODEL DOWNLOAD ERROR
 /// Errors surfaced by the model download coordinator.
 public enum ModelDownloadError: Error, LocalizedError, Sendable {
     /// The manifest has no files to download.
@@ -236,6 +246,7 @@ public enum ModelDownloadError: Error, LocalizedError, Sendable {
     }
 }
 
+// MARK: - 8. PERSISTED DOWNLOAD STATE
 private struct PersistedDownloadState: Codable, Sendable {
     var modelID: String
     var version: String
@@ -243,17 +254,20 @@ private struct PersistedDownloadState: Codable, Sendable {
     var etags: [String: String]
 }
 
+// MARK: - 9. DOWNLOAD JOB KEY
 private struct DownloadJobKey: Hashable, Sendable {
     let modelID: String
     let destinationPath: String
     let manifestFingerprint: String
 }
 
+// MARK: - 10. DOWNLOAD FILE KEY
 private struct DownloadFileKey: Hashable, Sendable {
     let job: DownloadJobKey
     let relativePath: String
 }
 
+// MARK: - 11. MODEL DOWNLOAD COORDINATOR
 /// Shared resumable downloader for Muesli-owned model artifacts.
 public actor ModelDownloadCoordinator {
     /// The process-wide coordinator used by model backends and the UI.
@@ -905,18 +919,21 @@ public actor ModelDownloadCoordinator {
     }
 }
 
+// MARK: - 12. MODEL DOWNLOAD RESPONSE
 private struct ModelDownloadResponse: Sendable {
     let statusCode: Int
     let expectedContentLength: Int64
     let etag: String?
 }
 
+// MARK: - 13. MODEL DOWNLOAD EVENT
 private enum ModelDownloadEvent: Sendable {
     case response(ModelDownloadResponse)
     case data(Data)
     case finished
 }
 
+// MARK: - 14. MODEL DOWNLOAD TASK SINK
 private final class ModelDownloadTaskSink: @unchecked Sendable {
     let events: AsyncThrowingStream<ModelDownloadEvent, Error>
     private let continuation: AsyncThrowingStream<ModelDownloadEvent, Error>.Continuation
@@ -938,6 +955,7 @@ private final class ModelDownloadTaskSink: @unchecked Sendable {
     }
 }
 
+// MARK: - 15. MODEL DOWNLOAD SESSION DELEGATE
 private final class ModelDownloadSessionDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private let lock = NSLock()
     private var sinks: [Int: ModelDownloadTaskSink] = [:]
@@ -995,6 +1013,7 @@ private final class ModelDownloadSessionDelegate: NSObject, URLSessionDataDelega
     }
 }
 
+// MARK: - 16. URL SESSION CONFIGURATION
 private extension URLSessionConfiguration {
     static var modelDownload: URLSessionConfiguration {
         let configuration = URLSessionConfiguration.default

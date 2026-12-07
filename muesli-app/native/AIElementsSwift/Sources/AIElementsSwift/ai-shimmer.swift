@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Shimmer
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 /// A readable status label with a subtle highlight sweep. It owns no timer and

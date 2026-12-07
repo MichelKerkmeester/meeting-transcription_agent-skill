@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: TEST MEETING HOOK
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 if ! command -v python3 >/dev/null 2>&1; then

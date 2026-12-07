@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: CANARY TEST
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 # Builds and launches an isolated "MuesliCanary" app for Canary CoreML testing.

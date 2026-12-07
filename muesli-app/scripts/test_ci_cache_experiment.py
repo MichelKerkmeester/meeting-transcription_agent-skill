@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Test Ci Cache Experiment
+# ───────────────────────────────────────────────────────────────
 """Local tests do not compile, touch the user's caches, or post keyboard events."""
 import os
 import json

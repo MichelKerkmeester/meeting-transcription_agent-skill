@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Visual Memory Store
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import CryptoKit
 import CoreGraphics
 import SQLite3
 
+// MARK: - 2. VISUAL MEMORY ITEM
 /// Device-local evidence. Deliberately separate from meeting CloudKit records.
 public struct VisualMemoryItem: Codable, Identifiable, Sendable, Equatable {
     public enum Kind: String, Codable, Sendable { case meetingVideo, moment }
@@ -38,6 +43,7 @@ public struct VisualMemoryItem: Codable, Identifiable, Sendable, Equatable {
     }
 }
 
+// MARK: - 3. VISUAL MEMORY STORE
 /// Serialized, bound SQLite writes; media bytes live alongside the catalog.
 public final class VisualMemoryStore: @unchecked Sendable {
     public let root: URL
@@ -622,6 +628,7 @@ public final class VisualMemoryStore: @unchecked Sendable {
     }
 }
 
+// MARK: - 4. SCREEN RECORDING PAUSE STATE
 public struct ScreenRecordingPauseState: Equatable, Sendable {
     public var userPaused = false
     public var meetingPaused = false
@@ -629,6 +636,7 @@ public struct ScreenRecordingPauseState: Equatable, Sendable {
     public init() {}
 }
 
+// MARK: - 5. VISUAL MEMORY WINDOW MATCH
 /// Match the entire focused window, not a same-width toolbar or overlay.
 public enum VisualMemoryWindowMatch {
     public static func matches(candidate: CGRect, focused: CGRect, layer: Int) -> Bool {
@@ -640,6 +648,7 @@ public enum VisualMemoryWindowMatch {
     }
 }
 
+// MARK: - 6. VISUAL MEMORY DAY TIMELINE
 /// Wall-clock navigation is independent of app groups and archive frame offsets.
 public enum VisualMemoryDayTimeline {
     public static func moments(_ items: [VisualMemoryItem], on day: Date, calendar: Calendar = .current) -> [VisualMemoryItem] {
@@ -669,6 +678,7 @@ public enum VisualMemoryDayTimeline {
     }
 }
 
+// MARK: - 7. VISUAL MEMORY SCRUB SCALE
 /// Compresses empty time on the browse axis without changing evidence timestamps.
 public struct VisualMemoryScrubScale {
     private let dates: [Date]
@@ -711,6 +721,7 @@ public struct VisualMemoryScrubScale {
     }
 }
 
+// MARK: - 8. VISUAL MEMORY CURSOR
 /// Stable keyset position; does not depend on the referenced capture still existing.
 public struct VisualMemoryCursor: Codable, Sendable {
     public let capturedAtUnix: Double
@@ -720,6 +731,7 @@ public struct VisualMemoryCursor: Codable, Sendable {
     }
 }
 
+// MARK: - 9. VISUAL MEMORY RETENTION POLICY
 /// Capture age is measured in elapsed 24-hour days, not days of active recording.
 public struct VisualMemoryRetentionPolicy: Equatable, Sendable {
     public let screenshotDays: Int?
@@ -732,6 +744,7 @@ public struct VisualMemoryRetentionPolicy: Equatable, Sendable {
     }
 }
 
+// MARK: - 10. VISUAL MEMORY COMPACTION
 /// Choose the oldest encodable group; a short-lived window must not starve others.
 public enum VisualMemoryCompaction {
     private struct Key: Hashable {

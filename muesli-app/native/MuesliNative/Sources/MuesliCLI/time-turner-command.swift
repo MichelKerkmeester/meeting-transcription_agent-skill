@@ -1,3 +1,7 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Time Turner Command
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import ArgumentParser
 import Foundation
 import AVFoundation
@@ -5,10 +9,12 @@ import ImageIO
 import UniformTypeIdentifiers
 import MuesliCore
 
+// MARK: - 2. TIME TURNER COMMAND
 struct TimeTurnerCommand: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "time-turner", abstract: "Search local screen history and read screenshots with OCR.", discussion: "Run muesli-cli spec for all commands, usage, and examples as JSON. For individual options, run muesli-cli time-turner <subcommand> --help.", subcommands: [TimeTurnerHistory.self, TimeTurnerSearch.self, TimeTurnerGet.self])
 }
 
+// MARK: - 3. RUN TIME TURNER
 private func runTimeTurner(command: String, options: GlobalOptions, operation: () throws -> Void) throws {
     do { try operation() }
     catch {
@@ -19,6 +25,7 @@ private func runTimeTurner(command: String, options: GlobalOptions, operation: (
     }
 }
 
+// MARK: - 4. OPEN TIME TURNER
 private func openTimeTurner(_ options: GlobalOptions) throws -> VisualMemoryStore {
     let root = CLIContext(options: options).supportDirectory.appendingPathComponent("visual-memory")
     guard FileManager.default.fileExists(atPath: root.appendingPathComponent("catalog.sqlite").path) else {
@@ -28,6 +35,7 @@ private func openTimeTurner(_ options: GlobalOptions) throws -> VisualMemoryStor
     catch { throw CLIError.databaseError(error.localizedDescription) }
 }
 
+// MARK: - 5. CAPTURE DATE
 private func captureDate(_ value: String?) throws -> Date? {
     guard let value else { return nil }
     guard value.range(of: #"T.*(?:Z|[+-][0-9]{2}:[0-9]{2})$"#, options: .regularExpression) != nil else {
@@ -44,6 +52,7 @@ private func captureDate(_ value: String?) throws -> Date? {
     return date
 }
 
+// MARK: - 6. CAPTURE PAYLOAD
 private struct CapturePayload: Encodable {
     let id: String
     let capturedAt: String
@@ -79,6 +88,7 @@ private struct CapturePayload: Encodable {
     }
 }
 
+// MARK: - 7. TIME TURNER SEARCH
 struct TimeTurnerSearch: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "search", abstract: "Search OCR/source text; return JSON captures newest first. Reads only.")
     @OptionGroup var global: GlobalOptions
@@ -122,6 +132,7 @@ struct TimeTurnerSearch: ParsableCommand {
     }
 }
 
+// MARK: - 8. TIME TURNER GET
 struct TimeTurnerGet: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "get", abstract: "Read a capture's OCR and metadata; optionally export its exact screenshot as PNG for a vision-capable agent.")
     @OptionGroup var global: GlobalOptions
@@ -167,6 +178,7 @@ struct TimeTurnerGet: ParsableCommand {
     }
 }
 
+// MARK: - 9. HISTORY CURSOR
 /// History cursors pin the time range, including a relative range resolved on page one.
 /// They are navigation data, not authorization or a database snapshot.
 private struct HistoryCursor: Codable {
@@ -178,6 +190,7 @@ private struct HistoryCursor: Codable {
     let position: VisualMemoryCursor
 }
 
+// MARK: - 10. HISTORY PAYLOAD
 private struct HistoryPayload: Encodable {
     let from: String
     let until: String
@@ -189,6 +202,7 @@ private struct HistoryPayload: Encodable {
     let observations: [CapturePayload]
 }
 
+// MARK: - 11. TIME TURNER HISTORY
 struct TimeTurnerHistory: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "history", abstract: "Read sampled app/window observations and OCR oldest first, without a model or image export.")
     @OptionGroup var global: GlobalOptions

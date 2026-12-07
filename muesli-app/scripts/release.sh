@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: RELEASE
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 # Canonical end-to-end release pipeline for official builds.
@@ -32,6 +35,7 @@ set -euo pipefail
 #   e.g.: ./scripts/release.sh 0.5.0
 #   If no version given, auto-increments patch from latest GitHub release.
 
+# 1. SETUP
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 source "$ROOT/scripts/muesli_spm_cache.sh"
@@ -78,6 +82,7 @@ MOUNT_POINT=""
 HOSTED_MOUNT_POINT=""
 HOMEBREW_CHECK_STATUS="skipped"
 
+# 2. CLEANUP
 cleanup() {
   if [[ -n "$MOUNT_POINT" ]]; then
     hdiutil detach "$MOUNT_POINT" -quiet 2>/dev/null || true
@@ -92,6 +97,7 @@ cleanup() {
 
 trap cleanup EXIT
 
+# 3. VERSION RESOLUTION
 VERSION="${1:-}"
 if [[ -z "$VERSION" ]]; then
   # Auto-increment: get latest release tag, bump patch version
@@ -120,6 +126,7 @@ if [[ -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 
+# 4. BRANCH CHECKS
 CURRENT_BRANCH="$(git branch --show-current)"
 assert_release_branch_contains_origin_main() {
   git fetch origin main --quiet
@@ -145,6 +152,7 @@ if [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]]; then
   exit 1
 fi
 
+# 5. PREFLIGHT CHECKS
 if [[ ! -f "$UPDATE_APPCAST_RELEASE_NOTES" ]]; then
   echo "ERROR: update_appcast_release_notes.py not found at $UPDATE_APPCAST_RELEASE_NOTES" >&2
   exit 1
@@ -166,6 +174,7 @@ if [[ ! -f "$PROVISIONING_PROFILE" ]]; then
   exit 1
 fi
 
+# 6. RELEASE NOTES
 DOWNLOAD_URL="https://github.com/Muesli-HQ/muesli/releases/download/v${VERSION}/Muesli-${VERSION}.dmg"
 TAG="v${VERSION}"
 RELEASE_TITLE="Muesli ${VERSION}"
@@ -209,6 +218,7 @@ if ! git check-ref-format --branch "$RELEASE_METADATA_BRANCH" >/dev/null 2>&1; t
   exit 1
 fi
 
+# 7. HOMEBREW VERIFICATION
 verify_homebrew_autobump() {
   if [[ "$SKIP_HOMEBREW_CHECK" == "1" ]]; then
     echo "  Skipping official Homebrew cask livecheck because MUESLI_SKIP_HOMEBREW_CHECK=1."
@@ -229,6 +239,7 @@ verify_homebrew_autobump() {
   echo "  BrewTestBot should open ${HOMEBREW_CASK} version bump PRs automatically."
 }
 
+# 8. PUBLICATION RESUME
 resume_existing_release_publication() {
   echo "Existing release metadata branch found; validating the hosted release before resuming publication."
   git fetch origin \
@@ -354,6 +365,7 @@ if git show-ref --verify --quiet "refs/heads/${RELEASE_METADATA_BRANCH}"; then
   exit 1
 fi
 
+# 9. RELEASE PIPELINE
 echo "=== Muesli Release v${VERSION} ==="
 echo ""
 

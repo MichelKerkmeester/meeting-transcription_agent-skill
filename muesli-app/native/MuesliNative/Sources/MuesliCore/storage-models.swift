@@ -1,11 +1,17 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Storage Models
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. MEETING NOTES STATE
 public enum MeetingNotesState: String, Codable, Sendable {
     case missing
     case rawTranscriptFallback = "raw_transcript_fallback"
     case structuredNotes = "structured_notes"
 }
 
+// MARK: - 3. MEETING STATUS
 public enum MeetingStatus: String, Codable, Sendable {
     case recording
     case processing
@@ -14,18 +20,21 @@ public enum MeetingStatus: String, Codable, Sendable {
     case failed
 }
 
+// MARK: - 4. MEETING TEMPLATE KIND
 public enum MeetingTemplateKind: String, Codable, Sendable {
     case auto
     case builtin
     case custom
 }
 
+// MARK: - 5. MEETING RECORDING SAVE POLICY
 public enum MeetingRecordingSavePolicy: String, Codable, CaseIterable, Sendable {
     case never
     case prompt
     case always
 }
 
+// MARK: - 6. MEETING SOURCE
 public enum MeetingSource: String, Codable, Sendable {
     case meeting
     case iOS = "ios"
@@ -33,17 +42,20 @@ public enum MeetingSource: String, Codable, Sendable {
     case granolaImport = "granola_import"
 }
 
+// MARK: - 7. RECORD ORIGIN FILTER
 public enum RecordOriginFilter: String, Codable, CaseIterable, Hashable, Sendable {
     case all
     case thisMac
     case fromIPhone
 }
 
+// MARK: - 8. SYNC TEXT RECORD KIND
 public enum SyncTextRecordKind: String, Codable, Sendable {
     case dictation
     case meeting
 }
 
+// MARK: - 9. SYNC TEXT RECORD
 public struct SyncTextRecord: Identifiable, Codable, Sendable, Equatable {
     public let id: String
     public let kind: SyncTextRecordKind
@@ -118,6 +130,7 @@ public struct SyncTextRecord: Identifiable, Codable, Sendable, Equatable {
     }
 }
 
+// MARK: - 10. LIVE TRANSCRIPT CHECKPOINT ENTRY
 public struct LiveTranscriptCheckpointEntry: Sendable, Equatable {
     public let timestampLabel: String
     public let speaker: String
@@ -140,6 +153,7 @@ public struct LiveTranscriptCheckpointEntry: Sendable, Equatable {
     }
 }
 
+// MARK: - 11. DICTATION TARGET APPLICATION
 public struct DictationTargetApplication: Identifiable, Hashable, Sendable {
     public let name: String
     public let bundleID: String?
@@ -157,6 +171,7 @@ public struct DictationTargetApplication: Identifiable, Hashable, Sendable {
     }
 }
 
+// MARK: - 12. DICTATION RECORD
 public struct DictationRecord: Identifiable, Codable, Sendable {
     public let id: Int64
     public let timestamp: String
@@ -194,6 +209,7 @@ public struct DictationRecord: Identifiable, Codable, Sendable {
     }
 }
 
+// MARK: - 13. COTYPIST SUGGESTION EVENT
 /// One Cotypist typeahead suggestion shown to the user and what happened to it.
 public struct CotypistSuggestionEvent: Sendable, Equatable {
     public enum Outcome: String, Sendable {
@@ -243,6 +259,7 @@ public struct CotypistSuggestionEvent: Sendable, Equatable {
     }
 }
 
+// MARK: - 14. COTYPIST ACCEPTANCE
 /// Accepted suggestion text and the sentence it completed.
 public struct CotypistAcceptance: Sendable, Equatable {
     public let contextBefore: String
@@ -254,6 +271,7 @@ public struct CotypistAcceptance: Sendable, Equatable {
     }
 }
 
+// MARK: - 15. COTYPIST SESSION RECORD
 /// A run of Cotypist use in one app: what was accepted there, for the timeline. A session stays
 /// open while suggestions keep coming in that app; a quiet spell starts a new one.
 public struct CotypistSessionRecord: Identifiable, Sendable, Equatable {
@@ -282,6 +300,7 @@ public struct CotypistSessionRecord: Identifiable, Sendable, Equatable {
     }
 }
 
+// MARK: - 16. QUILL HISTORY TURN
 public struct QuillHistoryTurn: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
     public var question: String?
@@ -296,6 +315,7 @@ public struct QuillHistoryTurn: Identifiable, Codable, Equatable, Sendable {
     }
 }
 
+// MARK: - 17. QUILL CONVERSATION RECORD
 public struct QuillConversationRecord: Identifiable, Sendable {
     public let id: Int64
     public let sessionID: UUID
@@ -305,6 +325,7 @@ public struct QuillConversationRecord: Identifiable, Sendable {
     public let turnCount: Int
 }
 
+// MARK: - 18. TIMELINE ENTRY
 public enum TimelineEntry: Identifiable, Sendable {
     case dictation(DictationRecord)
     case meeting(MeetingRecord)
@@ -343,6 +364,7 @@ public enum TimelineEntry: Identifiable, Sendable {
     }
 }
 
+// MARK: - 19. COMPUTER USE TRACE RECORD
 public struct ComputerUseTraceRecord: Identifiable, Codable, Equatable, Sendable {
     public let id: Int64
     public let dictationID: Int64
@@ -368,6 +390,7 @@ public struct ComputerUseTraceRecord: Identifiable, Codable, Equatable, Sendable
     }
 }
 
+// MARK: - 20. COMPUTER USE TRACE EVENT
 public struct ComputerUseTraceEvent: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
     public let kind: String
@@ -400,6 +423,7 @@ public struct ComputerUseTraceEvent: Identifiable, Codable, Equatable, Sendable 
     }
 }
 
+// MARK: - 21. CALENDAR OCCURRENCE REFERENCE
 public struct CalendarOccurrenceReference: Codable, Equatable, Sendable {
     public enum Provider: String, Codable, Sendable {
         case eventKit
@@ -443,6 +467,7 @@ public struct CalendarOccurrenceReference: Codable, Equatable, Sendable {
     }
 }
 
+// MARK: - 22. MEETING RECORD
 public struct MeetingRecord: Identifiable, Codable, Sendable {
     public let id: Int64
     public let title: String
@@ -610,6 +635,7 @@ public struct MeetingRecord: Identifiable, Codable, Sendable {
     }
 }
 
+// MARK: - 23. MEETING PARTICIPANT
 public struct MeetingParticipant: Identifiable, Equatable, Sendable {
     public let meetingID: Int64
     public let participantIdentifier: String
@@ -636,6 +662,7 @@ public struct MeetingParticipant: Identifiable, Equatable, Sendable {
     }
 }
 
+// MARK: - 24. MEETING PARTICIPANT DRAFT
 public struct MeetingParticipantDraft: Equatable, Sendable {
     public let participantIdentifier: String
     public let displayName: String
@@ -658,6 +685,7 @@ public struct MeetingParticipantDraft: Equatable, Sendable {
     }
 }
 
+// MARK: - 25. DUPLICATE MEETING PEOPLE
 public struct DuplicateMeetingPeople: Identifiable, Sendable, Equatable {
     public let first: MeetingParticipantDraft
     public let second: MeetingParticipantDraft
@@ -668,6 +696,7 @@ public struct DuplicateMeetingPeople: Identifiable, Sendable, Equatable {
     }
 }
 
+// MARK: - 26. MEETING PEOPLE MERGE
 public struct MeetingPeopleMerge: Identifiable, Sendable, Equatable {
     public let id: String
     public let targetName: String
@@ -677,6 +706,7 @@ public struct MeetingPeopleMerge: Identifiable, Sendable, Equatable {
     }
 }
 
+// MARK: - 27. RELATED MEETING
 public struct RelatedMeeting: Identifiable, Sendable, Equatable {
     public let meetingID: Int64
     public let title: String
@@ -685,6 +715,7 @@ public struct RelatedMeeting: Identifiable, Sendable, Equatable {
     public var id: Int64 { meetingID }
 }
 
+// MARK: - 28. MEETING PARTICIPANT SUGGESTION
 public struct MeetingParticipantSuggestion: Identifiable, Codable, Sendable, Equatable {
     public let id: String
     public let name: String
@@ -695,6 +726,7 @@ public struct MeetingParticipantSuggestion: Identifiable, Codable, Sendable, Equ
     }
 }
 
+// MARK: - 29. MEETING FOLDER
 public struct MeetingFolder: Identifiable, Codable, Sendable {
     public let id: Int64
     public var name: String
@@ -709,6 +741,7 @@ public struct MeetingFolder: Identifiable, Codable, Sendable {
     }
 }
 
+// MARK: - 30. DICTATION STATS
 public struct DictationStats: Codable, Sendable {
     public let totalWords: Int
     public let totalSessions: Int
@@ -727,6 +760,7 @@ public struct DictationStats: Codable, Sendable {
     }
 }
 
+// MARK: - 31. MEETING STATS
 public struct MeetingStats: Codable, Sendable {
     public let totalWords: Int
     public let totalMeetings: Int
@@ -739,6 +773,7 @@ public struct MeetingStats: Codable, Sendable {
     }
 }
 
+// MARK: - 32. INSIGHTS RANGE
 public enum InsightsRange: String, CaseIterable, Codable, Sendable {
     case thirtyDays
     case ninetyDays
@@ -760,6 +795,7 @@ public enum InsightsRange: String, CaseIterable, Codable, Sendable {
     }
 }
 
+// MARK: - 33. INSIGHTS TOTALS
 public struct InsightsTotals: Codable, Sendable, Equatable {
     public let dictationWords: Int
     public let dictationSessions: Int
@@ -778,6 +814,7 @@ public struct InsightsTotals: Codable, Sendable, Equatable {
     }
 }
 
+// MARK: - 34. INSIGHTS DAILY ACTIVITY
 public struct InsightsDailyActivity: Codable, Sendable, Equatable, Identifiable {
     public var id: Date { date }
     public let date: Date
@@ -794,6 +831,7 @@ public struct InsightsDailyActivity: Codable, Sendable, Equatable, Identifiable 
     }
 }
 
+// MARK: - 35. DICTATION MODEL IDENTITY
 /// Local attribution captured with the successful transcription, before cleanup.
 public struct DictationModelIdentity: Sendable, Equatable {
     public let backend: String
@@ -810,6 +848,7 @@ public struct DictationModelIdentity: Sendable, Equatable {
     }
 }
 
+// MARK: - 36. INSIGHTS USAGE
 public struct InsightsUsage: Codable, Sendable, Equatable, Identifiable {
     public let id: String
     public let name: String
@@ -829,6 +868,7 @@ public struct InsightsUsage: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
+// MARK: - 37. INSIGHTS WORD FREQUENCY
 public struct InsightsWordFrequency: Codable, Sendable, Equatable, Identifiable {
     public var id: String { word }
     public let word: String
@@ -840,6 +880,7 @@ public struct InsightsWordFrequency: Codable, Sendable, Equatable, Identifiable 
     }
 }
 
+// MARK: - 38. INSIGHTS SNAPSHOT
 public struct InsightsSnapshot: Codable, Sendable, Equatable {
     public let range: InsightsRange
     public let generatedAt: Date
@@ -887,6 +928,7 @@ public struct InsightsSnapshot: Codable, Sendable, Equatable {
     }
 }
 
+// MARK: - 39. INSIGHTS COTYPIST TOTALS
 /// Cotypist across an Insights range: what it wrote for the user, and how often a suggestion was taken.
 public struct InsightsCotypistTotals: Codable, Sendable, Equatable {
     public let wordsAccepted: Int

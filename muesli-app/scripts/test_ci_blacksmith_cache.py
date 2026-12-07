@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Test Ci Blacksmith Cache
+# ───────────────────────────────────────────────────────────────
 """Synthetic cache inventory only; tests never authenticate or delete real data."""
 import unittest
 from unittest.mock import patch

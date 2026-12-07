@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: TEST SAMPLE CORE TEST HANG
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"

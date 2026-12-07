@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Verify Cloud Entitlements
+# ───────────────────────────────────────────────────────────────
 """Validate the privacy-safe CloudKit contract of a signed Muesli app."""
 
 from __future__ import annotations

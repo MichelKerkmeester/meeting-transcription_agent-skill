@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Cleanup Model Catalog
+# ───────────────────────────────────────────────────────────────
 """Maintain docs/models/cleanup-models.json, the signed cleanup model catalog.
 
 The app reads this file (and its detached .sig) from GitHub Pages to offer

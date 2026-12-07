@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Hugging Face Model Manifest Resolver
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import CryptoKit
 import Foundation
 
+// MARK: - 2. HUGGING FACE MODEL SELECTION
 /// Selects a complete Hugging Face directory or a subset of its top-level artifacts.
 public struct HuggingFaceModelSelection: Hashable, Sendable {
     /// Directory inside the repository. `nil` selects the repository root.
@@ -31,6 +36,7 @@ public struct HuggingFaceModelSelection: Hashable, Sendable {
     }
 }
 
+// MARK: - 3. HUGGING FACE MODEL MANIFEST ERROR
 /// Errors reported while converting Hugging Face repository metadata into a manifest.
 public enum HuggingFaceModelManifestError: Error, LocalizedError, Sendable {
     case invalidRepository(String)
@@ -55,6 +61,7 @@ public enum HuggingFaceModelManifestError: Error, LocalizedError, Sendable {
     }
 }
 
+// MARK: - 4. HUGGING FACE MODEL MANIFEST RESOLVER
 /// Resolves repository trees into manifests consumed by `ModelDownloadCoordinator`.
 public final class HuggingFaceModelManifestResolver: @unchecked Sendable {
     public static let shared = HuggingFaceModelManifestResolver()
@@ -278,6 +285,7 @@ public final class HuggingFaceModelManifestResolver: @unchecked Sendable {
     }
 }
 
+// MARK: - 5. SELECTION MATCHING
 private extension HuggingFaceModelSelection {
     func includes(_ repositoryPath: String) -> Bool {
         guard let relative = relativePath(for: repositoryPath) else { return false }

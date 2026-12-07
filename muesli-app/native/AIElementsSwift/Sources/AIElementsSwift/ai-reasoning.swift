@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Reasoning
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 public enum AIReasoningState: Equatable, Sendable {

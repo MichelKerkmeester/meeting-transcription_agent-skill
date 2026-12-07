@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Custom LLM Connection Guidance
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Explains transport failures without including endpoint URLs or credentials.

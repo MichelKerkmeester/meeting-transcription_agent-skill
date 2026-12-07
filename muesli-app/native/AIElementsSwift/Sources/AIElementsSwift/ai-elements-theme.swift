@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Elements Theme
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 /// Shared visual tokens. Colors resolve in the current light/dark appearance.

@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Claude Code Summarizer
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. AUTHENTICATION STATUS
 public enum ClaudeCodeAuthenticationStatus: Equatable {
     case unavailable
     case signedIn
@@ -7,6 +12,7 @@ public enum ClaudeCodeAuthenticationStatus: Equatable {
     case unknown
 }
 
+// MARK: - 3. SUMMARY ERROR
 public enum ClaudeCodeSummaryError: LocalizedError, CustomNSError {
     case unavailable
     case inputTooLarge
@@ -67,6 +73,7 @@ public enum ClaudeCodeSummaryError: LocalizedError, CustomNSError {
     }
 }
 
+// MARK: - 4. SUMMARIZER
 /// Runs the user's locally installed Claude Code without a shell or access to meeting files.
 public enum ClaudeCodeSummarizer {
     private static let maximumInputBytes = 10_000_000

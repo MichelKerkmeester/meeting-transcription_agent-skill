@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Transcript
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 public struct FeedbackCaptureTranscript: Codable, Equatable, Sendable {

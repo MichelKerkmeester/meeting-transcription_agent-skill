@@ -1,4 +1,7 @@
-// Build from the repository root:
+// ───────────────────────────────────────────────────────────────
+// MODULE: Benchmark Dictation Recovery
+// ───────────────────────────────────────────────────────────────
+// Build from the repository root with
 // swiftc -O -whole-module-optimization \
 //   native/MuesliNative/Sources/MuesliNativeApp/dictation-recording-cleanup.swift \
 //   scripts/benchmark-dictation-recovery.swift -o /tmp/benchmark-dictation-recovery

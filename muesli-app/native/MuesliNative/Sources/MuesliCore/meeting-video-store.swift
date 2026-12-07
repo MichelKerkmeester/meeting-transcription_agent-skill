@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Video Store
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import SQLite3
 
+// MARK: - 2. MEETING VIDEO STORE
 public final class MeetingVideoStore: @unchecked Sendable {
     public let root: URL
     private var db: OpaquePointer?

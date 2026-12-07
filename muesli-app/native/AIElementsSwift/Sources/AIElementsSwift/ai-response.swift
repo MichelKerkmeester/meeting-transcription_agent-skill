@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Response
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 /// Native Markdown responses with headings, lists, quotes, code, and GFM-style tables.

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Ci Blacksmith Cache
+# ───────────────────────────────────────────────────────────────
 """Strict adapter for Blacksmith CLI 0.5.3 Actions-cache management."""
 
 import json

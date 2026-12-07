@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Parakeet Runtime Policy
+// ───────────────────────────────────────────────────────────────
 import CoreML
 
 /// Loading policy shared by the app and CLI batch Parakeet transcribers.

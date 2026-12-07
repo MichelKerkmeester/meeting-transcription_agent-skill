@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: CLASSIFY CHANGED FILES
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 docs_only=true

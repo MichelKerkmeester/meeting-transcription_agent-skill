@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Chat File Reference
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// A user-selected original, never an imported copy. Payload bytes and thumbnails

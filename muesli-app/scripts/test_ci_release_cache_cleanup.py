@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Test Ci Release Cache Cleanup
+# ───────────────────────────────────────────────────────────────
 """Cleanup safety tests: all API calls are mocked; no real caches are deleted."""
 
 import json

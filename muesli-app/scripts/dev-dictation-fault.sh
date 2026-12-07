@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: DEV DICTATION FAULT
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 # Launch a *quit* Debug Dev C with a one-shot fault. Never reset data, change
 # microphone permissions, alter CoreAudio, or create persistent preferences.

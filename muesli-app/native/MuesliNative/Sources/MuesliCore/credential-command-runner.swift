@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Credential Command Runner
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Darwin
 import Foundation
 
+// MARK: - 2. CREDENTIAL COMMAND RUNNER
 /// Resolves a credential by running a user-configured shell command.
 public enum CredentialCommandRunner {
     public static let defaultTimeout: TimeInterval = 10
@@ -239,16 +244,19 @@ public enum CredentialCommandRunner {
     }
 }
 
+// MARK: - 3. SPAWNED CREDENTIAL PROCESS
 private struct SpawnedCredentialProcess {
     let processIdentifier: pid_t
     let stdout: BoundedPipeCollector
 }
 
+// MARK: - 4. WAIT RESULT
 private struct WaitResult {
     let exitCode: Int32
     let timedOut: Bool
 }
 
+// MARK: - 5. BOUNDED PIPE COLLECTOR
 private final class BoundedPipeCollector: @unchecked Sendable {
     private let fileHandle: FileHandle
     private let capacity: Int
@@ -317,6 +325,7 @@ private final class BoundedPipeCollector: @unchecked Sendable {
     }
 }
 
+// MARK: - 6. CREDENTIAL COMMAND PROCESS BOX
 private final class CredentialCommandProcessBox: @unchecked Sendable {
     private let lock = NSLock()
     private var processIdentifier: pid_t?

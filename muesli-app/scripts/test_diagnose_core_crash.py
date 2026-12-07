@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Test Diagnose Core Crash
+# ───────────────────────────────────────────────────────────────
 """Check the crash diagnostic runs every group even if one fails."""
 
 import os

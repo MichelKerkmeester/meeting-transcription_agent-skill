@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Words Before Code Switch
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import NaturalLanguage
 

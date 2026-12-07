@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Granola Import
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import ZIPFoundation
 
+// MARK: - 2. GRANOLA IMPORT RECORD
 public struct GranolaImportRecord: Sendable, Identifiable {
     public let id: String
     public let title: String
@@ -15,11 +20,13 @@ public struct GranolaImportRecord: Sendable, Identifiable {
     public var syncIdentity: String { "meeting-granola-\(id)" }
 }
 
+// MARK: - 3. GRANOLA IMPORT REPORT
 public struct GranolaImportReport: Sendable {
     public let imported: Int
     public let skipped: Int
 }
 
+// MARK: - 4. GRANOLA IMPORT ERROR
 public enum GranolaImportError: Error, LocalizedError {
     case invalid(String)
     public var errorDescription: String? {
@@ -27,6 +34,7 @@ public enum GranolaImportError: Error, LocalizedError {
     }
 }
 
+// MARK: - 5. GRANOLA IMPORT
 public enum GranolaImport {
     public static let maximumBytes = 50 * 1024 * 1024
     public static let maximumMeetings = 10_000

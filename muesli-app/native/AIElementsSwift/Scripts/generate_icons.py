@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Generate Icons
+# ───────────────────────────────────────────────────────────────
 """Generate SwiftUI paths from the checked-in Lucide subset (stdlib only).
 
 SVG endpoint arcs are converted to cubic Beziers, at most 90 degrees per segment.

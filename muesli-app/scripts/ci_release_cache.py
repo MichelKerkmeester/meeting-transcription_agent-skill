@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Ci Release Cache
+# ───────────────────────────────────────────────────────────────
 """Release-only CI cache identity, build execution, and phase measurements."""
 
 import argparse

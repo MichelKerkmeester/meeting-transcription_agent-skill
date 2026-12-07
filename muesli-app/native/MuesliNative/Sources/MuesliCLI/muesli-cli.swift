@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli CLI
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import ArgumentParser
 import Foundation
 import MuesliCore
 
+// MARK: - 2. CLI CONTEXT
 struct CLIContext {
     let supportDirectory: URL
     let databaseURL: URL
@@ -42,12 +47,14 @@ struct CLIContext {
     var store: DictationStore { DictationStore(databaseURL: databaseURL) }
 }
 
+// MARK: - 3. ERROR BODY
 struct ErrorBody: Encodable {
     let code: String
     let message: String
     let fix: String?
 }
 
+// MARK: - 4. META BODY
 struct MetaBody: Encodable {
     let schemaVersion: Int
     let generatedAt: String
@@ -57,6 +64,7 @@ struct MetaBody: Encodable {
     var hasMore: Bool? = nil
 }
 
+// MARK: - 5. SUCCESS ENVELOPE
 struct SuccessEnvelope<T: Encodable>: Encodable {
     let ok = true
     let command: String
@@ -64,6 +72,7 @@ struct SuccessEnvelope<T: Encodable>: Encodable {
     let meta: MetaBody
 }
 
+// MARK: - 6. FAILURE ENVELOPE
 struct FailureEnvelope: Encodable {
     let ok = false
     let command: String
@@ -71,6 +80,7 @@ struct FailureEnvelope: Encodable {
     let meta: MetaBody
 }
 
+// MARK: - 7. CLI ERROR
 enum CLIError: Error {
     case invalidInput(String, fix: String? = nil)
     case notFound(String, fix: String? = nil)
@@ -100,10 +110,12 @@ enum CLIError: Error {
     }
 }
 
+// MARK: - 8. TIMESTAMP STRING
 func timestampString(_ date: Date = Date()) -> String {
     ISO8601DateFormatter().string(from: date)
 }
 
+// MARK: - 9. APP BUNDLE PATH
 func appBundlePath() -> String? {
     let executableURL = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL
     let components = executableURL.pathComponents
@@ -117,6 +129,7 @@ func appBundlePath() -> String? {
     return FileManager.default.fileExists(atPath: defaultPath) ? defaultPath : nil
 }
 
+// MARK: - 10. EMIT SUCCESS
 func emitSuccess<T: Encodable>(command: String, data: T, dbPath: URL?, warnings: [String] = [], nextCursor: String? = nil, hasMore: Bool? = nil, dateEncodingStrategy: JSONEncoder.DateEncodingStrategy = .deferredToDate) {
     let envelope = SuccessEnvelope(
         command: command,
@@ -126,6 +139,7 @@ func emitSuccess<T: Encodable>(command: String, data: T, dbPath: URL?, warnings:
     emitJSON(envelope, dateEncodingStrategy: dateEncodingStrategy)
 }
 
+// MARK: - 11. EMIT FAILURE
 func emitFailure(command: String, error: ErrorBody, dbPath: URL?) {
     let envelope = FailureEnvelope(
         command: command,
@@ -135,6 +149,7 @@ func emitFailure(command: String, error: ErrorBody, dbPath: URL?) {
     emitJSON(envelope)
 }
 
+// MARK: - 12. EMIT JSON
 func emitJSON<T: Encodable>(_ value: T, dateEncodingStrategy: JSONEncoder.DateEncodingStrategy = .deferredToDate) {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -148,6 +163,7 @@ func emitJSON<T: Encodable>(_ value: T, dateEncodingStrategy: JSONEncoder.DateEn
     }
 }
 
+// MARK: - 13. ENSURE DATABASE AVAILABLE
 func ensureDatabaseAvailable(_ context: CLIContext, command: String) throws {
     guard context.store.databaseExists else {
         throw CLIError.databaseUnavailable(
@@ -157,6 +173,7 @@ func ensureDatabaseAvailable(_ context: CLIContext, command: String) throws {
     }
 }
 
+// MARK: - 14. MIGRATION WARNINGS
 /// Best-effort schema upgrade before touching the store, returning any warnings
 /// for the response envelope. The app migrates its own database at launch, but
 /// the CLI can be pointed at a database an older app version created
@@ -179,6 +196,7 @@ func migrationWarnings(_ context: CLIContext) -> [String] {
     }
 }
 
+// MARK: - 15. WITH MIGRATION
 /// Migrates, then runs a schema-dependent store operation, returning it with any
 /// migration warnings for the response envelope. When the operation fails after
 /// a failed migration, the migration error is attached as the fix so the caller
@@ -197,6 +215,7 @@ func withMigration<T>(
     }
 }
 
+// MARK: - 16. GLOBAL OPTIONS
 struct GlobalOptions: ParsableArguments {
     @Option(name: .long, help: "Override the absolute path to muesli.db.")
     var dbPath: String?
@@ -205,6 +224,7 @@ struct GlobalOptions: ParsableArguments {
     var supportDir: String?
 }
 
+// MARK: - 17. MEETING LIST ROW
 struct MeetingListRow: Encodable {
     let id: Int64
     let title: String
@@ -235,6 +255,7 @@ struct MeetingListRow: Encodable {
     }
 }
 
+// MARK: - 18. MEETING SEARCH ROW
 struct MeetingSearchRow: Encodable {
     let id: Int64
     let title: String
@@ -242,6 +263,7 @@ struct MeetingSearchRow: Encodable {
     let excerpt: String
 }
 
+// MARK: - 19. MEETING DETAIL PAYLOAD
 struct MeetingDetailPayload: Encodable {
     let id: Int64
     let title: String
@@ -288,6 +310,7 @@ struct MeetingDetailPayload: Encodable {
     }
 }
 
+// MARK: - 20. DICTATION LIST ROW
 struct DictationListRow: Encodable {
     let id: Int64
     let timestamp: String
@@ -304,6 +327,7 @@ struct DictationListRow: Encodable {
     }
 }
 
+// MARK: - 21. DICTATION DETAIL PAYLOAD
 struct DictationDetailPayload: Encodable {
     let id: Int64
     let timestamp: String
@@ -322,6 +346,7 @@ struct DictationDetailPayload: Encodable {
     }
 }
 
+// MARK: - 22. COMMAND SPEC PAYLOAD
 struct CommandSpecPayload: Encodable {
     struct SpecCommand: Encodable {
         let name: String
@@ -334,6 +359,7 @@ struct CommandSpecPayload: Encodable {
     let commands: [SpecCommand]
 }
 
+// MARK: - 23. MUESLI CLI
 @main
 struct MuesliCLI: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
@@ -429,6 +455,7 @@ struct MuesliCLI: AsyncParsableCommand {
     }
 }
 
+// MARK: - 24. SPEC COMMAND
 struct SpecCommand: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "spec", abstract: "Show all commands, usage, and examples as JSON.")
     @OptionGroup var global: GlobalOptions
@@ -438,6 +465,7 @@ struct SpecCommand: ParsableCommand {
     }
 }
 
+// MARK: - 25. INFO COMMAND
 struct InfoCommand: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "info", abstract: "Show resolved support and database paths.")
     @OptionGroup var global: GlobalOptions
@@ -467,10 +495,12 @@ struct InfoCommand: ParsableCommand {
     }
 }
 
+// MARK: - 26. MEETINGS COMMAND
 struct MeetingsCommand: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "meetings", abstract: "Inspect and update muesli meetings.", subcommands: [MeetingsListCommand.self, MeetingsGetCommand.self, MeetingsUpdateNotesCommand.self, MeetingsSearchCommand.self])
 }
 
+// MARK: - 27. MEETINGS LIST COMMAND
 struct MeetingsListCommand: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "list", abstract: "List recent meetings.")
     @OptionGroup var global: GlobalOptions
@@ -493,6 +523,7 @@ struct MeetingsListCommand: ParsableCommand {
     }
 }
 
+// MARK: - 28. MEETINGS GET COMMAND
 struct MeetingsGetCommand: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "get", abstract: "Return a full meeting record.")
     @OptionGroup var global: GlobalOptions
@@ -509,6 +540,7 @@ struct MeetingsGetCommand: ParsableCommand {
     }
 }
 
+// MARK: - 29. MEETINGS SEARCH COMMAND
 struct MeetingsSearchCommand: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "search", abstract: "Search meetings by words. Read-only.")
     @OptionGroup var global: GlobalOptions
@@ -600,6 +632,7 @@ struct MeetingsSearchCommand: ParsableCommand {
     }
 }
 
+// MARK: - 30. MEETINGS UPDATE NOTES COMMAND
 struct MeetingsUpdateNotesCommand: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "update-notes", abstract: "Replace stored meeting notes only.")
     @OptionGroup var global: GlobalOptions
@@ -646,10 +679,12 @@ struct MeetingsUpdateNotesCommand: ParsableCommand {
     }
 }
 
+// MARK: - 31. DICTATIONS COMMAND
 struct DictationsCommand: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "dictations", abstract: "Inspect muesli dictations.", subcommands: [DictationsListCommand.self, DictationsGetCommand.self])
 }
 
+// MARK: - 32. DICTATIONS LIST COMMAND
 struct DictationsListCommand: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "list", abstract: "List recent dictations.")
     @OptionGroup var global: GlobalOptions
@@ -671,6 +706,7 @@ struct DictationsListCommand: ParsableCommand {
     }
 }
 
+// MARK: - 33. DICTATIONS GET COMMAND
 struct DictationsGetCommand: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "get", abstract: "Return a full dictation record.")
     @OptionGroup var global: GlobalOptions

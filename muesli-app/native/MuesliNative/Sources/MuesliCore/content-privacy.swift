@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Content Privacy
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Local content retention policy. Independent of anonymous event consent.

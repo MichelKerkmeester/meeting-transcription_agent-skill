@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: STORE NOTARY PROFILE
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 PROFILE_NAME="${1:-${MUESLI_NOTARY_PROFILE:-MuesliNotary}}"

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Video Audio
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Maps delayed AEC output back to raw microphone capture positions (16 kHz host clock).

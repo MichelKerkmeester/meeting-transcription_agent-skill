@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Model Mirror Manifest Resolver
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. MUESLI MODEL MIRROR
 /// A pinned, public Muesli model manifest hosted at the trusted asset origin.
 ///
 /// The manifest is immutable for a released app build. It supplies the exact
@@ -12,6 +17,7 @@ public struct MuesliModelMirror: Hashable, Sendable {
     }
 }
 
+// MARK: - 3. MUESLI MODEL MIRROR MANIFEST ERROR
 /// Errors raised while validating a Muesli-hosted model manifest.
 public enum MuesliModelMirrorManifestError: Error, LocalizedError, Sendable {
     case untrustedManifestURL(URL)
@@ -45,6 +51,7 @@ public enum MuesliModelMirrorManifestError: Error, LocalizedError, Sendable {
     }
 }
 
+// MARK: - 4. MUESLI MODEL MIRROR MANIFEST RESOLVER
 /// Resolves Muesli's immutable R2-backed model manifests into downloader manifests.
 ///
 /// This deliberately accepts only the production asset origin and objects below

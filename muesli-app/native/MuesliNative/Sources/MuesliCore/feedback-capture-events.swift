@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Events
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Only pointer gestures are represented. Coordinates use the fixed display's top-left origin.

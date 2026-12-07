@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Managed ASR Model Downloads
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. MANAGED ASR MODEL PLAN
 /// A third-party ASR model whose transport is owned by Muesli.
 public struct ManagedASRModelPlan: Sendable {
     private struct CompletionMarker: Codable {
@@ -201,6 +206,7 @@ public struct ManagedASRModelPlan: Sendable {
     }
 }
 
+// MARK: - 3. MANAGED ASR MODEL PLANS
 /// Canonical cache layouts and artifact sets shared by the app and CLI.
 public enum ManagedASRModelPlans {
     private static let fluidAudioRootRelativePath = "Library/Application Support/FluidAudio/Models"
@@ -436,6 +442,7 @@ public enum ManagedASRModelPlans {
     }
 }
 
+// MARK: - 4. MANAGED ASR MODEL DOWNLOADER
 /// Bridges Hugging Face discovery to the resumable coordinator and legacy scalar UI callbacks.
 public enum ManagedASRModelDownloader {
     @TaskLocal public static var localOnly = false
@@ -750,11 +757,13 @@ public enum ManagedASRModelDownloader {
     }
 }
 
+// MARK: - 5. MANAGED ASR MODEL DELETION TOKEN
 public struct ManagedASRModelDeletionToken: Sendable {
     fileprivate let modelID: String
     fileprivate let id: UUID
 }
 
+// MARK: - 6. MANAGED ASR MODEL OPERATIONS
 private actor ManagedASRModelOperations {
     private struct Operation {
         let id: UUID
@@ -887,6 +896,7 @@ private actor ManagedASRModelOperations {
     }
 }
 
+// MARK: - 7. MANAGED ASR MODEL CANCELLATION TOKEN
 /// Explicit model cancellation must survive the small URLSession race where a
 /// manifest response completes just as its parent task is cancelled.
 private final class ManagedASRModelCancellationToken: @unchecked Sendable {
@@ -910,6 +920,7 @@ private final class ManagedASRModelCancellationToken: @unchecked Sendable {
     }
 }
 
+// MARK: - 8. MANAGED ASR SCALAR PROGRESS RELAY
 private final class ManagedASRScalarProgressRelay: @unchecked Sendable {
     private let handler: ((Double, String?) -> Void)?
 

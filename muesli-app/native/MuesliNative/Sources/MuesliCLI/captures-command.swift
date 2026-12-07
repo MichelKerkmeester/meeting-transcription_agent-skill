@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Captures Command
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import ArgumentParser
 import Foundation
 import MuesliCore
 import MuesliNativeApp
 
+// MARK: - 2. CAPTURES COMMAND
 struct CapturesCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "captures", abstract: "Inspect local Vidshot captures.",
         subcommands: [CapturesListCommand.self, CapturesGetCommand.self, CapturesFramesCommand.self, CapturesZoomCommand.self])
@@ -39,6 +44,7 @@ struct CapturesCommand: AsyncParsableCommand {
     }
 }
 
+// MARK: - 3. CAPTURE LIST ROW
 struct CaptureListRow: Encodable {
     let id: String
     let createdAtMs: Int64
@@ -51,6 +57,7 @@ struct CaptureListRow: Encodable {
         state = record.state; title = record.title; bundlePath = try store.bundleURL(id: record.id).path
     }
 }
+// MARK: - 4. CAPTURE PATHS
 struct CapturePaths: Encodable {
     let manifest: String?
     let summary: String?
@@ -59,6 +66,7 @@ struct CapturePaths: Encodable {
     let video: String?
     let audio: String?
 }
+// MARK: - 5. CAPTURE DETAIL PAYLOAD
 struct CaptureDetailPayload: Encodable {
     let id: String
     let createdAtMs: Int64
@@ -71,11 +79,13 @@ struct CaptureDetailPayload: Encodable {
     let failures: [FeedbackCaptureFailure]
     let manifest: FeedbackCaptureManifest?
 }
+// MARK: - 6. CAPTURE FRAMES PAYLOAD
 struct CaptureFramesPayload: Encodable {
     let id: String
     let contactSheet: String?
     let frames: [FeedbackCaptureKeyframe]
 }
+// MARK: - 7. CAPTURE ZOOM PAYLOAD
 struct CaptureZoomPayload: Encodable {
     struct Frame: Encodable { let index: Int; let t: Int64; let file: String }
     let id: String
@@ -89,6 +99,7 @@ struct CaptureZoomPayload: Encodable {
     let failures: [FeedbackCaptureFailure]
 }
 
+// MARK: - 8. CAPTURES READER
 struct CapturesReader {
     let store: FeedbackCaptureStore
     let context: CLIContext
@@ -234,6 +245,7 @@ struct CapturesReader {
     }
 }
 
+// MARK: - 9. CAPTURES LIST COMMAND
 struct CapturesListCommand: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "list", abstract: "List recent Vidshot captures.")
     @OptionGroup var global: GlobalOptions
@@ -249,6 +261,7 @@ struct CapturesListCommand: ParsableCommand {
         emitSuccess(command: "muesli-cli captures list", data: try reader.list(limit: limit), dbPath: context.databaseURL, warnings: reader.warnings)
     }
 }
+// MARK: - 10. CAPTURES GET COMMAND
 struct CapturesGetCommand: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "get", abstract: "Read a Vidshot summary and artifact paths.")
     @OptionGroup var global: GlobalOptions
@@ -260,6 +273,7 @@ struct CapturesGetCommand: ParsableCommand {
         emitSuccess(command: "muesli-cli captures get", data: payload, dbPath: context.databaseURL, warnings: warnings)
     }
 }
+// MARK: - 11. CAPTURES FRAMES COMMAND
 struct CapturesFramesCommand: ParsableCommand {
     static let configuration = CommandConfiguration(commandName: "frames", abstract: "Read available Vidshot screenshots.")
     @OptionGroup var global: GlobalOptions
@@ -270,6 +284,7 @@ struct CapturesFramesCommand: ParsableCommand {
         emitSuccess(command: "muesli-cli captures frames", data: payload, dbPath: context.databaseURL, warnings: warnings)
     }
 }
+// MARK: - 12. CAPTURES ZOOM COMMAND
 struct CapturesZoomCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "zoom", abstract: "Render a bounded Vidshot span with narration.")
     @OptionGroup var global: GlobalOptions

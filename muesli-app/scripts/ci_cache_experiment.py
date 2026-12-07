@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Ci Cache Experiment
+# ───────────────────────────────────────────────────────────────
 """Isolated SwiftPM release-cache benchmark; never used by the required CI gate."""
 
 import argparse

@@ -1,3 +1,7 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Transcribe Command
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import ArgumentParser
 import AVFoundation
 import FluidAudio
@@ -6,12 +10,14 @@ import MuesliCore
 import MuesliNativeApp
 import WhisperKit
 
+// MARK: - 2. TRANSCRIBE OUTPUT FORMAT
 enum TranscribeOutputFormat: String, CaseIterable, ExpressibleByArgument {
     case text
     case json
     case markdown
 }
 
+// MARK: - 3. TRANSCRIBE MODEL
 enum TranscribeModel: String, CaseIterable, ExpressibleByArgument, Encodable {
     case parakeetV3 = "parakeet-v3"
     case parakeetV2 = "parakeet-v2"
@@ -78,6 +84,7 @@ enum TranscribeModel: String, CaseIterable, ExpressibleByArgument, Encodable {
     }
 }
 
+// MARK: - 4. TRANSCRIBE JSON PAYLOAD
 struct TranscribeJSONPayload: Encodable {
     let transcript: String
     let summary: String?
@@ -120,6 +127,7 @@ struct TranscribeJSONPayload: Encodable {
     }
 }
 
+// MARK: - 5. TRANSCRIBE COMMAND
 struct TranscribeCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "transcribe",
@@ -200,6 +208,7 @@ struct TranscribeCommand: AsyncParsableCommand {
     }
 }
 
+// MARK: - 6. TRANSCRIBE JSON PAYLOAD EXTENSION
 extension TranscribeJSONPayload {
     init(_ result: MuesliAudioTranscriptionResult) {
         self.init(
@@ -215,6 +224,7 @@ extension TranscribeJSONPayload {
     }
 }
 
+// MARK: - 7. ENCODED JSON
 func encodedJSON<T: Encodable>(_ value: T) throws -> Data {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -223,12 +233,14 @@ func encodedJSON<T: Encodable>(_ value: T) throws -> Data {
     return data
 }
 
+// MARK: - 8. WRITE OUTPUT
 func writeOutput(_ text: String, to url: URL) throws {
     let directory = url.deletingLastPathComponent()
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     try Data(text.utf8).write(to: url, options: .atomic)
 }
 
+// MARK: - 9. MUESLI AUDIO TRANSCRIPTION REQUEST
 struct MuesliAudioTranscriptionRequest {
     let sourceURL: URL
     let model: TranscribeModel
@@ -242,6 +254,7 @@ struct MuesliAudioTranscriptionRequest {
     var dictionaryURL: URL? = nil
 }
 
+// MARK: - 10. MUESLI AUDIO TRANSCRIPTION RESULT
 struct MuesliAudioTranscriptionResult {
     let title: String
     let transcript: String
@@ -266,29 +279,35 @@ struct MuesliAudioTranscriptionResult {
     }
 }
 
+// MARK: - 11. PREPARED AUDIO FILE
 struct PreparedAudioFile {
     let wavURL: URL
     let durationSeconds: Double
     let deleteWhenDone: Bool
 }
 
+// MARK: - 12. AUDIO PREPARING
 protocol AudioPreparing {
     func prepareAudio(sourceURL: URL) async throws -> PreparedAudioFile
 }
 
+// MARK: - 13. AUDIO TRANSCRIBING
 protocol AudioTranscribing {
     func transcribe(wavURL: URL, model: TranscribeModel, progress: @escaping (String) -> Void) async throws -> HeadlessTranscription
 }
 
+// MARK: - 14. MEETING SUMMARIZING
 protocol MeetingSummarizing {
     func summarize(transcript: String, title: String, supportDirectory: URL) async throws -> String
 }
 
+// MARK: - 15. HEADLESS TRANSCRIPTION
 struct HeadlessTranscription {
     let text: String
     let durationSeconds: Double?
 }
 
+// MARK: - 16. MUESLI AUDIO TRANSCRIPTION PIPELINE
 struct MuesliAudioTranscriptionPipeline {
     var audioPreparer: AudioPreparing
     var transcriber: AudioTranscribing
@@ -491,6 +510,7 @@ struct MuesliAudioTranscriptionPipeline {
     }
 }
 
+// MARK: - 17. MUESLI AUDIO FILE PREPARER
 struct MuesliAudioFilePreparer: AudioPreparing {
     static let supportedExtensions: Set<String> = ["m4a", "mp4", "wav", "mp3"]
 
@@ -633,6 +653,7 @@ struct MuesliAudioFilePreparer: AudioPreparing {
     }
 }
 
+// MARK: - 18. ROUTING AUDIO TRANSCRIBER
 /// Dispatches to a per-model-family transcriber. Kept as a thin router so each
 /// transcriber stays focused on one inference shape (single-pass FluidAudio
 /// `AsrManager` batch, chunked EOU streaming, or a different FluidAudio manager
@@ -667,6 +688,7 @@ struct RoutingAudioTranscriber: AudioTranscribing {
     }
 }
 
+// MARK: - 19. NATIVE MODELS CLI TRANSCRIBER
 /// Uses the app's shipping implementations rather than duplicating their model
 /// downloads, Apple asset reservations, CoreML/MLX policy or bounded file replay.
 struct NativeModelsCLITranscriber: AudioTranscribing {
@@ -693,6 +715,7 @@ struct NativeModelsCLITranscriber: AudioTranscribing {
     }
 }
 
+// MARK: - 20. FLUID AUDIO CLI TRANSCRIBER
 actor FluidAudioCLITranscriber: AudioTranscribing {
     private var asrManager: AsrManager?
     private var loadedModel: TranscribeModel?
@@ -762,6 +785,7 @@ actor FluidAudioCLITranscriber: AudioTranscribing {
     }
 }
 
+// MARK: - 21. SENSE VOICE CLI TRANSCRIBER
 /// Wraps FluidAudio's `SenseVoiceManager` directly — a thin wrapper, same shape as
 /// the app's `SenseVoiceTranscriber` (`sense-voice-backend.swift`), reusing the app's
 /// default model cache. `int8` matches the precision the app selects by default.
@@ -795,6 +819,7 @@ actor SenseVoiceCLITranscriber: AudioTranscribing {
     }
 }
 
+// MARK: - 22. QWEN3 ASR CLI TRANSCRIBER
 /// Wraps the vendored `MuesliQwen3AsrManager` directly — a thin wrapper, same shape as
 /// the app's `Qwen3AsrTranscriber` (`qwen3-asr-backend.swift`), reusing the app's
 /// default model cache. Requires macOS 15+ for CoreML stateful decoder support,
@@ -845,6 +870,7 @@ actor Qwen3AsrCLITranscriber: AudioTranscribing {
     private var manager: Any?
 }
 
+// MARK: - 23. PARAKEET UNIFIED CLI TRANSCRIBER
 /// Offline-batch Parakeet Unified 0.6B (FastConformer-RNNT) via the managed
 /// model directory shared with the app backend.
 actor ParakeetUnifiedCLITranscriber: AudioTranscribing {
@@ -878,6 +904,7 @@ actor ParakeetUnifiedCLITranscriber: AudioTranscribing {
     }
 }
 
+// MARK: - 24. NEMOTRON35 CLI TRANSCRIBER
 /// Wraps FluidAudio's public multilingual Nemotron manager using the exact
 /// model directory maintained by the app's native Nemotron RNNT backend. The
 /// shared store prevents the app and CLI from downloading separate copies.
@@ -917,6 +944,7 @@ actor Nemotron35CLITranscriber: AudioTranscribing {
     }
 }
 
+// MARK: - 25. WHISPER CLI TRANSCRIBER
 /// Wraps the same WhisperKit API and model cache used by the app's Whisper backend.
 actor WhisperCLITranscriber: AudioTranscribing {
     private var whisperKit: WhisperKit?
@@ -973,6 +1001,7 @@ actor WhisperCLITranscriber: AudioTranscribing {
     }
 }
 
+// MARK: - 26. STREAMING EOU CLI TRANSCRIBER
 /// Feeds a WAV file through FluidAudio's Parakeet EOU streaming encoder in fixed
 /// 320ms chunks, simulating how the live meeting-caption path consumes audio in
 /// the app. This is the same model, chunk size, and cache directory as
@@ -1056,6 +1085,7 @@ actor StreamingEouCLITranscriber: AudioTranscribing {
     }
 }
 
+// MARK: - 27. CLI WAV READER
 /// Reads a prepared CLI WAV (always 16kHz mono, written by `CLIWavWriter`) back into
 /// Float32 samples for chunked streaming feed. `AVAudioFile`'s default processing
 /// format decodes PCM16 to Float32 automatically, so no manual byte parsing is needed.
@@ -1074,6 +1104,7 @@ enum CLIWavReader {
     }
 }
 
+// MARK: - 28. CLI WAV WRITER
 enum CLIWavWriter {
     static let sampleRate: UInt32 = 16_000
     static let channels: UInt16 = 1
@@ -1150,6 +1181,7 @@ enum CLIWavWriter {
     }
 }
 
+// MARK: - 29. CONFIGURED CLI MEETING SUMMARIZER
 struct ConfiguredCLIMeetingSummarizer: MeetingSummarizing {
     func summarize(transcript: String, title: String, supportDirectory: URL) async throws -> String {
         let config = CLISummaryConfig.load(from: supportDirectory)
@@ -1157,6 +1189,7 @@ struct ConfiguredCLIMeetingSummarizer: MeetingSummarizing {
     }
 }
 
+// MARK: - 30. CLI SUMMARY CONFIG
 struct CLISummaryConfig: Decodable {
     var meetingSummaryBackend = "chatgpt"
     var meetingSummaryMaxOutputTokens: Int? = nil
@@ -1270,6 +1303,7 @@ struct CLISummaryConfig: Decodable {
     }
 }
 
+// MARK: - 31. CLI SUMMARY ERROR
 enum CLISummaryError: LocalizedError {
     case unavailable(String)
     case backendFailed(String)
@@ -1283,6 +1317,7 @@ enum CLISummaryError: LocalizedError {
     }
 }
 
+// MARK: - 32. CLI SUMMARY CLIENT
 enum CLISummaryClient {
     private static let defaultOpenAIModel = "gpt-6.1-sol"
     private static let defaultAnthropicModel = "claude-sonnet-5-5"

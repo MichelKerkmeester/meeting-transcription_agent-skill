@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: MUESLI SPM CACHE
+# ───────────────────────────────────────────────────────────────
 
 # Shared SwiftPM scratch-path resolution for local Muesli builds.
 #

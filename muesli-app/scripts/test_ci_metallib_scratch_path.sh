@@ -1,4 +1,7 @@
 #!/bin/bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: TEST CI METALLIB SCRATCH PATH
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d /tmp/muesli-shard-path.XXXXXX)"

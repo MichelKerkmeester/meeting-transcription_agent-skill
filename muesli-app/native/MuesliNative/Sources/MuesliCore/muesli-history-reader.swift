@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli History Reader
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import CryptoKit
 import SQLite3
 
+// MARK: - 2. MUESLI HISTORY SOURCE
 /// A bounded, revisioned quote from an optional recap source. Raw CUA traces and
 /// unaccepted Cotypist suggestions are never part of this contract.
 public struct MuesliHistorySource: Codable, Sendable, Equatable {
@@ -20,6 +25,7 @@ public struct MuesliHistorySource: Codable, Sendable, Equatable {
     }
 }
 
+// MARK: - 3. MUESLI HISTORY READER
 /// Read-only source adapter. Uses original records, not a second search index.
 /// Construct off the main actor; queries never load an entire application's history.
 public final class MuesliHistoryReader {
@@ -53,7 +59,8 @@ public final class MuesliHistoryReader {
     private func query(_ kind: MuesliHistoryKind) throws -> String? {
         func unix(_ field: String) -> String { "round((julianday(\(field))-2440587.5)*86400.0,3)" }
         switch kind {
-        case .meetings: return nil // Uses existing revisioned meeting-passage retrieval.
+        // Uses existing revisioned meeting-passage retrieval.
+        case .meetings: return nil
         case .dictations, .commands:
             guard try exists("dictations") else { return nil }
             let source = kind == .commands ? "cua" : "dictation"

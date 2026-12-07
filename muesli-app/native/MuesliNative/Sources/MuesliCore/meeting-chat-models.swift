@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Models
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 public enum MeetingChatSelection: Codable, Equatable, Sendable {

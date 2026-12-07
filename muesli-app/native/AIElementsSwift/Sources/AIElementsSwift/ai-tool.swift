@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Tool
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 /// Execution state supplied by the host, never inferred from output text.

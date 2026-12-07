@@ -1,19 +1,28 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Benchmark Dictation Pipeline Support
+// ───────────────────────────────────────────────────────────────
 // Standalone synthetic IO/routing for benchmark_dictation_pipeline.sh. Production
 // manager, AppScoped recorder, and RouteAware recorder are compiled unmodified.
+// MARK: - 1. IMPORTS
 import CoreAudio
 import Foundation
 
+// MARK: - 2. AUDIO OUTPUT ROUTE KIND
 enum AudioOutputRouteKind { case speakerLike, headphoneLike, unknown }
+// MARK: - 3. AUDIO DUCKING MANAGING
 protocol AudioDuckingManaging: AnyObject {
     func beginDictationDucking(enabled: Bool)
     func ensureCurrentDefaultDucked()
     func restoreDictationDucking(completion: (() -> Void)?)
 }
+// MARK: - 4. AUDIO DUCKING MANAGING EXTENSION
 extension AudioDuckingManaging { func restoreDictationDucking() { restoreDictationDucking(completion: nil) } }
+// MARK: - 5. MEDIA PLAYBACK MANAGING
 protocol MediaPlaybackManaging: AnyObject {
     func beginDictationMediaPause(enabled: Bool, routeKind: AudioOutputRouteKind)
     func restoreDictationMediaPause()
 }
+// MARK: - 6. MEDIA PLAYBACK CONTROLLER
 final class MediaPlaybackController: MediaPlaybackManaging, AudioDuckingManaging {
     func beginDictationMediaPause(enabled: Bool, routeKind: AudioOutputRouteKind) {}
     func restoreDictationMediaPause() {}
@@ -21,6 +30,7 @@ final class MediaPlaybackController: MediaPlaybackManaging, AudioDuckingManaging
     func ensureCurrentDefaultDucked() {}
     func restoreDictationDucking(completion: (() -> Void)?) { completion?() }
 }
+// MARK: - 7. DICTATION AUDIO ROUTING
 protocol DictationAudioRouting: AnyObject {
     func preferredInputDeviceIDForDictation() -> AudioObjectID?
     func cachedPreferredInputDeviceIDForDictation() -> AudioObjectID?
@@ -30,6 +40,7 @@ protocol DictationAudioRouting: AnyObject {
     func refreshRouteAfterDictationSession()
     func refreshRouteCache()
 }
+// MARK: - 8. BENCHMARK ROUTING
 final class BenchmarkRouting: DictationAudioRouting {
     func preferredInputDeviceIDForDictation() -> AudioObjectID? { nil }
     func cachedPreferredInputDeviceIDForDictation() -> AudioObjectID? { nil }
@@ -39,6 +50,7 @@ final class BenchmarkRouting: DictationAudioRouting {
     func refreshRouteAfterDictationSession() {}
     func refreshRouteCache() {}
 }
+// MARK: - 9. STREAMING DICTATION RECORDING
 protocol StreamingDictationRecording: AnyObject {
     var onAudioBuffer: (([Float]) -> Void)? { get set }
     var onRecordingFailed: ((Error) -> Void)? { get set }
@@ -49,7 +61,9 @@ protocol StreamingDictationRecording: AnyObject {
     func cancel()
     func currentPower() -> Float
 }
+// MARK: - 10. STREAMING DICTATION LATENCY REPORTING
 protocol StreamingDictationLatencyReporting: AnyObject { var onLatencyEvent: ((String, Date) -> Void)? { get set } }
+// MARK: - 11. BENCHMARK INPUT
 class BenchmarkInput: StreamingDictationRecording {
     var onAudioBuffer: (([Float]) -> Void)?
     var onRecordingFailed: ((Error) -> Void)?
@@ -62,12 +76,16 @@ class BenchmarkInput: StreamingDictationRecording {
     func currentPower() -> Float { -20 }
     func emit() { onAudioBuffer?(samples) }
 }
+// MARK: - 12. AUDIO QUEUE INPUT RECORDER
 // Resolve unused production default argument constructors without opening hardware.
 final class AudioQueueInputRecorder: BenchmarkInput { init(directoryName: String) { super.init() } }
+// MARK: - 13. STREAMING MIC RECORDER
 final class StreamingMicRecorder: BenchmarkInput { init(directoryName: String) { super.init() } }
+// MARK: - 14. FALLBACK STREAMING DICTATION RECORDER
 final class FallbackStreamingDictationRecorder: BenchmarkInput {
     init(primary: StreamingDictationRecording, fallback: StreamingDictationRecording) { super.init() }
 }
+// MARK: - 15. MICROPHONE RECORDER
 final class MicrophoneRecorder {
     var preferredInputDeviceID: AudioObjectID?
     var keepsAudioGraphWarm = false
@@ -87,6 +105,7 @@ final class MicrophoneRecorder {
     func currentPower() -> Float { -20 }
 }
 
+// MARK: - 16. BENCHMARK MEASUREMENTS
 private final class BenchmarkMeasurements: @unchecked Sendable {
     private let lock = NSLock()
     var start: UInt64 = 0
@@ -119,6 +138,7 @@ private final class BenchmarkMeasurements: @unchecked Sendable {
 }
 
 #if WATCHDOG_CANDIDATE
+// MARK: - 17. BENCHMARK TELEMETRY
 private final class BenchmarkTelemetry: @unchecked Sendable {
     private let lock = NSLock()
     private let arrived = DispatchSemaphore(value: 0)
@@ -137,6 +157,7 @@ private final class BenchmarkTelemetry: @unchecked Sendable {
 }
 #endif
 
+// MARK: - 18. DICTATION PIPELINE BENCHMARK
 @main
 struct DictationPipelineBenchmark {
     static func distribution(_ values: [Double]) -> [String: Double] {

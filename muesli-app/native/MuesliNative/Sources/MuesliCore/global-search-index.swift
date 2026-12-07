@@ -1,13 +1,20 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Global Search Index
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import SQLite3
 
+// MARK: - 2. GLOBAL SEARCH ERROR
 public enum GlobalSearchError: Error { case changedSources, unavailableSources(Set<GlobalSearchKind>) }
 
+// MARK: - 3. GLOBAL SEARCH KIND
 /// Source identities remain owned by their stores. Search never becomes a second history store.
 public enum GlobalSearchKind: String, CaseIterable, Codable, Sendable {
     case dictation, meeting, command, quill, cotypist, screenHistory, chat, recap, vidshot
 }
 
+// MARK: - 4. GLOBAL SEARCH QUERY
 public struct GlobalSearchQuery: Sendable {
     public var text: String
     public var kinds: Set<GlobalSearchKind>
@@ -23,6 +30,7 @@ public struct GlobalSearchQuery: Sendable {
     }
 }
 
+// MARK: - 5. GLOBAL SEARCH RESULT
 public struct GlobalSearchResult: Identifiable, Sendable, Equatable {
     public var id: String { kind.rawValue + ":" + sourceID }
     public let kind: GlobalSearchKind
@@ -35,6 +43,7 @@ public struct GlobalSearchResult: Identifiable, Sendable, Equatable {
     public let mediaAvailable: Bool
 }
 
+// MARK: - 6. GLOBAL SEARCH INDEX
 /// Incremental lexical index for muesli.db. Construct and query on a worker, never in a view body.
 /// Time Turner continues to own its OCR index. The application combines these typed results.
 public final class GlobalSearchIndex: @unchecked Sendable {
@@ -140,7 +149,8 @@ public final class GlobalSearchIndex: @unchecked Sendable {
         let original = failure()
         // A failed statement must not have rolled back the caller's transaction.
         guard sqlite3_get_autocommit(db) == wasAutocommit else { throw original }
-        sqlite3_reset(statement) // bindings survive; the aborted statement can be retried once
+        // Bindings survive; the aborted statement can be retried once
+        sqlite3_reset(statement)
         let check = sqlite3_exec(db, "INSERT INTO global_search_fts(global_search_fts,rank) VALUES('integrity-check',1)", nil, nil, nil)
         guard check != SQLITE_OK, sqlite3_extended_errcode(db) == corruptVirtualTable else { throw original }
         func run(_ sql: String) throws {
@@ -357,7 +367,7 @@ public final class GlobalSearchIndex: @unchecked Sendable {
                 }
             }
             // OFFSET is valid only while the source set/ranking stays unchanged.
-            // Restart the entire query on mutation, including previously accepted hits.
+            // Restart the entire query on mutation, including hits already accepted.
             guard try dataVersion() == revision else { throw GlobalSearchError.changedSources }
             if batch.count < batchSize { break }
             offset += batch.count

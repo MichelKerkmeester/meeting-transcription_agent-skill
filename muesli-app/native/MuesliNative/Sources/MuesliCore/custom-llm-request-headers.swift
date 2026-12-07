@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Custom LLM Request Headers
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 public struct CustomLLMRequestHeader: Codable, Equatable, Identifiable, Sendable {

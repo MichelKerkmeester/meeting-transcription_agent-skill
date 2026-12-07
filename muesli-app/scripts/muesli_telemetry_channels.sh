@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: MUESLI TELEMETRY CHANNELS
+# ───────────────────────────────────────────────────────────────
 
 # TelemetryDeck app identifiers are public routing identifiers, not credentials.
 readonly MUESLI_TELEMETRYDECK_PRODUCTION_APP_ID="7F2B7846-1CB5-4FE6-8ABC-56F217B06A86"

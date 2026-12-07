@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Med ASR License
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// A local, versioned acknowledgement shared by the app and CLI. It is separate
@@ -34,7 +37,8 @@ public struct MedASRLicense: Sendable {
 
     /// Only explicit manual UI acceptance or the CLI's --accept action calls this.
     public func accept() throws {
-        _ = try Self.agreementText() // Fail closed if the distributed copy is missing.
+        // Fail closed if the distributed copy is missing.
+        _ = try Self.agreementText()
         let fm = FileManager.default
         try fm.createDirectory(at: recordURL.deletingLastPathComponent(), withIntermediateDirectories: true,
             attributes: [.posixPermissions: 0o700])

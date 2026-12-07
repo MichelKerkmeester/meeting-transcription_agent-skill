@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Merge Appcast Item
+# ───────────────────────────────────────────────────────────────
 import argparse
 import os
 import tempfile

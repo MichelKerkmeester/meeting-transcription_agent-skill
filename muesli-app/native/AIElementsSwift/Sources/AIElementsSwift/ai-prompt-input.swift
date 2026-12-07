@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Prompt Input
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 /// A composition surface, independent of editor technology and request state.

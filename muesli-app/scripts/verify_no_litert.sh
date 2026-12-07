@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: VERIFY NO LITERT
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 bundle="${1:?app bundle required}"
 executable="${2:?main executable name required}"

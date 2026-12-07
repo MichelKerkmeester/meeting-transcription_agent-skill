@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: VERIFY UPDATE FLOW
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
+# 1. CONFIGURATION
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 APPCAST="$ROOT/docs/appcast.xml"
 VERSION=""
@@ -13,6 +17,7 @@ SKIP_DMG=0
 REQUIRE_NOTARIZED=0
 REQUIRE_RELEASE_NOTES=0
 
+# 2. USAGE
 usage() {
   cat >&2 <<'USAGE'
 usage: scripts/verify_update_flow.sh [options]
@@ -35,6 +40,7 @@ Options:
 USAGE
 }
 
+# 3. OPTION PARSING
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --version)
@@ -92,6 +98,7 @@ done
 SHORT_VERSION="${SHORT_VERSION:-$VERSION}"
 ARTIFACT_VERSION="${ARTIFACT_VERSION:-$VERSION}"
 
+# 4. APPCAST VALIDATION
 if [[ ! -f "$APPCAST" ]]; then
   echo "ERROR: appcast not found: $APPCAST" >&2
   exit 1
@@ -208,6 +215,7 @@ if [[ "$REQUIRE_RELEASE_NOTES" == "1" ]]; then
   echo "Release notes OK."
 fi
 
+# 5. DMG VALIDATION
 if [[ "$SKIP_DMG" == "1" ]]; then
   echo "DMG checks skipped."
   exit 0
@@ -379,6 +387,7 @@ if ! DMG_CODESIGN_RESULT="$(codesign --verify --strict --verbose=2 "$DMG_PATH" 2
 fi
 echo "DMG code signature OK."
 
+# 6. NOTARIZATION
 if [[ "$REQUIRE_NOTARIZED" == "1" ]]; then
   if ! APP_SPCTL_RESULT="$(spctl -a -vv "$APP_PATH" 2>&1)"; then
     :

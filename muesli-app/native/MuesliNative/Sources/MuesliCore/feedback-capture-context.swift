@@ -1,9 +1,15 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Feedback Capture Context
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. FEEDBACK CAPTURE WORD RANGE
 public struct FeedbackCaptureWordRange: Codable, Equatable, Sendable {
     public var from: Int, to: Int
     public init(from: Int, to: Int) { self.from = from; self.to = to }
 }
+// MARK: - 3. FEEDBACK CAPTURE KEYFRAME
 public struct FeedbackCaptureKeyframe: Codable, Equatable, Sendable {
     public var index: Int
     public var t: Int64
@@ -22,10 +28,12 @@ public struct FeedbackCaptureKeyframe: Codable, Equatable, Sendable {
         self.markId = markId; self.eventIndex = eventIndex; self.said = said; self.saidRange = saidRange
     }
 }
+// MARK: - 4. FEEDBACK CAPTURE INPUT GAP
 public struct FeedbackCaptureInputGap: Codable, Equatable, Sendable {
     public var t0: Int64, t1: Int64
     public init(t0: Int64, t1: Int64) { self.t0 = t0; self.t1 = t1 }
 }
+// MARK: - 5. FEEDBACK CAPTURE CONTEXT
 public enum FeedbackCaptureContext {
     public struct Zoom: Sendable {
         public let t0: Int64, t1: Int64
@@ -122,7 +130,8 @@ public enum FeedbackCaptureContext {
                 .compactMap { clippedInk(m.strokes[$0], to: playable) }
             let retainedEnd = ink.compactMap { stroke -> Int64? in
                 guard let delta = stroke.pts.last else { return nil }
-                return stroke.t0 + Int64(delta) // clippedInk checked addition.
+                // clippedInk checked addition.
+                return stroke.t0 + Int64(delta)
             }.max()
             let time = retainedEnd == nil ? nil : (item.t0 < first || item.t1 > last ? retainedEnd : item.t1)
             reserve(time, label: "mark \(item.id)", markId: item.id)

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: OpenAI API Settings
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 public enum OpenAIAPISettings {

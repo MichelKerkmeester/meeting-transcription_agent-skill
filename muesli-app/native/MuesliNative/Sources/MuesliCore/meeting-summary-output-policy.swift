@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Summary Output Policy
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Summary output is provider-controlled unless the user explicitly requests a cap.

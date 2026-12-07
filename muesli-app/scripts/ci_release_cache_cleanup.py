@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Ci Release Cache Cleanup
+# ───────────────────────────────────────────────────────────────
 """Retain three main release snapshots, only after verifying their replacement."""
 
 import argparse

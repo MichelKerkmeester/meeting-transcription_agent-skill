@@ -1,3 +1,6 @@
+# ───────────────────────────────────────────────────────────────
+# MODULE: Dump Torch Mel
+# ───────────────────────────────────────────────────────────────
 import argparse
 import struct
 from pathlib import Path

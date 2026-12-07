@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Shortcuts Runtime
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliNativeApp
 

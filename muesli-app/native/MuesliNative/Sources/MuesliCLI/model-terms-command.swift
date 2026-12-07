@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Model Terms Command
+// ───────────────────────────────────────────────────────────────
 import ArgumentParser
 import Foundation
 import MuesliCore

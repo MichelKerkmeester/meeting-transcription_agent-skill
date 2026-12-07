@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
+# ───────────────────────────────────────────────────────────────
+# COMPONENT: RUN CI TEST SHARD
+# ───────────────────────────────────────────────────────────────
 set -euo pipefail
 
 # Benchmarks may narrow the test target locally, but CI shards must see every test.
 unset MUESLI_CLEANUP_EVALUATION_ONLY
 
+# 1. ARGUMENT PARSING
 list_filters=false
 if [[ "${1:-}" == "--list-filters" ]]; then
   list_filters=true
@@ -17,6 +21,7 @@ if [[ -z "${shard}" ]]; then
   exit 2
 fi
 
+# 2. SHARD FILTERS
 case "${shard}" in
   core)
     filters=(
@@ -297,6 +302,7 @@ case "${shard}" in
     ;;
 esac
 
+# 3. TEST ARGUMENTS
 if [[ "${list_filters}" == true ]]; then
   printf '%s\n' "${filters[@]}"
   exit 0
@@ -318,6 +324,7 @@ for filter in "${filters[@]}"; do
   args+=(--filter "${filter}")
 done
 
+# 4. BUILD AND TEST
 echo "Running ${shard} shard with ${#filters[@]} filters"
 # Nested Swift Testing bundles do not consistently discover MLX's resource
 # bundle. Build first, then supply the actual compiled library to GPU tests.
@@ -335,6 +342,7 @@ fi
 export MUESLI_MLX_EVAL_METALLIB="${metallib}"
 swift test "${args[@]}" --skip-build
 
+# 5. SHARD SPECIFIC CHECKS
 if [[ "${shard}" == meetings ]]; then
   python3 scripts/test_meeting_video_encoding.py
 fi

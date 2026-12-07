@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Store
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import SQLite3
 import CryptoKit
 
+// MARK: - 2. MEETING CHAT STORE
 /// Opens the explicitly supplied app database per operation; no shared mutable connection.
 public struct MeetingChatStore: Sendable {
     public let databaseURL: URL

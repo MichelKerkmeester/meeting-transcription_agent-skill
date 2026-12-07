@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Model Selector
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 public struct AIModelChoice: Identifiable, Equatable, Sendable {

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Dictation Store
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import SQLite3
 import CryptoKit
@@ -548,7 +551,7 @@ public final class DictationStore {
         """, db: db)
     }
 
-    // MARK: - Quill conversations
+    // MARK: - 1. QUILL CONVERSATIONS
 
     // Quill history is local-only. Deleted session identities remain as tombstones
     // so an in-flight preview or response cannot resurrect a deleted conversation.
@@ -670,7 +673,7 @@ public final class DictationStore {
         return QuillConversationRecord(id: id, sessionID: identity.0, timestamp: identity.1, turns: turns, turnCount: turnCount)
     }
 
-    // MARK: - Cotypist
+    // MARK: - 2. COTYPIST
 
     /// Cotypist typeahead history, local only (see database-schema.md). `cotypist_suggestions` has
     /// one row per suggestion shown: the suggestion and what was accepted of it, plus the sentence
@@ -1514,7 +1517,6 @@ public final class DictationStore {
             fputs("[muesli-store] meetingCounts: failed to prepare total count query\n", stderr)
         }
 
-        // Direct counts per folder.
         var directByFolder: [Int64: Int] = [:]
         var stmt2: OpaquePointer?
         let folderSQL = "SELECT folder_id, COUNT(*) FROM meetings WHERE folder_id IS NOT NULL AND deleted_at IS NULL\(originCondition) GROUP BY folder_id"
@@ -4832,7 +4834,6 @@ public final class DictationStore {
                 }
             }
 
-            // Move meetings in deleted folder to unfiled.
             var s1: OpaquePointer?
             guard sqlite3_prepare_v2(db, "UPDATE meetings SET folder_id = NULL WHERE folder_id = ?", -1, &s1, nil) == SQLITE_OK else {
                 throw lastError(db)

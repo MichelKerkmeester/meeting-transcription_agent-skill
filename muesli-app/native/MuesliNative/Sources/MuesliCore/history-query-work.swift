@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: History Query Work
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import SQLite3
 
@@ -47,7 +50,8 @@ package final class HistoryQueryWork {
             try watch.check()
             return result
         } catch {
-            try watch.check() // Preserve cancellation/limit instead of SQLITE_INTERRUPT.
+            // Preserve cancellation/limit instead of SQLITE_INTERRUPT.
+            try watch.check()
             throw error
         }
     }

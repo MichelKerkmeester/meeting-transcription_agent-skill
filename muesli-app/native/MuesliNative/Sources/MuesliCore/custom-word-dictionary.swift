@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Custom Word Dictionary
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. CUSTOM WORD DICTIONARY CODEC
 /// Portable import/export support for Muesli's personal dictionary.
 ///
 /// The portable format is a JSON array of `{word, replacement,

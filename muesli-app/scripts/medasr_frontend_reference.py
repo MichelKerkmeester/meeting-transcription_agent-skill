@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# ───────────────────────────────────────────────────────────────
+# MODULE: Medasr Frontend Reference
+# ───────────────────────────────────────────────────────────────
 """Generate independent float64 MedASR references from Google's public PCM fixture.
 
 Requires numpy. Input is 16 kHz, mono, signed PCM16. Output is local test data;

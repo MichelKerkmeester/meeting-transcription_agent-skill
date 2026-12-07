@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: AI Attachment Preview
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 /// A host-supplied, transient file preview. This component never reads files.
