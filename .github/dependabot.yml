@@ -1,0 +1,16 @@
+# Dependabot version updates for the workflow actions only. The app under
+# muesli-app/ is a fork that takes its dependencies from upstream, so its
+# packages are not listed here.
+version: 2
+updates:
+  # Workflow actions are pinned to commit SHAs, which never move on their own.
+  # This keeps them current without giving up the pin.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      github-actions:
+        patterns:
+          - "*"

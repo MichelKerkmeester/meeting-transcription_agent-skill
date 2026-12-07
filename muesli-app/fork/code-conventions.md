@@ -102,6 +102,9 @@ A file of 200 lines or more takes numbered ALL-CAPS dividers, one line each.
 
 - The form is `// MARK: - ` then the number, a full stop, a space and the label in capitals.
 - A code name in a label keeps its spelling, such as `// MARK: - 3. SETUP (indicatorHoverStyle)`. Every other word is in capitals.
+- A brand word in a label is in capitals like the rest, such as `ICLOUD BRIDGE STATE`. The brand spelling applies to header names only.
+- A label that names a type is written in capital words, not as the type name, such as `// MARK: - 2. MUESLI CONTROLLER EXTENSION`. An extension label reads `X EXTENSION`.
+- The first divider of a file may stand directly below the header, above what stood at the top, such as `// MARK: - 1. IMPORTS`. The lines it labels stay byte-identical.
 - Number from 1 in the order the file already has. The label names what follows.
 - The 257 `// MARK:` lines of the app take this form.
 - A divider labels the order the file already has. It never imposes an order. Moving a stored property, an enum case or an extension can change memberwise initializers, `CaseIterable` order and layout.

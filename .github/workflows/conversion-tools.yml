@@ -1,0 +1,40 @@
+name: Conversion Tool Tests
+
+# The fork's conversion tools prove that a convention change leaves the app's
+# logic alone. A broken tool would pass every later change unseen, so their own
+# tests run on every change to the tools. They need Python only, no macOS.
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'muesli-app/fork/**'
+      - '.github/workflows/conversion-tools.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'muesli-app/fork/**'
+      - '.github/workflows/conversion-tools.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  conversion-tools:
+    name: conversion tool tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      - name: Run the conversion tool tests
+        working-directory: muesli-app/fork/conversion
+        run: python3 -I -m unittest discover -p 'test_*.py'

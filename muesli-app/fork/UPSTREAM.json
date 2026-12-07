@@ -8,7 +8,27 @@
   "last_generated_commit": "c5f9dd3a445c022dee38649e7e7ab648b611831b",
   "patches_last_commit": "c5f9dd3a445c022dee38649e7e7ab648b611831b",
   "remove": [
+    ".cursor",
+    ".github",
+    ".openhands",
     "CLAUDE.md",
+    "docs/ci-cache-experiment.md",
+    "docs/ci-runner-routing.md",
+    "native/AIElementsSwift/.github",
+    "scripts/ci_blacksmith_cache.py",
+    "scripts/ci_cache_experiment.py",
+    "scripts/ci_release_cache.py",
+    "scripts/ci_release_cache_cleanup.py",
+    "scripts/classify_changed_files.sh",
+    "scripts/cloud-agent-install.sh",
+    "scripts/run_ci_macos_check.sh",
+    "scripts/test_ci_blacksmith_cache.py",
+    "scripts/test_ci_cache_experiment.py",
+    "scripts/test_ci_macos_check.sh",
+    "scripts/test_ci_release_cache.py",
+    "scripts/test_ci_release_cache_cleanup.py",
+    "scripts/test_ci_runner_routing.py",
+    "scripts/test_classify_changed_files.sh",
     "skills"
   ]
 }
