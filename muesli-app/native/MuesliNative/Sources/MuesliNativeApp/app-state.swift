@@ -173,7 +173,7 @@ struct ActiveMeetingAudioWarning: Equatable {
     let message: String
 }
 
-// MARK: - 15. OPENROUTER MODEL CATALOG LOAD STATE
+// MARK: - 15. OPEN ROUTER MODEL CATALOG LOAD STATE
 enum OpenRouterModelCatalogLoadState: Equatable {
     case idle
     case loading

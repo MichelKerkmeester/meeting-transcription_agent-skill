@@ -108,7 +108,7 @@ A file of 200 lines or more takes numbered ALL-CAPS dividers, one line each.
 - Number from 1 in the order the file already has. The label names what follows.
 - The 257 `// MARK:` lines of the app take this form.
 - A divider labels the order the file already has. It never imposes an order. Moving a stored property, an enum case or an extension can change memberwise initializers, `CaseIterable` order and layout.
-- A file under 200 lines keeps its `// MARK:` lines as they are.
+- A file under 200 lines keeps its `// MARK:` lines as they are. The count includes the three header lines, so a file of 199 lines before its header takes dividers.
 - A file of 200 lines or more with no `// MARK:` line gets dividers for the groups it already has, such as imports, types and extensions. A divider goes above a group. No declaration moves to fit a label.
 - A test source takes the header and the comment rules and no section dividers, whatever its length.
 - No tool writes or checks a divider. You write them, and the logic check is their only gate.

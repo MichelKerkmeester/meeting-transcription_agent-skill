@@ -520,7 +520,7 @@ enum PostInstallChecker {
 
     // MARK: - 3. ALERT HELPER
 
-    // P3: shared helper to reduce the three identical NSAlert setup blocks to one site.
+    // Shared helper to reduce the three identical NSAlert setup blocks to one site.
     @discardableResult
     private static func runAlert(
         message: String,
