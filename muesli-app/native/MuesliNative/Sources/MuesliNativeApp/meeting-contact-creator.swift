@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Contact Creator
+// ───────────────────────────────────────────────────────────────
 import Contacts
 import Foundation
 import MuesliCore

@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Neural Aec
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import DTLNAecCoreML
 import Foundation
 import os
 
+// MARK: - 2. MEETING AEC PROCESSOR
 protocol MeetingAecProcessor: AnyObject {
     var name: String { get }
     var frameSize: Int { get }
@@ -10,6 +15,7 @@ protocol MeetingAecProcessor: AnyObject {
     func processFrame(mic: [Float], reference: [Float]) throws -> [Float]
 }
 
+// MARK: - 3. MEETING AEC MODEL BUNDLE
 enum MeetingAecModelBundle {
     static let bundleName = "DTLNAecCoreML_DTLNAec512.bundle"
 
@@ -51,6 +57,7 @@ enum MeetingAecModelBundle {
     }
 }
 
+// MARK: - 4. DTLN MEETING AEC PROCESSOR
 final class DTLNMeetingAecProcessor: MeetingAecProcessor {
     let name = "dtln"
     let frameSize = 512
@@ -77,6 +84,7 @@ final class DTLNMeetingAecProcessor: MeetingAecProcessor {
     }
 }
 
+// MARK: - 5. MEETING AEC PROCESSOR SELECTION
 enum MeetingAecProcessorSelection {
     case production
     case localVQEStrict
@@ -94,6 +102,7 @@ enum MeetingAecProcessorSelection {
     }
 }
 
+// MARK: - 6. MEETING NEURAL AEC
 final class MeetingNeuralAec {
     private static let logger = Logger(subsystem: "com.muesli.native", category: "MeetingAec")
 
@@ -537,6 +546,7 @@ final class MeetingNeuralAec {
     }
 }
 
+// MARK: - 7. MEETING AEC DELAY ESTIMATOR
 struct MeetingAecDelayEstimator {
     enum Attempt {
         case result(Result)

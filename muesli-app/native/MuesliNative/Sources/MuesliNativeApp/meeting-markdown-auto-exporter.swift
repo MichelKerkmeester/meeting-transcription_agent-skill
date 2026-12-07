@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Markdown Auto Exporter
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 import Darwin
@@ -151,7 +154,7 @@ final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
         return writtenURLs
     }
 
-    // MARK: - Filename
+    // MARK: - 1. FILENAME
 
     private func writeMarkdown(
         _ markdown: String,
@@ -190,7 +193,7 @@ final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
         case file(URL)
     }
 
-    // MARK: - Destination
+    // MARK: - 2. DESTINATION
 
     /// Writes one export into the destination folder and returns its URL. A meeting
     /// that was exported before replaces its own earlier file so resuming a meeting
@@ -373,7 +376,7 @@ final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
         return true
     }
 
-    // MARK: - Export Index
+    // MARK: - 3. EXPORT INDEX
 
     /// Records the entry just written for one meeting and format. A path belongs to
     /// exactly one meeting, so any other key pointing at it is dropped, and a bounded
@@ -470,7 +473,7 @@ final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
         return fileDateFormatter.string(from: date)
     }
 
-    // MARK: - Logging
+    // MARK: - 4. LOGGING
 
     /// Blocks until all queued log writes have drained. Intended for tests that
     /// assert on log file contents after a synchronous `performExport` call.
@@ -545,7 +548,7 @@ final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
         }
     }
 
-    // MARK: - Formatters
+    // MARK: - 5. FORMATTERS
 
     private static let fileDateFormatter: DateFormatter = {
         let formatter = DateFormatter()

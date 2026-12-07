@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Screen Source Picker
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import SwiftUI
 import ScreenCaptureKit

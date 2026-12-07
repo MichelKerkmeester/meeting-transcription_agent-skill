@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Monitor
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import CoreAudio
 import Foundation
 import os
 
+// MARK: - 2. MEETING MONITOR
 @MainActor
 final class MeetingMonitor {
     var calendarEventProvider: (() -> CalendarEventContext?)?
@@ -186,11 +191,13 @@ final class MeetingMonitor {
 
 }
 
+// MARK: - 3. MEETING PROMPT UPDATE
 private enum MeetingPromptUpdate {
     case show(MeetingCandidate)
     case hide
 }
 
+// MARK: - 4. MEETING DETECTION EVALUATION CONTEXT
 private struct MeetingDetectionEvaluationContext {
     let deviceMicActive: Bool
     let cameraActive: Bool
@@ -225,6 +232,7 @@ private struct MeetingDetectionEvaluationContext {
     )
 }
 
+// MARK: - 5. MEETING MEDIA SIGNALS
 struct MeetingMediaSignals: Equatable {
     let micActive: Bool
     let cameraActive: Bool
@@ -235,6 +243,7 @@ struct MeetingMediaSignals: Equatable {
     }
 }
 
+// MARK: - 6. MEETING MEDIA SIGNAL FILTER
 enum MeetingMediaSignalFilter {
     static func apply(
         deviceMicActive: Bool,
@@ -301,6 +310,7 @@ enum MeetingMediaSignalFilter {
     }
 }
 
+// MARK: - 7. MEETING DETECTION SERVICE
 private actor MeetingDetectionService {
     private static let logger = Logger(subsystem: "com.muesli.native", category: "MeetingDetection")
 
@@ -953,6 +963,7 @@ private actor MeetingDetectionService {
     }
 }
 
+// MARK: - 8. MEETING COLLECTED SIGNALS
 private struct MeetingCollectedSignals {
     let runningApps: [RunningAppInfo]
     let browserMeetings: [BrowserMeetingContext]
@@ -962,6 +973,7 @@ private struct MeetingCollectedSignals {
     let timings: MeetingCollectionTimings
 }
 
+// MARK: - 9. MEETING COLLECTION TIMINGS
 private struct MeetingCollectionTimings {
     let browserDuration: TimeInterval
     let audioAttributionDuration: TimeInterval
@@ -970,12 +982,14 @@ private struct MeetingCollectionTimings {
     var audioAttributionMilliseconds: Int { Int(audioAttributionDuration * 1000) }
 }
 
+// MARK: - 10. AUDIO ATTRIBUTION RESULT
 struct AudioAttributionResult {
     let processes: [AudioProcessActivity]
     let duration: TimeInterval
     let startedRefresh: Bool
 }
 
+// MARK: - 11. AUDIO ATTRIBUTION SERVICE
 /// A blocked HAL observation never holds the detector actor or queues another
 /// scan. Completion is the wake-up event; reset invalidates the result without
 /// pretending the native work was cancelled.
@@ -1037,6 +1051,7 @@ actor AudioAttributionService {
     }
 }
 
+// MARK: - 12. MEETING SIGNAL COLLECTOR
 private actor MeetingSignalCollector {
     private let browserCollector = BrowserMeetingActivityCollector()
 

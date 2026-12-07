@@ -1,11 +1,17 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting System Audio Watchdog
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. MEETING SYSTEM AUDIO HEALTH KIND
 enum MeetingSystemAudioHealthKind: String, Equatable {
     case degraded = "meeting.system_audio.degraded"
     case recovered = "meeting.system_audio.recovered"
     case unrecovered = "meeting.system_audio.unrecovered"
 }
 
+// MARK: - 3. MEETING SYSTEM AUDIO HEALTH EVENT
 struct MeetingSystemAudioHealthEvent: Equatable {
     let kind: MeetingSystemAudioHealthKind
     let reason: String
@@ -13,6 +19,7 @@ struct MeetingSystemAudioHealthEvent: Equatable {
     let recoveryAttempts: Int
 }
 
+// MARK: - 4. MEETING SYSTEM AUDIO WATCHDOG
 /// Manages explicit system-audio capture failure episodes and bounded recovery.
 /// A flat IO callback stream is intentionally not treated as failure: healthy
 /// global process taps may quiesce while system output is silent, and querying

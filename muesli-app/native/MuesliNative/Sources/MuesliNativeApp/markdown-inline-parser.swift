@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Markdown Inline Parser
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Parses one line of Markdown without allowing block-level structure to

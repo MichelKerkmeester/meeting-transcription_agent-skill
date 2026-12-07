@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Contact Picker
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Contacts
 import ContactsUI

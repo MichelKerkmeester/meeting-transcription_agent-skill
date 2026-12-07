@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Source Window Locator
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import ApplicationServices
 import Foundation

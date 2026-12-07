@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Exporter
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import UniformTypeIdentifiers
 import MuesliCore
@@ -80,7 +83,7 @@ struct MeetingExporter {
         }
     }
 
-    // MARK: - Markdown composition
+    // MARK: - 1. MARKDOWN COMPOSITION
 
     static func metadataHeader(for meeting: MeetingRecord, wordCount: Int? = nil) -> String {
         var parts: [String] = []
@@ -147,7 +150,7 @@ struct MeetingExporter {
         return parts.joined(separator: "\n") + MeetingExportBranding.markdownFooter
     }
 
-    // MARK: - Write files
+    // MARK: - 2. WRITE FILES
 
     private static func writeMarkdown(_ text: String, to url: URL) {
         DispatchQueue.global(qos: .userInitiated).async {
@@ -168,9 +171,11 @@ struct MeetingExporter {
         defer { try? FileManager.default.removeItem(at: temporaryDirectory) }
         let printedURL = temporaryDirectory.appendingPathComponent("content.pdf")
         let brandedURL = temporaryDirectory.appendingPathComponent("branded.pdf")
-        let pageWidth: CGFloat = 612   // US Letter
+        // US Letter
+        let pageWidth: CGFloat = 612
         let pageHeight: CGFloat = 792
-        let margin: CGFloat = 72       // 1 inch
+        // 1 inch
+        let margin: CGFloat = 72
         let contentWidth = pageWidth - margin * 2
 
         let textView = NSTextView(frame: NSRect(x: 0, y: 0, width: contentWidth, height: pageHeight - margin * 2))
@@ -217,7 +222,7 @@ struct MeetingExporter {
         try Data(contentsOf: brandedURL).write(to: url, options: .atomic)
     }
 
-    // MARK: - Save panel
+    // MARK: - 3. SAVE PANEL
 
     static func presentSavePanel(_ panel: NSSavePanel, onSave: @escaping (URL) -> Void) {
         NSApp.activate()
@@ -234,7 +239,7 @@ struct MeetingExporter {
         }
     }
 
-    // MARK: - Markdown → NSAttributedString (no WebKit)
+    // MARK: - 4. MARKDOWN → NSAttributedString (NO WebKit)
 
     private static let bodyFont = NSFont.systemFont(ofSize: 13)
     private static let h1Font = NSFont.systemFont(ofSize: 22, weight: .bold)
@@ -324,7 +329,7 @@ struct MeetingExporter {
         return result
     }
 
-    // MARK: - Markdown → HTML (kept for tests)
+    // MARK: - 5. MARKDOWN → HTML (KEPT FOR TESTS)
 
     static func markdownToHTML(_ markdown: String) -> String {
         var htmlLines: [String] = []
@@ -396,7 +401,7 @@ struct MeetingExporter {
         return result
     }
 
-    // MARK: - Helpers
+    // MARK: - 6. HELPERS
 
     static func suggestedFilename(
         meeting: MeetingRecord,
@@ -459,7 +464,7 @@ struct MeetingExporter {
     }
 }
 
-// MARK: - Save panel format picker accessory
+// MARK: - 7. SAVE PANEL FORMAT PICKER ACCESSORY
 
 class ExportFormatAccessory: NSObject {
     let view: NSView

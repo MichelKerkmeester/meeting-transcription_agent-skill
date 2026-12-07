@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Cleanup V2 Prompt
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Inference contract for the v12 and v14 fine-tunes (same prompt contract as v10).

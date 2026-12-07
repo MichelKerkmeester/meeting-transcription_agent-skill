@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Theme
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 import MuesliCore
 import Observation
@@ -10,7 +13,7 @@ final class MuesliThemeAppearance {
 enum MuesliTheme {
     // Observable palette selection refreshes views without replacing their identity or focus.
     static let appearance = MuesliThemeAppearance()
-    // MARK: - Colors — Backgrounds (layered)
+    // MARK: - 1. COLORS — BACKGROUNDS (LAYERED)
 
     static let backgroundDeepDarkHex = 0x0B0C0E
     static let backgroundDeepLightHex = 0xF5F5F7
@@ -30,7 +33,7 @@ enum MuesliTheme {
     private static let backgroundHoverStandard = Color.adaptive(dark: backgroundHoverHex.dark, light: backgroundHoverHex.light)
     static var backgroundHover: Color { appearance.ultraDark ? Color(hex: 0x181818) : backgroundHoverStandard }
 
-    // MARK: - Surfaces (interactive elements)
+    // MARK: - 2. SURFACES (INTERACTIVE ELEMENTS)
 
     static let surfacePrimaryHex = (dark: 0x262830, light: 0xE5E5EA)
     private static let surfacePrimaryStandard = Color.adaptive(dark: surfacePrimaryHex.dark, light: surfacePrimaryHex.light)
@@ -44,7 +47,7 @@ enum MuesliTheme {
     )
     static var surfaceBorder: Color { appearance.ultraDark ? Color.white.opacity(0.28) : surfaceBorderStandard }
 
-    // MARK: - Text hierarchy
+    // MARK: - 3. TEXT HIERARCHY
 
     private static let textPrimaryStandard = Color.adaptiveAlpha(
         dark: .white, darkAlpha: 0.92,
@@ -62,7 +65,7 @@ enum MuesliTheme {
     )
     static var textTertiary: Color { appearance.ultraDark ? Color.white.opacity(0.65) : textTertiaryStandard }
 
-    // MARK: - Accent
+    // MARK: - 4. ACCENT
 
     static let defaultAccentDarkHex = 0x6BA3F7
     static let defaultAccentLightHex = 0x2563EB
@@ -102,7 +105,7 @@ enum MuesliTheme {
     static let accentShadeHover: Double = 0.08
     static let accentShadePressed: Double = 0.16
 
-    // MARK: - Semantic
+    // MARK: - 5. SEMANTIC
 
     /// Dots, waveforms, badges and borders. Use the text/fill roles below for labels.
     static let recording        = Color(hex: 0xEF4444)
@@ -149,7 +152,7 @@ enum MuesliTheme {
         Array(textSurfaceHexes(dark: dark).prefix(3))
     }
 
-    // MARK: - Typography — Nunito Sans, matching muesli.works
+    // MARK: - 6. TYPOGRAPHY — NUNITO SANS, MATCHING MUESLI.WORKS
 
     /// Text only. SF Symbols retain system fonts; code retains its monospaced design.
     static func font(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
@@ -204,7 +207,7 @@ enum MuesliTheme {
     /// Badges, keyboard hints and secondary metadata. Not for instructions, warnings or errors.
     static func metadata() -> Font { font(size: 11, weight: .medium) }
 
-    // MARK: - Spacing (4pt grid)
+    // MARK: - 7. SPACING (4PT GRID)
 
     /// Top padding for page content and for the sidebar header, so a page's heading lines up
     /// with the app name in the sidebar.
@@ -218,7 +221,7 @@ enum MuesliTheme {
     static let spacing24: CGFloat = 24
     static let spacing32: CGFloat = 32
 
-    // MARK: - Corner radii
+    // MARK: - 8. CORNER RADII
 
     static let cornerSmall: CGFloat = 6
     static let cornerMedium: CGFloat = 10
@@ -226,7 +229,7 @@ enum MuesliTheme {
     static let cornerXL: CGFloat = 20
 }
 
-// MARK: - Color Helpers
+// MARK: - 9. COLOR HELPERS
 
 extension Color {
     init(hex: Int) {

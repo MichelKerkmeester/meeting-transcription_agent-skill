@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 import UniformTypeIdentifiers
 import MuesliCore
 import AIElementsSwift
 
+// MARK: - 2. MEETING CHAT VIEW
 struct MeetingChatView: View {
     let appState: AppState
     let controller: MuesliController
@@ -887,6 +892,7 @@ struct MeetingChatView: View {
 
 }
 
+// MARK: - 3. MEETING CHAT MENTION QUERY
 /// Caret-aware UTF-16 ranges match NSTextView, including titles after emoji.
 struct MeetingChatMentionQuery: Equatable {
     let range: NSRange
@@ -911,6 +917,7 @@ struct MeetingChatMentionQuery: Equatable {
     }
 }
 
+// MARK: - 4. MEETING CHAT COMPOSER EDITOR
 /// AppKit supplies reliable caret/IME handling on the app's macOS 14 deployment target.
 private struct MeetingChatComposerEditor: NSViewRepresentable {
     enum Key { case up, down, escape, submit, tab }
@@ -1114,6 +1121,7 @@ private struct MeetingChatComposerEditor: NSViewRepresentable {
 }
 
 
+// MARK: - 5. HOVER MESSAGE ACTIONS
 /// Keep the action strip in layout so moving onto Copy never moves the message away.
 private struct HoverMessageActions<Message: View, Actions: View>: View {
     let alignment: HorizontalAlignment
@@ -1136,6 +1144,7 @@ private struct HoverMessageActions<Message: View, Actions: View>: View {
     }
 }
 
+// MARK: - 6. MEETING CHAT COPY BUTTON
 private struct MeetingChatCopyButton: View {
     let text: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1168,6 +1177,7 @@ private struct MeetingChatCopyButton: View {
     }
 }
 
+// MARK: - 7. MEETING CHAT WAITING LABEL
 /// Vary only a genuine provider-wait phase; retrieval/tool events retain their real labels.
 private struct MeetingChatWaitingLabel: View {
     let phase: String
@@ -1180,6 +1190,7 @@ private struct MeetingChatWaitingLabel: View {
     }
 }
 
+// MARK: - 8. MEETING CHAT WAITING STATUS
 enum MeetingChatWaitingStatus {
     static let phrases = ["Thinking", "Working through your question", "Preparing your answer", "Putting the answer together"]
     static func label(phase: String, elapsed: TimeInterval, phrases: [String] = MeetingChatWaitingStatus.phrases) -> String {
@@ -1189,6 +1200,7 @@ enum MeetingChatWaitingStatus {
 }
 
 
+// MARK: - 9. MEETING CHAT COMPOSER LAYOUT
 /// Measure the native font at the available width and cap long drafts for scrolling.
 enum MeetingChatComposerLayout {
     static func height(for text: String, width: CGFloat, catalog: [MuesliHistoryTask] = MuesliHistoryTask.allCases) -> CGFloat {
@@ -1203,6 +1215,7 @@ enum MeetingChatComposerLayout {
 }
 
 
+// MARK: - 10. MEETING CHAT COMPOSER TEXT SYNC
 /// Synchronize host-originated edits through NSTextView's undo registration.
 /// A different draft identity (chat switch or accepted send) is a hard boundary,
 /// including when the two drafts happen to contain identical text.
@@ -1234,6 +1247,7 @@ enum MeetingChatComposerTextSync {
     }
 }
 
+// MARK: - 11. MEETING CHAT SCOPE PRESENTATION
 /// Keep active date restrictions visible independently of attachment chips.
 enum MeetingChatScopePresentation {
     static func dateLabel(_ scope: MeetingChatScope) -> String? {

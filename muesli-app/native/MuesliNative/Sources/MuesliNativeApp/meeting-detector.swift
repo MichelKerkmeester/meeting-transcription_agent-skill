@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Detector
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 
@@ -35,7 +38,8 @@ struct CalendarEventContext {
 /// A running application on the system.
 struct RunningAppInfo {
     let bundleID: String
-    let isActive: Bool  // frontmost
+    // Frontmost
+    let isActive: Bool
 }
 
 /// Foreground desktop context captured when evaluating mic/camera activity.
@@ -106,7 +110,7 @@ final class MeetingDetector {
     /// How many consecutive idle evaluations before resetting detection state.
     static let idleResetThreshold = 10
 
-    // MARK: - Mutable state
+    // MARK: - 1. MUTABLE STATE
 
     /// Keys we've already triggered for. Prevents duplicate notifications.
     /// Calendar: "cal:<eventID>", Apps: the bundle ID.
@@ -115,7 +119,7 @@ final class MeetingDetector {
     private var suppressUntil: Date?
     private var consecutiveIdleCount = 0
 
-    // MARK: - Evaluate
+    // MARK: - 2. EVALUATE
 
     /// Returns the current meeting candidate based on system state without
     /// applying deduplication. This is useful for UI that should be derived
@@ -258,7 +262,7 @@ final class MeetingDetector {
         return nil
     }
 
-    // MARK: - Suppression
+    // MARK: - 3. SUPPRESSION
 
     func suppress(for duration: TimeInterval = 120) {
         suppressUntil = Date().addingTimeInterval(duration)
@@ -277,7 +281,7 @@ final class MeetingDetector {
         consecutiveIdleCount = 0
     }
 
-    // MARK: - Helpers
+    // MARK: - 4. HELPERS
 
     private func bestSnapshot(_ snapshot: MeetingActivitySnapshot?) -> (name: String, bundleID: String?, sourceID: String?)? {
         guard let snapshot, snapshot.bundleID != selfBundleID else { return nil }

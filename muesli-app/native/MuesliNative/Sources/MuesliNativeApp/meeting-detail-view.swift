@@ -1,21 +1,29 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Detail View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import SwiftUI
 import MuesliCore
 
+// MARK: - 2. MEETING DOCUMENT MODE
 enum MeetingDocumentMode: Hashable {
     case notes
     case transcript
 }
 
+// MARK: - 3. MEETING NOTES SOURCE
 enum MeetingNotesSource {
     case summary
     case manual
 }
 
+// MARK: - 4. RECORDING CONTENT MODE
 private enum RecordingContentMode: Hashable {
     case notes
     case live
 }
 
+// MARK: - 5. MANUAL NOTES SAVE STATUS
 private enum ManualNotesSaveStatus {
     case saved
     case saving
@@ -28,10 +36,12 @@ private enum ManualNotesSaveStatus {
     }
 }
 
+// MARK: - 6. MEETING HEADER LAYOUT
 enum MeetingHeaderLayout {
     static let contextControlHeight: CGFloat = 28
 }
 
+// MARK: - 7. COMPACT MEETING FORMATTING POLICY
 enum CompactMeetingFormattingPolicy {
     static func showsFormattingControls(for status: MeetingStatus, isPreparing: Bool) -> Bool {
         switch status {
@@ -45,6 +55,7 @@ enum CompactMeetingFormattingPolicy {
     }
 }
 
+// MARK: - 8. RESPONSIVE HORIZONTAL LAYOUT
 struct ResponsiveHorizontalLayout<Wide: View, Compact: View>: View {
     let wideIdentifier: String
     let compactIdentifier: String
@@ -63,6 +74,7 @@ struct ResponsiveHorizontalLayout<Wide: View, Compact: View>: View {
     }
 }
 
+// MARK: - 9. LIVE TRANSCRIPT SECTION
 // Wrapper views that isolate observation of liveMeetingTranscript.
 // Without these, MeetingDetailView.body would observe the property and
 // re-evaluate on every chunk (every ~5s), re-rendering the entire detail view.
@@ -84,6 +96,7 @@ private struct LiveTranscriptSection: View {
     }
 }
 
+// MARK: - 10. MEETING DETAIL VIEW
 struct MeetingDetailView: View {
     let meeting: MeetingRecord?
     let controller: MuesliController
@@ -2178,6 +2191,7 @@ struct MeetingDetailView: View {
     }
 }
 
+// MARK: - 11. VIEW EXTENSION
 private extension View {
     func recordingControlsBackground() -> some View {
         padding(5)
@@ -2203,6 +2217,7 @@ private extension View {
     }
 }
 
+// MARK: - 12. MARQUEE TITLE TEXT FIELD
 struct MarqueeTitleTextField: View {
     @Binding var text: String
     var titleSize: CGFloat = 30
@@ -2330,6 +2345,7 @@ struct MarqueeTitleTextField: View {
     }
 }
 
+// MARK: - 13. TITLE CONTAINER WIDTH PREFERENCE KEY
 private struct TitleContainerWidthPreferenceKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
 
@@ -2338,6 +2354,7 @@ private struct TitleContainerWidthPreferenceKey: PreferenceKey {
     }
 }
 
+// MARK: - 14. TITLE CONTENT WIDTH PREFERENCE KEY
 private struct TitleContentWidthPreferenceKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
 
@@ -2346,6 +2363,7 @@ private struct TitleContentWidthPreferenceKey: PreferenceKey {
     }
 }
 
+// MARK: - 15. TRANSCRIPT CHAT MESSAGE
 struct TranscriptChatMessage: Identifiable, Equatable {
     let id: Int
     let timestamp: String?
@@ -2430,6 +2448,7 @@ struct TranscriptChatMessage: Identifiable, Equatable {
     }
 }
 
+// MARK: - 16. RELATED MEETINGS SECTION
 private struct RelatedMeetingsSection: View {
     let meetingID: Int64
     let controller: MuesliController
@@ -2499,6 +2518,7 @@ private struct RelatedMeetingsSection: View {
     }
 }
 
+// MARK: - 17. MEETING TRANSCRIPT VIEW
 private struct MeetingTranscriptView: View {
     let transcript: String
     var highlightedRange: NSRange? = nil
@@ -2546,6 +2566,7 @@ private struct MeetingTranscriptView: View {
     }
 }
 
+// MARK: - 18. TRANSCRIPT CHAT BUBBLE
 struct TranscriptChatBubble: View {
     let message: TranscriptChatMessage
 

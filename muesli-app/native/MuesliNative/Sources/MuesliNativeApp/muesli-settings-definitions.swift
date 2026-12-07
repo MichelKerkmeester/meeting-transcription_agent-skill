@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Settings Definitions
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import MuesliCore
 
+// MARK: - 2. MUESLI CONTROLLER EXTENSION
 /// Canonical definitions for app controls and voice tools. Add a setting here
 /// once; MuesliSettingControl renders it and CUA discovers it automatically.
 @MainActor
@@ -35,7 +40,8 @@ extension MuesliController {
             id: "disable_anonymous_analytics", label: "Disable anonymous analytics",
             choices: [.init(id: "on", label: "On"), .init(id: "off", label: "Off")],
             read: { _ in
-                _ = self.appState.anonymousAnalyticsDisabled // Observe local preference changes.
+                // Observe local preference changes.
+                _ = self.appState.anonymousAnalyticsDisabled
                 return UserDefaults.standard.bool(forKey: TelemetryPrivacyGate.disabledKey) ? "on" : "off"
             },
             unavailable: { _ in nil },

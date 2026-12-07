@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Mic Turn Normalizer
+// ───────────────────────────────────────────────────────────────
 import FluidAudio
 import Foundation
 import NaturalLanguage

@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Templates Manager View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import UniformTypeIdentifiers
 import SwiftUI
 import MuesliCore
 
+// MARK: - 2. SKILL EDITOR DRAFT
 struct SkillEditorDraft: Identifiable {
     let id = UUID()
     var editID: String?
@@ -12,6 +17,7 @@ struct SkillEditorDraft: Identifiable {
     var importNote: String?
 }
 
+// MARK: - 3. SKILL EDITOR DRAFT EXTENSION
 extension SkillEditorDraft {
     init(importing url: URL) throws {
         let handle = try FileHandle(forReadingFrom: url)
@@ -32,6 +38,7 @@ extension SkillEditorDraft {
     }
 }
 
+// MARK: - 4. MEETING TEMPLATES MANAGER VIEW
 struct MeetingTemplatesManagerView: View {
     let appState: AppState
     let controller: MuesliController

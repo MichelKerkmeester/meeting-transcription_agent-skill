@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Recording Transcriber
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AVFoundation
 import FluidAudio
 import Foundation
 import MuesliCore
 
+// MARK: - 2. RECORDING AUDIO WINDOW READER
 /// Disk-backed reader for URL-based ASR. Only one window exists
 /// at a time; the caller must finish inference before requesting the next one.
 final class RecordingAudioWindowReader {
@@ -104,6 +109,7 @@ final class RecordingAudioWindowReader {
     }
 }
 
+// MARK: - 3. DIARIZATION PCM WINDOW READER
 /// Direct PCM reader for diarization. Holds at most one source-format window
 /// plus a small decode buffer; never writes intermediate audio files.
 final class DiarizationPCMWindowReader {
@@ -164,6 +170,7 @@ final class DiarizationPCMWindowReader {
     }
 }
 
+// MARK: - 4. RECORDED AUDIO DIARIZATION SESSION
 /// Reuses the loaded models, but never shares speaker identities across jobs.
 /// PCM is bounded to the model's native ten-second window; only lightweight
 /// speaker/timing output grows with the transcript, not audio or embeddings.
@@ -224,6 +231,7 @@ final class RecordedAudioDiarizationSession {
     }
 }
 
+// MARK: - 5. MEETING RECORDING TRANSCRIBER
 /// Reads only one bounded window at a time. Awaiting inference before the next
 /// read provides backpressure even when decoding is much faster than ASR.
 actor MeetingRecordingTranscriber {
@@ -276,6 +284,7 @@ actor MeetingRecordingTranscriber {
     }
 }
 
+// MARK: - 6. MEETING RETRANSCRIPTION PROGRESS
 struct MeetingRetranscriptionProgress: Equatable {
     enum Phase: Equatable { case preparing, transcribing, diarizing, summarizing, completed, cancelled, failed }
     var phase: Phase = .preparing
@@ -286,6 +295,7 @@ struct MeetingRetranscriptionProgress: Equatable {
     var isRunning: Bool { phase == .preparing || phase == .transcribing || phase == .diarizing || phase == .summarizing }
 }
 
+// MARK: - 7. RECORDED TRANSCRIPT DIARIZATION
 enum RecordedTranscriptDiarization {
     struct Outcome: Sendable {
         let transcript: String

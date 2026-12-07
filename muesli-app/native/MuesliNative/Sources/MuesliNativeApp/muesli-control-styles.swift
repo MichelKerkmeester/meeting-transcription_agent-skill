@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Control Styles
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import SwiftUI
 
+// MARK: - 2. MUESLI MOTION
 /// Shared motion policy: short color feedback that is removed entirely under Reduce Motion.
 enum MuesliMotion {
     static let feedback = Animation.easeOut(duration: 0.12)
@@ -32,6 +37,7 @@ enum MuesliMotion {
     }
 }
 
+// MARK: - 3. MUESLI CONTROL SHAPE
 /// The one shape a control uses for its fill, border and hit area.
 struct MuesliControlShape: InsettableShape {
     enum Form {
@@ -68,6 +74,7 @@ struct MuesliControlShape: InsettableShape {
     }
 }
 
+// MARK: - 4. MUESLI BUTTON STYLE
 /// Color feedback and restrained resting depth for muesli's custom buttons. Callers keep
 /// geometry (padding, height, width) and typography in the label; the style owns fill, border,
 /// foreground, hover, pressed, keyboard-focus and disabled colors, and makes the whole shape
@@ -115,6 +122,7 @@ struct MuesliButtonStyle: ButtonStyle {
     }
 }
 
+// MARK: - 5. MUESLI BUTTON STYLE SHORTHAND
 extension ButtonStyle where Self == MuesliButtonStyle {
     static func muesli(
         _ kind: MuesliButtonStyle.Kind,
@@ -126,6 +134,7 @@ extension ButtonStyle where Self == MuesliButtonStyle {
     }
 }
 
+// MARK: - 6. MUESLI FLOATING GLASS BUTTON STYLE
 /// Native glass is reserved for a small number of floating navigation affordances.
 /// The label owns geometry, exactly as it does in the solid control styles.
 struct MuesliFloatingGlassButtonStyle: ButtonStyle {
@@ -136,6 +145,7 @@ struct MuesliFloatingGlassButtonStyle: ButtonStyle {
     }
 }
 
+// MARK: - 7. MUESLI FLOATING GLASS CHROME
 private struct MuesliFloatingGlassChrome: View {
     let configuration: ButtonStyleConfiguration
     let shape: MuesliControlShape
@@ -170,6 +180,7 @@ private struct MuesliFloatingGlassChrome: View {
     }
 }
 
+// MARK: - 8. MUESLI PRESS COMPRESSION
 /// Visual-only press compression for custom controls. Apply after fills and borders and before
 /// `contentShape`, so the hit region keeps its full unscaled frame. Reduce Motion removes it;
 /// color feedback remains.
@@ -184,6 +195,7 @@ struct MuesliPressCompression: ViewModifier {
     }
 }
 
+// MARK: - 9. MUESLI CONTROL DEPTH
 /// Resting depth for enabled, compressing buttons: solid 1pt edges, no shadows or gradients.
 /// - `lifted` (primary, success, recording): a darker lower lip plus an inset rim in the
 ///   shade that already moves the fill away from its label, so label contrast never drops.
@@ -219,6 +231,7 @@ enum MuesliControlDepth {
     }
 }
 
+// MARK: - 10. MUESLI CONTROL STATE
 enum MuesliControlState: Equatable {
     case rest, highlighted, pressed, disabled
 
@@ -235,6 +248,7 @@ enum MuesliControlState: Equatable {
     }
 }
 
+// MARK: - 11. MUESLI BUTTON CHROME
 private struct MuesliButtonChrome: View {
     let configuration: ButtonStyleConfiguration
     let kind: MuesliButtonStyle.Kind
@@ -414,6 +428,7 @@ private struct MuesliButtonChrome: View {
     }
 }
 
+// MARK: - 12. MUESLI TEXT BUTTON
 /// A text-only action (Check again, Sign Out, Manage key…) with a 28pt target. The padding is
 /// inside the label, so the clickable area exceeds the glyphs without changing their style.
 struct MuesliTextButton: View {
@@ -443,6 +458,7 @@ struct MuesliTextButton: View {
     }
 }
 
+// MARK: - 13. VIEW ROW ACTIVATION
 extension View {
     /// Keyboard and VoiceOver activation for a gesture-driven row that cannot become a Button
     /// because it hosts nested controls, a drag source or a context menu. Pointer behavior is
@@ -460,6 +476,7 @@ extension View {
 }
 
 
+// MARK: - 14. VIEW SELECTION OUTLINE
 extension View {
     /// A structural selected cue, including in Ultra Dark where hue cannot distinguish states.
     func muesliSelectionOutline(_ selected: Bool, radius: CGFloat = MuesliTheme.cornerSmall) -> some View {

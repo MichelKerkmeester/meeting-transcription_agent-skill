@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting List Item View
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 import MuesliCore
 
@@ -143,7 +146,7 @@ struct MeetingListItemView: View {
         }
     }
 
-    // MARK: - Folder menu button
+    // MARK: - 1. FOLDER MENU BUTTON
 
     @ViewBuilder
     private var relationshipIndicators: some View {
@@ -286,7 +289,7 @@ struct MeetingListItemView: View {
         .accessibilityLabel("Delete \(record.title)")
     }
 
-    // MARK: - Formatting
+    // MARK: - 2. FORMATTING
 
     private var statusBadge: some View {
         Text(record.status.displayLabel)

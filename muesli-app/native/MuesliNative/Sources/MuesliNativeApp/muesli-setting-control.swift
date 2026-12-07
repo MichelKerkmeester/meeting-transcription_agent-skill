@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Setting Control
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 /// Settings UI and CUA consume the same definition; no separate voice binding.

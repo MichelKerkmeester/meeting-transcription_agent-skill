@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Controller
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import AVFoundation
 import CloudKit
@@ -923,7 +926,8 @@ public final class MuesliController: NSObject {
     private var computerUseLastFloatingStatus = ""
     private var computerUseTranscriptVisible = false
     private let computerUseFloatingStatusMinimumDwell: TimeInterval = 0.85
-    private var _streamingDictationController: Any?  // StreamingDictationController (macOS 15+)
+    // StreamingDictationController (macOS 15+)
+    private var _streamingDictationController: Any?
     private var isNemotron35Streaming = false
     private var nemotron35StreamingSessionID: UUID?
     private var previousStreamText = ""
@@ -2242,7 +2246,7 @@ public final class MuesliController: NSObject {
     /// Settings calls the normalizer from `onAppear`. `AppState` is `@Observable`, so any
     /// assignment, even one with an unchanged value, invalidates every view that reads
     /// it. Publishing unconditionally re-rendered the whole dashboard and fed a SwiftUI
-    /// update loop that hung the app in the 0.8.5 feature tour (#632).
+    /// update loop that hung the app in the 0.8.5 feature tour.
     private func publishMeetingTranscriptionSelection(_ backend: BackendOption, configChanged: Bool) {
         if appState.selectedMeetingTranscriptionBackend != backend {
             appState.selectedMeetingTranscriptionBackend = backend
@@ -3787,7 +3791,7 @@ public final class MuesliController: NSObject {
         dictationBackendPreparation.track(task, for: preparation)
     }
 
-    // MARK: - Dictation Provider
+    // MARK: - 1. DICTATION PROVIDER
 
     private func canChangePrimaryDictationModel() -> Bool {
         guard !dictationAudioSessionManager.hasActiveSession, dictationStartedAt == nil,
@@ -3839,7 +3843,7 @@ public final class MuesliController: NSObject {
         dictationBackendPreparation.track(task, for: preparation)
     }
 
-    // MARK: - OpenAI Dictation Configuration
+    // MARK: - 2. OPENAI DICTATION CONFIGURATION
 
     func setOpenAIDictationAPIKey(_ apiKey: String) {
         let trimmed = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -5008,7 +5012,8 @@ public final class MuesliController: NSObject {
 
             // Schedule a second "Meeting starting now" notification at event start time for pre-start prompts.
             let delay = event.startDate.timeIntervalSinceNow
-            if leadTime > 0, delay > 15 { // Only if there's enough gap after the first notification auto-dismisses
+            // Only if there's enough gap after the first notification auto-dismisses
+            if leadTime > 0, delay > 15 {
                 let eventID = event.id
                 let startDate = event.startDate
                 meetingStartingNowTimers[key]?.invalidate()
@@ -5036,7 +5041,8 @@ public final class MuesliController: NSObject {
                 }
             }
 
-            return // Show one notification at a time
+            // Show one notification at a time
+            return
         }
     }
 
@@ -5810,7 +5816,7 @@ public final class MuesliController: NSObject {
         meetingRecordingHotkeyMonitor.stop()
     }
 
-    // MARK: - Onboarding
+    // MARK: - 3. ONBOARDING
 
     func showOnboarding(resumeFrom progress: OnboardingProgress? = nil) {
         let wc = OnboardingWindowController(controller: self, resumeProgress: progress)
@@ -6030,7 +6036,7 @@ public final class MuesliController: NSObject {
         }
     }
 
-    // MARK: - Dictation Test Mode (onboarding)
+    // MARK: - 4. DICTATION TEST MODE (ONBOARDING)
 
     /// When set, handleStop routes transcribed text to this callback instead of pasting.
     /// Lifecycle sounds are suppressed, while the floating indicator stays live so
@@ -7295,7 +7301,7 @@ public final class MuesliController: NSObject {
         return originalStatus
     }
 
-    // MARK: - Meeting Editing
+    // MARK: - 5. MEETING EDITING
 
     func meetingParticipants(meetingID: Int64) async throws -> [MeetingParticipant] {
         await waitForCalendarAttendeePersistence(meetingID: meetingID)
@@ -7677,7 +7683,7 @@ public final class MuesliController: NSObject {
         return (try? dictationStore.meeting(id: id)?.manualNotes) ?? ""
     }
 
-    // MARK: - Folder Management
+    // MARK: - 6. FOLDER MANAGEMENT
 
     nonisolated static func treeOrderedFolders(_ folders: [MeetingFolder], order: [Int64]) -> [MeetingFolder] {
         let orderedFolders = folders.sorted { a, b in
@@ -7690,7 +7696,6 @@ public final class MuesliController: NSObject {
         for folder in folders {
             childrenMap[folder.parentID, default: []].append(folder)
         }
-        // Sort siblings by folderOrder index, then by id as fallback.
         for key in childrenMap.keys {
             childrenMap[key]?.sort { a, b in
                 let ai = order.firstIndex(of: a.id) ?? Int.max
@@ -8607,7 +8612,7 @@ public final class MuesliController: NSObject {
         }
     }
 
-    // MARK: - Audio File Import
+    // MARK: - 7. AUDIO FILE IMPORT
 
     private func ensureNoMeetingRetranscription() -> Bool {
         guard !isShuttingDown else { return false }
@@ -9156,7 +9161,7 @@ public final class MuesliController: NSObject {
                     }
                 }
                 // Episode-level telemetry replaces per-flap error events:
-                // exactly one degraded/recovered signal pair per degradation
+                // Exactly one degraded/recovered signal pair per degradation
                 // episode, and an error only when the meeting ends unrecovered.
                 meetingSession.onMicHealthUserMuted = { [weak self] in
                     Task { @MainActor in
@@ -11034,7 +11039,8 @@ public final class MuesliController: NSObject {
                     self.openHistoryWindow(tab: .timeTurner)
                 }, onClose: { [weak self] in self?.showPendingMeetingCompletionNotificationIfPossible() })
             if shown { defaults.set(schedule.slot, forKey: delivered) }
-        } catch { return } // Transient storage errors can be retried on the next clock tick.
+        // Transient storage errors can be retried on the next clock tick.
+        } catch { return }
     }
 
     private func checkTodoReminders() async {
@@ -14992,7 +14998,7 @@ public final class MuesliController: NSObject {
                         savedRecovery = record
                         await self.refreshFailedDictations()
                     } catch DictationRecoveryStore.Failure.noCapturedAudio {
-                        // #598's failed-start case has no captured speech to recover.
+                        // The failed-start case has no captured speech to recover.
                         recordingCleanup.preserveOriginal = false
                     } catch {
                         retainedOriginal = !Task.isCancelled && ContentPrivacy.shared.permits(privacy)
@@ -15283,7 +15289,7 @@ public final class MuesliController: NSObject {
         return "Dictation could not start. Try again in a moment."
     }
 
-    // MARK: - Marauder's Map
+    // MARK: - 8. MARAUDER'S MAP
 
     private func checkMaraudersMapActivation(_ text: String) {
         guard !config.maraudersMapUnlocked else { return }
@@ -15367,7 +15373,6 @@ public final class MuesliController: NSObject {
     }
 
     private func handleUpcomingMeeting(_ event: UpcomingMeetingEvent) {
-        // Look up end date and meeting URL from unified calendar events
         let calendarEvent = appState.upcomingCalendarEvents
             .first(where: { $0.id == event.id && $0.startDate == event.startDate })
         let calendarEndDate = calendarEvent?.endDate

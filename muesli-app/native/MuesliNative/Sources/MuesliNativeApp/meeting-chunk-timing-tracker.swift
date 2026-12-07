@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chunk Timing Tracker
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 struct MeetingChunkTimingSnapshot: Equatable, Sendable {

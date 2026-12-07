@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Models
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import Foundation
 import MuesliCore
 
+// MARK: - 2. BACKEND OPTION
 struct BackendOption: Equatable {
     struct Catalog {
         let systemManaged: [BackendOption]
@@ -531,6 +536,7 @@ struct BackendOption: Equatable {
     }
 }
 
+// MARK: - 3. NEMOTRON35 LANGUAGE
 /// Language selection for the Nemotron 3.5 multilingual backend. Maps to the
 /// model's `prompt_id` encoder input (from the FluidInference `metadata.json`
 /// `prompt_dictionary`). `auto` (101) lets the model detect the language.
@@ -663,6 +669,7 @@ enum Nemotron35Language: String, CaseIterable, Codable, Sendable {
     }
 }
 
+// MARK: - 4. QWEN3 ASR LANGUAGE
 /// Language selection for the Qwen3 ASR backend.
 /// `auto` leaves detection to the model; explicit codes pin the decoding
 /// language (the vendored manager maps them to its own prompt languages).
@@ -717,6 +724,7 @@ enum Qwen3AsrLanguage: Hashable, Sendable {
     }
 }
 
+// MARK: - 5. PARAKEET LANGUAGE
 /// Language selection for Parakeet TDT v2/v3.
 /// `auto` leaves decoding unfiltered; explicit codes enable FluidAudio's
 /// script-level token filter (v3 joint decoder; v2 ignores the hint).
@@ -808,6 +816,7 @@ enum ParakeetLanguage: String, CaseIterable, Codable, Sendable {
     }
 }
 
+// MARK: - 6. WHISPER KIT LANGUAGE
 /// Language selection for multilingual WhisperKit models.
 /// `auto` enables WhisperKit `detectLanguage`; explicit codes pin decoding language.
 enum WhisperKitLanguage: String, CaseIterable, Codable, Sendable {
@@ -1060,6 +1069,7 @@ enum WhisperKitLanguage: String, CaseIterable, Codable, Sendable {
     }
 }
 
+// MARK: - 7. MEETING LIVE CAPTION BACKEND
 enum MeetingLiveCaptionBackend: String, CaseIterable, Codable, Sendable {
     case parakeetRealtimeEOU = "parakeet_realtime_eou"
     case appleSpeech = "apple-speech"
@@ -1112,6 +1122,7 @@ enum MeetingLiveCaptionBackend: String, CaseIterable, Codable, Sendable {
     }
 }
 
+// MARK: - 8. REASONING EFFORT
 enum ReasoningEffort: String, CaseIterable, Codable, Sendable {
     case off = "none"
     case minimal
@@ -1134,6 +1145,7 @@ enum ReasoningEffort: String, CaseIterable, Codable, Sendable {
     }
 }
 
+// MARK: - 9. REASONING EFFORT POLICY
 /// Centralizes the reasoning capabilities shared by OpenAI API and ChatGPT
 /// account-backed requests. Unsupported preferences fall back to the selected
 /// model's default rather than sending an invalid API value.
@@ -1203,6 +1215,7 @@ enum ReasoningEffortPolicy {
     }
 }
 
+// MARK: - 10. SUMMARY MODEL PRESET
 struct SummaryModelPreset {
     let id: String
     let label: String
@@ -1284,10 +1297,12 @@ struct SummaryModelPreset {
     }
 }
 
+// MARK: - 11. OPEN ROUTER MODEL CATALOG
 struct OpenRouterModelCatalog: Decodable {
     let data: [OpenRouterModel]
 }
 
+// MARK: - 12. OPEN ROUTER MODEL SELECTION
 enum OpenRouterModelSelection {
     static func persistedModelID(for selectedID: String) -> String {
         selectedID.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1305,6 +1320,7 @@ enum OpenRouterModelSelection {
     }
 }
 
+// MARK: - 13. OPEN ROUTER MODEL
 struct OpenRouterModel: Decodable {
     let id: String
     let name: String
@@ -1351,6 +1367,7 @@ struct OpenRouterModel: Decodable {
     }
 }
 
+// MARK: - 14. OPEN ROUTER MODEL EXTENSION
 extension OpenRouterModel {
     var producesOnlyText: Bool {
         guard let outputModalities = architecture?.outputModalities else {
@@ -1380,6 +1397,7 @@ extension OpenRouterModel {
     }
 }
 
+// MARK: - 15. OPEN ROUTER MODEL CATALOG FILTER
 enum OpenRouterModelCatalogFilter {
     private static let minimumSummaryContextLength = 100_000
 
@@ -1412,6 +1430,7 @@ enum OpenRouterModelCatalogFilter {
     }
 }
 
+// MARK: - 16. MEETING SUMMARY BACKEND OPTION EXTENSION
 extension MeetingSummaryBackendOption {
     var modelKeyPath: WritableKeyPath<AppConfig, String> {
         switch self {
@@ -1453,6 +1472,7 @@ extension MeetingSummaryBackendOption {
     }
 }
 
+// MARK: - 17. MEETING SUMMARY BACKEND OPTION
 struct MeetingSummaryBackendOption: Equatable {
     let backend: String
     let label: String
@@ -1515,6 +1535,7 @@ struct MeetingSummaryBackendOption: Equatable {
     }
 }
 
+// MARK: - 18. CUSTOM LLM FORMAT
 enum CustomLLMFormat: String, Codable, CaseIterable {
     case openAI = "openai"
     case anthropic = "anthropic"
@@ -1529,6 +1550,7 @@ enum CustomLLMFormat: String, Codable, CaseIterable {
     }
 }
 
+// MARK: - 19. POST PROCESSOR OPTION
 struct PostProcessorOption: Identifiable, Equatable {
     enum InputFormat: Hashable {
         /// The existing Muesli/Qwen cleanup prompt, which users may customize.
@@ -1755,6 +1777,7 @@ struct PostProcessorOption: Identifiable, Equatable {
     }
 }
 
+// MARK: - 20. TRANSCRIPT CLEANUP PROMPT PRESET
 struct TranscriptCleanupPromptPreset: Identifiable, Equatable {
     let id: String
     let name: String
@@ -1762,6 +1785,7 @@ struct TranscriptCleanupPromptPreset: Identifiable, Equatable {
     let isCustom: Bool
 }
 
+// MARK: - 21. CUSTOM TRANSCRIPT CLEANUP PROMPT
 struct CustomTranscriptCleanupPrompt: Codable, Equatable, Identifiable {
     var id: String
     var name: String
@@ -1774,6 +1798,7 @@ struct CustomTranscriptCleanupPrompt: Codable, Equatable, Identifiable {
     }
 }
 
+// MARK: - 22. TRANSCRIPT CLEANUP PROMPTS
 enum TranscriptCleanupPrompts {
     static let defaultID = "default"
 
@@ -1797,6 +1822,7 @@ enum TranscriptCleanupPrompts {
     }
 }
 
+// MARK: - 23. DICTIONARY SUGGESTION
 struct DictionarySuggestion: Codable, Equatable, Identifiable, Sendable {
     let id: UUID
     var observed: String
@@ -1886,6 +1912,7 @@ struct DictionarySuggestion: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+// MARK: - 24. INDICATOR HOVER STYLE
 enum IndicatorHoverStyle: String, Codable, CaseIterable {
     case classic = "classic"
     case shortcutPill = "shortcut_pill"
@@ -1898,6 +1925,7 @@ enum IndicatorHoverStyle: String, Codable, CaseIterable {
     }
 }
 
+// MARK: - 25. INDICATOR ANCHOR
 enum IndicatorAnchor: String, Codable, CaseIterable {
     case notch = "notch"
     case topLeading = "top_leading"
@@ -1926,6 +1954,7 @@ enum IndicatorAnchor: String, Codable, CaseIterable {
     }
 }
 
+// MARK: - 26. HOTKEY CONFIG
 struct HotkeyConfig: Codable, Equatable {
     var keyCode: UInt16 = 61
     var label: String = "Right Option"
@@ -2072,12 +2101,14 @@ struct HotkeyConfig: Codable, Equatable {
     }
 }
 
+// MARK: - 27. ONBOARDING CAPABILITY
 enum OnboardingCapability: String, Codable, CaseIterable, Hashable {
     case voiceNotes = "voice_notes"
     case dictation
     case meetings
 }
 
+// MARK: - 28. ONBOARDING USE CASE
 enum OnboardingUseCase: String, Codable, CaseIterable {
     case voiceNotes = "voice_notes"
     case dictation = "dictation"
@@ -2165,6 +2196,7 @@ enum OnboardingUseCase: String, Codable, CaseIterable {
     }
 }
 
+// MARK: - 29. APP APPEARANCE MODE
 enum AppAppearanceMode: String, CaseIterable {
     case light, system, dark, ultraDark = "ultra_dark"
 
@@ -2198,6 +2230,7 @@ enum AppAppearanceMode: String, CaseIterable {
     }
 }
 
+// MARK: - 30. COTYPIST SUGGESTION LENGTH
 /// How much Cotypist suggests at once.
 enum CotypistSuggestionLength: String, Codable, CaseIterable {
     case word, phrase, sentence
@@ -2219,6 +2252,7 @@ enum CotypistSuggestionLength: String, Codable, CaseIterable {
     }
 }
 
+// MARK: - 31. COTYPIST FREQUENCY
 /// How sure the model must be before Cotypist shows anything.
 enum CotypistFrequency: String, Codable, CaseIterable {
     case fewer, balanced, more
@@ -2232,6 +2266,7 @@ enum CotypistFrequency: String, Codable, CaseIterable {
     }
 }
 
+// MARK: - 32. COTYPIST WORD PAUSE
 /// How long a pause inside a word before Cotypist completes it.
 enum CotypistWordPause: String, Codable, CaseIterable {
     case fast, normal, relaxed
@@ -2253,10 +2288,12 @@ enum CotypistWordPause: String, Codable, CaseIterable {
     }
 }
 
+// MARK: - 33. LEGACY AUTO STOP CODING KEY
 private enum LegacyAutoStopCodingKey: String, CodingKey {
     case zoomMeetingAutoStopEnabled = "zoom_meeting_auto_stop_enabled"
 }
 
+// MARK: - 34. APP CONFIG
 struct AppConfig: Codable, Equatable {
     var dictationHotkey: HotkeyConfig = .default
     var enablePushToTalk: Bool = true
@@ -2398,7 +2435,8 @@ struct AppConfig: Codable, Equatable {
     var quilSoundEnabled: Bool = true
     var pauseMediaDuringDictation: Bool = false
     var muteSystemAudioDuringDictation: Bool = false
-    var recordingColorHex: String = "1e1e2e"   // Catppuccin Mocha base, without #
+    // Catppuccin Mocha base, without #
+    var recordingColorHex: String = "1e1e2e"
     var menuBarIcon: String = "muesli"
     var showHotkeyInMenuBar: Bool = true
     var showNextMeetingInMenuBar: Bool = true
@@ -3045,6 +3083,7 @@ struct AppConfig: Codable, Equatable {
     }
 }
 
+// MARK: - 35. WINDOW FRAME
 struct WindowFrame: Codable, Equatable {
     let x: Double
     let y: Double
@@ -3052,6 +3091,7 @@ struct WindowFrame: Codable, Equatable {
     let height: Double
 }
 
+// MARK: - 36. CG POINT CODABLE
 struct CGPointCodable: Codable, Equatable {
     let x: Double
     let y: Double
@@ -3086,6 +3126,7 @@ struct CGPointCodable: Codable, Equatable {
     }
 }
 
+// MARK: - 37. DICTATION STATE
 enum DictationState: String {
     case idle
     case preparing
@@ -3093,6 +3134,7 @@ enum DictationState: String {
     case transcribing
 }
 
+// MARK: - 38. APP CONFIG EXTENSION
 extension AppConfig {
     var timeTurnerRetentionPolicy: VisualMemoryRetentionPolicy {
         VisualMemoryRetentionPolicy(screenshotDays: timeTurnerScreenshotRetention == "forever" ? nil : (Int(timeTurnerScreenshotRetention) ?? 7),

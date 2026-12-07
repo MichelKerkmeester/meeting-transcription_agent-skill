@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Contact Identity
+// ───────────────────────────────────────────────────────────────
 import Contacts
 import Foundation
 import MuesliCore

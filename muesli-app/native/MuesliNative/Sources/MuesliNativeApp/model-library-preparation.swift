@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Model Library Preparation
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Transfers remain independent; only memory-heavy library validation is serialized.

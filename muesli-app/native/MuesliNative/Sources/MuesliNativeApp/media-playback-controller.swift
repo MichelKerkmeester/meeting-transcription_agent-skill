@@ -1,12 +1,18 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Media Playback Controller
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import Darwin
 import Foundation
 
+// MARK: - 2. MEDIA PLAYBACK MANAGING
 protocol MediaPlaybackManaging: AnyObject {
     func beginDictationMediaPause(enabled: Bool, routeKind: AudioOutputRouteKind)
     func restoreDictationMediaPause()
 }
 
+// MARK: - 3. MEDIA PLAYBACK STATE
 /// Actual playback state of the system now-playing application, as opposed to
 /// `AudioOutputActivityStatus`, which only reflects whether an app's audio
 /// output pipeline is running. Browsers and most video players keep their
@@ -27,6 +33,7 @@ enum MediaPlaybackState: Equatable, CustomStringConvertible {
     }
 }
 
+// MARK: - 4. MEDIA PLAYBACK CLIENT
 protocol MediaPlaybackClient {
     /// Whether the current now-playing application is actually producing audio.
     /// `.unknown` is returned when the signal cannot be obtained.
@@ -34,6 +41,7 @@ protocol MediaPlaybackClient {
     func sendMediaPlayPauseToggle()
 }
 
+// MARK: - 5. MEDIA PLAYBACK CONTROLLER
 final class MediaPlaybackController: MediaPlaybackManaging {
     private enum PauseState: Equatable {
         case idle
@@ -131,6 +139,7 @@ final class MediaPlaybackController: MediaPlaybackManaging {
     }
 }
 
+// MARK: - 6. SYSTEM MEDIA PLAYBACK CLIENT
 final class SystemMediaPlaybackClient: MediaPlaybackClient {
     private let nowPlaying = NowPlayingMediaRemoteClient()
 
@@ -164,6 +173,7 @@ final class SystemMediaPlaybackClient: MediaPlaybackClient {
     }
 }
 
+// MARK: - 7. NOW PLAYING MEDIA REMOTE CLIENT
 /// Reads the system now-playing playback state through the private MediaRemote
 /// framework, loaded lazily via `dlsym`. MediaRemote tracks the application
 /// that owns the current "now playing" info and exposes whether it is actually

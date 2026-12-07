@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli ICloud Sync Engine
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import CloudKit
 import Foundation
 import MuesliCore
 import Security
 
+// MARK: - 2. ICLOUD SYNC KIND COUNTS
 struct ICloudSyncKindCounts: Equatable {
     private(set) var dictations = 0
     private(set) var meetings = 0
@@ -21,6 +26,7 @@ struct ICloudSyncKindCounts: Equatable {
     }
 }
 
+// MARK: - 3. ICLOUD SYNC RESULT
 struct ICloudSyncResult: Equatable {
     let uploaded: ICloudSyncKindCounts
     let downloaded: ICloudSyncKindCounts
@@ -28,28 +34,33 @@ struct ICloudSyncResult: Equatable {
     let syncedAt: Date
 }
 
+// MARK: - 4. ICLOUD ZONE CHANGES PAGE
 private struct ICloudZoneChangesPage {
     let records: [CKRecord]
     let serverChangeToken: CKServerChangeToken
     let moreComing: Bool
 }
 
+// MARK: - 5. ICLOUD QUERY PAGE
 private struct ICloudQueryPage {
     let records: [CKRecord]
     let cursor: CKQueryOperation.Cursor?
 }
 
+// MARK: - 6. ICLOUD CHANGED RECORDS
 private struct ICloudChangedRecords {
     let records: [CKRecord]
     let finalToken: CKServerChangeToken?
 }
 
+// MARK: - 7. ICLOUD CHANGE TOKEN STORE
 protocol ICloudChangeTokenStore {
     func loadToken() -> CKServerChangeToken?
     func saveToken(_ token: CKServerChangeToken)
     func clearToken()
 }
 
+// MARK: - 8. USER DEFAULTS ICLOUD CHANGE TOKEN STORE
 final class UserDefaultsICloudChangeTokenStore: ICloudChangeTokenStore {
     private let defaults: UserDefaults
     private let key: String
@@ -83,6 +94,7 @@ final class UserDefaultsICloudChangeTokenStore: ICloudChangeTokenStore {
     }
 }
 
+// MARK: - 9. MUESLI BRIDGE DEVICE SNAPSHOT
 struct MuesliBridgeDeviceSnapshot: Equatable {
     let deviceID: String
     let platform: String
@@ -91,6 +103,7 @@ struct MuesliBridgeDeviceSnapshot: Equatable {
     let lastSeenAt: Date
 }
 
+// MARK: - 10. MUESLI BRIDGE DEVICE IDENTITY
 enum MuesliBridgeDeviceIdentity {
     private static let localDeviceIDKey = "muesli.sync.bridge.localDeviceID.v1"
     private static let localDeviceNameKey = "muesli.sync.bridge.localDeviceName.v1"
@@ -249,6 +262,7 @@ enum MuesliBridgeDeviceIdentity {
     }
 }
 
+// MARK: - 11. ICLOUD SYNC ACCOUNT ERROR
 private enum ICloudSyncAccountError: LocalizedError {
     case noAccount
     case restricted
@@ -269,6 +283,7 @@ private enum ICloudSyncAccountError: LocalizedError {
     }
 }
 
+// MARK: - 12. ICLOUD SYNC DEADLINE ERROR
 enum ICloudSyncDeadlineError: LocalizedError, Equatable {
     case operationTimedOut
 
@@ -277,6 +292,7 @@ enum ICloudSyncDeadlineError: LocalizedError, Equatable {
     }
 }
 
+// MARK: - 13. ICLOUD SYNC CALLBACK GATE
 private final class ICloudSyncCallbackGate<Value>: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<Value, Error>?
@@ -384,6 +400,7 @@ private final class ICloudSyncCallbackGate<Value>: @unchecked Sendable {
     }
 }
 
+// MARK: - 14. ICLOUD SYNC CALLBACK DEADLINE
 enum ICloudSyncCallbackDeadline {
     static let defaultTimeout: TimeInterval = 60
 
@@ -413,6 +430,7 @@ enum ICloudSyncCallbackDeadline {
     }
 }
 
+// MARK: - 15. MUESLI ICLOUD SYNC ENGINE
 final class MuesliICloudSyncEngine {
     enum Schema {
         static let containerIdentifier = "iCloud.com.mueslihq.muesli"

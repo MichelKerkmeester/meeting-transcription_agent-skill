@@ -1,12 +1,18 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Microphone Activity Observer
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import CoreAudio
 import Foundation
 
+// MARK: - 2. MICROPHONE ACTIVITY SNAPSHOT
 struct MicrophoneActivitySnapshot: Equatable {
     var deviceID: AudioDeviceID = 0
     var isActive: Bool? = nil
     var isMuted: Bool? = nil
 }
 
+// MARK: - 3. MICROPHONE ACTIVITY MONITOR
 @MainActor
 final class MicrophoneActivityMonitor {
     private(set) var snapshot = MicrophoneActivitySnapshot()
@@ -49,12 +55,14 @@ final class MicrophoneActivityMonitor {
     }
 }
 
+// MARK: - 4. MICROPHONE ACTIVITY OBSERVING
 protocol MicrophoneActivityObserving: AnyObject, Sendable {
     var onActivityChanged: ((MicrophoneActivitySnapshot) -> Void)? { get set }
     func start()
     func stop()
 }
 
+// MARK: - 5. CORE AUDIO MICROPHONE ACTIVITY OBSERVER
 /// HAL listener registration, device reads and removal share one worker queue.
 /// The owning monitor only posts events to MainActor and never waits for HAL.
 final class CoreAudioMicrophoneActivityObserver: MicrophoneActivityObserving, @unchecked Sendable {

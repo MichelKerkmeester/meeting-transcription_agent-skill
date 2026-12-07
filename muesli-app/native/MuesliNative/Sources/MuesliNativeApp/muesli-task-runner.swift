@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Task Runner
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import MuesliCore
 
+// MARK: - 2. MUESLI NATIVE TASK
 /// A task supplies policy and source operations; the runner owns provider execution.
 /// Closures are attempt-local. Persistence and navigation remain with the caller.
 @MainActor
@@ -23,16 +28,19 @@ struct MuesliNativeTask<Call, Output> {
     var validateContext: () async throws -> Void = {}
 }
 
+// MARK: - 3. MUESLI TASK TOOL OUTPUT
 struct MuesliTaskToolOutput {
     let text: String
     var images: [ChatImageInput] = []
 }
 
+// MARK: - 4. MUESLI TASK STEP
 enum MuesliTaskStep<Output> {
     case next
     case finished(Output)
 }
 
+// MARK: - 5. MUESLI TASK RUNNER
 /// Shared execution engine for interactive and button-triggered tasks. Source
 /// scope, evidence validation and final output shape belong to their adapters.
 @MainActor

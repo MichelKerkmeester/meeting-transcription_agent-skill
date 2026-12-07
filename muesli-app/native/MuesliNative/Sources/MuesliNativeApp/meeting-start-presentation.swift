@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Start Presentation
+// ───────────────────────────────────────────────────────────────
 enum MeetingStartPresentation: Equatable {
     case foregroundNotes
     case backgroundPill

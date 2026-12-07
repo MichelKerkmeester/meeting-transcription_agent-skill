@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Managed Cleanup Model
+// ───────────────────────────────────────────────────────────────
 import CryptoKit
 import Foundation
 import MuesliCore

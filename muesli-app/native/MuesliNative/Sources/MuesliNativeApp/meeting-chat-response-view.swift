@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Response View
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 import MuesliCore
 import AIElementsSwift

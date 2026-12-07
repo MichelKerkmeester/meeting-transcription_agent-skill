@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Settings Options
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 struct MeetingDetectionAppOption: Identifiable {

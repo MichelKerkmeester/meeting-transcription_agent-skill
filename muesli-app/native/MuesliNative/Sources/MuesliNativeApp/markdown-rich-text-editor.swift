@@ -1,12 +1,18 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Markdown Rich Text Editor
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import SwiftUI
 
+// MARK: - 2. NS ATTRIBUTED STRING KEY EXTENSION
 private extension NSAttributedString.Key {
     static let muesliMarkdownStrong = NSAttributedString.Key("com.muesli.markdown.strong")
     static let muesliMarkdownEmphasis = NSAttributedString.Key("com.muesli.markdown.emphasis")
     static let muesliMarkdownCode = NSAttributedString.Key("com.muesli.markdown.code")
 }
 
+// MARK: - 3. MARKDOWN EDITOR COMMAND
 struct MarkdownEditorCommand: Equatable {
     enum Kind: Equatable {
         case heading
@@ -19,6 +25,7 @@ struct MarkdownEditorCommand: Equatable {
     let kind: Kind
 }
 
+// MARK: - 4. MARKDOWN RICH TEXT EDITOR
 struct MarkdownRichTextEditor: NSViewRepresentable {
     @Binding var text: String
     @Binding var command: MarkdownEditorCommand?
@@ -652,6 +659,7 @@ struct MarkdownRichTextEditor: NSViewRepresentable {
     }
 }
 
+// MARK: - 5. PLACEHOLDER TEXT VIEW
 private final class PlaceholderTextView: NSTextView {
     var placeholder: String = "" {
         didSet { needsDisplay = true }
@@ -672,6 +680,7 @@ private final class PlaceholderTextView: NSTextView {
     }
 }
 
+// MARK: - 6. ARRAY EXTENSION
 private extension Array where Element == NSValue {
     func clamped(to stringLength: Int) -> [NSValue] {
         map { value in
@@ -683,6 +692,7 @@ private extension Array where Element == NSValue {
     }
 }
 
+// MARK: - 7. NS STRING EXTENSION
 private extension NSString {
     func paragraphRanges(for range: NSRange) -> [NSRange] {
         let safeRange = NSRange(location: min(range.location, length), length: min(range.length, max(length - range.location, 0)))

@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Summary Client
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import MuesliCore
 import os
 
+// MARK: - 2. MEETING SUMMARY ERROR
 enum MeetingSummaryError: LocalizedError {
     case notConfigured(backend: String)
     case backendFailed(backend: String, statusCode: Int?, message: String)
@@ -29,6 +34,7 @@ enum MeetingSummaryError: LocalizedError {
     }
 }
 
+// MARK: - 3. MEETING SUMMARY LOG
 /// Only fixed categories may enter summary logs; provider and nested error text stays in the UI.
 enum MeetingSummaryLog {
     static func category(for error: Error) -> String {
@@ -47,6 +53,7 @@ enum MeetingSummaryLog {
     }
 }
 
+// MARK: - 4. ANTHROPIC MODEL POLICY
 enum AnthropicModelPolicy {
     static let titleMaxOutputTokens = 1_024
     static let cleanupMaxOutputTokens = 12_000
@@ -61,6 +68,7 @@ enum AnthropicModelPolicy {
     }
 }
 
+// MARK: - 5. MEETING SUMMARY RETRY POLICY
 enum MeetingSummaryRetryPolicy {
     static let defaultRetryCount = 3
     static let maximumRetryCount = 5
@@ -188,6 +196,7 @@ enum MeetingSummaryRetryPolicy {
     }
 }
 
+// MARK: - 6. MEETING SUMMARY CLIENT
 enum MeetingSummaryClient {
     private static let logger = Logger(subsystem: "com.muesli.native", category: "MeetingSummary")
     private static let openAIURL = URL(string: "https://api.openai.com/v1/responses")!

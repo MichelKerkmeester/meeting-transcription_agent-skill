@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Template File Operations
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 

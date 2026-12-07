@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Marauders Map Countdown Controller
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import AppKit
 

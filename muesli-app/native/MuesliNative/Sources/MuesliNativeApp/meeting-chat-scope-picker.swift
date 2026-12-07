@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Scope Picker
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 import AIElementsSwift
 import MuesliCore

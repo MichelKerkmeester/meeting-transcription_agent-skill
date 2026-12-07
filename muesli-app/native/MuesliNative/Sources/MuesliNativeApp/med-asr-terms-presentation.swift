@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Med ASR Terms Presentation
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import MuesliCore
 import Observation

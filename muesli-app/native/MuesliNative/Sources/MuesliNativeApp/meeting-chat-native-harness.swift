@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Native Harness
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import CoreFoundation
 import MuesliCore

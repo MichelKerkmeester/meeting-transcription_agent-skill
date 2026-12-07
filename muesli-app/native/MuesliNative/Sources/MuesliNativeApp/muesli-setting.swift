@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Setting
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 @MainActor
@@ -122,7 +125,7 @@ enum MuesliSettings {
         guard setting.read(config()) == choice.id else {
             throw Failure.rejected("Could not change \(setting.label). Check its requirements in Settings.")
         }
-        // ConfigStore.save historically logs write errors. Read the file back so
+        // ConfigStore.save logs write errors. Read the file back so
         // a disk failure or a setter refusing a change cannot produce green Done.
         do {
             guard setting.read(try persistedConfig()) == choice.id else {

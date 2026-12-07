@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Capture Shutdown
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Native shutdowns run independently. A deadline releases finalization, while

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Controller + Dictation Formatting
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import UniformTypeIdentifiers
 

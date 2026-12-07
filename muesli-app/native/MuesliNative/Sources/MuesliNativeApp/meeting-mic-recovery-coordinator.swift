@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Mic Recovery Coordinator
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. MEETING MIC HEALTH EPISODE KIND
 enum MeetingMicHealthEpisodeKind: String, Equatable {
     case degraded = "meeting.microphone.degraded"
     case recovered = "meeting.microphone.recovered"
@@ -11,17 +16,20 @@ enum MeetingMicHealthEpisodeKind: String, Equatable {
     case userMuted = "meeting.microphone.user_muted"
 }
 
+// MARK: - 3. MEETING MIC HANDOFF OUTCOME
 enum MeetingMicHandoffOutcome: String, Equatable, Sendable {
     case promoted
     case timedOut = "timed_out"
     case failed = "failed"
 }
 
+// MARK: - 4. MEETING MIC RECOVERY TRIGGER
 struct MeetingMicRecoveryTrigger: Equatable {
     let reason: String
     let requiresNonZeroSamples: Bool
 }
 
+// MARK: - 5. MEETING MIC EPISODE CONTEXT
 /// Privacy-safe coarse context attached to episode telemetry: no audio, device
 /// names, or user content — only enum/classification-level fields.
 struct MeetingMicEpisodeContext: Equatable {
@@ -30,6 +38,7 @@ struct MeetingMicEpisodeContext: Equatable {
     var selectedInputResolved: Bool?
 }
 
+// MARK: - 6. MEETING MIC HEALTH EPISODE EVENT
 struct MeetingMicHealthEpisodeEvent: Equatable {
     let kind: MeetingMicHealthEpisodeKind
     let episodeID: UUID
@@ -46,6 +55,7 @@ struct MeetingMicHealthEpisodeEvent: Equatable {
     let context: MeetingMicEpisodeContext
 }
 
+// MARK: - 7. RECENT MEETING IDENTITY GATE
 /// Bounded authorization set for episode telemetry callbacks. Sessions emit
 /// their terminal event while stopping/discarding — after the controller's
 /// active-meeting identity has moved on — and more than one recently stopped
@@ -75,6 +85,7 @@ struct RecentMeetingIdentityGate {
     }
 }
 
+// MARK: - 8. MEETING MIC RECOVERY COORDINATOR
 /// Turns the raw mic-health state stream into one episode per degradation and
 /// drives bounded same-route recovery attempts while a meeting is degraded.
 ///

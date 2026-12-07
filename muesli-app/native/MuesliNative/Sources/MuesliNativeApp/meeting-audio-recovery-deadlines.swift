@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Audio Recovery Deadlines
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// A finite set of checks after positive route/failure evidence. No idle timer,

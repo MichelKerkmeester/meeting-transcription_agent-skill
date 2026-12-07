@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Text Generation Client
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import MuesliCore
 
+// MARK: - 2. MEETING TEXT GENERATION REQUEST
 struct MeetingTextGenerationRequest {
     let system: String
     let user: String
@@ -12,6 +17,7 @@ struct MeetingTextGenerationRequest {
     var images: [ChatImageInput] = []
 }
 
+// MARK: - 3. MEETING TEXT GENERATING
 protocol MeetingTextGenerating: Sendable {
     func generate(_ request: MeetingTextGenerationRequest) async throws -> String
     func generateConversationTitle(_ request: MeetingTextGenerationRequest) async throws -> String?
@@ -21,6 +27,7 @@ protocol MeetingTextGenerating: Sendable {
     func generateNative(_ request: MeetingNativeToolRequest) async throws -> MeetingNativeToolResponse
 }
 
+// MARK: - 4. MEETING TEXT GENERATING EXTENSION
 extension MeetingTextGenerating {
     func preparedForChat(config: AppConfig) async throws -> any MeetingTextGenerating { self }
     func chatContextTokens(config: AppConfig) -> Int? { nil }
@@ -32,6 +39,7 @@ extension MeetingTextGenerating {
     func generateConversationTitle(_ request: MeetingTextGenerationRequest) async throws -> String? { nil }
 }
 
+// MARK: - 5. MEETING TEXT GENERATION ERROR
 enum MeetingTextGenerationError: Error, LocalizedError {
     case missingConnection, invalidEndpoint, failed(Int), emptyResponse
     var errorDescription: String? {
@@ -44,6 +52,7 @@ enum MeetingTextGenerationError: Error, LocalizedError {
     }
 }
 
+// MARK: - 6. MEETING TEXT GENERATION CLIENT
 struct MeetingTextGenerationClient: MeetingTextGenerating {
     var gemmaCapabilities: GemmaChatCapabilities?
     var localChatCapabilities: LocalChatCapabilities?

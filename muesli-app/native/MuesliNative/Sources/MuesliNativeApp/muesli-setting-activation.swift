@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Setting Activation
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Canonical dependencies for a preference whose effect depends on an active model.

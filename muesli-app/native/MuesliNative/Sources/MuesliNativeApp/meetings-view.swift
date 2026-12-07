@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meetings View
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 import MuesliCore
 
@@ -472,7 +475,7 @@ struct MeetingsView: View {
         .accessibilityLabel("Start a new meeting")
     }
 
-    // MARK: - Coming Up
+    // MARK: - 1. COMING UP
 
     private struct UpcomingEventGroup: Identifiable {
         let id: String

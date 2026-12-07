@@ -1,8 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Med ASR Backend
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 @preconcurrency import CoreML
 import FluidAudio
 import Foundation
 import MuesliCore
 
+// MARK: - 2. MED ASR COREML RUNTIME
 actor MedASRCoreMLRuntime {
     private let model: MLModel
     private let compiledURL: URL
@@ -101,6 +106,7 @@ actor MedASRCoreMLRuntime {
     }
 }
 
+// MARK: - 3. MED ASR TRANSCRIBER
 /// Owns preparation/warmup independently of selection and library downloads.
 actor MedASRTranscriber {
     struct Runtime: Sendable {

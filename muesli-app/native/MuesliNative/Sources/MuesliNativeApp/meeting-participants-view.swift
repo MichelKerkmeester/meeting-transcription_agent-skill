@@ -1,15 +1,23 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Participants View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Contacts
 import MuesliCore
 
+// MARK: - 2. PARTICIPANT SUGGESTION PRIVACY
 enum ParticipantSuggestionPrivacy {
     static let disclosure = "AI may send part of this meeting to your provider."
 }
+// MARK: - 3. UI IMPORTS
 import SwiftUI
 
+// MARK: - 4. NOTIFICATION NAME EXTENSION
 extension Notification.Name {
     static let meetingParticipantsDidChange = Notification.Name("MuesliMeetingParticipantsDidChange")
 }
 
+// MARK: - 5. MEETING PARTICIPANTS VIEW
 struct MeetingParticipantsView: View {
     let meetingID: Int64
     let controller: MuesliController

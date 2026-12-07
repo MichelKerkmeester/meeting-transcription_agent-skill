@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Recording Player View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AVFoundation
 import CryptoKit
 import SwiftUI
 
+// MARK: - 2. RECORDING WAVEFORM DATA
 private struct RecordingWaveformData: Equatable {
     static let defaultBucketCount = 512
     private static let cacheMagic = Data("MWF1".utf8)
@@ -91,6 +96,7 @@ private struct RecordingWaveformData: Equatable {
     }
 }
 
+// MARK: - 3. RECORDING WAVEFORM CACHE FILES
 enum RecordingWaveformCacheFiles {
     enum SweepResult: Equatable {
         case completed(removed: Int)
@@ -259,6 +265,7 @@ enum RecordingWaveformCacheFiles {
     }
 }
 
+// MARK: - 4. RECORDING WAVEFORM CACHE
 private actor RecordingWaveformCache {
     static let shared = RecordingWaveformCache()
 
@@ -293,6 +300,7 @@ private actor RecordingWaveformCache {
     }
 }
 
+// MARK: - 5. DATA EXTENSION
 private extension Data {
     mutating func appendLittleEndian<T: FixedWidthInteger>(_ value: T) {
         var littleEndian = value.littleEndian
@@ -313,6 +321,7 @@ private extension Data {
     }
 }
 
+// MARK: - 6. MEETING RECORDING PLAYER VIEW
 struct MeetingRecordingPlayerView: View {
     let recordingPath: String
 
@@ -469,6 +478,7 @@ struct MeetingRecordingPlayerView: View {
     }
 }
 
+// MARK: - 7. RECORDING WAVEFORM VIEW
 private struct RecordingWaveformView: View {
     let peaks: [UInt8]
     let progress: CGFloat

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Notification Controller
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import QuartzCore
 import Foundation
@@ -200,14 +203,12 @@ final class MeetingNotificationController {
             cardView.addSubview(iconView)
         }
 
-        // Title label
         let titleLabel = NSTextField(labelWithString: title)
         titleLabel.font = titleFont
         titleLabel.textColor = .white
         titleLabel.frame = NSRect(x: textX, y: 32, width: 144, height: 18)
         cardView.addSubview(titleLabel)
 
-        // Subtitle label
         let subtitleLabel = NSTextField(labelWithString: subtitle)
         subtitleLabel.font = subtitleFont
         subtitleLabel.textColor = NSColor.white.withAlphaComponent(0.55)
@@ -595,7 +596,7 @@ private final class HoverAwareView: NSView {
     }
 }
 
-// MARK: - Meeting Platform Detection
+// MARK: - 1. MEETING PLATFORM DETECTION
 
 enum MeetingPlatform: Equatable {
     case zoom

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli Accent Palette
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import Foundation
 import SwiftUI

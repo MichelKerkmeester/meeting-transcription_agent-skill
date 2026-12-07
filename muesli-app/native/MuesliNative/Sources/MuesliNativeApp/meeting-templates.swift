@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Templates
+// ───────────────────────────────────────────────────────────────
 import MuesliCore
 
 typealias MeetingTemplates = MuesliCore.MeetingTemplates

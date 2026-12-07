@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Marauders Map Detector
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Detects the Marauder's Map activation phrase in transcribed text.
@@ -17,14 +20,12 @@ enum MaraudersMapDetector {
 
     private static func normalize(_ text: String) -> String {
         var result = text.lowercased()
-        // Strip punctuation
         let punctuation = CharacterSet.punctuationCharacters
             .union(.init(charactersIn: "\"'\u{2018}\u{2019}\u{201C}\u{201D}"))
         result = result.unicodeScalars
             .filter { !punctuation.contains($0) }
             .map { String($0) }
             .joined()
-        // Collapse whitespace
         result = result.components(separatedBy: .whitespaces)
             .filter { !$0.isEmpty }
             .joined(separator: " ")

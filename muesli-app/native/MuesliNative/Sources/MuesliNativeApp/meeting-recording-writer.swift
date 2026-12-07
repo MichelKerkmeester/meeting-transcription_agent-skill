@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Recording Writer
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AVFoundation
 import Foundation
 import os
 
+// MARK: - 2. MEETING RECORDING RECOVERY REFERENCE
 /// Local-only recovery metadata stored beside retained audio until database
 /// finalization succeeds. No transcript or meeting title is duplicated here.
 struct MeetingRecordingRecoveryReference: Codable {
@@ -45,6 +50,7 @@ struct MeetingRecordingRecoveryReference: Codable {
     }
 }
 
+// MARK: - 3. MEETING RECORDING FILE FORMAT
 enum MeetingRecordingFileFormat: String, CaseIterable, Sendable {
     case m4a
     case wav
@@ -72,11 +78,13 @@ enum MeetingRecordingFileFormat: String, CaseIterable, Sendable {
     }
 }
 
+// MARK: - 4. MEETING RECORDING STOP RESULT
 struct MeetingRecordingStopResult {
     let recordingURL: URL?
     let error: Error?
 }
 
+// MARK: - 5. MEETING RECORDING WRITER
 final class MeetingRecordingWriter: FeedbackCaptureAudioWriting {
     private final class ExportSessionBox: @unchecked Sendable {
         let session: AVAssetExportSession

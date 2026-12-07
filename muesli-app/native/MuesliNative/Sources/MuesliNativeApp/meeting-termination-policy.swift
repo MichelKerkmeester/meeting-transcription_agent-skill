@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Termination Policy
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 enum MeetingTerminationState: Equatable {

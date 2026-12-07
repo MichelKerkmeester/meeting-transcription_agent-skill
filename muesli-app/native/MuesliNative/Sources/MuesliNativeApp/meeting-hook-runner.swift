@@ -1,10 +1,16 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Hook Runner
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import os
 
+// MARK: - 2. MEETING HOOK DISPATCHING
 protocol MeetingHookDispatching {
     func dispatchCompletedMeetingHook(meetingID: Int64, completedAt: Date, details: MeetingHookDetails?, config: AppConfig)
 }
 
+// MARK: - 3. MEETING HOOK EVENT
 struct MeetingHookEvent: Codable, Equatable {
     let schemaVersion: Int
     let event: String
@@ -17,6 +23,7 @@ struct MeetingHookEvent: Codable, Equatable {
     var source: String? = nil
 }
 
+// MARK: - 4. MEETING HOOK DETAILS
 struct MeetingHookDetails: Equatable, Sendable {
     let title: String
     let startedAt: Date
@@ -24,6 +31,7 @@ struct MeetingHookDetails: Equatable, Sendable {
     let source: String
 }
 
+// MARK: - 5. BOUNDED OUTPUT BUFFER
 private final class BoundedOutputBuffer {
     private let capacity: Int
     private let queue = DispatchQueue(label: "com.muesli.native.meeting-hook-output-buffer")
@@ -51,6 +59,7 @@ private final class BoundedOutputBuffer {
     }
 }
 
+// MARK: - 6. MEETING HOOK RUNNER
 final class MeetingHookRunner: MeetingHookDispatching {
     private static let logger = Logger(subsystem: "com.muesli.native", category: "MeetingHook")
     private static let maxLoggedStandardErrorBytes = 4096

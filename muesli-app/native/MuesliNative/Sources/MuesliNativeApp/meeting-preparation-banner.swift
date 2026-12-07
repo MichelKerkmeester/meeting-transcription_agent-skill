@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Preparation Banner
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 
 struct MeetingPreparationBanner: View {

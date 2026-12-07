@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Session Diagnostics
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import FluidAudio
 import Foundation
 import os
 
+// MARK: - 2. AUDIO SAMPLE STATS SNAPSHOT
 struct AudioSampleStatsSnapshot: Codable {
     let sampleCount: Int
     let zeroSampleCount: Int
@@ -9,6 +14,7 @@ struct AudioSampleStatsSnapshot: Codable {
     let peak: Double
 }
 
+// MARK: - 3. AUDIO SAMPLE STATS
 struct AudioSampleStats: Codable {
     private(set) var sampleCount = 0
     private(set) var zeroSampleCount = 0
@@ -51,6 +57,7 @@ struct AudioSampleStats: Codable {
     }
 }
 
+// MARK: - 4. SYSTEM AUDIO CAPTURE DIAGNOSTICS SNAPSHOT
 struct SystemAudioCaptureDiagnosticsSnapshot: Codable {
     let backend: String
     let callbackCount: Int
@@ -65,10 +72,12 @@ struct SystemAudioCaptureDiagnosticsSnapshot: Codable {
     let postConversion: AudioSampleStatsSnapshot
 }
 
+// MARK: - 5. SYSTEM AUDIO DIAGNOSTICS PROVIDING
 protocol SystemAudioDiagnosticsProviding {
     var diagnosticsSnapshot: SystemAudioCaptureDiagnosticsSnapshot { get }
 }
 
+// MARK: - 6. MEETING AEC DIAGNOSTICS SNAPSHOT
 struct MeetingAecDiagnosticsSnapshot: Codable {
     let ready: Bool
     /// Active AEC backend name (`localvqe`, `dtln`, or nil when unloaded).
@@ -88,6 +97,7 @@ struct MeetingAecDiagnosticsSnapshot: Codable {
     let delaySkipHistory: [MeetingAecDelaySkip]
 }
 
+// MARK: - 7. MEETING AEC DIAGNOSTICS SNAPSHOT EXTENSION
 extension MeetingAecDiagnosticsSnapshot {
     private enum CodingKeys: String, CodingKey {
         case ready
@@ -125,6 +135,7 @@ extension MeetingAecDiagnosticsSnapshot {
     }
 }
 
+// MARK: - 8. MEETING AEC DELAY OBSERVATION
 struct MeetingAecDelayObservation: Codable {
     let delayMs: Int
     let appliedDelayMs: Int
@@ -135,12 +146,14 @@ struct MeetingAecDelayObservation: Codable {
     let candidateScores: [MeetingAecDelayCandidateScore]
 }
 
+// MARK: - 9. MEETING AEC DELAY CANDIDATE SCORE
 struct MeetingAecDelayCandidateScore: Codable {
     let delayMs: Int
     let score: Double
     let comparedFrames: Int
 }
 
+// MARK: - 10. MEETING AEC DELAY SKIP
 struct MeetingAecDelaySkip: Codable {
     let reason: String
     let micSamplesReceived: Int
@@ -155,6 +168,7 @@ struct MeetingAecDelaySkip: Codable {
     let systemPeak: Double?
 }
 
+// MARK: - 11. MEETING SESSION DIAGNOSTICS
 final class MeetingSessionDiagnostics {
     struct ChunkStats: Codable {
         let successful: Int
@@ -465,7 +479,8 @@ final class MeetingSessionDiagnostics {
               !system.samples.isEmpty
         else { return nil }
 
-        let frameSize = 320 // 20ms at 16kHz
+        // 20ms at 16kHz
+        let frameSize = 320
         let micEnvelope = rmsEnvelope(samples: rawMic.samples, frameSize: frameSize)
         let systemEnvelope = rmsEnvelope(samples: system.samples, frameSize: frameSize)
         guard !micEnvelope.isEmpty, !systemEnvelope.isEmpty else { return nil }

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Join Default Action
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 /// Which of the three join actions is armed on the primary button of the meeting

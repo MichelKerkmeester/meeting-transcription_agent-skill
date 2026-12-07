@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Citation View
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 import MuesliCore
 import AIElementsSwift

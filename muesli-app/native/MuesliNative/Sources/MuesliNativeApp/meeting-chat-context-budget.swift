@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Context Budget
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import MuesliCore
 
+// MARK: - 2. MEETING CHAT CONTEXT BUDGET
 /// Tokenizer-independent estimate: ceil(ASCII bytes / 3) + non-ASCII UTF-8
 /// bytes + a message envelope. Conservative for ordinary prose, but approximate,
 /// NOT an upper bound (code/unusual encodings can tokenize more densely). Include

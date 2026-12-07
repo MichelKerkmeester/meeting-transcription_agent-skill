@@ -1,9 +1,14 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Assertion Auto Stop
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 import Darwin
 import Foundation
 import IOKit.pwr_mgt
 import Network
 
+// MARK: - 2. MEETING AUTO STOP FACTS
 /// Facts for one recording. An unavailable observation is never evidence of an end.
 struct MeetingAutoStopFacts {
     enum Network: Equatable { case unknown, available, unavailable }
@@ -78,6 +83,7 @@ struct MeetingAutoStopFacts {
     }
 }
 
+// MARK: - 3. MEETING ASSERTION TARGET
 enum MeetingAssertionTarget: Equatable, Sendable {
     case zoom, teams, webex
     case browser(bundleID: String)
@@ -107,6 +113,7 @@ enum MeetingAssertionTarget: Equatable, Sendable {
     }
 }
 
+// MARK: - 4. MEETING ASSERTION READER
 enum MeetingAssertionReader {
     /// Conservative calendar-start check. A failed snapshot is unknown, not idle.
     static func hasAnySupportedMeetingAssertion() -> Bool? {
@@ -148,6 +155,7 @@ enum MeetingAssertionReader {
     }
 }
 
+// MARK: - 5. MEETING CONNECTIVITY PROBE
 enum MeetingConnectivityProbe {
     static let endpoint = URL(string: "https://connectivitycheck.gstatic.com/generate_204")!
 
@@ -172,6 +180,7 @@ enum MeetingConnectivityProbe {
     }
 }
 
+// MARK: - 6. MEETING AUTO STOP OBSERVER
 @MainActor
 final class MeetingAutoStopObserver {
     typealias AssertionReader = @MainActor (MeetingAssertionTarget) async -> Bool?

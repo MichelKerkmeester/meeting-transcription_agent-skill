@@ -1,16 +1,23 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Muesli CK Sync Engine
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import CloudKit
 import CryptoKit
 import Foundation
 import MuesliCore
 
+// MARK: - 2. MUESLI CK SYNC PENDING STATE
 protocol MuesliCKSyncPendingState: AnyObject, Sendable {
     var pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange] { get }
     func add(pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange])
     func remove(pendingRecordZoneChanges: [CKSyncEngine.PendingRecordZoneChange])
 }
 
+// MARK: - 3. CK SYNC ENGINE STATE CONFORMANCE
 extension CKSyncEngine.State: MuesliCKSyncPendingState {}
 
+// MARK: - 4. MUESLI CK SYNC INTENT
 struct MuesliCKSyncIntent: OptionSet, Sendable {
     let rawValue: UInt8
 
@@ -19,11 +26,13 @@ struct MuesliCKSyncIntent: OptionSet, Sendable {
     static let manual: Self = [.outgoing, .incoming]
 }
 
+// MARK: - 5. MUESLI CK SYNC REQUEST
 struct MuesliCKSyncRequest: Sendable, Equatable {
     let intent: MuesliCKSyncIntent
     let userInitiated: Bool
 }
 
+// MARK: - 6. MUESLI CK SYNC REQUEST QUEUE
 struct MuesliCKSyncRequestQueue: Sendable {
     private(set) var intent: MuesliCKSyncIntent = []
     private(set) var isUserInitiated = false
@@ -51,6 +60,7 @@ struct MuesliCKSyncRequestQueue: Sendable {
     }
 }
 
+// MARK: - 7. MUESLI CK SYNC OPERATION
 enum MuesliCKSyncOperation {
     static func run(
         intent: MuesliCKSyncIntent,
@@ -80,6 +90,7 @@ enum MuesliCKSyncOperation {
     }
 }
 
+// MARK: - 8. MUESLI CK SYNC PREPARATION STATE
 struct MuesliCKSyncPreparationState: Sendable {
     private(set) var isPrepared = false
 
@@ -94,16 +105,19 @@ struct MuesliCKSyncPreparationState: Sendable {
     }
 }
 
+// MARK: - 9. MUESLI CK SYNC FAILED RECORD SAVE
 struct MuesliCKSyncFailedRecordSave: Sendable {
     let record: CKRecord
     let error: CKError
 }
 
+// MARK: - 10. MUESLI CK SYNC RECORD BATCH
 struct MuesliCKSyncRecordBatch: Sendable {
     let recordsToSave: [CKRecord]
     let staleChanges: [CKSyncEngine.PendingRecordZoneChange]
 }
 
+// MARK: - 11. MUESLI CK SYNC ERROR
 enum MuesliCKSyncError: Error, Equatable, LocalizedError {
     case differentProductionAccount
     case legacyAccountNeedsReconnection
@@ -118,11 +132,13 @@ enum MuesliCKSyncError: Error, Equatable, LocalizedError {
     }
 }
 
+// MARK: - 12. MUESLI CK SYNC LEGACY SCOPE MIGRATION
 struct MuesliCKSyncLegacyScopeMigration: Sendable, Equatable {
     let accountScopeKey: String
     let stateKey: String
 }
 
+// MARK: - 13. MUESLI CK SYNC ENGINE
 /// Owns the single CKSyncEngine instance for Muesli's private text-record zone.
 ///
 /// SQLite's `sync_dirty` flags remain the durable outbox. Before every send we

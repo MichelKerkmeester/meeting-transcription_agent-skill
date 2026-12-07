@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Attachment Preview
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import SwiftUI
 import AIElementsSwift

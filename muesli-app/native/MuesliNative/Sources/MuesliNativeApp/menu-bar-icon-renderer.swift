@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Menu Bar Icon Renderer
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AppKit
 
+// MARK: - 2. MENU BAR ICON RENDERER
 enum MenuBarIconRenderer {
 
     private static let displaySize = NSSize(width: 18, height: 18)

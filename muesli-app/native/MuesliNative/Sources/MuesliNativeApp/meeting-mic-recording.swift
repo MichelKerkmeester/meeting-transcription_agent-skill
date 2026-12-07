@@ -1,12 +1,18 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Mic Recording
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import CoreAudio
 import Foundation
 import os
 
+// MARK: - 2. MEETING MIC RECORDER KIND
 enum MeetingMicRecorderKind: String, Codable, Equatable {
     case systemDefaultStreaming
     case appScopedAudioQueue
 }
 
+// MARK: - 3. MEETING MIC ROUTE DIAGNOSTICS SNAPSHOT
 struct MeetingMicRouteDiagnosticsSnapshot: Codable, Equatable {
     let outputRouteKind: String
     let outputIsAmbiguousBluetooth: Bool
@@ -21,12 +27,14 @@ struct MeetingMicRouteDiagnosticsSnapshot: Codable, Equatable {
 
 }
 
+// MARK: - 4. MEETING MIC RECORDER DIAGNOSTICS SNAPSHOT
 struct MeetingMicRecorderDiagnosticsSnapshot: Codable, Equatable {
     let recorderKind: MeetingMicRecorderKind
     let preferredInputDeviceID: AudioObjectID?
     let route: MeetingMicRouteDiagnosticsSnapshot?
 }
 
+// MARK: - 5. MEETING MIC RECOVERY REQUEST RESULT
 /// Result of a same-route recovery request. The distinction matters to the
 /// coordinator's accounting: a busy recorder is back-pressure (in-flight
 /// handoff already covers the episode), while an unavailable recorder cannot
@@ -37,6 +45,7 @@ enum MeetingMicRecoveryRequestResult: Equatable {
     case unavailable
 }
 
+// MARK: - 6. MEETING MIC RECORDING
 protocol MeetingMicRecording: AnyObject {
     var preferredInputDeviceID: AudioObjectID? { get set }
     /// The input owned by the current capture graph, not a pending handoff.
@@ -78,6 +87,7 @@ protocol MeetingMicRecording: AnyObject {
     func requestHealthRecovery(_ trigger: MeetingMicRecoveryTrigger) -> MeetingMicRecoveryRequestResult
 }
 
+// MARK: - 7. MEETING MIC RECORDING EXTENSION
 extension MeetingMicRecording {
     var activeInputDeviceID: AudioObjectID? { preferredInputDeviceID }
     func setSampleAdmissionCheck(_ check: @escaping () -> Bool) {}
@@ -89,6 +99,7 @@ extension MeetingMicRecording {
     func requestHealthRecovery(_ trigger: MeetingMicRecoveryTrigger) -> MeetingMicRecoveryRequestResult { .unavailable }
 }
 
+// MARK: - 8. STREAMING MEETING MIC RECORDER ADAPTER
 final class StreamingMeetingMicRecorderAdapter: MeetingMicRecording {
     var hasBufferedSampleAdmission: Bool {
         (recorder as? BufferedMicrophoneAdmissionControlling)?.hasBufferedSampleAdmission ?? false
@@ -193,6 +204,7 @@ final class StreamingMeetingMicRecorderAdapter: MeetingMicRecording {
     }
 }
 
+// MARK: - 9. ROUTE AWARE MEETING MIC RECORDER
 final class RouteAwareMeetingMicRecorder: MeetingMicRecording {
     enum ActiveRecorderKind: Equatable { case systemDefault, appScoped }
     var activeInputDeviceID: AudioObjectID? {
@@ -511,7 +523,7 @@ final class RouteAwareMeetingMicRecorder: MeetingMicRecording {
                 return result
             }
             // Poison every child synchronously, before any async cancellation:
-            // a handoff worker that slipped past the pending-candidate guard
+            // A handoff worker that slipped past the pending-candidate guard
             // must find start() permanently rejected, never merely delayed.
             invalidateChildrenForTeardown(children)
             return (children.0, children.1, takeUnusedSeedRecorders())
@@ -521,7 +533,7 @@ final class RouteAwareMeetingMicRecorder: MeetingMicRecording {
         // mid-start self-stops via the post-start invalidation check before
         // start() returns. Do NOT call its stop() synchronously here: that
         // contends on the recorder's graph lock, which a blocked startup may
-        // hold, and would stall meeting teardown behind it (#322 class).
+        // hold, and would stall meeting teardown behind it.
         // Disposal stays on the async cleanup queue.
         cancelAsync(resources.pending)
         cancelAsync(resources.unused)
@@ -1024,6 +1036,7 @@ final class RouteAwareMeetingMicRecorder: MeetingMicRecording {
     }
 }
 
+// MARK: - 10. ACTIVE RECORDER KIND DIAGNOSTICS
 private extension RouteAwareMeetingMicRecorder.ActiveRecorderKind {
     var diagnosticsKind: MeetingMicRecorderKind {
         switch self {

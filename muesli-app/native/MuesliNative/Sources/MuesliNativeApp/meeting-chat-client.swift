@@ -1,7 +1,13 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Client
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import MuesliCore
 
+// MARK: - 2. MEETING CHAT PROMPT
 struct MeetingChatPrompt { let system: String; let user: String; var totalUTF8Bytes: Int { system.utf8.count + user.utf8.count } }
+// MARK: - 3. MEETING CHAT ANSWER
 struct MeetingChatAnswer {
     let markdown: String
     let citations: [MeetingChatCitation]
@@ -9,6 +15,7 @@ struct MeetingChatAnswer {
     let coverage: MeetingChatCoverage
 }
 
+// MARK: - 4. MEETING CHAT TOOL CALL
 enum MeetingChatToolCall: Sendable, Equatable {
     case library(ChatLibraryCall)
     case readSkill(String)
@@ -50,6 +57,7 @@ enum MeetingChatToolCall: Sendable, Equatable {
     }
 }
 
+// MARK: - 5. MEETING CHAT ACTIVITY
 struct MeetingChatActivity: Identifiable {
     enum State { case running, completed, failed, cancelled }
     let id = UUID()
@@ -60,6 +68,7 @@ struct MeetingChatActivity: Identifiable {
     var error: String? = nil
 }
 
+// MARK: - 6. MEETING CHAT TOOL RESULT
 struct MeetingChatToolResult {
     let evidence: MeetingChatEvidence
     var matchedPassageCount: Int? = nil
@@ -71,6 +80,7 @@ struct MeetingChatToolResult {
     var activitySummary: String?
 }
 
+// MARK: - 7. MEETING CHAT HARNESS ERROR
 enum MeetingChatHarnessError: Error, LocalizedError {
     case invalidFormat, missingCitations, unknownCitation, missingHistory, toolProtocol, oversizedResponse
 
@@ -105,6 +115,7 @@ enum MeetingChatHarnessError: Error, LocalizedError {
     }
 }
 
+// MARK: - 8. MEETING CHAT CLIENT
 enum MeetingChatClient {
     static func makePrompt(question: String, evidence: MeetingChatEvidence, history: [MeetingChatTurn], rollingSummary: String? = nil, budget: MeetingChatContextBudget = .init(config: AppConfig()), validateBudget: Bool = true, attachmentContext: String = "") throws -> MeetingChatPrompt {
         guard question.count <= 2_000 else { throw MeetingChatError.questionTooLong }

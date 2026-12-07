@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Candidate Resolver
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. MEETING CANDIDATE
 struct MeetingCandidate: Equatable {
     enum Platform: String, Equatable {
         case googleMeet
@@ -87,6 +92,7 @@ struct MeetingCandidate: Equatable {
     }
 }
 
+// MARK: - 3. BROWSER MEETING CONTEXT
 struct BrowserMeetingContext: Equatable {
     let bundleID: String
     let appName: String
@@ -115,6 +121,7 @@ struct BrowserMeetingContext: Equatable {
     }
 }
 
+// MARK: - 4. MEETING SIGNAL SNAPSHOT
 struct MeetingSignalSnapshot {
     let micActive: Bool
     let cameraActive: Bool
@@ -146,12 +153,14 @@ struct MeetingSignalSnapshot {
     }
 }
 
+// MARK: - 5. NORMALIZED MEETING URL
 struct NormalizedMeetingURL: Equatable {
     let id: String
     let url: String
     let platform: MeetingCandidate.Platform
 }
 
+// MARK: - 6. MEETING CALENDAR ASSOCIATION
 enum MeetingCalendarAssociation {
     static func matches(candidate: MeetingCandidate, meetingURL: URL?) -> Bool {
         guard let candidateURL = candidate.url,
@@ -175,6 +184,7 @@ enum MeetingCalendarAssociation {
     }
 }
 
+// MARK: - 7. MEETING URL NORMALIZER
 enum MeetingURLNormalizer {
     static func normalize(_ rawValue: String) -> NormalizedMeetingURL? {
         let trimmed = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -262,6 +272,7 @@ enum MeetingURLNormalizer {
     }
 }
 
+// MARK: - 8. MEETING CANDIDATE RESOLVER
 final class MeetingCandidateResolver {
     private struct AppAudioSession {
         let id: String

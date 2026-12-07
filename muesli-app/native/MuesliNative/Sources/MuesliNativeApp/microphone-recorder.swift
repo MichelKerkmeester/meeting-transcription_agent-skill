@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Microphone Recorder
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 @preconcurrency import AVFoundation
 import CoreAudio
 import Foundation
 
+// MARK: - 2. MICROPHONE RECORDER
 final class MicrophoneRecorder: NSObject, AVAudioRecorderDelegate, @unchecked Sendable {
     var preferredInputDeviceID: AudioObjectID?
     var keepsAudioGraphWarm = false
@@ -362,6 +367,7 @@ final class MicrophoneRecorder: NSObject, AVAudioRecorderDelegate, @unchecked Se
     }
 }
 
+// MARK: - 3. DEFAULT INPUT OVERRIDE
 private final class DefaultInputOverride {
     let preferredDeviceID: AudioObjectID
     private let previousDeviceID: AudioObjectID?

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Export Branding
+// ───────────────────────────────────────────────────────────────
 import AppKit
 import CoreText
 import ImageIO

@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Med ASR Frontend
+// ───────────────────────────────────────────────────────────────
 import Accelerate
 import Foundation
 import MuesliCore

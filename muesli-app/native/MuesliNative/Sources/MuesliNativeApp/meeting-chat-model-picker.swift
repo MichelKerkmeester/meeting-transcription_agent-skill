@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Model Picker
+// ───────────────────────────────────────────────────────────────
 import SwiftUI
 import MuesliCore
 import AIElementsSwift

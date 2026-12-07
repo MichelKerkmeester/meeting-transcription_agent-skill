@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Auto Stop Policy
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import CoreGraphics
 
+// MARK: - 2. MEETING CLAMSHELL MIC WARNING STATE
 struct MeetingClamshellMicWarningState {
     private(set) var hasWarned = false
 
@@ -15,6 +20,7 @@ struct MeetingClamshellMicWarningState {
     mutating func markShown() { hasWarned = true }
 }
 
+// MARK: - 3. MEETING LID STOP POLICY
 enum MeetingLidStopPolicy {
     static func shouldStop(lidClosed: Bool, hasActiveExternalDisplay: Bool?) -> Bool {
         lidClosed && hasActiveExternalDisplay == false
@@ -31,6 +37,7 @@ enum MeetingLidStopPolicy {
     }
 }
 
+// MARK: - 4. MEETING SYSTEM STOP ACTION
 enum MeetingSystemStopAction: Equatable {
     case none, cancelPreparation, stopRecording
 
@@ -43,6 +50,7 @@ enum MeetingSystemStopAction: Equatable {
     }
 }
 
+// MARK: - 5. MEETING RECORDING START ORIGIN
 enum MeetingRecordingStartOrigin: Equatable {
     case manual
     case detectedPrompt
@@ -86,12 +94,14 @@ enum MeetingRecordingStartOrigin: Equatable {
     }
 }
 
+// MARK: - 6. MEETING SIGNAL LOSS RESPONSE
 enum MeetingSignalLossResponse: Equatable {
     case none
     case warnOnly
     case transcriptInactivity
 }
 
+// MARK: - 7. MEETING SIGNAL LOSS PROMPT STATE
 struct MeetingSignalLossPromptState: Equatable {
     private(set) var isPromptSuppressed = false
     private(set) var isDismissedForRecording = false
@@ -142,6 +152,7 @@ struct MeetingSignalLossPromptState: Equatable {
     }
 }
 
+// MARK: - 8. MEETING AUTO STOP SOURCE
 struct MeetingAutoStopSource: Equatable {
     let candidateID: String?
     let suppressionID: String?
@@ -215,6 +226,7 @@ struct MeetingAutoStopSource: Equatable {
     }
 }
 
+// MARK: - 9. MEETING AUTO STOP TRACKER
 struct MeetingAutoStopTracker: Equatable {
     private(set) var source: MeetingAutoStopSource?
     private(set) var lastSeenAt: Date?
@@ -276,6 +288,7 @@ struct MeetingAutoStopTracker: Equatable {
     }
 }
 
+// MARK: - 10. MEETING AUTO STOP POLICY
 enum MeetingAutoStopPolicy {
     enum CalendarConfirmationAction {
         case transcribeCurrent

@@ -1,3 +1,7 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Streaming Partial Session
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AVFoundation
 import FluidAudio
 import Foundation
@@ -5,6 +9,7 @@ import MuesliCore
 import os
 import Speech
 
+// MARK: - 2. MEETING LIVE CAPTION MODEL STORE
 enum MeetingLiveCaptionModelStore {
     static let repo = Repo.parakeetEou320
     static let modelID = "FluidInference/parakeet-realtime-eou-120m-coreml/320ms"
@@ -133,11 +138,13 @@ enum MeetingLiveCaptionModelStore {
     }
 }
 
+// MARK: - 3. MEETING STREAMING PARTIAL DELIVERY MODE
 enum MeetingStreamingPartialDeliveryMode: Sendable {
     case inline
     case asynchronous
 }
 
+// MARK: - 4. MEETING STREAMING PARTIAL ENGINE
 protocol MeetingStreamingPartialEngine: AnyObject, Sendable {
     var partialDeliveryMode: MeetingStreamingPartialDeliveryMode { get }
     /// A bounded preview can be frozen for display without becoming a saved transcript.
@@ -154,6 +161,7 @@ protocol MeetingStreamingPartialEngine: AnyObject, Sendable {
     func shutdown() async
 }
 
+// MARK: - 5. MEETING STREAMING PARTIAL ENGINE EXTENSION
 extension MeetingStreamingPartialEngine {
     var partialDeliveryMode: MeetingStreamingPartialDeliveryMode { .inline }
     var canSupplyFinalTranscript: Bool { true }
@@ -169,6 +177,7 @@ extension MeetingStreamingPartialEngine {
     func finalizedText() async -> String? { nil }
 }
 
+// MARK: - 6. BUFFERED MEETING PARTIAL ENGINE
 /// Re-runs a batch model over bounded audio windows. Each VAD segment owns a
 /// fresh session, while the coordinator keeps the underlying model warm.
 actor BufferedMeetingPartialEngine: MeetingStreamingPartialEngine {
@@ -267,6 +276,7 @@ actor BufferedMeetingPartialEngine: MeetingStreamingPartialEngine {
     }
 }
 
+// MARK: - 7. APPLE SPEECH MEETING PARTIAL ENGINE
 @available(macOS 26.0, *)
 private actor AppleSpeechMeetingPartialEngine: MeetingStreamingPartialEngine {
     nonisolated let partialDeliveryMode = MeetingStreamingPartialDeliveryMode.asynchronous
@@ -492,6 +502,7 @@ private actor AppleSpeechMeetingPartialEngine: MeetingStreamingPartialEngine {
     }
 }
 
+// MARK: - 8. APPLE SPEECH LIVE TRANSCRIPT ACCUMULATOR
 /// Retains one VAD segment's final text and bounded provisional ranges. Only
 /// final text is eligible for persistence after the results stream is drained.
 struct AppleSpeechLiveTranscriptAccumulator: Sendable {
@@ -550,6 +561,7 @@ struct AppleSpeechLiveTranscriptAccumulator: Sendable {
     }
 }
 
+// MARK: - 9. PARAKEET EOU MEETING PARTIAL ENGINE
 private actor ParakeetEOUMeetingPartialEngine: MeetingStreamingPartialEngine {
     private let manager = StreamingEouAsrManager(chunkSize: .ms320)
     private let label: String
@@ -594,6 +606,7 @@ private actor ParakeetEOUMeetingPartialEngine: MeetingStreamingPartialEngine {
     }
 }
 
+// MARK: - 10. NEMOTRON35 MEETING PARTIAL ENGINE
 @available(macOS 15, *)
 private actor Nemotron35MeetingPartialEngine: MeetingStreamingPartialEngine {
     private let transcriber: Nemotron35StreamingTranscriber
@@ -662,6 +675,7 @@ private actor Nemotron35MeetingPartialEngine: MeetingStreamingPartialEngine {
     }
 }
 
+// MARK: - 11. MEETING STREAMING SIGNAL
 /// Broadcasts state transitions to bounded, cancellation-aware waiters without polling.
 final class MeetingStreamingSignal: Sendable {
     private let listeners = OSAllocatedUnfairLock(initialState: [UUID: AsyncStream<Void>.Continuation]())
@@ -695,6 +709,7 @@ final class MeetingStreamingSignal: Sendable {
     }
 }
 
+// MARK: - 12. MEETING STREAMING PARTIAL SESSION
 /// Streaming captions for one audio source. Native asynchronous engines finalize
 /// at VAD boundaries; missing or incomplete results fall back to recorded audio.
 final class MeetingStreamingPartialSession: @unchecked Sendable {

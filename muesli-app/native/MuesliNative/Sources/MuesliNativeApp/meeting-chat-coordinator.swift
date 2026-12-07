@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Chat Coordinator
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import Observation
 import MuesliCore
 
+// MARK: - 2. MEETING CHAT WORKER
 actor MeetingChatWorker {
     let store: MeetingChatStore
     let retrieval: MeetingChatRetrieval
@@ -167,7 +172,8 @@ actor MeetingChatWorker {
             incoming = result.passages
             incomingIsPartialRecap = result.hasMore
             eligibleCount = max(eligibleCount, incoming.count)
-        case .document: throw MeetingChatError.invalidResponse // Dispatched to the attempt-owned document reader.
+        // Dispatched to the attempt-owned document reader.
+        case .document: throw MeetingChatError.invalidResponse
         case .search(let query, let filter):
             var permitted = turn.skillRecentMeetingScope ?? turn.scope
             var filterDependencies: [MeetingChatDependency] = []
@@ -304,17 +310,20 @@ actor MeetingChatWorker {
     }
 }
 
+// MARK: - 3. MEETING CHAT HISTORY SNAPSHOT
 struct MeetingChatHistorySnapshot: Sendable {
     let sessions: [MeetingChatSession]
     let hasChatHistory: Bool
     let turns: [MeetingChatTurn]
 }
 
+// MARK: - 4. MEETING CHAT PENDING MUTATION
 /// A rename or delete awaiting the worker. The row stays visible but inert until it settles.
 enum MeetingChatPendingMutation: Equatable {
     case renaming, deleting
 }
 
+// MARK: - 5. MEETING CHAT COORDINATOR
 @MainActor @Observable
 final class MeetingChatCoordinator {
     let store: MeetingChatStore

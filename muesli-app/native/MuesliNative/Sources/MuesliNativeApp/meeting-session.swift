@@ -1,3 +1,7 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Session
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import FluidAudio
 import ApplicationServices
 import CoreAudio
@@ -5,6 +9,7 @@ import Foundation
 import MuesliCore
 import os
 
+// MARK: - 2. MEETING CHUNK COLLECTOR
 final class MeetingChunkCollector {
     private struct PendingTask {
         let id: UUID
@@ -90,6 +95,7 @@ final class MeetingChunkCollector {
     }
 }
 
+// MARK: - 3. MEETING SESSION RESULT
 struct MeetingSessionResult {
     let title: String
     let originalTitle: String
@@ -106,6 +112,7 @@ struct MeetingSessionResult {
     var visualContext: String? = nil
 }
 
+// MARK: - 4. MEETING SESSION RESULT EXTENSION
 extension MeetingSessionResult {
     /// Returns a copy with transcript, notes, and optional timing overrides.
     /// Used by the resume-recording flow to persist the merged transcript while
@@ -137,6 +144,7 @@ extension MeetingSessionResult {
     }
 }
 
+// MARK: - 5. MEETING PROCESSING STAGE
 enum MeetingProcessingStage {
     case stoppingCapture
     case transcribingAudio
@@ -155,12 +163,14 @@ enum MeetingProcessingStage {
     }
 }
 
+// MARK: - 6. MEETING TRANSCRIPT RECOVERY RESULT
 private enum MeetingTranscriptRecoveryResult {
     case none
     case append([SpeechSegment])
     case replace([SpeechSegment])
 }
 
+// MARK: - 7. MEETING SESSION
 final class MeetingSession {
     private static let logger = Logger(subsystem: "com.muesli.native", category: "MeetingSession")
     /// Temp directory of the whole-meeting mic track; swept at launch after a crash.
@@ -800,7 +810,6 @@ final class MeetingSession {
         let usesStreamingFinalTranscript = config.enableLiveStreamingPartials
             && config.resolvedMeetingLiveCaptionBackend.producesFinalTranscript
 
-        // Stop VAD controller
         if !usesStreamingFinalTranscript {
             stopPartialSessions()
         }

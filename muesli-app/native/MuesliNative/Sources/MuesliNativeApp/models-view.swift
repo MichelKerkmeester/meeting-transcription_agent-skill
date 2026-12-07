@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Models View
+// ───────────────────────────────────────────────────────────────
 import FluidAudio
 import MuesliCore
 import SwiftUI
@@ -768,7 +771,7 @@ struct ModelsView: View {
         }
     }
 
-    // MARK: - Cotypist
+    // MARK: - 1. COTYPIST
 
     private var cotypistSection: some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing12) {
@@ -1721,7 +1724,6 @@ struct ModelsView: View {
                 }
             }
 
-            // Progress bar when downloading.
             if showsDownloadStatus, incompatibilityReason == nil {
                 downloadProgressView(
                     for: option.model,
@@ -1800,7 +1802,7 @@ struct ModelsView: View {
         .opacity(0.6)
     }
 
-    // MARK: - Post-Processor Actions
+    // MARK: - 2. POST-PROCESSOR ACTIONS
 
     private func startPostProcDownload(_ option: PostProcessorOption, forQuill: Bool = false) {
         guard option.isDownloadable, appState.modelLibrary.canStartDownload(option.id, kind: .postProcessor),
@@ -2004,7 +2006,7 @@ struct ModelsView: View {
         }
     }
 
-    // MARK: - Actions
+    // MARK: - 3. ACTIONS
 
     private func startDownload(_ option: BackendOption) {
         guard option.isCompatible(), appState.modelLibrary.canStartDownload(option.model, kind: .backend) else { return }
@@ -2015,7 +2017,8 @@ struct ModelsView: View {
             return
         }
         withAnimation { _ = downloadingModels.insert(option.model) }
-        downloadProgress[option.model] = 0.05  // Show initial progress immediately
+        // Show initial progress immediately
+        downloadProgress[option.model] = 0.05
         downloadMessages.removeValue(forKey: option.model)
         downloadSnapshots.removeValue(forKey: option.model)
         let generation = UUID()
@@ -2320,7 +2323,7 @@ struct ModelsView: View {
         try fileManager.removeItem(at: url)
     }
 
-    // MARK: - Check Downloaded Status
+    // MARK: - 4. CHECK DOWNLOADED STATUS
 
     /// Background check: does FluidInference's repo have a newer commit than what's
     /// installed for Nemotron 3.5? Never auto-downloads — just surfaces a badge.

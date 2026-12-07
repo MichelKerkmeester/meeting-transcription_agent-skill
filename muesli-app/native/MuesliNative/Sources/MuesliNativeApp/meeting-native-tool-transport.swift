@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Native Tool Transport
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 

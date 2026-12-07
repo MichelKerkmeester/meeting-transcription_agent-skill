@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Microphone Capture Audio
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import AVFoundation
 import Foundation
 
+// MARK: - 2. MICROPHONE CAPTURE AUDIO
 /// A 16 kHz mono block. Timing and admission belong to the captured input, not
 /// the currently selected recorder or the wall-clock time of delayed delivery.
 struct MicrophoneCaptureAudio: Sendable {
@@ -15,6 +20,7 @@ struct MicrophoneCaptureAudio: Sendable {
 
 }
 
+// MARK: - 3. MEETING MICROPHONE EXCLUSIONS
 /// Session-owned, capture-clock redaction. Closed windows deliberately survive
 /// Stop and route handoff: native buffers and AEC output can arrive much later.
 final class MeetingMicrophoneExclusions {
@@ -92,6 +98,7 @@ final class MeetingMicrophoneExclusions {
     }
 }
 
+// MARK: - 4. MICROPHONE CAPTURE REPORTING
 /// Meeting consumers use this path; dictation keeps its existing Float callback.
 protocol MicrophoneCaptureReporting: BufferedMicrophoneAdmissionControlling {
     var onCapturedAudio: ((MicrophoneCaptureAudio) -> Void)? { get set }
@@ -102,6 +109,7 @@ protocol MicrophoneCaptureReporting: BufferedMicrophoneAdmissionControlling {
     var nativeStopDrainRange: (() -> Range<Int64>?)? { get set }
 }
 
+// MARK: - 5. MICROPHONE CAPTURE REPORTING EXTENSION
 extension MicrophoneCaptureReporting {
     // Only backends with an explicit native final-buffer drain need this path.
     var nativeStopDrainRange: (() -> Range<Int64>?)? {
@@ -110,6 +118,7 @@ extension MicrophoneCaptureReporting {
     }
 }
 
+// MARK: - 6. MICROPHONE CAPTURE TIMELINE
 /// Worker-owned mapping from a converter's continuous output to accepted input
 /// spans. In particular, filter output held across Pause retains its OLD time.
 final class MicrophoneCaptureTimeline {
@@ -155,6 +164,7 @@ final class MicrophoneCaptureTimeline {
     }
 }
 
+// MARK: - 7. MEETING MICROPHONE DELIVERY
 /// Serializes source selection with delivery, independently of native teardown.
 /// Like main's route switch, a ready replacement owns delivery immediately;
 /// old callbacks arriving after that boundary are rejected, not spliced in.

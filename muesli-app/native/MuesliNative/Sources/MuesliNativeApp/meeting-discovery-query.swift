@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Discovery Query
+// ───────────────────────────────────────────────────────────────
 import CoreFoundation
 import Foundation
 import MuesliCore

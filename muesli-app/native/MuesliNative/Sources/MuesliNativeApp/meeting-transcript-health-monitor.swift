@@ -1,7 +1,12 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Transcript Health Monitor
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import FluidAudio
 import Foundation
 import os
 
+// MARK: - 2. MEETING TRANSCRIPT CHUNK HEALTH SNAPSHOT
 struct MeetingTranscriptChunkHealthSnapshot: Sendable {
     let successfulChunkCount: Int
     let emptyChunkCount: Int
@@ -17,6 +22,7 @@ struct MeetingTranscriptChunkHealthSnapshot: Sendable {
     }
 }
 
+// MARK: - 3. MEETING TRANSCRIPT CHUNK HEALTH TRACKER
 final class MeetingTranscriptChunkHealthTracker {
     private struct State {
         var successfulChunkCount = 0
@@ -49,6 +55,7 @@ final class MeetingTranscriptChunkHealthTracker {
     }
 }
 
+// MARK: - 4. MEETING TRANSCRIPT RECOVERY ACTION
 enum MeetingTranscriptRecoveryAction: Equatable {
     case accept
     case selectiveRepair([VadSegment])
@@ -71,6 +78,7 @@ enum MeetingTranscriptRecoveryAction: Equatable {
     }
 }
 
+// MARK: - 5. MEETING TRANSCRIPT HEALTH SNAPSHOT
 struct MeetingTranscriptHealthSnapshot: Sendable {
     let evaluatedSpeechSegmentCount: Int
     let totalEvaluatedSpeechDuration: TimeInterval
@@ -101,6 +109,7 @@ struct MeetingTranscriptHealthSnapshot: Sendable {
     }
 }
 
+// MARK: - 6. MEETING TRANSCRIPT HEALTH MONITOR
 enum MeetingTranscriptHealthMonitor {
     private static let minimumEvaluatedSpeechDuration: TimeInterval = 0.8
     private static let minimumCoverageRatio = 0.55

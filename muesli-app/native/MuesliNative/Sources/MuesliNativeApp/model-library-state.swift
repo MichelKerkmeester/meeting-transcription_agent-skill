@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Model Library State
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 import Observation

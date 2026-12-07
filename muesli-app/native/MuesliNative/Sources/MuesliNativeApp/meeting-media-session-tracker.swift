@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Media Session Tracker
+// ───────────────────────────────────────────────────────────────
 import Foundation
 
 actor MeetingMediaSessionTracker {

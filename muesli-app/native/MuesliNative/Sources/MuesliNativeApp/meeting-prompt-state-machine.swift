@@ -1,11 +1,17 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Prompt State Machine
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. MEETING PROMPT VISIBILITY
 struct MeetingPromptVisibility {
     let isVisible: Bool
     let currentPromptID: String?
     let shownAt: Date?
 }
 
+// MARK: - 3. MEETING PROMPT DECISION
 struct MeetingPromptDecision: Equatable {
     enum Action: Equatable {
         case show
@@ -31,6 +37,7 @@ struct MeetingPromptDecision: Equatable {
     let reason: Reason
 }
 
+// MARK: - 4. MEETING PROMPT STATE MACHINE
 final class MeetingPromptStateMachine {
     private(set) var visiblePromptID: String?
     private var userDismissedSuppressionIDs: Set<String> = []

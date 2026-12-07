@@ -1,6 +1,11 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Capture Lifecycle
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 import os
 
+// MARK: - 2. MEETING CAPTURE PHASE
 /// The meeting's capture phase. Controller, detector and session consume this
 /// value; native recorder replacement states remain private to the recorders.
 enum MeetingCapturePhase: Equatable {
@@ -11,6 +16,7 @@ enum MeetingCapturePhase: Equatable {
     var isEnding: Bool { self == .stopping || self == .stopped }
 }
 
+// MARK: - 3. MEETING CAPTURE LIFECYCLE
 /// Owns the native capture lifetime, including a partially completed start.
 /// State never waits for a driver. Each driver's stop waits only for that
 /// driver's outstanding start; the other track can retire independently.

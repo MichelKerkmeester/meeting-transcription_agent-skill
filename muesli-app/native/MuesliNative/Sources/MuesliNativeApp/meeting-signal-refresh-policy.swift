@@ -1,5 +1,10 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Meeting Signal Refresh Policy
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
 import Foundation
 
+// MARK: - 2. MEETING DETECTION TRIGGER
 enum MeetingDetectionTrigger: CaseIterable, Equatable {
     case startup
     case fallbackTimer
@@ -13,11 +18,13 @@ enum MeetingDetectionTrigger: CaseIterable, Equatable {
     case manualRefresh
 }
 
+// MARK: - 3. MEETING DETECTION MODE
 enum MeetingDetectionMode: Equatable {
     case idle
     case suspicious
 }
 
+// MARK: - 4. MEETING MONITORING MODE
 /// This is derived from the recording controller's authoritative state. It is
 /// deliberately not a second, mutable recording state machine.
 enum MeetingMonitoringMode: Equatable {
@@ -39,6 +46,7 @@ enum MeetingMonitoringMode: Equatable {
     }
 }
 
+// MARK: - 5. MEETING RECORDING LIFECYCLE SNAPSHOT
 struct MeetingRecordingLifecycleSnapshot: Equatable {
     let phase: MeetingCapturePhase
     let sessionID: Int64?
@@ -52,6 +60,7 @@ struct MeetingRecordingLifecycleSnapshot: Equatable {
     )
 }
 
+// MARK: - 6. MEETING MONITORING MODE POLICY
 enum MeetingMonitoringModePolicy {
     static func resolve(_ lifecycle: MeetingRecordingLifecycleSnapshot) -> MeetingMonitoringMode {
         if lifecycle.phase == .stopping {
@@ -73,6 +82,7 @@ enum MeetingMonitoringModePolicy {
     }
 }
 
+// MARK: - 7. MEETING SIGNAL REFRESH STATE
 struct MeetingSignalRefreshState: Equatable {
     var audioAttributionAttempt: MeetingAudioAttributionAttemptState?
     var lastBrowserRefreshAt: Date?
@@ -91,11 +101,13 @@ struct MeetingSignalRefreshState: Equatable {
     }
 }
 
+// MARK: - 8. MEETING AUDIO ATTRIBUTION EPISODE
 enum MeetingAudioAttributionEpisode: Equatable {
     case attributedMic(bundleIDs: [String])
     case unattributedMic
 }
 
+// MARK: - 9. MEETING AUDIO ATTRIBUTION ATTEMPT STATE
 struct MeetingAudioAttributionAttemptState: Equatable {
     let episode: MeetingAudioAttributionEpisode
     let attemptCount: Int
@@ -103,6 +115,7 @@ struct MeetingAudioAttributionAttemptState: Equatable {
     var resolvedCandidate: Bool
 }
 
+// MARK: - 10. MEETING AUDIO ATTRIBUTION EVIDENCE
 struct MeetingAudioAttributionEvidence: Equatable {
     let deviceMicActive: Bool
     let selfAudioActivityActive: Bool
@@ -123,6 +136,7 @@ struct MeetingAudioAttributionEvidence: Equatable {
     }
 }
 
+// MARK: - 11. MEETING SIGNAL REFRESH DECISION
 struct MeetingSignalRefreshDecision: Equatable {
     let mode: MeetingDetectionMode
     let refreshAudioAttribution: Bool
@@ -132,6 +146,7 @@ struct MeetingSignalRefreshDecision: Equatable {
     let fallbackInterval: TimeInterval
 }
 
+// MARK: - 12. MEETING SIGNAL REFRESH POLICY
 struct MeetingSignalRefreshPolicy {
     let idleFallbackInterval: TimeInterval
     let suspiciousFallbackInterval: TimeInterval

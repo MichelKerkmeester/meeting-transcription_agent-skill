@@ -1,3 +1,6 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Model Download Display Formatting
+// ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
 
