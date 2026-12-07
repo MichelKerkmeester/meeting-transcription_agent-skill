@@ -39,7 +39,7 @@ public struct MuesliHistoryTask: Hashable, Sendable, Identifiable {
 
     public func loadInstructions() throws -> String {
         if let templatePrompt { return templatePrompt }
-        guard let url = Bundle.module.url(forResource: "SKILL", withExtension: "md", subdirectory: "Skills/" + id) else {
+        guard let url = Bundle.module.url(forResource: "SKILL", withExtension: "md", subdirectory: "skills/" + id) else {
             throw CocoaError(.fileReadNoSuchFile)
         }
         return try String(contentsOf: url, encoding: .utf8)

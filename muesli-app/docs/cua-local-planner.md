@@ -50,7 +50,7 @@ including initial model load. It is disabled during normal CI; it is not an
 end-to-end desktop success benchmark.
 
 ```bash
-MUESLI_CUA_BENCHMARK=1 swift test --package-path native/MuesliNative \
+MUESLI_CUA_BENCHMARK=1 swift test --package-path native/muesli-native \
   --scratch-path "$HOME/Library/Caches/muesli-spm/worktrees/b617-cua/test" \
   --filter ComputerUseLocalPlannerBenchmarkTests
 ```

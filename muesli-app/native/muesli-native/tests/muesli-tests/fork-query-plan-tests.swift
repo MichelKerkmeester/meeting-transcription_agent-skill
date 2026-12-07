@@ -60,7 +60,7 @@ struct ForkQueryPlanTests {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-            .appendingPathComponent("Sources/MuesliCore", isDirectory: true)
+            .appendingPathComponent("sources/muesli-core", isDirectory: true)
         let storeURL = storeDirectory
             .appendingPathComponent(["dictation-store", "swift"].joined(separator: "."))
         guard let source = try? String(contentsOf: storeURL, encoding: .utf8) else {

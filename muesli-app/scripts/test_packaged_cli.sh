@@ -20,7 +20,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-LOCALVQE_LIB_DIR="${MUESLI_LOCALVQE_LIB_DIR:-$ROOT/native/MuesliNative/LocalVQE/lib}"
+LOCALVQE_LIB_DIR="${MUESLI_LOCALVQE_LIB_DIR:-$ROOT/native/muesli-native/local-vqe/lib}"
 if ! muesli_localvqe_runtime_is_complete "$LOCALVQE_LIB_DIR"; then
   echo "Building LocalVQE runtime for packaging smoke test..."
   "$ROOT/scripts/build_localvqe.sh"

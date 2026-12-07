@@ -34,7 +34,7 @@ extension IconGeometryTests {
         }
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let data = try Data(contentsOf: root.appendingPathComponent("Upstream/chat-icon-coverage.json"))
+        let data = try Data(contentsOf: root.appendingPathComponent("upstream/chat-icon-coverage.json"))
         let coverage = try JSONDecoder().decode(Coverage.self, from: data)
         XCTAssertEqual(coverage.chatbotComponents.count, 19)
         XCTAssertEqual(coverage.files.count, 40)
@@ -43,7 +43,7 @@ extension IconGeometryTests {
         for icon in imported {
             XCTAssertNotNil(AIIconName(rawValue: icon.swift), icon.svg)
             XCTAssertTrue(FileManager.default.fileExists(atPath:
-                root.appendingPathComponent("Upstream/Lucide/\(icon.svg).svg").path), icon.svg)
+                root.appendingPathComponent("upstream/lucide/\(icon.svg).svg").path), icon.svg)
         }
     }
 }

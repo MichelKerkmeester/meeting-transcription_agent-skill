@@ -91,7 +91,7 @@ packager sets the display name separately from the existing support directory.
 ## Loading and performance
 
 Seven static faces (under 1 MB total), including genuine italic and bold italic,
-ship in the app target's `Resources/Fonts` SwiftPM bundle. Retired Inter assets
+ship in the app target's `resources/fonts` SwiftPM bundle. Retired Inter assets
 are no longer copied into the application. Registration is lazy,
 thread-safe through static initialization, and occurs once per process. AppKit
 font instances use a bounded cache. No runtime downloads or font conversion are

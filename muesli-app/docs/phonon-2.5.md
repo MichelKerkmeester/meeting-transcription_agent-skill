@@ -74,7 +74,7 @@ Fetch the public fixtures with the converter's `fetch_fixtures.py`, then run:
 
 ```sh
 MUESLI_PHONON_FIXTURE_DIR=/path/to/public-fixtures swift test \
-  --package-path native/MuesliNative --scratch-path /path/to/test-cache \
+  --package-path native/muesli-native --scratch-path /path/to/test-cache \
   --filter Phonon25IntegrationTests
 ```
 

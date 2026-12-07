@@ -14,7 +14,7 @@ enum AppFonts {
     private static let registration: Void = {
         let names = ["Regular", "Medium", "SemiBold", "Bold", "ExtraBold", "Italic", "BoldItalic"]
         for name in names {
-            guard let url = Bundle.module.url(forResource: "NunitoSans-\(name)", withExtension: "ttf", subdirectory: "Fonts") else {
+            guard let url = Bundle.module.url(forResource: "NunitoSans-\(name)", withExtension: "ttf", subdirectory: "fonts") else {
                 NSLog("Muesli: missing bundled font NunitoSans-%@", name)
                 continue
             }

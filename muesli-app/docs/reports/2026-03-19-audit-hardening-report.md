@@ -26,8 +26,8 @@ API and worth fixing immediately.
 
 Files:
 
-- `native/MuesliNative/Sources/MuesliCore/dictation-store.swift`
-- `native/MuesliNative/Tests/MuesliTests/dictation-store-tests.swift`
+- `native/muesli-native/sources/muesli-core/dictation-store.swift`
+- `native/muesli-native/tests/muesli-tests/dictation-store-tests.swift`
 
 ### 2. Meeting chunk tasks could finish after final transcript merge
 
@@ -38,8 +38,8 @@ chunks or merging them out of order in longer meetings.
 
 Files:
 
-- `native/MuesliNative/Sources/MuesliNativeApp/meeting-session.swift`
-- `native/MuesliNative/Tests/MuesliTests/qol-tests.swift`
+- `native/muesli-native/sources/muesli-native-app/meeting-session.swift`
+- `native/muesli-native/tests/muesli-tests/qol-tests.swift`
 
 ### 3. System audio startup could fail after success had already been reported
 
@@ -50,7 +50,7 @@ false-success path and possible temp-file leakage.
 
 File:
 
-- `native/MuesliNative/Sources/MuesliNativeApp/system-audio-recorder.swift`
+- `native/muesli-native/sources/muesli-native-app/system-audio-recorder.swift`
 
 ### 4. Documentation drift around ChatGPT token storage
 
@@ -62,7 +62,7 @@ needed to be corrected.
 Files:
 
 - `README.md`
-- `native/MuesliNative/Sources/MuesliNativeApp/chatgpt-auth-manager.swift`
+- `native/muesli-native/sources/muesli-native-app/chatgpt-auth-manager.swift`
 
 ### 5. API key config file lacked explicit permission hardening
 
@@ -74,8 +74,8 @@ handling API secrets.
 
 Files:
 
-- `native/MuesliNative/Sources/MuesliNativeApp/config-store.swift`
-- `native/MuesliNative/Tests/MuesliTests/config-store-tests.swift`
+- `native/muesli-native/sources/muesli-native-app/config-store.swift`
+- `native/muesli-native/tests/muesli-tests/config-store-tests.swift`
 
 ## What changed
 
@@ -107,11 +107,11 @@ works.
 
 What ran successfully in this environment:
 
-- `swift build --package-path native/MuesliNative`
+- `swift build --package-path native/muesli-native`
 
 What did not run cleanly here:
 
-- `swift test --package-path native/MuesliNative --filter ...`
+- `swift test --package-path native/muesli-native --filter ...`
 
 The package test run failed before it reached the new regression tests
 because the active machine setup only has Command Line Tools and not a full

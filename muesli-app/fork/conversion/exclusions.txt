@@ -1,7 +1,7 @@
 # Vendored, ported and generated sources that convention_check.py, apply_mechanical.py and plan_slices.py list leave out.
 # kebab_names.py does not read this list and renames them too. One path per line, a trailing slash marks a folder.
-native/MuesliNative/Sources/MuesliCore/Qwen3ASR/
-native/MuesliNative/Sources/MuesliLLM/
-native/MuesliNative/Sources/GemmaAudioEvaluation/
-native/AIElementsSwift/Sources/AIElementsSwift/ai-icon.swift
-native/MuesliNative/Sources/MuesliNativeApp/whisper-preview-segment-seeker.swift
+native/muesli-native/sources/muesli-core/qwen3-asr/
+native/muesli-native/sources/muesli-llm/
+native/muesli-native/sources/gemma-audio-evaluation/
+native/ai-elements-swift/sources/ai-elements-swift/ai-icon.swift
+native/muesli-native/sources/muesli-native-app/whisper-preview-segment-seeker.swift

@@ -1176,19 +1176,19 @@ class ApplyMechanicalTest(unittest.TestCase):
         """A path of the exclusion list is reported and left alone."""
         text = "import Foundation\n"
         self.write(
-            "native/MuesliNative/Sources/MuesliCore/Qwen3ASR/Vendored.swift",
+            "native/muesli-native/sources/muesli-core/qwen3-asr/Vendored.swift",
             text,
         )
 
-        _, lines = self.run_tool(["native/MuesliNative/Sources/MuesliCore/Qwen3ASR/Vendored.swift"])
+        _, lines = self.run_tool(["native/muesli-native/sources/muesli-core/qwen3-asr/Vendored.swift"])
 
         self.assertIn(
-            "skipped native/MuesliNative/Sources/MuesliCore/Qwen3ASR/Vendored.swift: excluded",
+            "skipped native/muesli-native/sources/muesli-core/qwen3-asr/Vendored.swift: excluded",
             lines,
         )
         self.assert_summary(lines, 0, 0, 0, 0, skipped=1)
         self.assertEqual(
-            self.read("native/MuesliNative/Sources/MuesliCore/Qwen3ASR/Vendored.swift"), text
+            self.read("native/muesli-native/sources/muesli-core/qwen3-asr/Vendored.swift"), text
         )
 
     def test_unreadable_exclusions_file_stops_before_any_edit(self) -> None:

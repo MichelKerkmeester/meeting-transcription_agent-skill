@@ -349,11 +349,11 @@ def _swift_string_fragments(text: str) -> List[str]:
 
 
 def _swiftpm_target(path: str) -> Optional[str]:
-    """Return the SwiftPM target folder of a path, or None outside Sources/Tests."""
+    """Return the SwiftPM target folder of a path, or None outside a sources or tests folder."""
     parts = path.split("/")
     directories = parts[:-1]
     for index, part in enumerate(directories):
-        if part not in ("Sources", "Tests"):
+        if part.lower() not in ("sources", "tests"):
             continue
         end = index + 2 if index + 1 < len(directories) else index + 1
         return "/".join(directories[:end])
@@ -502,7 +502,7 @@ def _is_build_or_script(path: str, text: str) -> bool:
 def _is_test_source(path: str) -> bool:
     """Say whether a Swift path belongs to a test source."""
     parts = path.split("/")
-    if any(part in ("Tests", "Test") for part in parts[:-1]):
+    if any(part.lower() in ("tests", "test") for part in parts[:-1]):
         return True
     name = parts[-1]
     stem = name[: -len(SWIFT_SUFFIX)] if name.endswith(SWIFT_SUFFIX) else name
@@ -574,12 +574,24 @@ def _command_check(args: argparse.Namespace) -> int:
     return 1 if collisions else 0
 
 
+def _renamed_swift_names(mapping: Dict[str, str]) -> Dict[str, str]:
+    """Map the old base name of every Swift file whose name changes to its new one.
+
+    A rename map also holds folders and files that moved with their folder and
+    kept their name. Neither is a file name to look for or to replace.
+    """
+    return {
+        posixpath.basename(old): posixpath.basename(new)
+        for old, new in mapping.items()
+        if old.endswith(SWIFT_SUFFIX)
+        and posixpath.basename(old) != posixpath.basename(new)
+    }
+
+
 def _command_refs(args: argparse.Namespace) -> int:
     """Print every tracked line that names an old file."""
     mapping = _load_map(Path(args.path_map))
-    names = sorted(
-        {posixpath.basename(old) for old, new in mapping.items() if old != new}
-    )
+    names = sorted(_renamed_swift_names(mapping))
     if not names:
         return 0
     pattern = _base_name_pattern(names)
@@ -631,11 +643,7 @@ def _command_dangling(args: argparse.Namespace) -> int:
 def _command_rewrite(args: argparse.Namespace) -> int:
     """Replace old base names with new ones as whole names in a file list."""
     mapping = _load_map(Path(args.path_map))
-    replacements = {
-        posixpath.basename(old): posixpath.basename(new)
-        for old, new in mapping.items()
-        if old != new
-    }
+    replacements = _renamed_swift_names(mapping)
     if not replacements:
         print("rewritten=0 replacements=0")
         return 0

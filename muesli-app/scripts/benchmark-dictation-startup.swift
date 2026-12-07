@@ -2,7 +2,7 @@
 // MODULE: Benchmark Dictation Startup
 // ───────────────────────────────────────────────────────────────
 // swiftc -O -whole-module-optimization \
-//   native/MuesliNative/Sources/MuesliNativeApp/dictation-startup-watchdog.swift \
+//   native/muesli-native/sources/muesli-native-app/dictation-startup-watchdog.swift \
 //   scripts/benchmark-dictation-startup.swift -o /tmp/benchmark-dictation-startup
 // /tmp/benchmark-dictation-startup [iterations]
 //

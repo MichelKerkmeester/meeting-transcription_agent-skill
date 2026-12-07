@@ -50,6 +50,8 @@ Each slice then goes through the edit tools. `apply_mechanical.py` takes the sli
 
 The file name track is separate. `kebab_names.py map` builds the rename map. `check` audits it, `refs` finds old names, `rewrite` updates the listed files and `apply` runs `git mv` for each entry. `dangling` reports Swift file names that a build file, a script or a test string mentions and that do not exist.
 
+The rename map also holds folders. Since the folders under `native/` have kebab-case names, `renames.json` has an entry for every tracked file under `native/` and one for each renamed folder. `refs` and `rewrite` read only the entries of Swift files whose base name changes, so a folder entry never turns a module name such as `MuesliCore` into a folder name. `check` and `apply` are for a fresh map of files and are not run on `renames.json` again. The target and test source checks compare the folder names `sources`, `tests` and `test` without case. One limit follows from the folder entries. `logic_diff.py` accepts a string that differs only by a mapped name, so it does not see a string that changes from a folder name to its kebab-case form, such as `"MedASR"` to `"med-asr"`. A change of that kind needs its own proof. The folder rename gave that proof by rebuilding each rewritten file from its old version with the path rule and a hand list, and comparing the result with the file.
+
 ---
 
 ## 4. USAGE

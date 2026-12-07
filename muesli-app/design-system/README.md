@@ -273,7 +273,7 @@ identity. Older configurations continue to use their existing local data.
 
 The native implementation owns behavior and token values. Browser specimens illustrate the design and cannot substitute for AppKit/SwiftUI rendering checks. One CSS pixel represents one layout point in the examples, not one physical Retina pixel.
 
-| Pattern | Native source under `native/MuesliNative/Sources/MuesliNativeApp/` |
+| Pattern | Native source under `native/muesli-native/sources/muesli-native-app/` |
 | --- | --- |
 | Adaptive colors, typography, spacing, reading width | `muesli-theme.swift` |
 | Accent-derived foreground roles and contrast math | `muesli-accent-palette.swift` |
@@ -304,7 +304,7 @@ The app/model rankings in `DictationStore.insightsUsage` count one saved, non-de
 
 App rankings group by destination bundle ID, falling back to the app name. Model rankings group by backend, model, and recorded endpoint. Rankings sort by session count, then word count. Counts describe saved records, not time spent in an application or model invocations/retries.
 
-The overview's `dictationSessions` currently uses the broader daily cache and includes saved Quill/computer-use records. That inconsistency is documented here, not corrected as part of this visual reference update. The aggregation source is `native/MuesliNative/Sources/MuesliCore/dictation-store.swift`.
+The overview's `dictationSessions` currently uses the broader daily cache and includes saved Quill/computer-use records. That inconsistency is documented here, not corrected as part of this visual reference update. The aggregation source is `native/muesli-native/sources/muesli-core/dictation-store.swift`.
 
 ## Computer-use expanded notch
 
@@ -341,7 +341,7 @@ The light-blue-on-site-ink lockup uses `#6AA0F4` over `#080E16`. The primary tra
 
 ## Iconography and indicator audit (October 31, 2026)
 
-Audited against `origin/main` at `e1b52117ffb1ab6980f7266b72d9cb9e706a5afb`. Sources: `sidebar-view.swift`, `m-waveform-icon.swift`, `floating-indicator-controller.swift`, `indicator-waveform-dynamics.swift`, `notch-indicator-controller.swift`, and `recording-indicator-style-picker.swift` under `native/MuesliNative/Sources/MuesliNativeApp/`.
+Audited against `origin/main` at `e1b52117ffb1ab6980f7266b72d9cb9e706a5afb`. Sources: `sidebar-view.swift`, `m-waveform-icon.swift`, `floating-indicator-controller.swift`, `indicator-waveform-dynamics.swift`, `notch-indicator-controller.swift`, and `recording-indicator-style-picker.swift` under `native/muesli-native/sources/muesli-native-app/`.
 
 Corrected the missing Chat destination, Meetings symbols (`person.wave.2` expanded, `person.2` collapsed), preparing size/timing, waveform count/geometry/smoothing, waiting animation, and explicit meeting controls. Section 05 now distinguishes Classic, Minimal and Notch behavior. Browser emoji remain illustrative placeholders, not actual SF Symbols. This source audit does not certify pixel fidelity or all other component specifications; native visual and interaction checks still apply.
 

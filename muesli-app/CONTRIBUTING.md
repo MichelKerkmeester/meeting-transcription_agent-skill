@@ -23,8 +23,8 @@ MUESLI_SKIP_SIGN=1 ./scripts/dev-test.sh
 ### Meeting echo cancellation (LocalVQE)
 
 Meeting AEC defaults to LocalVQE. The GGUF model is committed under
-`native/MuesliNative/LocalVQE/models/`, but the shared libraries under
-`native/MuesliNative/LocalVQE/lib/` are gitignored. Build them once before
+`native/muesli-native/local-vqe/models/`, but the shared libraries under
+`native/muesli-native/local-vqe/lib/` are gitignored. Build them once before
 packaging if you need the default AEC path (otherwise the app falls back to
 DTLN):
 
@@ -142,7 +142,7 @@ packaging.
 
 ## SwiftPM Build Cache
 
-SwiftPM writes build artifacts to `native/MuesliNative/.build` by default,
+SwiftPM writes build artifacts to `native/muesli-native/.build` by default,
 which can become large across worktrees. Use a shared scratch path for local
 testing:
 
@@ -159,7 +159,7 @@ path. Use separate names such as `dev`, `test`, or `agent-1`.
 Run the native test package:
 
 ```bash
-swift test --package-path native/MuesliNative
+swift test --package-path native/muesli-native
 ```
 
 For CI-sized local checks, use the shard script:
@@ -173,7 +173,7 @@ For CI-sized local checks, use the shard script:
 For direct SwiftPM test runs with a shared cache:
 
 ```bash
-swift test --package-path native/MuesliNative \
+swift test --package-path native/muesli-native \
   --scratch-path "$HOME/Library/Caches/muesli-spm/test"
 ```
 

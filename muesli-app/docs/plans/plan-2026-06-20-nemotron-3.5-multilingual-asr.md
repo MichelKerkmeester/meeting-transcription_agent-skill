@@ -71,7 +71,7 @@ Language default: **auto-detect** (the `101`/auto sentinel). A language picker i
 
 ## 4. Files to touch (integration surface)
 
-All paths under `native/MuesliNative/Sources/MuesliNativeApp/` unless noted. Line numbers are approximate as of this branch.
+All paths under `native/muesli-native/sources/muesli-native-app/` unless noted. Line numbers are approximate as of this branch.
 
 ### 4.1 `models.swift`
 - Add a `BackendOption`:
@@ -110,7 +110,7 @@ Implement a dedicated 3.5 backend actor, then change:
 ### 4.5 `models-view.swift`
 - The new option appears in `all` as a normal Models tab card, not under `experimental`. Verify the download/progress UI keys off `backend`/`model` correctly.
 
-### 4.6 Tests — `Tests/MuesliTests/`
+### 4.6 Tests — `tests/muesli-tests/`
 - `models-tests.swift`: assert the new option exists, has `backend == "nemotron35"`, correct model id, and is in `all` but not `experimental`.
 - `backend-tests.swift` / `transcription-runtime-tests.swift`: extend any `switch backend` exhaustiveness/coverage tests.
 - `nemotron-streaming-tests.swift`: add a sibling suite for the new backend's pure helpers (token decode, language-input construction, state init shapes). Guard CoreML-dependent tests behind model availability as the existing suite does.

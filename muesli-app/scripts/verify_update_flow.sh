@@ -306,7 +306,7 @@ fi
 echo "Bundle metadata OK."
 
 # SwiftPM-built bundles place Sparkle.framework under Contents/MacOS; the
-# xcodebuild path (native/MuesliXcode) stages frameworks under
+# xcodebuild path (native/muesli-xcode) stages frameworks under
 # Contents/Frameworks. Accept either layout.
 SPARKLE_FRAMEWORK="$APP_PATH/Contents/MacOS/Sparkle.framework"
 if [[ ! -d "$SPARKLE_FRAMEWORK" ]]; then

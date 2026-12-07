@@ -50,8 +50,8 @@ public struct MedASRLicense: Sendable {
     }
 
     public static func agreementText() throws -> String {
-        guard let licenseURL = Bundle.module.url(forResource: "LICENSE", withExtension: "txt", subdirectory: "MedASR"),
-              let policyURL = Bundle.module.url(forResource: "PROHIBITED_USE_POLICY", withExtension: "txt", subdirectory: "MedASR")
+        guard let licenseURL = Bundle.module.url(forResource: "LICENSE", withExtension: "txt", subdirectory: "med-asr"),
+              let policyURL = Bundle.module.url(forResource: "PROHIBITED_USE_POLICY", withExtension: "txt", subdirectory: "med-asr")
         else { throw MedASRLicenseError.missingAgreement }
         let license = try String(contentsOf: licenseURL, encoding: .utf8)
         let policy = try String(contentsOf: policyURL, encoding: .utf8)

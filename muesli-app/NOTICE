@@ -3,18 +3,18 @@ Muesli includes software vendored from FluidAudio
 Apache License, Version 2.0.
 
 The vendored sources live in:
-  native/MuesliNative/Sources/MuesliCore/Qwen3ASR/
+  native/muesli-native/sources/muesli-core/qwen3-asr/
 
 A copy of the Apache License, Version 2.0 is included alongside those
 sources in LICENSE-Apache-2.0. The files were copied from FluidAudio
 v0.15.1 (ASR/Qwen3/) and renamed with a MuesliQwen3 prefix; this
 distribution preserves that origin and license.
 
-Muesli includes AI Elements Swift (native/AIElementsSwift), an independent
+Muesli includes AI Elements Swift (native/ai-elements-swift), an independent
 SwiftUI adaptation of Vercel AI Elements concepts, licensed under Apache-2.0.
 It includes Lucide icons under ISC/MIT. Attribution, pinned revisions, and
-complete license notices are retained in native/AIElementsSwift/NOTICE and
-native/AIElementsSwift/Licenses/.
+complete license notices are retained in native/ai-elements-swift/NOTICE and
+native/ai-elements-swift/licenses/.
 
 Parakeet Redux model attribution (optional, downloaded on demand):
   Parakeet Redux by Moondream:

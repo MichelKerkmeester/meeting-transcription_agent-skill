@@ -21,7 +21,7 @@ python3 -I "$ROOT/scripts/cleanup_model_catalog.py" check
 SIGN_UPDATE="${MUESLI_SPARKLE_SIGN_UPDATE:-}"
 if [[ -z "$SIGN_UPDATE" ]]; then
   for candidate in \
-    "$ROOT/native/MuesliNative/.build/artifacts/sparkle/Sparkle/bin/sign_update" \
+    "$ROOT/native/muesli-native/.build/artifacts/sparkle/Sparkle/bin/sign_update" \
     /Volumes/MuesliBuildCache/muesli-spm/*/artifacts/sparkle/Sparkle/bin/sign_update \
     "$HOME"/Library/Caches/muesli-spm/*/artifacts/sparkle/Sparkle/bin/sign_update \
     "$HOME"/Library/Caches/muesli-spm/worktrees/*/*/artifacts/sparkle/Sparkle/bin/sign_update; do

@@ -1,3 +1,4 @@
+native/AIElementsSwift/Package.swift
 native/MuesliNative/Sources/MuesliCLI/MuesliCLI.swift
 native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift
 native/MuesliNative/Sources/MuesliCore/CustomWordMatcher.swift
@@ -51,18 +52,18 @@ only-old scripts/test_ci_release_cache_cleanup.py
 only-old scripts/test_ci_runner_routing.py
 only-old scripts/test_classify_changed_files.sh
 only-old skills/muesli-agent/scripts/resolve_muesli_cli.sh
-only-new native/MuesliNative/Sources/MuesliCore/custom-meeting-template-codec.swift
-only-new native/MuesliNative/Sources/MuesliCore/custom-word-metadata.swift
-only-new native/MuesliNative/Sources/MuesliNativeApp/dictionary-browser-views.swift
-only-new native/MuesliNative/Sources/MuesliNativeApp/dictionary-browser.swift
-only-new native/MuesliNative/Sources/MuesliNativeApp/meeting-template-file-operations.swift
-only-new native/MuesliNative/Sources/MuesliNativeApp/meeting-vocabulary.swift
-only-new native/MuesliNative/Sources/MuesliNativeApp/system-diarization-failure-log.swift
-only-new native/MuesliNative/Tests/MuesliTests/custom-meeting-template-codec-tests.swift
-only-new native/MuesliNative/Tests/MuesliTests/custom-word-corpus-tests.swift
-only-new native/MuesliNative/Tests/MuesliTests/custom-word-metadata-tests.swift
-only-new native/MuesliNative/Tests/MuesliTests/dictionary-browser-tests.swift
-only-new native/MuesliNative/Tests/MuesliTests/fork-query-plan-tests.swift
-only-new native/MuesliNative/Tests/MuesliTests/meeting-template-file-operations-tests.swift
-only-new native/MuesliNative/Tests/MuesliTests/meeting-vocabulary-corpus-tests.swift
-only-new native/MuesliNative/Tests/MuesliTests/meeting-vocabulary-tests.swift
+only-new native/muesli-native/sources/muesli-core/custom-meeting-template-codec.swift
+only-new native/muesli-native/sources/muesli-core/custom-word-metadata.swift
+only-new native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift
+only-new native/muesli-native/sources/muesli-native-app/dictionary-browser.swift
+only-new native/muesli-native/sources/muesli-native-app/meeting-template-file-operations.swift
+only-new native/muesli-native/sources/muesli-native-app/meeting-vocabulary.swift
+only-new native/muesli-native/sources/muesli-native-app/system-diarization-failure-log.swift
+only-new native/muesli-native/tests/muesli-tests/custom-meeting-template-codec-tests.swift
+only-new native/muesli-native/tests/muesli-tests/custom-word-corpus-tests.swift
+only-new native/muesli-native/tests/muesli-tests/custom-word-metadata-tests.swift
+only-new native/muesli-native/tests/muesli-tests/dictionary-browser-tests.swift
+only-new native/muesli-native/tests/muesli-tests/fork-query-plan-tests.swift
+only-new native/muesli-native/tests/muesli-tests/meeting-template-file-operations-tests.swift
+only-new native/muesli-native/tests/muesli-tests/meeting-vocabulary-corpus-tests.swift
+only-new native/muesli-native/tests/muesli-tests/meeting-vocabulary-tests.swift

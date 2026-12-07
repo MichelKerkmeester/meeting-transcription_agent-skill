@@ -123,7 +123,7 @@ class ListCommandTest(PlanSlicesTest):
     def test_drops_a_file_in_an_excluded_folder(self) -> None:
         folder = self.first_exclusion(folder=True)
         self.write_lines(f"{folder}dropped.py", 1)
-        self.write_lines("native/MuesliNative/Sources/MuesliCore/kept.py", 1)
+        self.write_lines("native/muesli-native/sources/muesli-core/kept.py", 1)
         self.track()
 
         result = self.run_tool("list", str(self.root), "native/**/*.py")
@@ -131,7 +131,7 @@ class ListCommandTest(PlanSlicesTest):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             result.stdout.splitlines(),
-            ["native/MuesliNative/Sources/MuesliCore/kept.py"],
+            ["native/muesli-native/sources/muesli-core/kept.py"],
         )
 
     def test_drops_an_excluded_file(self) -> None:
@@ -149,20 +149,20 @@ class ListCommandTest(PlanSlicesTest):
         folder = self.first_exclusion(folder=True)
         self.write_lines(f"muesli-app/{folder}dropped.swift", 1)
         self.write_lines(
-            "muesli-app/native/MuesliNative/Sources/MuesliCore/kept.swift", 1
+            "muesli-app/native/muesli-native/sources/muesli-core/kept.swift", 1
         )
         self.track()
 
         result = self.run_tool(
             "list",
             str(self.root / "muesli-app" / "native"),
-            "MuesliNative/**/*.swift",
+            "muesli-native/**/*.swift",
         )
 
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             result.stdout.splitlines(),
-            ["MuesliNative/Sources/MuesliCore/kept.swift"],
+            ["muesli-native/sources/muesli-core/kept.swift"],
         )
 
     def test_reports_a_folder_it_cannot_list(self) -> None:

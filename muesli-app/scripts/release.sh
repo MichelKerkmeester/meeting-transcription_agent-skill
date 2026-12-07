@@ -41,11 +41,11 @@ cd "$ROOT"
 source "$ROOT/scripts/muesli_spm_cache.sh"
 source "$ROOT/scripts/muesli_telemetry_channels.sh"
 source "$ROOT/scripts/release_publication_gate.sh"
-PACKAGE_DIR="$ROOT/native/MuesliNative"
+PACKAGE_DIR="$ROOT/native/muesli-native"
 SWIFTPM_SCRATCH_PATH=""
 SWIFT_TEST_ARGS=(--package-path "$PACKAGE_DIR")
 BUILD_ENV=()
-# Pin the compile path to the xcodebuild path (native/MuesliXcode), which is
+# Pin the compile path to the xcodebuild path (native/muesli-xcode), which is
 # the only path that generates Contents/Resources/Metadata.appintents and
 # therefore the only path where Shortcuts/Siri actions ship. Production/
 # notarized builds must never silently pick up a MUESLI_USE_XCODE_BUILD=0

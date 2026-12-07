@@ -743,5 +743,77 @@ class CommandTest(unittest.TestCase):
             )
 
 
+    def test_target_and_test_source_are_found_under_lowercase_folders(self) -> None:
+        self.assertEqual(
+            "native/pkg/sources/app",
+            kebab_names._swiftpm_target("native/pkg/sources/app/app-state.swift"),
+        )
+        self.assertEqual(
+            "native/pkg/tests/app-tests",
+            kebab_names._swiftpm_target("native/pkg/tests/app-tests/sample.swift"),
+        )
+        self.assertEqual(
+            "native/pkg/Sources/App",
+            kebab_names._swiftpm_target("native/pkg/Sources/App/AppState.swift"),
+        )
+        self.assertTrue(
+            kebab_names._is_test_source("native/pkg/tests/app-tests/sample.swift")
+        )
+        self.assertFalse(
+            kebab_names._is_test_source("native/pkg/sources/app/sample.swift")
+        )
+
+    def test_folder_that_only_contains_a_target_word_is_no_target(self) -> None:
+        for path in (
+            "native/pkg/resources/app/app-state.swift",
+            "native/pkg/test-sources/app/app-state.swift",
+            "native/pkg/latests/app/app-state.swift",
+            "scripts/app-state.swift",
+        ):
+            self.assertIsNone(kebab_names._swiftpm_target(path), path)
+
+    def test_refs_and_rewrite_skip_folders_and_files_that_kept_their_name(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            repo = Path(temporary) / "repo"
+            notes = (
+                "import MuesliCore\n"
+                "swift build --product MuesliCore\n"
+                "open AppState.swift\n"
+                "open main.swift\n"
+            )
+            make_repo(repo, {"notes.txt": notes})
+            map_path = write_map(
+                repo,
+                {
+                    "native/Sources/MuesliCore": "native/sources/muesli-core",
+                    "native/Sources/MuesliCore/AppState.swift": (
+                        "native/sources/muesli-core/app-state.swift"
+                    ),
+                    "native/Sources/MuesliCore/main.swift": (
+                        "native/sources/muesli-core/main.swift"
+                    ),
+                    "native/Sources/MuesliCore/Info.plist": (
+                        "native/sources/muesli-core/Info.plist"
+                    ),
+                },
+            )
+            refs = run_cli("refs", str(map_path), str(repo))
+            self.assertEqual(0, refs.returncode, refs.stderr)
+            self.assertEqual(
+                ["notes.txt:3"], [line for line in refs.stdout.splitlines() if line]
+            )
+            file_list = Path(temporary) / "files.txt"
+            file_list.write_text(str(repo / "notes.txt"), encoding="utf-8")
+            rewritten = run_cli("rewrite", str(map_path), str(file_list))
+            self.assertEqual(0, rewritten.returncode, rewritten.stderr)
+            self.assertEqual(
+                "import MuesliCore\n"
+                "swift build --product MuesliCore\n"
+                "open app-state.swift\n"
+                "open main.swift\n",
+                (repo / "notes.txt").read_text(encoding="utf-8"),
+            )
+
+
 if __name__ == "__main__":
     unittest.main()

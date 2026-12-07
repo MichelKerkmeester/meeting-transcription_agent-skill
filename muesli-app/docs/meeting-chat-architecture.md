@@ -12,7 +12,7 @@ SQLite writes or UI navigation.
 Task adapters supply instructions, scoped tool implementations, source validation
 and a typed final result. Chat retains its meeting/document permissions, current
 citation validation, dependency tracking and conversation persistence. Daily recap
-retains its sampled day scope, source IDs and existing local recap storage. Registered history tasks load their own bundled `Skills/<id>/SKILL.md` on invocation. Chat gives the model the available skill catalog and a scoped `read_skill` tool. A tag restricts the reader to the chosen skill. The tool supplies the selected instructions on demand. Tagged skills use the same retrieval tools and captured permissions as ordinary Chat. The Recap button starts with the selected day's sample. It registers `search_history(kind, query)` for the enabled classes and `read_history(handle, offset)` for issued sources. Search intersects the saved day with the current generation's permitted meeting scope. Accepted results join the citation registry and are revalidated and saved alongside the opening sources.
+retains its sampled day scope, source IDs and existing local recap storage. Registered history tasks load their own bundled `skills/<id>/SKILL.md` on invocation. Chat gives the model the available skill catalog and a scoped `read_skill` tool. A tag restricts the reader to the chosen skill. The tool supplies the selected instructions on demand. Tagged skills use the same retrieval tools and captured permissions as ordinary Chat. The Recap button starts with the selected day's sample. It registers `search_history(kind, query)` for the enabled classes and `read_history(handle, offset)` for issued sources. Search intersects the saved day with the current generation's permitted meeting scope. Accepted results join the citation registry and are revalidated and saved alongside the opening sources.
 Unicode-scalar offsets and 4 KB pages bound reads;
 these reads never imply complete day or meeting coverage. Both native and
 compatibility providers use this capability. Recap source validity is checked
@@ -151,7 +151,7 @@ Exa research compared the following primary sources. Adoption figures are approx
 | [SwiftyChat](https://github.com/EnesKaraosman/SwiftyChat) | About 350 stars; Apache-2.0 | macOS support, smaller chatbot-oriented component collection |
 | [Lucide](https://github.com/lucide-icons/lucide) | About 25k stars; ISC | Vector artwork used by the AIElementsSwift package with pinned source and license notices |
 
-None provides a mature, complete macOS equivalent of AI Elements' agentic components. The reusable AI Elements Swift adaptation keeps provider and data policy in Muesli while sharing native presentation. Its pinned chat-icon audit covers 33 upstream Lucide icons, with 47 icons available in total; see `native/AIElementsSwift/README.md` and `PORTING.md` for verified coverage. Keyboard and editor integration remain native to Muesli.
+None provides a mature, complete macOS equivalent of AI Elements' agentic components. The reusable AI Elements Swift adaptation keeps provider and data policy in Muesli while sharing native presentation. Its pinned chat-icon audit covers 33 upstream Lucide icons, with 47 icons available in total; see `native/ai-elements-swift/README.md` and `PORTING.md` for verified coverage. Keyboard and editor integration remain native to Muesli.
 
 ## Validation
 

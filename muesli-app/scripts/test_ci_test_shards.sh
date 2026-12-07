@@ -5,7 +5,7 @@
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
-test_root="$repo_root/native/MuesliNative/Tests/MuesliTests"
+test_root="$repo_root/native/muesli-native/tests/muesli-tests"
 baseline="$repo_root/scripts/ci_unsharded_test_suites.txt"
 runner="$repo_root/scripts/run_ci_test_shard.sh"
 tmp_dir="$(mktemp -d)"
@@ -23,7 +23,7 @@ perl -ne '
     print "$1\n";
     $awaiting_suite_type = 0;
   }
-' "$test_root"/*.swift "$test_root/../GemmaAudioEvaluationTests"/*.swift \
+' "$test_root"/*.swift "$test_root/../gemma-audio-evaluation-tests"/*.swift \
   | sort -u > "$tmp_dir/discovered"
 
 for shard in core dictation-transcription meetings; do

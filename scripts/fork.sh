@@ -43,7 +43,7 @@ readonly SETTINGS_FILE="${FORK_DIR}/settings.json"
 readonly MARKERS_FILE="${FORK_DIR}/markers.json"
 readonly CACHE="${MUESLI_FORK_CACHE:-${HOME}/Library/Caches/muesli-fork}"
 # Builds run from a copy in the cache: upstream's scripts write into their own
-# tree (dist-native/, LocalVQE/lib/), and muesli-app/ sits in a synced folder.
+# tree (dist-native/, local-vqe/lib/), and muesli-app/ sits in a synced folder.
 readonly BUILD_SRC="${CACHE}/src"
 readonly STAGE_DIR="${CACHE}/stage"
 readonly STAGED_APP="${STAGE_DIR}/Muesli.app"
@@ -92,7 +92,7 @@ for path in json.load(open(sys.argv[1])).get("remove", []):
 sync_build_src() {
   mkdir -p "${BUILD_SRC}"
   # Protect the built LocalVQE runtime: it is not in the tree and takes minutes to rebuild.
-  rsync -a --delete --filter='P native/MuesliNative/LocalVQE/lib/' --exclude=/fork/ "${APP_SRC}/" "${BUILD_SRC}/"
+  rsync -a --delete --filter='P native/muesli-native/local-vqe/lib/' --exclude=/fork/ "${APP_SRC}/" "${BUILD_SRC}/"
 }
 
 # Suites the gate runs, one name per line. A change that adds tests adds its suites here.
@@ -150,7 +150,7 @@ run_tests() {
   filter="${filter%|}"
   sync_build_src
   echo "== tests: ${filter}"
-  swift test --package-path "${BUILD_SRC}/native/MuesliNative" \
+  swift test --package-path "${BUILD_SRC}/native/muesli-native" \
     --scratch-path "${CACHE}/spm/test" --filter "${filter}"
 }
 
@@ -245,7 +245,7 @@ cmd_build() {
   local identity libdir
   [[ -d "${APP_SRC}" ]] || refuse "muesli-app/ is missing"
   sync_build_src
-  libdir="${BUILD_SRC}/native/MuesliNative/LocalVQE/lib"
+  libdir="${BUILD_SRC}/native/muesli-native/local-vqe/lib"
   # shellcheck source=/dev/null
   source "${BUILD_SRC}/scripts/localvqe_runtime.sh"
   if ! muesli_localvqe_runtime_is_complete "${libdir}"; then

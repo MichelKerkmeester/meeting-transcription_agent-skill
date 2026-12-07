@@ -20,7 +20,7 @@ options:
 
 packages:
   MuesliNative:
-    path: ../MuesliNative
+    path: ../muesli-native
 
 targets:
   Muesli:
@@ -28,7 +28,7 @@ targets:
     platform: macOS
     deploymentTarget: "14.2"
     sources:
-      - path: ../MuesliNative/Sources/MuesliNativeAppShell
+      - path: ../muesli-native/sources/muesli-native-app-shell
     dependencies:
       - package: MuesliNative
         product: MuesliNativeAppCore

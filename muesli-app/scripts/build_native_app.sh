@@ -8,7 +8,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/scripts/muesli_spm_cache.sh"
 source "$ROOT/scripts/localvqe_runtime.sh"
-PACKAGE_DIR="$ROOT/native/MuesliNative"
+PACKAGE_DIR="$ROOT/native/muesli-native"
 DIST_DIR="$ROOT/dist-native"
 INSTALL_DIR="${MUESLI_INSTALL_DIR:-/Applications}"
 BUILD_CONFIG="${1:-release}"
@@ -40,7 +40,7 @@ if [[ "$CODESIGN_TIMESTAMP" == "none" ]]; then
   CODESIGN_TIMESTAMP="--timestamp=none"
 fi
 BUNDLE_THIN_ARCH="${MUESLI_BUNDLE_THIN_ARCH:-arm64}"
-# Compile path switch: xcodebuild against native/MuesliXcode (1) vs plain
+# Compile path switch: xcodebuild against native/muesli-xcode (1) vs plain
 # `swift build` (0). Only the xcodebuild path generates
 # Contents/Resources/Metadata.appintents (App Intents metadata extraction
 # runs for real Xcode Application targets, not SwiftPM executables), so all
@@ -49,7 +49,7 @@ BUNDLE_THIN_ARCH="${MUESLI_BUNDLE_THIN_ARCH:-arm64}"
 # so bare contributor invocations don't require xcodegen; set
 # MUESLI_USE_XCODE_BUILD=1 explicitly when testing Shortcuts by hand.
 USE_XCODE_BUILD="${MUESLI_USE_XCODE_BUILD:-0}"
-XCODE_PROJECT_DIR="$ROOT/native/MuesliXcode"
+XCODE_PROJECT_DIR="$ROOT/native/muesli-xcode"
 XCODE_PRODUCT_NAME="Muesli"
 
 # 2. ARCH THINNING HELPER
@@ -263,9 +263,9 @@ fi
 
 # 9. LOCALVQE RUNTIME
 # Bundle LocalVQE runtime (default meeting AEC). The .gguf model is committed;
-# the shared libraries under LocalVQE/lib/ are gitignored and produced by
+# the shared libraries under local-vqe/lib/ are gitignored and produced by
 # scripts/build_localvqe.sh. Without them the app silently falls back to DTLN.
-LOCALVQE_LIB_DIR="${MUESLI_LOCALVQE_LIB_DIR:-$ROOT/native/MuesliNative/LocalVQE/lib}"
+LOCALVQE_LIB_DIR="${MUESLI_LOCALVQE_LIB_DIR:-$ROOT/native/muesli-native/local-vqe/lib}"
 ALLOW_MISSING_LOCALVQE="${MUESLI_ALLOW_MISSING_LOCALVQE:-0}"
 REQUIRE_LOCALVQE="${MUESLI_REQUIRE_LOCALVQE:-0}"
 BUILD_LOCALVQE="${MUESLI_BUILD_LOCALVQE:-0}"
@@ -334,7 +334,7 @@ else
   done
   echo "Bundled LocalVQE runtime (${#LOCALVQE_RUNTIME_FILES[@]} files) from $LOCALVQE_LIB_DIR"
 fi
-LOCALVQE_MODEL_PATH="${MUESLI_LOCALVQE_MODEL_PATH:-$ROOT/native/MuesliNative/LocalVQE/models/localvqe-v1.2-1.3M-f32.gguf}"
+LOCALVQE_MODEL_PATH="${MUESLI_LOCALVQE_MODEL_PATH:-$ROOT/native/muesli-native/local-vqe/models/localvqe-v1.2-1.3M-f32.gguf}"
 if [[ -f "$LOCALVQE_MODEL_PATH" ]]; then
   mkdir -p "$STAGED_APP_DIR/Contents/Resources/Models/localvqe"
   cp "$LOCALVQE_MODEL_PATH" "$STAGED_APP_DIR/Contents/Resources/Models/localvqe/localvqe-v1.2-1.3M-f32.gguf"
@@ -460,7 +460,7 @@ if [[ "$INCLUDE_COTYPIST" == 1 ]]; then
   mkdir -p "$COTYPIST_DIR/Contents/MacOS" "$COTYPIST_DIR/Contents/Resources"
   xcrun clang -fobjc-arc -O2 -arch arm64 -mmacosx-version-min=14.2 \
     -framework Cocoa -framework InputMethodKit -framework Security \
-    "$ROOT/native/CotypistInputMethod/main.m" "$ROOT/native/CotypistInputMethod/CotypistController.m" \
+    "$ROOT/native/cotypist-input-method/main.m" "$ROOT/native/cotypist-input-method/CotypistController.m" \
     -o "$COTYPIST_DIR/Contents/MacOS/MuesliCotypist"
   # The white Muesli mark the menu bar uses, as a template: macOS tints it for the menu bar and the
   # input-switch indicator, like other keyboard icons, instead of showing the blue app icon.

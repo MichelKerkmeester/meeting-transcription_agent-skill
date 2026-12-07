@@ -163,7 +163,7 @@ The checker names a missing or wrong header `header-missing`. It checks the form
 
 | Rule | Verdict | Form |
 |------|---------|------|
-| Tests under a `tests/` tree, no `__x__` folders | Already met | SwiftPM keeps tests under `Tests/`. No such folder exists |
+| Tests under a `tests/` tree, no `__x__` folders | Already met | Both packages keep their tests under `tests/`. No such folder exists |
 | README in every code folder | Applies as written | Every code folder holds one. 19 folders lack one |
 | Architecture document | Applies, adapted | The template is for a skill package. Its eight fixed sections are used for `muesli-app/ARCHITECTURE.md` |
 
@@ -264,6 +264,17 @@ A brand word that splits at its own word border is not on the list. `OpenRouterA
 - A build file, a script or a test string that holds an old base name is rewritten as a whole word. The app holds 712 renames and 262 references.
 - A rename that changes case only takes two steps on a case-insensitive disk.
 
+### Folder names under `native/`
+
+A folder under `native/` whose name holds a capital letter takes the same kebab rule. A folder name without a capital stays. `MuesliNative` becomes `muesli-native`, `Sources` becomes `sources`, `MuesliCore` becomes `muesli-core`, `Qwen3ASR` becomes `qwen3-asr` and `MedASR` becomes `med-asr`.
+
+- Swift module, target, product and package names do not change. `MuesliCore` is still the module, and its folder is `sources/muesli-core`.
+- A file keeps its name when its folder is renamed.
+- A SwiftPM target names its folder with `path:` in `Package.swift`, because the folder no longer equals the target name. A local package is named by its folder in a product line, as in `package: "ai-elements-swift"`.
+- A folder that ships inside a resource bundle is renamed too, and the code that looks it up by name follows.
+- A path inside a built app bundle, such as `Contents/Resources`, is no folder of the tree and stays.
+- `conversion/renames.json` holds one entry per renamed folder, beside the files. The app holds 36 renamed folders and 815 moved files.
+
 ---
 
 ## 7. WHAT IS NEVER TOUCHED
@@ -287,11 +298,11 @@ A brand word that splits at its own word border is not on the list. `OpenRouterA
 - A file that is not `.swift`, `.m`, `.h`, `.c`, `.sh` or `.py` is not a conversion target. YAML and config files stay byte-identical.
 - The folder `fork/` holds the fork's own tools and is no conversion target. The checker never walks into `fork/`, `.git/` or `.build/`.
 - These excluded paths, the ones `exclusions.txt` holds, are skipped by the checker, by the mechanical tool, by the slice lister and by you. Their content never changes. The naming tool still renames them, because the rename covers every Swift file. They are 12 Swift files with 5,335 lines, vendored or ported with license lines, plus one generated file that upstream's CI diffs against its generator.
-  - `native/MuesliNative/Sources/MuesliCore/Qwen3ASR/`
-  - `native/MuesliNative/Sources/MuesliLLM/`
-  - `native/MuesliNative/Sources/GemmaAudioEvaluation/`
-  - `native/AIElementsSwift/Sources/AIElementsSwift/ai-icon.swift`
-  - `native/MuesliNative/Sources/MuesliNativeApp/whisper-preview-segment-seeker.swift`
+  - `native/muesli-native/sources/muesli-core/qwen3-asr/`
+  - `native/muesli-native/sources/muesli-llm/`
+  - `native/muesli-native/sources/gemma-audio-evaluation/`
+  - `native/ai-elements-swift/sources/ai-elements-swift/ai-icon.swift`
+  - `native/muesli-native/sources/muesli-native-app/whisper-preview-segment-seeker.swift`
 - No formatter runs and no line is wrapped for length.
 - No file is split, whatever its length.
 

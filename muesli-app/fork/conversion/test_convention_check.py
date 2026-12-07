@@ -22,11 +22,11 @@ RULE_SLASH = convention_check.RULE_SLASH
 RULE_HASH = convention_check.RULE_HASH
 
 EXCLUSION_ENTRIES = [
-    "native/MuesliNative/Sources/MuesliCore/Qwen3ASR/",
-    "native/MuesliNative/Sources/MuesliLLM/",
-    "native/MuesliNative/Sources/GemmaAudioEvaluation/",
-    "native/AIElementsSwift/Sources/AIElementsSwift/ai-icon.swift",
-    "native/MuesliNative/Sources/MuesliNativeApp/whisper-preview-segment-seeker.swift",
+    "native/muesli-native/sources/muesli-core/qwen3-asr/",
+    "native/muesli-native/sources/muesli-llm/",
+    "native/muesli-native/sources/gemma-audio-evaluation/",
+    "native/ai-elements-swift/sources/ai-elements-swift/ai-icon.swift",
+    "native/muesli-native/sources/muesli-native-app/whisper-preview-segment-seeker.swift",
 ]
 
 
@@ -603,14 +603,14 @@ class ConventionCheckTest(unittest.TestCase):
         write_file(self.root, "A.swift", swift_with_header("// lower case in A\n"))
         write_file(
             self.root,
-            "native/MuesliNative/Sources/MuesliLLM/Bad.swift",
+            "native/muesli-native/sources/muesli-llm/Bad.swift",
             swift_with_header("// lower case in the excluded tree\n"),
         )
         write_file(self.root, "notes.txt", "plain text\n")
         scope = write_file(
             self.root,
             "scope.txt",
-            "A.swift\nnative/MuesliNative/Sources/MuesliLLM/Bad.swift\nnotes.txt\n",
+            "A.swift\nnative/muesli-native/sources/muesli-llm/Bad.swift\nnotes.txt\n",
         )
         code, output, error = run_tool_with_stderr(
             self.root, "--scope", str(scope)
@@ -641,31 +641,31 @@ class ConventionCheckTest(unittest.TestCase):
         entries = EXCLUSION_ENTRIES
         self.assertTrue(
             convention_check.is_excluded(
-                "native/MuesliNative/Sources/MuesliCore/Qwen3ASR/Sub/File.swift",
+                "native/muesli-native/sources/muesli-core/qwen3-asr/Sub/File.swift",
                 entries,
             )
         )
         self.assertTrue(
             convention_check.is_excluded(
-                "muesli-app/native/MuesliNative/Sources/MuesliLLM/File.swift",
+                "muesli-app/native/muesli-native/sources/muesli-llm/File.swift",
                 entries,
             )
         )
         self.assertTrue(
             convention_check.is_excluded(
-                "native/AIElementsSwift/Sources/AIElementsSwift/ai-icon.swift",
+                "native/ai-elements-swift/sources/ai-elements-swift/ai-icon.swift",
                 entries,
             )
         )
         self.assertFalse(
             convention_check.is_excluded(
-                "native/MuesliNative/Sources/MuesliCore/Other.swift",
+                "native/muesli-native/sources/muesli-core/Other.swift",
                 entries,
             )
         )
         self.assertTrue(
             convention_check.is_excluded(
-                "MuesliNative/Sources/MuesliLLM/File.swift",
+                "muesli-native/sources/muesli-llm/File.swift",
                 entries,
                 root_name="native",
             )
@@ -689,12 +689,12 @@ class ConventionCheckTest(unittest.TestCase):
             root = Path(temp)
             write_file(
                 root,
-                "native/MuesliNative/Sources/MuesliLLM/Bad.swift",
+                "native/muesli-native/sources/muesli-llm/Bad.swift",
                 swift_with_header("// lower case remark\n"),
             )
             write_file(
                 root,
-                "native/MuesliNative/Sources/MuesliCore/Good.swift",
+                "native/muesli-native/sources/muesli-core/Good.swift",
                 swift_with_header("// lower case remark\n"),
             )
             code, output = run_tool(root)
@@ -709,12 +709,12 @@ class ConventionCheckTest(unittest.TestCase):
             root = Path(temp)
             write_file(
                 root,
-                "muesli-app/native/MuesliNative/Sources/MuesliLLM/Bad.swift",
+                "muesli-app/native/muesli-native/sources/muesli-llm/Bad.swift",
                 swift_with_header("// lower case remark\n"),
             )
             write_file(
                 root,
-                "muesli-app/native/MuesliNative/Sources/MuesliCore/Good.swift",
+                "muesli-app/native/muesli-native/sources/muesli-core/Good.swift",
                 swift_with_header("// Upper case remark\n"),
             )
             code, output = run_tool(root)
@@ -729,12 +729,12 @@ class ConventionCheckTest(unittest.TestCase):
             root = Path(temp) / "native"
             write_file(
                 root,
-                "MuesliNative/Sources/MuesliLLM/Bad.swift",
+                "muesli-native/sources/muesli-llm/Bad.swift",
                 swift_with_header("// lower case remark\n"),
             )
             write_file(
                 root,
-                "MuesliNative/Sources/MuesliCore/Good.swift",
+                "muesli-native/sources/muesli-core/Good.swift",
                 swift_with_header("// Upper case remark\n"),
             )
             code, output = run_tool(root)
@@ -747,7 +747,7 @@ class ConventionCheckTest(unittest.TestCase):
     def test_exclusion_file_entry_is_skipped_in_a_run(self) -> None:
         write_file(
             self.root,
-            "native/MuesliNative/Sources/MuesliLLM/Generated.swift",
+            "native/muesli-native/sources/muesli-llm/Generated.swift",
             swift_with_header("// lower case remark\n"),
         )
         write_file(
@@ -755,7 +755,7 @@ class ConventionCheckTest(unittest.TestCase):
             "A.swift",
             swift_with_header("// Upper case remark\n"),
         )
-        entry = "native/MuesliNative/Sources/MuesliLLM/Generated.swift"
+        entry = "native/muesli-native/sources/muesli-llm/Generated.swift"
         with mock.patch.object(
             convention_check, "load_exclusions", return_value=[entry]
         ):
@@ -765,7 +765,7 @@ class ConventionCheckTest(unittest.TestCase):
         self.assertEqual(counts["skipped"], 1, output)
         self.assertEqual(counts["comment-lowercase"], 0, output)
         self.assertIn(
-            "skipped native/MuesliNative/Sources/MuesliLLM/Generated.swift: excluded",
+            "skipped native/muesli-native/sources/muesli-llm/Generated.swift: excluded",
             output,
         )
         self.assertEqual(code, 0, output)

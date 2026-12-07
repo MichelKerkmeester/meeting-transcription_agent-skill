@@ -4,7 +4,7 @@
 # ───────────────────────────────────────────────────────────────
 """Audit pinned upstream Chatbot sources + in-repo component dependencies.
 
-Usage: python3 Scripts/audit_chat_icons.py AI_ELEMENTS_CHECKOUT LUCIDE_CHECKOUT
+Usage: python3 scripts/audit_chat_icons.py AI_ELEMENTS_CHECKOUT LUCIDE_CHECKOUT
 Writes the deterministic coverage manifest; copies any missing licensed SVGs.
 No network access. External npm dependencies and application examples are excluded.
 """
@@ -54,7 +54,7 @@ while pending:
             imported = item.split()[0]
             canonical, swift = resolve_icon(imported)
             svg = lucide / 'icons' / f'{canonical}.svg'
-            target = ROOT / 'Upstream/Lucide' / svg.name
+            target = ROOT / 'upstream/lucide' / svg.name
             if target.exists():
                 assert target.read_bytes() == svg.read_bytes(), f'Artwork mismatch: {canonical}'
             else:
@@ -79,6 +79,6 @@ manifest = {'aiElementsRevision': AI_REV, 'lucideRevision': LUCIDE_REV,
             'chatbotComponents': components,
             'scope': 'Lucide value imports in the 19 upstream Chatbot component sources and recursively imported in-repository component dependencies. Excludes external npm internals, docs/examples, custom SVG artwork, other categories, and consumer-supplied icons.',
             'files': sorted(files, key=lambda x: x['path'])}
-(ROOT / 'Upstream/chat-icon-coverage.json').write_text(json.dumps(manifest, indent=2) + '\n')
+(ROOT / 'upstream/chat-icon-coverage.json').write_text(json.dumps(manifest, indent=2) + '\n')
 icons = {icon['svg'] for file in files for icon in file['icons']}
 print(f'Audited {len(components)} Chatbot components, {len(files)} source files, {len(icons)} distinct Lucide icons')

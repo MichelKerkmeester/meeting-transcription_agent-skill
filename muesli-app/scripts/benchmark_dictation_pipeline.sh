@@ -14,7 +14,7 @@ output="${3:-$(mktemp -d /private/tmp/muesli-pipeline-benchmark.XXXXXX)}"
 mkdir -p "$output/baseline"
 base_sha="$(git rev-parse "$baseline")"
 echo "$base_sha" > "$output/baseline-sha.txt"
-app="native/MuesliNative/Sources/MuesliNativeApp"
+app="native/muesli-native/sources/muesli-native-app"
 files=(dictation-audio-session-manager.swift app-scoped-dictation-recorder.swift route-aware-dictation-recorder.swift)
 old=(); current=()
 for file in "${files[@]}"; do

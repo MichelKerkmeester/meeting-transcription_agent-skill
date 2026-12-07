@@ -64,13 +64,13 @@ __pycache__/
 
 # Build artifacts
 dist-native/
-native/MuesliNative/.build/
-native/MuesliNative/.build-direct/
-native/MuesliNative/.xcodebuild/
-native/MuesliNative/LocalVQE/lib/
+native/muesli-native/.build/
+native/muesli-native/.build-direct/
+native/muesli-native/.xcodebuild/
+native/muesli-native/local-vqe/lib/
 
 # Generated Xcode project (regenerate with `xcodegen generate` from project.yml)
-native/MuesliXcode/*.xcodeproj/
+native/muesli-xcode/*.xcodeproj/
 build/
 dist/
 output/

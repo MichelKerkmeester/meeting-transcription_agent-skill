@@ -262,8 +262,8 @@ struct UpdateActionRoutingTests {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         let controllerURL = packageRoot
-            .appendingPathComponent("Sources")
-            .appendingPathComponent("MuesliNativeApp")
+            .appendingPathComponent("sources")
+            .appendingPathComponent("muesli-native-app")
             .appendingPathComponent("muesli-controller.swift")
         return try String(contentsOf: controllerURL, encoding: .utf8)
     }
@@ -275,8 +275,8 @@ struct UpdateActionRoutingTests {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         let appDelegateURL = packageRoot
-            .appendingPathComponent("Sources")
-            .appendingPathComponent("MuesliNativeApp")
+            .appendingPathComponent("sources")
+            .appendingPathComponent("muesli-native-app")
             .appendingPathComponent("app-delegate.swift")
         return try String(contentsOf: appDelegateURL, encoding: .utf8)
     }
@@ -288,8 +288,8 @@ struct UpdateActionRoutingTests {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         let aboutViewURL = packageRoot
-            .appendingPathComponent("Sources")
-            .appendingPathComponent("MuesliNativeApp")
+            .appendingPathComponent("sources")
+            .appendingPathComponent("muesli-native-app")
             .appendingPathComponent("about-view.swift")
         return try String(contentsOf: aboutViewURL, encoding: .utf8)
     }
@@ -301,8 +301,8 @@ struct UpdateActionRoutingTests {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         let statusBarControllerURL = packageRoot
-            .appendingPathComponent("Sources")
-            .appendingPathComponent("MuesliNativeApp")
+            .appendingPathComponent("sources")
+            .appendingPathComponent("muesli-native-app")
             .appendingPathComponent("status-bar-controller.swift")
         return try String(contentsOf: statusBarControllerURL, encoding: .utf8)
     }
@@ -314,8 +314,8 @@ struct UpdateActionRoutingTests {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         let sidebarViewURL = packageRoot
-            .appendingPathComponent("Sources")
-            .appendingPathComponent("MuesliNativeApp")
+            .appendingPathComponent("sources")
+            .appendingPathComponent("muesli-native-app")
             .appendingPathComponent("sidebar-view.swift")
         return try String(contentsOf: sidebarViewURL, encoding: .utf8)
     }
@@ -369,8 +369,8 @@ struct SidebarHitAreaTests {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
         let sidebarViewURL = packageRoot
-            .appendingPathComponent("Sources")
-            .appendingPathComponent("MuesliNativeApp")
+            .appendingPathComponent("sources")
+            .appendingPathComponent("muesli-native-app")
             .appendingPathComponent("sidebar-view.swift")
         return try String(contentsOf: sidebarViewURL, encoding: .utf8)
     }

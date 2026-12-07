@@ -99,7 +99,7 @@ Local dependencies include `code-block` and imported shadcn UI primitives. The a
 | [Vercel AI Elements](https://github.com/vercel/ai-elements/tree/6a9d5b1822ffb10bba4bd97175f01edd7d8651cd) | `6a9d5b1822ffb10bba4bd97175f01edd7d8651cd` |
 | [Lucide](https://github.com/lucide-icons/lucide/tree/70562c1ee1c4fdcf736fe97bc893fb8511927934) | `70562c1ee1c4fdcf736fe97bc893fb8511927934` |
 
-The [audit manifest](Upstream/chat-icon-coverage.json) records inspected files, upstream import names, canonical SVG names, Swift cases, and SVG SHA-256 hashes. Aliases are resolved explicitly—for example, `CheckCircleIcon` → `.circleCheckBig`, `Loader2Icon` → `.loaderCircle`, and `XCircleIcon` → `.circleX`.
+The [audit manifest](upstream/chat-icon-coverage.json) records inspected files, upstream import names, canonical SVG names, Swift cases, and SVG SHA-256 hashes. Aliases are resolved explicitly—for example, `CheckCircleIcon` → `.circleCheckBig`, `Loader2Icon` → `.loaderCircle`, and `XCircleIcon` → `.circleX`.
 
 ### Use an icon
 
@@ -145,10 +145,10 @@ swift build
 swift test
 ```
 
-To add icons, place SVGs from the pinned Lucide revision in `Upstream/Lucide`, then regenerate and test:
+To add icons, place SVGs from the pinned Lucide revision in `upstream/lucide`, then regenerate and test:
 
 ```sh
-python3 Scripts/generate_icons.py
+python3 scripts/generate_icons.py
 swift test
 ```
 
@@ -157,8 +157,8 @@ The generator fails on unsupported SVG elements or commands. Keep upstream notic
 To reproduce the source audit, use local checkouts at the pinned revisions:
 
 ```sh
-python3 Scripts/audit_chat_icons.py /path/to/ai-elements /path/to/lucide
-python3 Scripts/generate_icons.py
+python3 scripts/audit_chat_icons.py /path/to/ai-elements /path/to/lucide
+python3 scripts/generate_icons.py
 swift test
 ```
 
@@ -170,8 +170,8 @@ Contributions should keep provider and application policy outside the UI package
 
 Swift adaptations are licensed under [Apache-2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
 
-- **Vercel AI Elements** supplies the original component patterns and interaction reference. Copyright 2023 Vercel, Inc.; [Apache-2.0 license](Licenses/AI-Elements-LICENSE).
-- **Lucide Icons and Contributors** supply the icon artwork under ISC, including Feather-derived artwork under MIT, copyright Cole Bemis. See the complete [Lucide/Feather notices](Licenses/Lucide-LICENSE).
+- **Vercel AI Elements** supplies the original component patterns and interaction reference. Copyright 2023 Vercel, Inc.; [Apache-2.0 license](licenses/AI-Elements-LICENSE).
+- **Lucide Icons and Contributors** supply the icon artwork under ISC, including Feather-derived artwork under MIT, copyright Cole Bemis. See the complete [Lucide/Feather notices](licenses/Lucide-LICENSE).
 
 Notices are also bundled in the package resources. This project is a SwiftUI adaptation with partial upstream behavior coverage, not an official Vercel release or an API-compatible replacement for the TypeScript library.
 

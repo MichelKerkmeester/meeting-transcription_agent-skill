@@ -902,7 +902,7 @@ struct ComputerUseSettingsTests {
         // violation (e.g. selecting local models as the Quill source).
         let source = try String(contentsOf: URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/MuesliNativeApp/muesli-settings-definitions.swift"), encoding: .utf8)
+            .appendingPathComponent("sources/muesli-native-app/muesli-settings-definitions.swift"), encoding: .utf8)
         let characters = Array(source)
         let marker = Array("updateConfig")
         var offenders: [String] = []
@@ -992,7 +992,7 @@ struct ComputerUseSettingsTests {
         #expect(settings.first { $0.id == "quill_source" }?.followUpSelections[QuilModelSourceOption.localModels.id] == "quill_local_model")
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/MuesliNativeApp")
+            .appendingPathComponent("sources/muesli-native-app")
         let references = try NSRegularExpression(pattern: #"(?:settingsControl|setSettingFromUI)\("([a-z_]+)"(?=[,)])|MuesliSettingControl\([^)]*id: "([a-z_]+)""#)
         for file in ["settings-view.swift", "models-view.swift", "shortcuts-view.swift"] {
             let source = try String(contentsOf: root.appendingPathComponent(file), encoding: .utf8)
@@ -1515,7 +1515,7 @@ struct ComputerUseSettingsTests {
     func sharedControlsGuard() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/MuesliNativeApp")
+            .appendingPathComponent("sources/muesli-native-app")
         let pattern = try NSRegularExpression(pattern: #"\b(?:Toggle|FixedWidthPopUp|settingsSwitch|settingsMenu|settingsModelMenu)\("#)
         for name in ["settings-view.swift", "shortcuts-view.swift"] {
             let source = try String(contentsOf: root.appendingPathComponent(name), encoding: .utf8)

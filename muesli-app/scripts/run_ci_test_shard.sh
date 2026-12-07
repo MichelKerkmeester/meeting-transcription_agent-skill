@@ -308,7 +308,7 @@ if [[ "${list_filters}" == true ]]; then
   exit 0
 fi
 
-build_args=(--package-path native/MuesliNative --build-system native)
+build_args=(--package-path native/muesli-native --build-system native)
 if [[ -n "${MUESLI_SWIFTPM_SCRATCH_PATH:-}" ]]; then
   build_args+=(--scratch-path "${MUESLI_SWIFTPM_SCRATCH_PATH}")
 fi
@@ -334,7 +334,7 @@ metallib="$(find "${bin_path}" -path '*mlx-swift_Cmlx.bundle/*' -name default.me
 if [[ -z "${metallib}" || ! -f "${metallib}" ]]; then
   scratch="${MUESLI_SWIFTPM_SCRATCH_PATH:-.build}"
   if [[ "$scratch" != /* ]]; then
-    scratch="$PWD/native/MuesliNative/$scratch"
+    scratch="$PWD/native/muesli-native/$scratch"
   fi
   metallib="$bin_path/muesli-test.metallib"
   bash scripts/build_mlx_test_metallib.sh "$scratch/checkouts/mlx-swift" "$metallib"
