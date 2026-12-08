@@ -21,7 +21,7 @@ You meet the feature on the "Dictionary" screen, which holds the switch "Diction
 
 ## 2. HOW IT WORKS
 
-You turn on "Dictionary suggestions" on the "Dictionary" screen. When macOS has not granted Accessibility access, the app shows the alert "Enable Accessibility?" with "Enable" and "Cancel". The switch stays off until the permission is granted. A pending request is settled at the next launch of muesli when the permission has been granted by then.
+You turn on "Dictionary suggestions" on the "Dictionary" screen. When macOS has not granted Accessibility access, the app shows the alert "Enable Accessibility?" with "Enable" and "Cancel". The switch stays off until the permission is granted. A pending request is settled at the next launch of muesli when the permission has been granted by then and the request is at most 24 hours old.
 
 ### The prompt
 

@@ -25,7 +25,7 @@ The "Recap" tab mounts `TimeTurnerRecapView` for the chosen day. The view loads 
 
 Insights appear under section headings. Each insight carries a button per source: a capture opens in the explorer, a history item opens a preview sheet and a meeting opens in Chat.
 
-The "Copy summary" button copies the prose without screenshot references or model details. Once a recap exists, a menu holds "Check for updates", "Generate again…" and, with more than one version, "Versions". The gear button opens "Recap settings" with the backend, the model, "Automatic recap" and, while the schedule is on, "Generate at". The "Recap sources" button opens "Skill sources", where Time Turner is always included and each other source class has a toggle taken from `TimeTurnerRecapInput`.
+The "Copy summary" button copies the prose without screenshot references or model details. Once a recap exists, a menu holds "Check for updates", "Generate again…" and, with more than one version, "Versions". The gear button opens "Recap settings" with the backend, the model once a recap backend of its own is chosen, "Automatic recap" and, while the schedule is on, "Generate at". The "Recap sources" button opens "Skill sources", where Time Turner is always included and each other source class has a toggle taken from `TimeTurnerRecapInput`.
 
 ---
 

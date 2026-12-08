@@ -21,7 +21,7 @@ A user meets it in the meeting detail, above the notes and the transcript.
 
 ## 2. HOW IT WORKS
 
-The area shows "Recording screen" or "Screen paused" while the visual memory records the open meeting, next to the buttons "Resume screen" or "Pause screen" and "Stop screen". When the active meeting has no capture, it offers "Record Screen…" and states "Screen capture starts only after confirmation". The compact quick notes header of a meeting in progress leaves that offer out. A missing screen permission adds a "Review permissions" button.
+The area shows "Recording screen" or "Screen paused" while the visual memory records the open meeting, next to the buttons "Resume screen" or "Pause screen" and "Stop screen". When the active meeting has no capture, it offers "Record Screen…" and states "Screen capture starts only after confirmation". Under the compact quick notes header of a meeting in progress the area leaves that offer out, and the "Details" popover of that header holds "Record Screen…" while the meeting records without a capture. A missing screen permission adds a "Review permissions" button.
 
 `MeetingMediaView` collects the clips that `VisualMemoryController` holds for the meeting and lists them in a "Recording" picker as "Part 1 · time" and so on when more than one clip exists. The chosen clip plays in `MeetingVideoPlayerView`, which hosts an `AVPlayerView` with inline controls. A file that is gone shows "Screen recording unavailable".
 
