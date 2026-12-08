@@ -18,6 +18,8 @@ enum SpeakerRetranscriptionRemap {
         var confirmedToSuggestion = 0
         var droppedConfirmed = 0
         var droppedRejections = 0
+        var droppedPersonIDs: [String] = []
+        var labelSuccessors: [String: String] = [:]
 
         /// Applied rows only, the same rule the name layer reads.
         func displayNames(personNames: [String: String]) -> [String: String] {
@@ -56,6 +58,10 @@ enum SpeakerRetranscriptionRemap {
     ///   user deleted is not rewritten, so it stays deleted.
     /// - Only this meeting's rows are replaced; a person's samples from other meetings
     ///   are the evidence this pass reads and are left untouched.
+    /// - A dropped confirmed person is also listed by id, so the meeting can show
+    ///   it without matching rows back to the old pass.
+    /// - Each old label names the new label that carries its person, so a merge
+    ///   journal can follow a person across the renumbering.
     static func plan(
         meetingID: Int64,
         newPrints: [SpeakerVoiceprint],
@@ -172,9 +178,9 @@ enum SpeakerRetranscriptionRemap {
             }
         }
 
-        plan.droppedConfirmed = confirmedPeople.filter {
-            !keptPeople.contains($0) && !suggestedPeople.contains($0)
-        }.count
+        let dropped = confirmedPeople.filter { !keptPeople.contains($0) && !suggestedPeople.contains($0) }
+        plan.droppedConfirmed = dropped.count
+        plan.droppedPersonIDs = dropped.sorted()
 
         // With voice memory off the meeting keeps no prints.
         // A print left on an old label could later teach one person's voice as
@@ -191,6 +197,13 @@ enum SpeakerRetranscriptionRemap {
         }
 
         plan.rejections = rejectionRows(carried: carry.people, candidates: candidates)
+        plan.labelSuccessors = labelSuccessors(
+            newAssignments: plan.assignments,
+            oldAssignments: oldAssignments,
+            oldPrints: oldPrints,
+            candidates: candidates,
+            thresholds: thresholds
+        )
         return plan
     }
 
@@ -350,5 +363,36 @@ enum SpeakerRetranscriptionRemap {
             }
         }
         return rows
+    }
+
+    // MARK: - 7. LABEL SUCCESSORS
+    /// The new label that carries on each old label, so a merge made before the re-transcription can still be
+    /// undone. An old label is followed only when its print still holds the new voice at the suggest floor, so a
+    /// journal key never moves onto another voice that now carries the same person. When several old labels
+    /// qualify, the closest one is followed. A label with no comparable print is never followed.
+    private static func labelSuccessors(newAssignments: [SpeakerAssignment], oldAssignments: [SpeakerAssignment],
+                                        oldPrints: [SpeakerVoiceprint],
+                                        candidates: [SpeakerVoiceprintMatcher.Candidate],
+                                        thresholds: SpeakerVoiceprintMatcher.Thresholds) -> [String: String] {
+        var newVoices: [String: SpeakerVoiceprintMatcher.Candidate] = [:]
+        for candidate in candidates where newVoices[candidate.label] == nil { newVoices[candidate.label] = candidate }
+        var successors: [String: String] = [:]
+        for row in newAssignments.sorted(by: { $0.speakerLabel < $1.speakerLabel }) {
+            guard let voice = newVoices[row.speakerLabel] else { continue }
+            let oldLabels = Set(oldAssignments.filter { $0.personID == row.personID }.map { $0.speakerLabel })
+                .filter { successors[$0] == nil }.sorted()
+            var chosen: String?
+            var chosenScore: Float = -2
+            for label in oldLabels {
+                let best = oldPrints
+                    .filter { $0.speakerLabel == label && $0.modelKey == voice.modelKey && $0.embedding.count == voice.embedding.count }
+                    .compactMap { SpeakerVoiceprintMatcher.cosineSimilarity($0.embedding, voice.embedding) }
+                    .max()
+                guard let score = best, score >= thresholds.suggestSimilarity else { continue }
+                if chosen == nil || score > chosenScore { chosen = label; chosenScore = score }
+            }
+            if let chosen { successors[chosen] = row.speakerLabel }
+        }
+        return successors
     }
 }

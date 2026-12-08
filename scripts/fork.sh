@@ -175,6 +175,9 @@ readonly TEST_FILTERS=(
   WindowAppearanceTests
   SpeakerViewRenderTests
   SpeakerStopSaveFailureTests
+  SpeakerMergeRetranscriptionTests
+  SpeakerDroppedNameRecordTests
+  SpeakerRetranscriptionRecordTests
 )
 
 run_tests() {

@@ -110,7 +110,9 @@ enum SpeakerRetranscriptionNaming {
                     meetingID: meetingID,
                     prints: plan.prints,
                     assignments: plan.assignments,
-                    rejections: plan.rejections
+                    rejections: plan.rejections,
+                    droppedPersonIDs: plan.droppedPersonIDs,
+                    labelSuccessors: plan.labelSuccessors
                 )
             } catch {
                 fputs(

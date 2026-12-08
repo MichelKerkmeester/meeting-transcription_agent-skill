@@ -119,6 +119,19 @@ public struct SpeakerRejection: Sendable, Equatable {
     }
 }
 
+/// A confirmed name a re-transcription could not place on any new label. It holds
+/// no voice data, only the person and the name to show.
+public struct DroppedSpeakerName: Sendable, Equatable, Identifiable {
+    public var personID: String
+    public var displayName: String
+    public var id: String { personID }
+
+    public init(personID: String, displayName: String) {
+        self.personID = personID
+        self.displayName = displayName
+    }
+}
+
 // MARK: - 4. SCHEMA
 /// Voice prints, per-label assignments, per-label rejections and the journal
 /// that lets a people merge be undone. A print is a vector blob so it can never
@@ -187,6 +200,13 @@ private enum SpeakerIdentitySchema {
             row_key TEXT NOT NULL,
             original_person_id TEXT NOT NULL,
             PRIMARY KEY(merge_id, kind, row_key))
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS meeting_speaker_dropped_names (
+            meeting_id INTEGER NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+            person_id TEXT NOT NULL,
+            created_at REAL NOT NULL,
+            PRIMARY KEY(meeting_id, person_id))
         """,
     ]
 }
@@ -424,6 +444,8 @@ extension DictationStore {
     /// teaching evidence. Confirming a person also clears the rejection the
     /// user earlier recorded for that label, and any name the same label holds
     /// on another route, because a reader resolves a label without its route.
+    /// Confirming a person also clears that person's unplaced-name entry for the
+    /// meeting.
     public func confirmSpeaker(
         meetingID: Int64,
         route: SpeakerAudioRoute,
@@ -470,7 +492,49 @@ extension DictationStore {
                     [.integer(meetingID), .text(route.rawValue), .text(label), .text(personID)],
                     db: db
                 )
+                try MeetingChatSQL.execute(
+                    "DELETE FROM meeting_speaker_dropped_names WHERE meeting_id = ? AND person_id = ?",
+                    [.integer(meetingID), .text(personID)],
+                    db: db
+                )
             }
+        }
+    }
+
+    /// Names of the people a re-transcription could not place, in the order the
+    /// people page shows them. A person who holds an applied name in the meeting is
+    /// already shown there, so it is not listed, also after a merge moved the entry.
+    public func droppedSpeakerNames(meetingID: Int64) throws -> [DroppedSpeakerName] {
+        try withChatDatabase { db in
+            try MeetingChatSQL.rows(
+                """
+                SELECT d.person_id, p.display_name
+                FROM meeting_speaker_dropped_names d
+                JOIN meeting_people p ON p.id = d.person_id
+                WHERE d.meeting_id = ?
+                  AND NOT EXISTS (
+                    SELECT 1 FROM meeting_speaker_assignments a
+                    WHERE a.meeting_id = d.meeting_id
+                      AND a.person_id = d.person_id
+                      AND a.state = 'applied')
+                ORDER BY p.display_name COLLATE NOCASE, d.person_id
+                """,
+                [.integer(meetingID)],
+                db: db,
+                map: { DroppedSpeakerName(personID: MeetingChatSQL.text($0, 0),
+                                          displayName: MeetingChatSQL.text($0, 1)) }
+            )
+        }
+    }
+
+    /// A dismissed name is the user's answer, so it stops waiting on the meeting.
+    public func dismissDroppedSpeakerName(meetingID: Int64, personID: String) throws {
+        try withChatDatabase { db in
+            try MeetingChatSQL.execute(
+                "DELETE FROM meeting_speaker_dropped_names WHERE meeting_id = ? AND person_id = ?",
+                [.integer(meetingID), .text(personID)],
+                db: db
+            )
         }
     }
 
@@ -560,7 +624,7 @@ extension DictationStore {
     /// Runs inside the caller's connection and transaction, so no begin or
     /// commit happens here.
     func deleteSpeakerRows(meetingID: Int64, db: OpaquePointer?) throws {
-        for table in SpeakerTables.identified {
+        for table in SpeakerTables.meetingOwned {
             try MeetingChatSQL.execute(
                 "DELETE FROM \(table) WHERE meeting_id = ?",
                 [.integer(meetingID)],
@@ -595,12 +659,22 @@ extension DictationStore {
     }
 
     /// Re-transcription can renumber labels, so a meeting's prints, names and rejections are
-    /// replaced together or not at all.
+    /// replaced together or not at all. Unplaced names are recorded with the rows, and merge
+    /// journal keys move to the new rows so an earlier merge can still be undone.
     public func replaceSpeakerRows(meetingID: Int64, prints: [SpeakerVoiceprint],
-                                   assignments: [SpeakerAssignment], rejections: [SpeakerRejection]) throws {
+                                   assignments: [SpeakerAssignment], rejections: [SpeakerRejection],
+                                   droppedPersonIDs: [String] = [],
+                                   labelSuccessors: [String: String] = [:]) throws {
         try withChatDatabase { db in
             try MeetingChatSQL.transaction(db: db) {
-                try deleteSpeakerRows(meetingID: meetingID, db: db)
+                let journal = try takeSpeakerJournal(meetingID: meetingID, db: db)
+                for table in SpeakerTables.identified {
+                    try MeetingChatSQL.execute(
+                        "DELETE FROM \(table) WHERE meeting_id = ?",
+                        [.integer(meetingID)],
+                        db: db
+                    )
+                }
                 for voiceprint in prints where voiceprint.meetingID == meetingID && speakerHasUsableVector(voiceprint.embedding) {
                     try writeSpeakerVoiceprint(voiceprint, db: db)
                 }
@@ -625,7 +699,113 @@ extension DictationStore {
                         db: db
                     )
                 }
+                for personID in droppedPersonIDs {
+                    try MeetingChatSQL.execute(
+                        """
+                        INSERT OR IGNORE INTO meeting_speaker_dropped_names
+                          (meeting_id, person_id, created_at)
+                        VALUES (?, ?, ?)
+                        """,
+                        [.integer(meetingID), .text(personID), .real(createdAt)],
+                        db: db
+                    )
+                }
+                try MeetingChatSQL.execute(
+                    """
+                    DELETE FROM meeting_speaker_dropped_names
+                    WHERE meeting_id = ?
+                      AND person_id IN (SELECT person_id FROM meeting_speaker_assignments WHERE meeting_id = ?)
+                    """,
+                    [.integer(meetingID), .integer(meetingID)],
+                    db: db
+                )
+                try restoreSpeakerJournal(journal, meetingID: meetingID,
+                                          labelSuccessors: labelSuccessors, db: db)
             }
+        }
+    }
+
+    /// Lifts the meeting's journal rows out before its rows are replaced, so the
+    /// journal can be rewritten against the labels the fresh pass produced.
+    private func takeSpeakerJournal(meetingID: Int64, db: OpaquePointer?) throws -> SpeakerJournalSnapshot {
+        var printLabels: [String: String] = [:]
+        let old = try MeetingChatSQL.rows(
+            "SELECT CAST(id AS TEXT), speaker_label FROM meeting_speaker_voiceprints WHERE meeting_id = ?",
+            [.integer(meetingID)],
+            db: db,
+            map: { (MeetingChatSQL.text($0, 0), MeetingChatSQL.text($0, 1)) }
+        )
+        for (id, label) in old { printLabels[id] = label }
+        let prefix = "\(meetingID)|"
+        let filter = """
+            (kind = 'voiceprint' AND row_key IN (SELECT CAST(id AS TEXT) FROM meeting_speaker_voiceprints WHERE meeting_id = ?))
+            OR (kind <> 'voiceprint' AND substr(row_key, 1, ?) = ?)
+            """
+        let values: [MeetingChatSQL.Value] = [.integer(meetingID), .integer(Int64(prefix.count)), .text(prefix)]
+        let rows = try MeetingChatSQL.rows(
+            "SELECT merge_id, kind, row_key, original_person_id FROM meeting_people_merge_speaker_rows WHERE \(filter)",
+            values,
+            db: db,
+            map: {
+                SpeakerJournalRow(mergeID: MeetingChatSQL.text($0, 0), kind: MeetingChatSQL.text($0, 1),
+                                  rowKey: MeetingChatSQL.text($0, 2), originalPersonID: MeetingChatSQL.text($0, 3))
+            }
+        )
+        try MeetingChatSQL.execute(
+            "DELETE FROM meeting_people_merge_speaker_rows WHERE \(filter)",
+            values,
+            db: db
+        )
+        return SpeakerJournalSnapshot(rows: rows, printLabels: printLabels)
+    }
+
+    /// A journal row follows its label's successor, so undoing an earlier merge still
+    /// finds the person's new rows. A row with no successor, and every rejection row,
+    /// is dropped, so a stale key never flips a new voice that reuses the label.
+    private func restoreSpeakerJournal(_ journal: SpeakerJournalSnapshot, meetingID: Int64,
+                                       labelSuccessors: [String: String], db: OpaquePointer?) throws {
+        guard !journal.rows.isEmpty else { return }
+        // Label to its new print id, first by id, so a moved row follows its label.
+        var newPrintIDs: [String: String] = [:]
+        let prints = try MeetingChatSQL.rows(
+            "SELECT CAST(id AS TEXT), speaker_label FROM meeting_speaker_voiceprints WHERE meeting_id = ? ORDER BY id",
+            [.integer(meetingID)],
+            db: db,
+            map: { (MeetingChatSQL.text($0, 0), MeetingChatSQL.text($0, 1)) }
+        )
+        for (id, label) in prints where newPrintIDs[label] == nil { newPrintIDs[label] = id }
+        // Label to the route of its new assignment, first by route.
+        var newRoutes: [String: String] = [:]
+        let routes = try MeetingChatSQL.rows(
+            "SELECT speaker_label, route FROM meeting_speaker_assignments WHERE meeting_id = ? ORDER BY route",
+            [.integer(meetingID)],
+            db: db,
+            map: { (MeetingChatSQL.text($0, 0), MeetingChatSQL.text($0, 1)) }
+        )
+        for (label, route) in routes where newRoutes[label] == nil { newRoutes[label] = route }
+        for row in journal.rows {
+            let newKey: String
+            switch row.kind {
+            case "voiceprint":
+                guard let oldLabel = journal.printLabels[row.rowKey], let newLabel = labelSuccessors[oldLabel],
+                      let id = newPrintIDs[newLabel] else { continue }
+                newKey = id
+            case "assignment":
+                let parts = row.rowKey.split(separator: "|", maxSplits: 2, omittingEmptySubsequences: false)
+                guard parts.count == 3, let newLabel = labelSuccessors[String(parts[2])],
+                      let route = newRoutes[newLabel] else { continue }
+                newKey = "\(meetingID)|\(route)|\(newLabel)"
+            default:
+                continue
+            }
+            try MeetingChatSQL.execute(
+                """
+                INSERT OR IGNORE INTO meeting_people_merge_speaker_rows (merge_id, kind, row_key, original_person_id)
+                VALUES (?, ?, ?, ?)
+                """,
+                [.text(row.mergeID), .text(row.kind), .text(newKey), .text(row.originalPersonID)],
+                db: db
+            )
         }
     }
 
@@ -738,6 +918,16 @@ extension DictationStore {
             WHERE s.person_id = ?
             """,
             [.text(targetID), .text(mergeID), .text(sourceID)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            "UPDATE OR IGNORE meeting_speaker_dropped_names SET person_id = ? WHERE person_id = ?",
+            [.text(targetID), .text(sourceID)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            "DELETE FROM meeting_speaker_dropped_names WHERE person_id = ?",
+            [.text(sourceID)],
             db: db
         )
     }
@@ -1032,13 +1222,15 @@ private enum SpeakerColumns {
 /// Tables that hold identity rows. The journal is internal bookkeeping and is
 /// cleared with everything else.
 private enum SpeakerTables {
-    static let identified = [
-        "meeting_speaker_voiceprints",
-        "meeting_speaker_assignments",
-        "meeting_speaker_rejections",
-    ]
-    static let all = identified + ["meeting_people_merge_speaker_rows"]
+    static let identified = ["meeting_speaker_voiceprints", "meeting_speaker_assignments", "meeting_speaker_rejections"]
+    /// Identity rows plus the names a re-transcription could not place, all deleted with their meeting.
+    static let meetingOwned = identified + ["meeting_speaker_dropped_names"]
+    static let all = meetingOwned + ["meeting_people_merge_speaker_rows"]
 }
+
+private struct SpeakerJournalRow { let mergeID: String; let kind: String; let rowKey: String; let originalPersonID: String }
+/// The journal rows of one meeting, lifted out before its rows are replaced, and the label of each old print.
+private struct SpeakerJournalSnapshot { let rows: [SpeakerJournalRow]; let printLabels: [String: String] }
 
 /// A statement parameter, including the blob that MeetingChatSQL cannot bind.
 private enum SpeakerSQLValue {

@@ -142,6 +142,7 @@ struct MeetingDetailView: View {
     @State private var newFolderName = ""
     @State private var threadContext: MeetingThreadContext?
     @State private var speakerNames: MeetingSpeakerNamesModel?
+    @State private var droppedSpeakerNames: MeetingDroppedSpeakerNamesModel?
 
     init(
         meeting: MeetingRecord?,
@@ -216,6 +217,7 @@ struct MeetingDetailView: View {
                 }
                 .task(id: MeetingSpeakerNamesModel.LoadKey(meetingID: meeting.id, transcript: meeting.rawTranscript)) {
                     speakerNames = await MeetingSpeakerNamesModel.loaded(meetingID: meeting.id, controller: controller)
+                    droppedSpeakerNames = await MeetingDroppedSpeakerNamesModel.loaded(meetingID: meeting.id, transcript: meeting.rawTranscript, controller: controller)
                 }
                 .onChange(of: appState.config.customMeetingTemplates) { _, _ in
                     syncPendingTemplateSelectionIfNeeded(for: meeting)
@@ -780,6 +782,9 @@ struct MeetingDetailView: View {
 
                 if documentMode == .transcript, let speakerNames {
                     MeetingSpeakerSuggestionChips(model: speakerNames)
+                    if let droppedSpeakerNames {
+                        MeetingDroppedSpeakerNamesList(model: droppedSpeakerNames, speakerNames: speakerNames)
+                    }
                 }
                 ZStack(alignment: .topLeading) {
                     MeetingNotesView(markdown: Self.notesContent(for: meeting, citation: sourceTarget?.citation),
