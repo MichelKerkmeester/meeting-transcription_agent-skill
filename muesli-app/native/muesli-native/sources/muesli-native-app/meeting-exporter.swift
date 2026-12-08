@@ -54,9 +54,11 @@ struct MeetingExporter {
     static let mdType = UTType(filenameExtension: "md") ?? .plainText
     static let pdfType = UTType.pdf
 
-    static func export(meeting: MeetingRecord, content: MeetingExportContent, notesOverride: String? = nil) {
+    static func export(meeting: MeetingRecord, content: MeetingExportContent, notesOverride: String? = nil,
+                       speakerNames: [String: String] = [:]) {
         DispatchQueue.main.async {
-            let markdown = buildMarkdown(meeting: meeting, content: content, notesOverride: notesOverride)
+            let markdown = buildMarkdown(meeting: meeting, content: content, notesOverride: notesOverride,
+                                         speakerNames: speakerNames)
             let filename = suggestedFilename(meeting: meeting, content: content)
 
             let panel = NSSavePanel()
@@ -106,8 +108,11 @@ struct MeetingExporter {
         return parts.joined(separator: "\n")
     }
 
-    static func buildMarkdown(meeting: MeetingRecord, content: MeetingExportContent, notesOverride: String? = nil) -> String {
+    static func buildMarkdown(meeting: MeetingRecord, content: MeetingExportContent, notesOverride: String? = nil,
+                              speakerNames: [String: String] = [:]) -> String {
         var parts: [String] = [metadataHeader(for: meeting)]
+        // Names resolve at read time, so the saved transcript keeps its generic labels.
+        let transcript = SpeakerNameLayer.resolve(transcript: meeting.rawTranscript, names: speakerNames)
 
         switch content {
         case .notes:
@@ -122,12 +127,12 @@ struct MeetingExporter {
                 parts.append("")
                 parts.append("## Raw Transcript")
                 parts.append("")
-                parts.append(meeting.rawTranscript)
+                parts.append(transcript)
             }
         case .transcript:
             parts.append("## Raw Transcript")
             parts.append("")
-            parts.append(meeting.rawTranscript)
+            parts.append(transcript)
         case .fullMeeting:
             if meeting.source == .granolaImport, !meeting.manualNotes.isEmpty {
                 parts.append("## Original manual notes from Granola")
@@ -144,7 +149,7 @@ struct MeetingExporter {
             parts.append("")
             parts.append("## Raw Transcript")
             parts.append("")
-            parts.append(meeting.rawTranscript)
+            parts.append(transcript)
         }
 
         return parts.joined(separator: "\n") + MeetingExportBranding.markdownFooter

@@ -7019,7 +7019,7 @@ public final class MuesliController: NSObject {
             let plan = MeetingResummarizationPolicy.plan(for: meeting)
             let participantNames = await summaryParticipantNames(meetingID: meeting.id)
             let notes = try await MeetingSummaryClient.summarize(
-                transcript: meeting.rawTranscript,
+                transcript: SpeakerNameSummaryInput.transcript(meeting.rawTranscript, meetingID: meeting.id, store: dictationStore),
                 meetingTitle: plan.promptTitle,
                 config: summaryConfig,
                 template: templateSnapshot,
@@ -7222,7 +7222,7 @@ public final class MuesliController: NSObject {
                 self.setMeetingProcessingStage(.summarizingNotes, processingID: processingID)
                 do {
                     formattedNotes = try await MeetingSummaryClient.summarize(
-                        transcript: rawTranscript,
+                        transcript: SpeakerNameSummaryInput.transcript(rawTranscript, meetingID: meeting.id, store: self.dictationStore),
                         meetingTitle: meeting.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Meeting" : meeting.title,
                         config: snapshot,
                         template: templateSnapshot,
@@ -10048,6 +10048,47 @@ public final class MuesliController: NSObject {
                                        config: config, store: dictationStore)
     }
 
+    /// The store behind speaker identity, for the services of the People page and the meeting view.
+    var speakerIdentityStore: DictationStore { dictationStore }
+
+    /// Applied names of one meeting's speaker labels. Read on every call so a rename or an undo shows at
+    /// once, and an unreadable store leaves the transcript on its generic labels.
+    func speakerDisplayNames(meetingID: Int64) -> [String: String] {
+        (try? dictationStore.speakerDisplayNames(meetingID: meetingID)) ?? [:]
+    }
+
+    var speakerMatchThresholds: SpeakerVoiceprintMatcher.Thresholds {
+        SpeakerIdentityCapture.thresholds(from: config)
+    }
+
+    /// The People page header writes the same fields as the Settings controls.
+    func setSpeakerVoiceMemoryEnabled(_ enabled: Bool) {
+        updateConfig { $0.speakerVoiceMemoryEnabled = enabled }
+    }
+
+    func setSpeakerAutoNamingEnabled(_ enabled: Bool) {
+        updateConfig { $0.speakerAutoNamingEnabled = enabled }
+    }
+
+    func setSpeakerLiveNamesEnabled(_ enabled: Bool) {
+        updateConfig { $0.speakerLiveNamesEnabled = enabled }
+    }
+
+    /// Diarizes a kept recording for a review of an older meeting, returning plain time ranges so the
+    /// caller needs no diarizer types, and one voice print per raw speaker.
+    func diarizeRecordingWithSpeakerPrints(
+        at url: URL,
+        progress: @escaping @Sendable (Double) async -> Void = { _ in }
+    ) async throws -> (segments: [(speakerID: String, start: Double, end: Double)], prints: [String: SpeakerPrint]) {
+        let coordinator = transcriptionCoordinator
+        await coordinator.preloadDiarizer(trigger: .retranscription)
+        let result = try await coordinator.diarizeRecordedAudioWithPrints(at: url, progress: progress)
+        let segments = result.segments.map { segment in
+            (speakerID: segment.speakerId, start: Double(segment.startTimeSeconds), end: Double(segment.endTimeSeconds))
+        }
+        return (segments, result.prints)
+    }
+
     private func liveMeetingTitle(id: Int64) -> String? {
         if let cached = liveMeetingTitleCache[id] {
             return cached
@@ -10093,7 +10134,7 @@ public final class MuesliController: NSObject {
         if config.autoExportMarkdownEnabled {
             do {
                 if let record = try dictationStore.meeting(id: persistenceResult.meetingID) {
-                    meetingMarkdownAutoExporter.exportIfConfigured(meeting: record, config: config)
+                    meetingMarkdownAutoExporter.exportIfConfigured(meeting: record, config: config, speakerNames: speakerDisplayNames(meetingID: record.id))
                 } else {
                     meetingMarkdownAutoExporter.recordMeetingLookupFailure(
                         meetingID: persistenceResult.meetingID,
@@ -10153,7 +10194,7 @@ public final class MuesliController: NSObject {
         let regeneratedNotes: String
         do {
             regeneratedNotes = try await MeetingSummaryClient.summarize(
-                transcript: combined,
+                transcript: SpeakerNameSummaryInput.transcript(combined, meetingID: meetingID, store: dictationStore),
                 meetingTitle: result.title,
                 config: config,
                 template: result.templateSnapshot,

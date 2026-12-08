@@ -54,7 +54,15 @@ struct ExportIndexEntry: Codable, Equatable {
 /// dispatching export work away from the meeting persistence path.
 protocol MeetingMarkdownAutoExporting {
     func exportIfConfigured(meeting: MeetingRecord, config: AppConfig)
+    func exportIfConfigured(meeting: MeetingRecord, config: AppConfig, speakerNames: [String: String])
     func recordMeetingLookupFailure(meetingID: Int64, error: Error?)
+}
+
+extension MeetingMarkdownAutoExporting {
+    /// Conformers that predate speaker names keep exporting the generic labels.
+    func exportIfConfigured(meeting: MeetingRecord, config: AppConfig, speakerNames: [String: String]) {
+        exportIfConfigured(meeting: meeting, config: config)
+    }
 }
 
 final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
@@ -86,9 +94,13 @@ final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
     }
 
     func exportIfConfigured(meeting: MeetingRecord, config: AppConfig) {
+        exportIfConfigured(meeting: meeting, config: config, speakerNames: [:])
+    }
+
+    func exportIfConfigured(meeting: MeetingRecord, config: AppConfig, speakerNames: [String: String]) {
         guard config.autoExportMarkdownEnabled else { return }
         Task.detached(priority: .utility) { [self] in
-            await performExport(meeting: meeting, config: config)
+            await performExport(meeting: meeting, config: config, speakerNames: speakerNames)
         }
     }
 
@@ -103,7 +115,7 @@ final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
     /// Builds the export payloads and writes them to disk. Returns the written URLs on
     /// success (exposed for testing); logs and returns nil on any failure.
     @discardableResult
-    func performExport(meeting: MeetingRecord, config: AppConfig) async -> [URL]? {
+    func performExport(meeting: MeetingRecord, config: AppConfig, speakerNames: [String: String] = [:]) async -> [URL]? {
         let trimmedFolder = config.autoExportMarkdownFolderPath.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedFolder.isEmpty else {
             writeLog("skipped: auto-export enabled but no destination folder configured")
@@ -124,7 +136,7 @@ final class MeetingMarkdownAutoExporter: MeetingMarkdownAutoExporting {
 
         let content = config.resolvedAutoExportMarkdownContent
         let fileFormat = config.resolvedAutoExportFileFormat
-        let markdown = MeetingExporter.buildMarkdown(meeting: meeting, content: content)
+        let markdown = MeetingExporter.buildMarkdown(meeting: meeting, content: content, speakerNames: speakerNames)
         var writtenURLs: [URL] = []
 
         if fileFormat.includesMarkdown {

@@ -286,12 +286,12 @@ struct MeetingDetailPayload: Encodable {
     let selectedTemplatePrompt: String?
     let visualContext: String?
 
-    init(_ record: MeetingRecord) {
+    init(_ record: MeetingRecord, speakerNames: [String: String] = [:]) {
         id = record.id
         title = record.title
         startTime = record.startTime
         durationSeconds = record.durationSeconds
-        rawTranscript = record.rawTranscript
+        rawTranscript = SpeakerNameLayer.resolve(transcript: record.rawTranscript, names: speakerNames)
         formattedNotes = record.formattedNotes
         wordCount = record.wordCount
         folderID = record.folderID
@@ -536,7 +536,8 @@ struct MeetingsGetCommand: ParsableCommand {
         guard let meeting = found else {
             throw CLIError.notFound("No meeting exists with id \(id).", fix: "Run `muesli-cli meetings list` to find a valid ID.")
         }
-        emitSuccess(command: "muesli-cli meetings get", data: MeetingDetailPayload(meeting), dbPath: context.databaseURL, warnings: warnings)
+        let speakerNames = (try? context.store.speakerDisplayNames(meetingID: meeting.id)) ?? [:]
+        emitSuccess(command: "muesli-cli meetings get", data: MeetingDetailPayload(meeting, speakerNames: speakerNames), dbPath: context.databaseURL, warnings: warnings)
     }
 }
 
@@ -675,7 +676,8 @@ struct MeetingsUpdateNotesCommand: ParsableCommand {
         guard let updated = try context.store.meeting(id: id) else {
             throw CLIError.databaseError("The meeting was updated but could not be reloaded.")
         }
-        emitSuccess(command: "muesli-cli meetings update-notes", data: MeetingDetailPayload(updated), dbPath: context.databaseURL, warnings: warnings)
+        let speakerNames = (try? context.store.speakerDisplayNames(meetingID: updated.id)) ?? [:]
+        emitSuccess(command: "muesli-cli meetings update-notes", data: MeetingDetailPayload(updated, speakerNames: speakerNames), dbPath: context.databaseURL, warnings: warnings)
     }
 }
 

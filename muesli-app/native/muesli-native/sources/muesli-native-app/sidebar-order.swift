@@ -11,7 +11,7 @@ import UniformTypeIdentifiers
 enum SidebarOrder {
     static let preferenceKey = "dashboard.sidebar.order.v1"
     static let defaults: [DashboardTab] = [
-        .timeline, .timeTurner, .dictations, .vidshots, .meetings, .meetingChat, .dictionary
+        .timeline, .timeTurner, .dictations, .vidshots, .meetings, .people, .meetingChat, .dictionary
     ]
 
     static func tabs(from saved: String) -> [DashboardTab] {
@@ -227,6 +227,7 @@ extension DashboardTab {
         case .vidshots: "Vidshots"
         case .meetings: "Meetings"
         case .meetingChat: "Chat"
+        case .people: "People"
         case .insights: "Insights"
         case .dictionary: "Dictionary"
         case .models: "Models"
@@ -244,6 +245,7 @@ extension DashboardTab {
         case .vidshots: "viewfinder"
         case .meetings: "person.2"
         case .meetingChat: "bubble.left.and.bubble.right"
+        case .people: "person.wave.2"
         case .insights: "chart.bar.xaxis"
         case .dictionary: "character.book.closed"
         case .models: "cpu"

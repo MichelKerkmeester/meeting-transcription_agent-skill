@@ -1,0 +1,417 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Speaker Backfill Review View
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
+import SwiftUI
+import MuesliCore
+
+// MARK: - 2. SPEAKER BACKFILL REVIEW MODEL
+
+/// Listing candidates and undoing a batch never diarize, yet the service only exists
+/// with a diarizer.
+private let inertDiarize: @Sendable (URL) async throws -> SpeakerBackfillDiarization = { _ in
+    (segments: [], prints: [:])
+}
+
+/// Owns one review pass: it counts what can be reviewed, runs the backfill on a store of
+/// its own, and records a decision only after the store took it.
+@MainActor
+@Observable
+final class SpeakerBackfillReviewModel {
+    enum Phase: Equatable {
+        case idle
+        case running(done: Int, total: Int)
+        case finished
+    }
+
+    private(set) var phase: Phase = .idle
+    private(set) var candidateCount: Int?
+    private(set) var report: SpeakerBackfillReport?
+    private(set) var decisions: [String: Bool] = [:]
+    private(set) var errorMessage: String?
+    private(set) var isWorking = false
+
+    private let controller: MuesliController
+    /// Names the current pass, so a stopped one cannot deliver a report over a newer run.
+    private var runID = UUID()
+    private var runTask: Task<SpeakerBackfillReport, Error>?
+
+    init(controller: MuesliController) {
+        self.controller = controller
+    }
+
+    var voiceMemoryEnabled: Bool { controller.config.speakerVoiceMemoryEnabled }
+
+    /// Only the number reaches the idle state, so the candidates themselves are dropped.
+    func loadCandidates() async {
+        let databaseURL = controller.speakerIdentityStore.resolvedDatabaseURL
+        let config = controller.config
+        do {
+            candidateCount = try await Task.detached(priority: .userInitiated) {
+                try SpeakerBackfillService(
+                    store: DictationStore(databaseURL: databaseURL),
+                    config: { config },
+                    diarize: inertDiarize
+                ).candidates().count
+            }.value
+            errorMessage = nil
+        } catch {
+            errorMessage = "Older meetings could not be listed."
+        }
+    }
+
+    func start() {
+        guard phase == .idle, runTask == nil, voiceMemoryEnabled else { return }
+        let config = controller.config
+        let databaseURL = controller.speakerIdentityStore.resolvedDatabaseURL
+        let diarize: @Sendable (URL) async throws -> SpeakerBackfillDiarization = { [controller] url in
+            try await controller.diarizeRecordingWithSpeakerPrints(at: url)
+        }
+        let token = UUID()
+        runID = token
+        errorMessage = nil
+        let run = Task.detached(priority: .utility) {
+            let service = SpeakerBackfillService(
+                store: DictationStore(databaseURL: databaseURL),
+                config: { config },
+                diarize: diarize
+            )
+            let candidates = try service.candidates()
+            return try await service.run(candidates) { done, total in
+                Task { @MainActor [weak self] in
+                    guard let self, self.runID == token else { return }
+                    self.phase = .running(done: done, total: total)
+                }
+            }
+        }
+        runTask = run
+        Task { @MainActor [weak self] in
+            do {
+                let report = try await run.value
+                guard let self, self.runID == token else { return }
+                self.report = report
+                self.decisions = [:]
+                self.phase = .finished
+                self.runTask = nil
+            } catch {
+                guard let self, self.runID == token else { return }
+                self.errorMessage = "The review stopped: a meeting could not be read."
+                self.phase = .idle
+                self.runTask = nil
+            }
+        }
+    }
+
+    /// The service drops the rows of a cancelled batch itself, so only the local state
+    /// is left to reset here.
+    func cancel() {
+        runTask?.cancel()
+        runTask = nil
+        runID = UUID()
+        report = nil
+        phase = .idle
+    }
+
+    func accept(_ suggestion: SpeakerBackfillSuggestion) async {
+        await record(suggestion, accepted: true) { service in
+            try service.accept(meetingID: suggestion.meetingID, route: suggestion.route, label: suggestion.label)
+        }
+    }
+
+    func reject(_ suggestion: SpeakerBackfillSuggestion) async {
+        await record(suggestion, accepted: false) { service in
+            try service.reject(
+                meetingID: suggestion.meetingID,
+                route: suggestion.route,
+                label: suggestion.label,
+                personID: suggestion.personID
+            )
+        }
+    }
+
+    func acceptAll() async {
+        for suggestion in report?.suggestions ?? [] where decisions[suggestion.id] == nil {
+            await accept(suggestion)
+            // A failed write leaves the rest undecided, so the message it set stays true.
+            if errorMessage != nil { return }
+        }
+    }
+
+    /// One delete removes every row this pass wrote, including the names accepted here.
+    func undo() async {
+        guard let report else { return }
+        let batchID = report.batchID
+        let config = controller.config
+        let databaseURL = controller.speakerIdentityStore.resolvedDatabaseURL
+        isWorking = true
+        defer { isWorking = false }
+        do {
+            try await Task.detached(priority: .userInitiated) {
+                try SpeakerBackfillService(
+                    store: DictationStore(databaseURL: databaseURL),
+                    config: { config },
+                    diarize: inertDiarize
+                ).undo(batchID: batchID)
+            }.value
+        } catch {
+            errorMessage = "The review could not be undone."
+            return
+        }
+        self.report = nil
+        decisions = [:]
+        phase = .idle
+        errorMessage = nil
+        await loadCandidates()
+    }
+
+    /// One write at a time keeps the decision record in step with the store.
+    private func record(
+        _ suggestion: SpeakerBackfillSuggestion,
+        accepted: Bool,
+        _ apply: @escaping @Sendable (SpeakerAssignmentService) throws -> Void
+    ) async {
+        guard !isWorking else { return }
+        isWorking = true
+        errorMessage = nil
+        let config = controller.config
+        let databaseURL = controller.speakerIdentityStore.resolvedDatabaseURL
+        defer { isWorking = false }
+        do {
+            try await Task.detached(priority: .userInitiated) {
+                let service = SpeakerAssignmentService(
+                    store: DictationStore(databaseURL: databaseURL),
+                    config: { config }
+                )
+                try apply(service)
+            }.value
+            decisions[suggestion.id] = accepted
+        } catch {
+            errorMessage = "That choice could not be saved."
+        }
+    }
+}
+
+// MARK: - 3. SPEAKER BACKFILL REVIEW VIEW
+
+/// A page hands this view a controller and nothing else; every write it makes goes
+/// through its own store connection off the main actor.
+struct SpeakerBackfillReviewView: View {
+    @State private var model: SpeakerBackfillReviewModel
+
+    init(controller: MuesliController) {
+        _model = State(initialValue: SpeakerBackfillReviewModel(controller: controller))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: MuesliTheme.spacing12) {
+            Text("Review older meetings")
+                .font(MuesliTheme.title3())
+                .foregroundStyle(MuesliTheme.textPrimary)
+
+            Text("Listens again to meetings with a kept recording and suggests names from stored voices. Nothing is named until you accept it.")
+                .font(MuesliTheme.caption())
+                .foregroundStyle(MuesliTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if model.voiceMemoryEnabled {
+                phaseContent
+            } else {
+                Text("Voice memory is off. Turn it on to review older meetings.")
+                    .font(MuesliTheme.callout())
+                    .foregroundStyle(MuesliTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let errorMessage = model.errorMessage {
+                Text(errorMessage)
+                    .font(MuesliTheme.caption())
+                    .foregroundStyle(MuesliTheme.destructiveText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .task { await model.loadCandidates() }
+    }
+
+    @ViewBuilder
+    private var phaseContent: some View {
+        switch model.phase {
+        case .idle:
+            idleControls
+        case .running(let done, let total):
+            runningControls(done: done, total: total)
+        case .finished:
+            finishedContent
+        }
+    }
+
+    @ViewBuilder
+    private var idleControls: some View {
+        if let count = model.candidateCount {
+            Text(Self.summary(count))
+                .font(MuesliTheme.callout())
+                .foregroundStyle(MuesliTheme.textSecondary)
+        }
+
+        Button {
+            model.start()
+        } label: {
+            actionLabel("Start review")
+        }
+        .buttonStyle(.muesli(.primary))
+        .disabled((model.candidateCount ?? 0) == 0)
+    }
+
+    @ViewBuilder
+    private func runningControls(done: Int, total: Int) -> some View {
+        ProgressView(value: Double(done), total: Double(max(total, 1)))
+
+        Text("Meeting \(min(done + 1, total)) of \(total)")
+            .font(MuesliTheme.caption())
+            .foregroundStyle(MuesliTheme.textSecondary)
+
+        Button {
+            model.cancel()
+        } label: {
+            actionLabel("Cancel")
+        }
+        .buttonStyle(.muesli(.secondary))
+    }
+
+    @ViewBuilder
+    private var finishedContent: some View {
+        if let report = model.report {
+            if report.suggestions.isEmpty {
+                Text("No stored voice matched these meetings.")
+                    .font(MuesliTheme.callout())
+                    .foregroundStyle(MuesliTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
+                    ForEach(report.suggestions) { suggestion in
+                        row(suggestion)
+                    }
+                }
+            }
+
+            if !report.skippedMeetingIDs.isEmpty {
+                Text("\(report.skippedMeetingIDs.count) skipped: the recording is missing or could not be read.")
+                    .font(MuesliTheme.caption())
+                    .foregroundStyle(MuesliTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            footer(report)
+        }
+    }
+
+    private func row(_ suggestion: SpeakerBackfillSuggestion) -> some View {
+        HStack(spacing: MuesliTheme.spacing12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(suggestion.meetingTitle)
+                    .font(MuesliTheme.body())
+                    .foregroundStyle(MuesliTheme.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Text("\(suggestion.label) may be \(suggestion.displayName)")
+                    .font(MuesliTheme.callout())
+                    .foregroundStyle(MuesliTheme.textSecondary)
+            }
+
+            Spacer(minLength: MuesliTheme.spacing8)
+
+            rowActions(suggestion)
+        }
+        .padding(MuesliTheme.spacing12)
+        .background(MuesliTheme.surfacePrimary)
+        .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
+        .overlay(
+            RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
+                .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
+        )
+    }
+
+    @ViewBuilder
+    private func rowActions(_ suggestion: SpeakerBackfillSuggestion) -> some View {
+        if let accepted = model.decisions[suggestion.id] {
+            Text(accepted ? "Accepted" : "Rejected")
+                .font(MuesliTheme.caption())
+                .foregroundStyle(MuesliTheme.textSecondary)
+        } else {
+            // A narrow window stacks the two choices rather than clipping one of them.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MuesliTheme.spacing8) {
+                    choiceButtons(suggestion)
+                }
+                VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
+                    choiceButtons(suggestion)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func choiceButtons(_ suggestion: SpeakerBackfillSuggestion) -> some View {
+        Button {
+            Task { await model.accept(suggestion) }
+        } label: {
+            actionLabel("Accept")
+        }
+        .buttonStyle(.muesli(.tinted))
+        .disabled(model.isWorking)
+
+        Button {
+            Task { await model.reject(suggestion) }
+        } label: {
+            actionLabel("Not this person")
+        }
+        .buttonStyle(.muesli(.quiet))
+        .disabled(model.isWorking)
+    }
+
+    private func footer(_ report: SpeakerBackfillReport) -> some View {
+        let allDecided = report.suggestions.allSatisfy { model.decisions[$0.id] != nil }
+        return VStack(alignment: .leading, spacing: MuesliTheme.spacing4) {
+            HStack(spacing: MuesliTheme.spacing8) {
+                Button {
+                    Task { await model.acceptAll() }
+                } label: {
+                    actionLabel("Accept all")
+                }
+                .buttonStyle(.muesli(.secondary))
+                .disabled(allDecided || model.isWorking)
+
+                Spacer(minLength: MuesliTheme.spacing8)
+
+                Button {
+                    Task { await model.undo() }
+                } label: {
+                    actionLabel("Undo this review")
+                }
+                .buttonStyle(.muesli(.destructiveTinted))
+                .disabled(model.isWorking)
+            }
+
+            Text("Undo also removes names you accepted in this review.")
+                .font(MuesliTheme.caption())
+                .foregroundStyle(MuesliTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /// Geometry belongs to the label, as in every other muesli button.
+    private func actionLabel(_ title: String) -> some View {
+        Text(title)
+            .font(MuesliTheme.callout())
+            .lineLimit(1)
+            .padding(.horizontal, MuesliTheme.spacing12)
+            .frame(minHeight: 28)
+    }
+
+    private static func summary(_ count: Int) -> String {
+        switch count {
+        case 0: return "No older meetings to review."
+        case 1: return "1 meeting to review."
+        default: return "\(count) meetings to review."
+        }
+    }
+}

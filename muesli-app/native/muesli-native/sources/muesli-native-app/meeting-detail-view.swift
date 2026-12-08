@@ -141,6 +141,7 @@ struct MeetingDetailView: View {
     @State private var showNewFolderPrompt = false
     @State private var newFolderName = ""
     @State private var threadContext: MeetingThreadContext?
+    @State private var speakerNames: MeetingSpeakerNamesModel?
 
     init(
         meeting: MeetingRecord?,
@@ -212,6 +213,9 @@ struct MeetingDetailView: View {
                 }
                 .onChange(of: meeting.manualNotes) { _, _ in
                     syncManualNotesState(with: meeting)
+                }
+                .task(id: MeetingSpeakerNamesModel.LoadKey(meetingID: meeting.id, transcript: meeting.rawTranscript)) {
+                    speakerNames = await MeetingSpeakerNamesModel.loaded(meetingID: meeting.id, controller: controller)
                 }
                 .onChange(of: appState.config.customMeetingTemplates) { _, _ in
                     syncPendingTemplateSelectionIfNeeded(for: meeting)
@@ -774,6 +778,9 @@ struct MeetingDetailView: View {
                         .foregroundStyle(MuesliTheme.textSecondary)
                 }
 
+                if documentMode == .transcript, let speakerNames {
+                    MeetingSpeakerSuggestionChips(model: speakerNames)
+                }
                 ZStack(alignment: .topLeading) {
                     MeetingNotesView(markdown: Self.notesContent(for: meeting, citation: sourceTarget?.citation),
                         highlightedRange: sourceTarget.flatMap { $0.showsTranscript || $0.citation.kind == .title ? nil : $0.locate(in: citationText(meeting, kind: $0.citation.kind)) },
@@ -782,7 +789,7 @@ struct MeetingDetailView: View {
                         .allowsHitTesting(documentMode == .notes)
                         .accessibilityHidden(documentMode != .notes)
 
-                    MeetingTranscriptView(transcript: meeting.rawTranscript, highlightedRange: sourceTarget.flatMap { $0.showsTranscript ? $0.locate(in: meeting.rawTranscript) : nil })
+                    MeetingTranscriptView(transcript: meeting.rawTranscript, highlightedRange: sourceTarget.flatMap { $0.showsTranscript ? $0.locate(in: meeting.rawTranscript) : nil }, speakerNames: speakerNames)
                         .opacity(documentMode == .transcript ? 1 : 0)
                         .allowsHitTesting(documentMode == .transcript)
                         .accessibilityHidden(documentMode != .transcript)
@@ -1328,12 +1335,14 @@ struct MeetingDetailView: View {
         Menu {
             Button {
                 MeetingExporter.export(meeting: meeting, content: currentContent,
-                    notesOverride: Self.notesExportOverride(for: meeting, citation: citationTarget(for: meeting)?.citation))
+                    notesOverride: Self.notesExportOverride(for: meeting, citation: citationTarget(for: meeting)?.citation),
+                    speakerNames: controller.speakerDisplayNames(meetingID: meeting.id))
             } label: {
                 Label(currentLabel, systemImage: documentMode == .transcript ? "text.quote" : "doc.text")
             }
             Button {
-                MeetingExporter.export(meeting: meeting, content: .fullMeeting)
+                MeetingExporter.export(meeting: meeting, content: .fullMeeting,
+                    speakerNames: controller.speakerDisplayNames(meetingID: meeting.id))
             } label: {
                 Label("Export Full Meeting", systemImage: "doc.on.doc")
             }
@@ -1854,7 +1863,8 @@ struct MeetingDetailView: View {
                                     citation: isEditingNotes ? editingNotesCitation : citationTarget(for: meeting)?.citation)
         case .transcript:
             return Self.copyContent(for: meeting, content: .transcript,
-                                    editedText: isEditingTranscript ? editableTranscript : nil)
+                                    editedText: isEditingTranscript ? editableTranscript : nil,
+                                    speakerNames: controller.speakerDisplayNames(meetingID: meeting.id))
         }
     }
 
@@ -1863,7 +1873,8 @@ struct MeetingDetailView: View {
         for meeting: MeetingRecord,
         content: MeetingDocumentMode,
         editedText: String? = nil,
-        citation: MeetingChatCitation? = nil
+        citation: MeetingChatCitation? = nil,
+        speakerNames: [String: String] = [:]
     ) -> String {
         var body: String
         switch content {
@@ -1887,7 +1898,7 @@ struct MeetingDetailView: View {
                 }
             }
         case .transcript:
-            body = editedText ?? meeting.rawTranscript
+            body = editedText ?? SpeakerNameLayer.resolve(transcript: meeting.rawTranscript, names: speakerNames)
         }
         let wordCount = body.split(whereSeparator: { $0.isWhitespace }).count
         return MeetingExporter.metadataHeader(for: meeting, wordCount: wordCount) + "\n" + body
@@ -2522,11 +2533,13 @@ private struct RelatedMeetingsSection: View {
 private struct MeetingTranscriptView: View {
     let transcript: String
     var highlightedRange: NSRange? = nil
+    var speakerNames: MeetingSpeakerNamesModel?
     @State private var messages: [TranscriptChatMessage]
 
-    init(transcript: String, highlightedRange: NSRange? = nil) {
+    init(transcript: String, highlightedRange: NSRange? = nil, speakerNames: MeetingSpeakerNamesModel? = nil) {
         self.transcript = transcript
         self.highlightedRange = highlightedRange
+        self.speakerNames = speakerNames
         _messages = State(initialValue: TranscriptChatMessage.messages(from: transcript))
     }
 
@@ -2542,7 +2555,7 @@ private struct MeetingTranscriptView: View {
                         .padding(MuesliTheme.spacing24)
                 } else {
                     ForEach(messages) { message in
-                        TranscriptChatBubble(message: message)
+                        TranscriptChatBubble(message: message, speakerNames: speakerNames)
                             .background(message.id == highlightedMessageID ? MuesliTheme.surfaceSelected : Color.clear)
                             .id(message.id)
                     }
@@ -2569,6 +2582,7 @@ private struct MeetingTranscriptView: View {
 // MARK: - 18. TRANSCRIPT CHAT BUBBLE
 struct TranscriptChatBubble: View {
     let message: TranscriptChatMessage
+    var speakerNames: MeetingSpeakerNamesModel? = nil
 
     var body: some View {
         HStack(alignment: .bottom, spacing: MuesliTheme.spacing8) {
@@ -2577,7 +2591,18 @@ struct TranscriptChatBubble: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                if let metadata = metadata {
+                if let speakerNames, let speaker = message.speaker,
+                   !SpeakerVoiceprintMatcher.reservedLabels.contains(speaker) {
+                    HStack(spacing: 4) {
+                        MeetingSpeakerLabelMenu(label: speaker, model: speakerNames)
+                        if let timestamp = message.timestamp {
+                            Text(timestamp)
+                                .font(MuesliTheme.font(size: 10, weight: .medium))
+                                .foregroundStyle(MuesliTheme.textTertiary)
+                                .textSelection(.enabled)
+                        }
+                    }
+                } else if let metadata = metadata {
                     Text(metadata)
                         .font(MuesliTheme.font(size: 10, weight: .medium))
                         .foregroundStyle(MuesliTheme.textTertiary)

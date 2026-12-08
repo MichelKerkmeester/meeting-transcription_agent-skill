@@ -149,6 +149,18 @@ readonly TEST_FILTERS=(
   SpeakerIdentitySettingsTests
   SpeakerIdentityCaptureTests
   SpeakerIdentityPrivacyTests
+  SpeakerNameLayerTests
+  SpeakerAssignmentServiceTests
+  SpeakerBackfillAlignmentTests
+  SpeakerSamplePlayerTests
+  SpeakerThresholdCalibrationTests
+  SpeakerNameSummaryInputTests
+  SpeakerNameExportTests
+  SpeakerNameCLITests
+  SpeakerBackfillServiceTests
+  SpeakerNameSurfaceTests
+  PeopleViewModelTests
+  PeopleSidebarOrderTests
 )
 
 run_tests() {

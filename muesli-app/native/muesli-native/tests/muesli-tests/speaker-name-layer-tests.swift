@@ -1,0 +1,115 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Speaker Name Layer Tests
+// ───────────────────────────────────────────────────────────────
+import Foundation
+import MuesliCore
+import Testing
+
+@Suite("Speaker name layer")
+struct SpeakerNameLayerTests {
+
+    // Newline count stands in for line count, so a name that adds a break shows up.
+    private func newlineCount(_ text: String) -> Int {
+        text.filter { $0 == "\n" }.count
+    }
+
+    @Test("A numbered speaker prefix resolves to the mapped name")
+    func numberedPrefixResolves() {
+        let names = ["Speaker 1": "Person A"]
+        let input = "[10:00:01] Speaker 1: synthetic line one"
+        let expected = "[10:00:01] Person A: synthetic line one"
+        #expect(SpeakerNameLayer.resolve(transcript: input, names: names) == expected)
+    }
+
+    @Test("A local speaker prefix resolves to the mapped name")
+    func localSpeakerPrefixResolves() {
+        let names = ["Local speaker 2": "Person B"]
+        let input = "[10:00:02] Local speaker 2: synthetic line two"
+        let expected = "[10:00:02] Person B: synthetic line two"
+        #expect(SpeakerNameLayer.resolve(transcript: input, names: names) == expected)
+    }
+
+    @Test("A line without a timestamp resolves")
+    func lineWithoutTimestampResolves() {
+        let names = ["Speaker 1": "Person A"]
+        let result = SpeakerNameLayer.resolve(transcript: "Speaker 1: synthetic", names: names)
+        #expect(result == "Person A: synthetic")
+    }
+
+    @Test("A label inside a sentence stays untouched")
+    func labelInsideSentenceStays() {
+        let names = ["Speaker 1": "Person A", "Speaker 2": "Person B"]
+        let opened = "[10:00:03] Speaker 1: as Speaker 2 said"
+        #expect(SpeakerNameLayer.resolve(transcript: opened, names: names)
+            == "[10:00:03] Person A: as Speaker 2 said")
+        let quoted = "[10:00:04] Others: Speaker 1: quoted"
+        #expect(SpeakerNameLayer.resolve(transcript: quoted, names: names) == quoted)
+    }
+
+    @Test("A reserved label stays even when the map names it")
+    func reservedLabelStays() {
+        for label in ["You", "Others", "Multiple speakers", "Unknown speaker"] {
+            let names = [label: "Person A"]
+            let line = "[10:00:09] \(label): synthetic line"
+            #expect(SpeakerNameLayer.resolve(transcript: line, names: names) == line)
+            #expect(SpeakerNameLayer.displayName(for: label, names: names) == label)
+        }
+    }
+
+    @Test("An unknown label stays")
+    func unknownLabelStays() {
+        let names = ["Speaker 9": "Person A"]
+        let input = "[10:00:05] Speaker 1: synthetic"
+        #expect(SpeakerNameLayer.resolve(transcript: input, names: names) == input)
+        let otherNumber = "[10:00:10] Speaker 12: synthetic"
+        #expect(SpeakerNameLayer.resolve(transcript: otherNumber, names: ["Speaker 1": "Person A"])
+            == otherNumber)
+    }
+
+    @Test("An empty map returns the input byte for byte")
+    func emptyMapReturnsInput() {
+        let input = "[10:00:01] Speaker 1: synthetic one\r\n\r\n[10:00:02] Speaker 2: synthetic two\n"
+        let result = SpeakerNameLayer.resolve(transcript: input, names: [:])
+        #expect(result == input)
+        #expect(Array(result.utf8) == Array(input.utf8))
+    }
+
+    @Test("A multi-line transcript keeps every untouched byte")
+    func multiLineTranscriptKeepsBytes() {
+        let names = ["Speaker 1": "Person A", "Speaker 2": "Person B"]
+        let input = "[10:00:01] Speaker 1: synthetic one\n"
+            + "\n"
+            + "[10:00:02] Speaker 2: synthetic two\n"
+            + "[10:00:03] Speaker 1: synthetic three\n"
+        let expected = "[10:00:01] Person A: synthetic one\n"
+            + "\n"
+            + "[10:00:02] Person B: synthetic two\n"
+            + "[10:00:03] Person A: synthetic three\n"
+        #expect(SpeakerNameLayer.resolve(transcript: input, names: names) == expected)
+    }
+
+    @Test("A name with a line break or padding is cleaned")
+    func nameIsCleaned() {
+        let names = ["Speaker 1": "  Person\nA  "]
+        #expect(SpeakerNameLayer.displayName(for: "Speaker 1", names: names) == "Person A")
+        let input = "[10:00:01] Speaker 1: synthetic one\n[10:00:02] Speaker 1: synthetic two\n"
+        let result = SpeakerNameLayer.resolve(transcript: input, names: names)
+        #expect(result == "[10:00:01] Person A: synthetic one\n[10:00:02] Person A: synthetic two\n")
+        #expect(newlineCount(result) == newlineCount(input))
+        let spacesOnly = ["Speaker 1": "   "]
+        #expect(SpeakerNameLayer.displayName(for: "Speaker 1", names: spacesOnly) == "Speaker 1")
+    }
+
+    @Test("A label that is not exact stays")
+    func inexactLabelStays() {
+        let names = ["Speaker 1": "Person A"]
+        let lines = [
+            "[10:00:06]  Speaker 1: x",
+            "[10:00:07] speaker 1: x",
+            "[10:00:08] Speaker 1 : x",
+        ]
+        for line in lines {
+            #expect(SpeakerNameLayer.resolve(transcript: line, names: names) == line)
+        }
+    }
+}

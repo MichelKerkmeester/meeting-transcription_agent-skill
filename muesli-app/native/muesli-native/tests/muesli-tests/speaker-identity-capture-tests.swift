@@ -343,4 +343,92 @@ struct SpeakerIdentityCaptureTests {
         #expect(mixedMap == systemMap)
         #expect(microphoneMap.isEmpty)
     }
+
+    @Test("an import capture stores its prints with route mixed")
+    func importCaptureStoresMixedRoutePrints() throws {
+        #expect(AppConfig().speakerVoiceMemoryEnabled)
+        let store = try makeStore()
+        let meetingID = try makeMeeting(in: store)
+        let transcript = AudioFileImportController.formatTranscriptWithSpeakers(
+            transcription: SpeechTranscriptionResult(
+                text: "Synthetic one Synthetic two",
+                segments: speechSegments
+            ),
+            diarizationSegments: diarizationSegments,
+            meetingStart: meetingStart
+        )
+        let routes = [
+            SpeakerRoutePrints(
+                route: .mixed,
+                prints: [
+                    "7": print(embedding: basisVector(at: 5)),
+                    "3": print(embedding: basisVector(at: 6)),
+                ],
+                segments: diarizationSegments
+            )
+        ]
+
+        let result = SpeakerIdentityCapture.capture(
+            meetingID: meetingID,
+            transcript: transcript,
+            routes: routes,
+            config: AppConfig(),
+            store: store
+        )
+
+        #expect(result.storedPrints == 2)
+        let saved = try store.speakerVoiceprints(meetingID: meetingID)
+        #expect(Set(saved.map(\.speakerLabel)) == Set(["Speaker 1", "Speaker 2"]))
+        #expect(saved.allSatisfy { $0.route == .mixed })
+        #expect(saved.allSatisfy { $0.speakerKey.hasPrefix("mixed:") })
+        let first = try #require(saved.first { $0.speakerLabel == "Speaker 1" })
+        #expect(first.speakerKey == "mixed:7")
+        #expect(saved.allSatisfy { $0.route != .system && $0.route != .microphone })
+        let shown = SpeakerIdentityCapture.transcriptLabels(in: transcript)
+        #expect(saved.allSatisfy { shown.contains($0.speakerLabel) })
+    }
+
+    @Test("an import capture names a known voice on route mixed")
+    func importCaptureNamesKnownVoiceOnMixedRoute() throws {
+        let store = try makeStore()
+        let personA = try teach(person: "person-a", embedding: basisVector(at: 0), in: store)
+        let meetingID = try makeMeeting(in: store)
+        let transcript = AudioFileImportController.formatTranscriptWithSpeakers(
+            transcription: SpeechTranscriptionResult(
+                text: "Synthetic one Synthetic two",
+                segments: speechSegments
+            ),
+            diarizationSegments: diarizationSegments,
+            meetingStart: meetingStart
+        )
+        let routes = [
+            SpeakerRoutePrints(
+                route: .mixed,
+                prints: [
+                    "7": print(embedding: basisVector(at: 0)),
+                    "3": print(embedding: basisVector(at: 6)),
+                ],
+                segments: diarizationSegments
+            )
+        ]
+
+        let result = SpeakerIdentityCapture.capture(
+            meetingID: meetingID,
+            transcript: transcript,
+            routes: routes,
+            config: AppConfig(),
+            store: store
+        )
+
+        #expect(result.applied == 1)
+        let assignments = try store.speakerAssignments(meetingID: meetingID)
+        let assignment = try #require(assignments.first { $0.speakerLabel == "Speaker 1" })
+        #expect(assignment.personID == personA)
+        #expect(assignment.route == .mixed)
+        #expect(assignment.source == .voice)
+        #expect(assignment.state == .applied)
+        let saved = try store.speakerVoiceprints(meetingID: meetingID)
+        let stored = try #require(saved.first { $0.speakerLabel == "Speaker 1" })
+        #expect(stored.route == .mixed)
+    }
 }

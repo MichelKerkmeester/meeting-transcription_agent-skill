@@ -1,0 +1,94 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Speaker Name Layer
+// ───────────────────────────────────────────────────────────────
+import Foundation
+
+/// Rewrites generic transcript speaker labels into display names.
+///
+/// The saved transcript keeps generic labels so it stays stable when a person
+/// is renamed or unassigned; readers apply their current names here instead.
+public enum SpeakerNameLayer {
+    /// Name for one label, or the label itself.
+    public static func displayName(for label: String, names: [String: String]) -> String {
+        // Reserved labels describe the recording, not a person.
+        if SpeakerVoiceprintMatcher.reservedLabels.contains(label) {
+            return label
+        }
+        guard isGenericSpeakerLabel(label) else {
+            return label
+        }
+        guard let name = names[label] else {
+            return label
+        }
+        let cleaned = cleanedName(name)
+        return cleaned.isEmpty ? label : cleaned
+    }
+
+    /// The transcript with each mapped speaker-label line prefix replaced by its name.
+    public static func resolve(transcript: String, names: [String: String]) -> String {
+        guard !names.isEmpty else {
+            return transcript
+        }
+        // Swift reads "\r\n" as one character, so the split works on UTF-16 to
+        // keep a carriage return on its line. Empty pieces keep blank lines and
+        // a trailing newline.
+        return transcript
+            .components(separatedBy: "\n")
+            .map { resolvedLine(Substring($0), names: names) }
+            .joined(separator: "\n")
+    }
+
+    private static func resolvedLine(_ line: Substring, names: [String: String]) -> String {
+        let unchanged = String(line)
+        var labelStart = line.startIndex
+        if line.hasPrefix("[") {
+            guard let closingBracket = line.firstIndex(of: "]") else {
+                return unchanged
+            }
+            let afterBracket = line.index(after: closingBracket)
+            guard afterBracket < line.endIndex, line[afterBracket] == " " else {
+                return unchanged
+            }
+            labelStart = line.index(after: afterBracket)
+        }
+        guard let separator = line[labelStart...].firstIndex(of: ":") else {
+            return unchanged
+        }
+        let label = String(line[labelStart..<separator])
+        // Only the label at the start of the line is a speaker; the same words
+        // later in the text belong to what was said.
+        guard isGenericSpeakerLabel(label) else {
+            return unchanged
+        }
+        let resolved = displayName(for: label, names: names)
+        guard resolved != label else {
+            return unchanged
+        }
+        return String(line[line.startIndex..<labelStart]) + resolved + String(line[separator...])
+    }
+
+    private static func isGenericSpeakerLabel(_ label: String) -> Bool {
+        isNumberedLabel(label, prefix: "Speaker ") || isNumberedLabel(label, prefix: "Local speaker ")
+    }
+
+    private static func isNumberedLabel(_ label: String, prefix: String) -> Bool {
+        guard label.hasPrefix(prefix) else {
+            return false
+        }
+        let suffix = label.dropFirst(prefix.count)
+        guard !suffix.isEmpty else {
+            return false
+        }
+        return suffix.allSatisfy { character in
+            character.isASCII && character.isNumber
+        }
+    }
+
+    private static func cleanedName(_ name: String) -> String {
+        // A name must never be able to start a new transcript line.
+        let singleLine = name
+            .replacingOccurrences(of: "\r", with: " ")
+            .replacingOccurrences(of: "\n", with: " ")
+        return singleLine.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}

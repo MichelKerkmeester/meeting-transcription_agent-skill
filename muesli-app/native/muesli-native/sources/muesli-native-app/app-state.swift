@@ -15,6 +15,7 @@ enum DashboardTab: String, CaseIterable {
     case insights
     case meetings
     case meetingChat
+    case people
     case dictionary
     case models
     case shortcuts
