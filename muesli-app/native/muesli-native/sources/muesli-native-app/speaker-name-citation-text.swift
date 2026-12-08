@@ -21,17 +21,46 @@ enum SpeakerNameCitationText {
         return excerpt(citation.excerpt, kind: citation.kind, names: names)
     }
 
+    /// Reads each meeting once, so many citations cost one transcript read per meeting. Called per
+    /// display, so a rename reaches the next one.
+    static func shownExcerpts(for citations: [MeetingChatCitation], databaseURL: URL) -> [String: String] {
+        var shown: [String: String] = [:]
+        var transcripts: [Int64: String] = [:]
+        var names: [Int64: [String: String]] = [:]
+        var readMeetings: Set<Int64> = []
+        for citation in citations {
+            let meetingID = citation.meetingID
+            if !readMeetings.contains(meetingID) {
+                readMeetings.insert(meetingID)
+                if let transcript = readTranscript(meetingID: meetingID, databaseURL: databaseURL) {
+                    transcripts[meetingID] = transcript
+                }
+                names[meetingID] = appliedNames(meetingID: meetingID, databaseURL: databaseURL)
+            }
+            shown[citation.sourceKey] = SpeakerNameCitationText.excerpt(
+                for: citation,
+                currentTranscript: transcripts[meetingID] ?? "",
+                names: names[meetingID] ?? [:]
+            )
+        }
+        return shown
+    }
+
     /// No names when the current transcript does not hold the excerpt, or when the read fails.
     static func currentNames(meetingID: Int64, excerpt: String, databaseURL: URL) -> [String: String] {
-        let transcript: String?
+        guard let transcript = readTranscript(meetingID: meetingID, databaseURL: databaseURL),
+              !excerpt.isEmpty, transcript.contains(excerpt) else { return [:] }
+        return appliedNames(meetingID: meetingID, databaseURL: databaseURL)
+    }
+
+    /// A failed read leaves the citation's stored text in place.
+    private static func readTranscript(meetingID: Int64, databaseURL: URL) -> String? {
         do {
-            transcript = try DictationStore(databaseURL: databaseURL, readOnly: true).meeting(id: meetingID)?.rawTranscript
+            return try DictationStore(databaseURL: databaseURL, readOnly: true).meeting(id: meetingID)?.rawTranscript
         } catch {
             fputs("[speaker-identity] citation names unavailable: \(ContentPrivacy.shared.logDescription(error))\n", stderr)
-            return [:]
+            return nil
         }
-        guard let transcript, !excerpt.isEmpty, transcript.contains(excerpt) else { return [:] }
-        return appliedNames(meetingID: meetingID, databaseURL: databaseURL)
     }
 
     /// A failed read shows the stored excerpt, because the passage matters more than its labels.
@@ -48,5 +77,12 @@ enum SpeakerNameCitationText {
     static func excerpt(_ excerpt: String, kind: MeetingChatSourceKind, names: [String: String]) -> String {
         guard kind == .transcript, !names.isEmpty else { return excerpt }
         return SpeakerNameLayer.resolve(transcript: excerpt, names: names)
+    }
+
+    /// For a view that already holds the meeting's transcript and names.
+    static func excerpt(for citation: MeetingChatCitation, currentTranscript: String, names: [String: String]) -> String {
+        let stored = citation.excerpt
+        guard !stored.isEmpty, currentTranscript.contains(stored) else { return stored }
+        return SpeakerNameCitationText.excerpt(stored, kind: citation.kind, names: names)
     }
 }

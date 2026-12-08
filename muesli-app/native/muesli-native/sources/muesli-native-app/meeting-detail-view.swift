@@ -182,7 +182,11 @@ struct MeetingDetailView: View {
                     if let target = appState.meetingChatDocumentTarget, target.citation.meetingID == meeting.id {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Referenced passage · \(target.citation.kind.label)").font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
-                            Text(target.citation.excerpt).textSelection(.enabled)
+                            Text(SpeakerNameCitationText.excerpt(
+                                for: target.citation,
+                                currentTranscript: meeting.rawTranscript,
+                                names: speakerNames?.meetingID == meeting.id ? (speakerNames?.names ?? [:]) : [:]
+                            )).textSelection(.enabled)
                             if target.locate(in: citationText(meeting, kind: target.citation.kind)) == nil {
                                 Text("The exact passage has changed. This is the original excerpt from the answer.").font(MuesliTheme.font(.caption)).foregroundStyle(.orange)
                             }

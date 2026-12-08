@@ -70,8 +70,10 @@ struct MeetingChatSourceGroup: Identifiable {
         let number: Int
         let citation: MeetingChatCitation
         var id: String { citation.sourceKey }
-        var preview: String {
-            citation.excerpt.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        var preview: String { preview(showing: nil) }
+        /// One line of the shown excerpt, or of the stored one.
+        func preview(showing shown: String?) -> String {
+            (shown ?? citation.excerpt).split(whereSeparator: \.isWhitespace).joined(separator: " ")
         }
     }
     let id: Int64
@@ -101,7 +103,9 @@ struct MeetingChatSourceGroup: Identifiable {
 
 struct MeetingChatSourcesView: View {
     let citations: [MeetingChatCitation]
+    var databaseURL: URL? = nil
     let onSelect: (MeetingChatCitation) -> Void
+    @State private var shownExcerpts: [String: String] = [:]
 
     var body: some View {
         AIDisclosure(title: MeetingChatSourceGroup.label(for: citations), icon: .bookOpen) {
@@ -116,17 +120,25 @@ struct MeetingChatSourcesView: View {
                                 .font(MuesliTheme.font(.caption2)).foregroundStyle(.secondary).fixedSize()
                         }
                         ForEach(group.passages) { passage in
+                            let preview = passage.preview(showing: shownExcerpts[passage.citation.sourceKey])
                             AISourcePassage(number: passage.number,
                                 metadata: passage.citation.kind.label + (passage.citation.timestamp.map { " · \($0)" } ?? ""),
-                                preview: passage.preview,
+                                preview: preview,
                                 action: { onSelect(passage.citation) })
                                 .help("Read passage \(passage.number) from \(group.title)")
-                                .accessibilityLabel("Passage \(passage.number), \(passage.citation.kind.label)\(passage.citation.timestamp.map { ", \($0)" } ?? ""): \(passage.preview)")
+                                .accessibilityLabel("Passage \(passage.number), \(passage.citation.kind.label)\(passage.citation.timestamp.map { ", \($0)" } ?? ""): \(preview)")
                                 .accessibilityIdentifier("meeting-chat-passage-\(passage.citation.sourceKey)")
                         }
                     }
                 }
             }.padding(.top, 8)
+                .task(id: citations.map(\.sourceKey).joined(separator: "|")) {
+                    guard let databaseURL else { return }
+                    let citations = citations
+                    shownExcerpts = await Task.detached(priority: .userInitiated) {
+                        SpeakerNameCitationText.shownExcerpts(for: citations, databaseURL: databaseURL)
+                    }.value
+                }
         }
     }
 }
