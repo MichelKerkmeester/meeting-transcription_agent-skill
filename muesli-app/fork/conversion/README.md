@@ -1,6 +1,6 @@
 ---
 title: "Conversion Tools: Source to Written Conventions"
-description: "Six Python tools: five convert the source of a Swift app fork to written code conventions without changing logic, and one checks the feature catalog against the source."
+description: "Seven Python tools: five convert the source of a Swift app fork to written code conventions without changing logic, one checks the feature catalog against the source and one checks the manual testing playbook against the catalog."
 trigger_phrases:
   - "conversion tools"
   - "logic diff"
@@ -17,7 +17,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-`muesli-app/fork/conversion/` holds six Python tools. Five convert the source of a Swift app fork to written code conventions without changing logic. The sixth, `check_catalog_anchors.py`, converts nothing. It checks that the feature catalog names files, lines and symbols the source holds. Each tool runs on its own from the command line. The tools that read comments each carry their own small tokenizer.
+`muesli-app/fork/conversion/` holds seven Python tools. Five convert the source of a Swift app fork to written code conventions without changing logic. Two convert nothing. `check_catalog_anchors.py` checks that the feature catalog names files, lines and symbols the source holds. `check_playbook_scenarios.py` checks that the manual testing playbook has one well-formed scenario for every catalog entry. Each tool runs on its own from the command line. The tools that read comments each carry their own small tokenizer.
 
 `exclusions.txt` holds the paths that `convention_check.py`, `apply_mechanical.py` and `plan_slices.py list` leave out. `kebab_names.py` does not read that list: it renames the excluded Swift files too and leaves their content alone. It holds the kebab rule as one constant. `apply_mechanical.py` holds the same eight brand words in the same order for the header name. A tool that runs with `python3 -I` cannot import its neighbour, so a test holds the two lists equal. Every tool runs with `python3 -I` from the repository root.
 
@@ -33,12 +33,14 @@ version: 1.0.0.0
 | `plan_slices.py` | Lists tracked paths, packs them into line bounded slices and verifies a plan. |
 | `kebab_names.py` | Converts Swift file names to kebab case, audits the rename map and applies it. |
 | `check_catalog_anchors.py` | Checks that each feature catalog entry names files, lines and symbols the tree holds. |
+| `check_playbook_scenarios.py` | Checks that the manual testing playbook holds one well-formed scenario per catalog entry. |
 | `test_logic_diff.py` | Unit tests for `logic_diff.py`, built with `unittest`. |
 | `test_convention_check.py` | Unit tests for `convention_check.py`, built with `unittest`. |
 | `test_apply_mechanical.py` | Unit tests for `apply_mechanical.py`, built with `unittest`. |
 | `test_plan_slices.py` | Unit tests for `plan_slices.py`, built with `unittest`. |
 | `test_kebab_names.py` | Unit tests for `kebab_names.py`, built with `unittest`. |
 | `test_check_catalog_anchors.py` | Unit tests for `check_catalog_anchors.py`, built with `unittest`. |
+| `test_check_playbook_scenarios.py` | Unit tests for `check_playbook_scenarios.py`, built with `unittest`. |
 | `exclusions.txt` | Paths that the checker, the mechanical pass and the slice lister leave out. |
 | `testdata/` | Holds three shell samples and a list of Swift paths that six tests read. |
 
@@ -152,6 +154,16 @@ The last line is `entries=<n> anchors=<n> violations=<n>`.
 
 It prints one line per finding before the totals. It checks that every source and test path of an entry exists under `--root`, that each `line <n>: <symbol>` anchor names a symbol the file holds on that line, that the origin line is `upstream` or names a fork feature, and that every link of `feature-catalog.md` reaches an entry. `--inventory` takes a table with the columns `category` and `name` and reports each row without an entry and each entry without a row. `--features` takes the fork feature table and reports a fork feature that no entry names. Run it after a change to the source, because a changed file moves lines. It never writes a file.
 
+**`check_playbook_scenarios.py`**
+
+```bash
+python3 -I muesli-app/fork/conversion/check_playbook_scenarios.py --playbook muesli-app/manual-testing-playbook --catalog muesli-app/feature-catalog
+```
+
+The last line is `scenarios=<n> entries=<n> violations=<n>`.
+
+It prints one line per finding before the totals. It pairs every catalog entry with one scenario in the same folder and file name, and reports an entry without a scenario, a scenario without an entry, two scenarios with one id and a gap in the ids. In each scenario it checks the five sections in order, a known `Needs:` value, a preconditions list, the required fields, at least one numbered step, a `FAIL when` sentence, the link back to its catalog entry, an undo line and every relative link. It also reports an email address, a key, a home folder path, a banned word or a leftover placeholder. Run it after a change to the playbook or the catalog. It never writes a file.
+
 ---
 
 ## 5. EXIT CODES
@@ -164,6 +176,7 @@ It prints one line per finding before the totals. It checks that every source an
 | `plan_slices.py` | The command finished. | `verify` found a missing, duplicate, unknown or bad row. | An input cannot be used. A file list holds no path. |
 | `kebab_names.py` | The command finished. | `check` counted a collision or `dangling` found a missing name. | An input cannot be used. `apply` found an untracked file at a new name. |
 | `check_catalog_anchors.py` | `violations=0`. | One or more findings. | The catalog or root is no folder, or the inventory or feature table cannot be read or lacks its columns. |
+| `check_playbook_scenarios.py` | `violations=0`. | One or more findings. | The playbook or catalog is no folder, or an argument is missing. |
 
 ---
 
@@ -185,7 +198,7 @@ The tests are named `test_<tool>.py`, use `unittest` and build their inputs in a
 - They never use the network.
 - They never import a package outside the Python standard library.
 - `apply_mechanical.py` never touches a string, a block comment, a `///` comment, a `// MARK:` line, an issue id or a code token. It never removes a comment.
-- `convention_check.py`, `plan_slices.py` and `check_catalog_anchors.py` never write a file.
+- `convention_check.py`, `plan_slices.py`, `check_catalog_anchors.py` and `check_playbook_scenarios.py` never write a file.
 - `logic_diff.py` writes no file except the list given to `--write`.
 - `kebab_names.py` never renames `main.swift` or `Package.swift`.
 - `kebab_names.py rewrite` replaces a whole base name and never a partial name.
