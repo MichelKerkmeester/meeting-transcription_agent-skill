@@ -354,6 +354,10 @@ it does not alter sync state or infer a device from unrelated imported meetings.
 | `meeting_people_fts` | Derived FTS5 index of person names and sourced email addresses | Rowid matches `meeting_people.rowid`; maintained by triggers | Local-only |
 | `meeting_people_merges` | Confirmed person merges and undo state | `id`; ordered for reversal | Local-only |
 | `meeting_people_merge_identifiers`, `meeting_people_merge_emails`, `meeting_people_merge_participants` | Original ownership needed to reverse a confirmed merge | Merge ID and respective source keys | Local-only |
+| `meeting_speaker_voiceprints` | One voice print per meeting speaker: route (`system`, `microphone`, `mixed`), transcript label, speaker key, person once confirmed, confirmed flag, Float32 vector BLOB with its dimension and model key, speech seconds, sample range, batch id | `id`; unique `(meeting_id, route, speaker_label)`; deleted with its meeting and by clear meetings | Local-only |
+| `meeting_speaker_assignments` | The person named for a meeting speaker, with score, source (`user`, `voice`), state (`suggested`, `applied`), lock and batch id | `(meeting_id, route, speaker_label)`; deleted with its meeting and by clear meetings | Local-only |
+| `meeting_speaker_rejections` | A person the user said a meeting speaker is not | `(meeting_id, route, speaker_label, person_id)`; deleted with its meeting and by clear meetings | Local-only |
+| `meeting_people_merge_speaker_rows` | Original person of each voice print, assignment or rejection a confirmed people merge moved, so undo can restore it | `(merge_id, kind, row_key)`; cleared by clear meetings | Local-only |
 | `meeting_participant_suggestions` | Reviewable AI candidate name and quoted transcript or manual-note evidence, source fingerprint, and review state | Meeting, fingerprint and candidate name; cascades with its meeting | Local-only |
 | `meeting_transcript_checkpoints` | Incremental live transcript recovery segments | `id`; cascades with its meeting | Local-only |
 | `meeting_resume_snapshots` | Safety copy used while resuming a finished meeting | One row per `meeting_id`; cascades with its meeting | Local-only |
@@ -376,6 +380,23 @@ search and related meetings join by `person_id`, not by name or address. The Peo
 contains the canonical name and all sourced addresses; its FTS5 rows are derived
 and maintained by database triggers. Keep that index consistent when adding new
 mutation paths.
+
+Voice prints extend this identity. `person_id` holds a `meeting_people.id` and
+stays empty until the user confirms the speaker. Only confirmed prints with enough
+speech teach the matcher; an automatically applied name never confirms one. Each
+vector row carries its model key and dimension, and prints from another model key
+or dimension are never compared. A locked assignment is a user choice no automatic
+pass changes; a suggested one never resolves to a name, only an applied one does,
+through `speakerDisplayNames(meetingID:)`, which reads applied assignments joined to
+`meeting_people` at read time while the saved transcript keeps its `Speaker N`
+labels. Deleting a meeting deletes its prints, assignments and rejections; clearing
+meetings deletes all four tables. A confirmed people merge moves the source
+person's prints and assignments to the target, copies its rejections, and journals
+each change in `meeting_people_merge_speaker_rows`, which undo restores. Forgetting
+a person's voice deletes that person's prints, assignments and rejections, and a
+batch id lets one pass be removed in one step. These tables and their vectors are
+local-only; they never go to CloudKit, telemetry, exports, the CLI or a provider
+prompt, and they are written only through the `DictationStore` speaker APIs.
 
 The `source` column distinguishes `calendar` from `manual` meeting rows. Removing
 a calendar attendee sets `is_suppressed` so a later EventKit refresh does not make

@@ -1662,6 +1662,14 @@ actor TranscriptionCoordinator {
         at url: URL,
         progress: @escaping @Sendable (Double) async -> Void = { _ in }
     ) async throws -> [TimedSpeakerSegment] {
+        try await diarizeRecordedAudioWithPrints(at: url, progress: progress).segments
+    }
+
+    /// Diarizes like `diarizeRecordedAudio` and also returns one voice print per raw speaker id.
+    func diarizeRecordedAudioWithPrints(
+        at url: URL,
+        progress: @escaping @Sendable (Double) async -> Void = { _ in }
+    ) async throws -> (segments: [TimedSpeakerSegment], prints: [String: SpeakerPrint]) {
         try Task.checkCancellation()
         guard let diarizerManager, diarizerManager.isAvailable else { throw DiarizerError.notInitialized }
         let session = RecordedAudioDiarizationSession(manager: diarizerManager)
@@ -1672,18 +1680,25 @@ actor TranscriptionCoordinator {
             await progress(window.fraction)
         }
         try Task.checkCancellation()
-        return segments
+        return (segments, session.speakerPrints())
     }
 
     func diarizeSystemAudio(at url: URL) async throws -> [TimedSpeakerSegment]? {
+        try await diarizeSystemAudioWithPrints(at: url)?.segments
+    }
+
+    /// System-audio diarization that also returns one voice print per raw speaker id.
+    func diarizeSystemAudioWithPrints(
+        at url: URL
+    ) async throws -> (segments: [TimedSpeakerSegment], prints: [String: SpeakerPrint])? {
         guard let diarizerManager, diarizerManager.isAvailable else {
             fputs("[muesli-native] diarization not available, skipping\n", stderr)
             return nil
         }
         fputs("[muesli-native] running speaker diarization on system audio...\n", stderr)
-        let result = try await diarizeRecordedAudio(at: url)
-        let speakerCount = Set(result.map(\.speakerId)).count
-        fputs("[muesli-native] diarization complete: \(result.count) segments, \(speakerCount) speakers\n", stderr)
+        let result = try await diarizeRecordedAudioWithPrints(at: url)
+        let speakerCount = Set(result.segments.map(\.speakerId)).count
+        fputs("[muesli-native] diarization complete: \(result.segments.count) segments, \(speakerCount) speakers\n", stderr)
         return result
     }
 

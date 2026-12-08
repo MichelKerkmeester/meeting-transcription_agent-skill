@@ -142,6 +142,13 @@ readonly TEST_FILTERS=(
   MeetingSummaryCapNoticeTests
   UpdateActionRoutingTests
   SidebarHitAreaTests
+  SpeakerVoiceprintMatcherTests
+  SpeakerIdentityStoreTests
+  MeetingParticipantStoreTests
+  SpeakerPrintAccumulatorTests
+  SpeakerIdentitySettingsTests
+  SpeakerIdentityCaptureTests
+  SpeakerIdentityPrivacyTests
 )
 
 run_tests() {

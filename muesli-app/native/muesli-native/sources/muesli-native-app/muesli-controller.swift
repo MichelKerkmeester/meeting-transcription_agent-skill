@@ -10037,8 +10037,15 @@ public final class MuesliController: NSObject {
                 visualContext: result.visualContext
             )
         }
+        captureSpeakerIdentity(meetingID: meetingID, transcript: result.rawTranscript, routes: result.speakerRoutePrints)
         scheduleICloudSyncAfterLocalChange()
         return CompletedMeetingPersistenceResult(meetingID: meetingID, recordingSaveError: recordingSaveError)
+    }
+
+    /// Stores a saved meeting's voice prints and name proposals once its row exists.
+    func captureSpeakerIdentity(meetingID: Int64, transcript: String, routes: [SpeakerRoutePrints]) {
+        SpeakerIdentityCapture.capture(meetingID: meetingID, transcript: transcript, routes: routes,
+                                       config: config, store: dictationStore)
     }
 
     private func liveMeetingTitle(id: Int64) -> String? {

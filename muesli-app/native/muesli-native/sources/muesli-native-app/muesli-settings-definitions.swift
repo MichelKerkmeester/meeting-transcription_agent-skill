@@ -660,6 +660,21 @@ extension MuesliController {
                apply: setMeetingAutoStopEnabled)
         toggle("meeting_hook", "Post-meeting hook", \.meetingHookEnabled)
         toggle("diarize_microphone", "Identify in-room speakers", \.diarizeMicrophoneAudio)
+        add("speaker_voice_memory", "Remember voices", [.init(id: "on", label: "On"), .init(id: "off", label: "Off")],
+            read: { $0.speakerVoiceMemoryEnabled ? "on" : "off" },
+            voiceRestriction: "Voice memory can only be changed manually in Settings.") { value in
+                self.updateConfig { $0.speakerVoiceMemoryEnabled = value == "on" }
+            }
+        add("speaker_auto_naming", "Name speakers automatically", [.init(id: "on", label: "On"), .init(id: "off", label: "Off")],
+            read: { $0.speakerAutoNamingEnabled ? "on" : "off" },
+            voiceRestriction: "Automatic speaker naming can only be changed manually in Settings.") { value in
+                self.updateConfig { $0.speakerAutoNamingEnabled = value == "on" }
+            }
+        add("speaker_live_names", "Show live speaker names", [.init(id: "on", label: "On"), .init(id: "off", label: "Off")],
+            read: { $0.speakerLiveNamesEnabled ? "on" : "off" },
+            voiceRestriction: "Live speaker names can only be changed manually in Settings.") { value in
+                self.updateConfig { $0.speakerLiveNamesEnabled = value == "on" }
+            }
         menu("recording_policy", "Save meeting recordings", MeetingRecordingSavePolicy.allCases, \.meetingRecordingSavePolicy, title: { $0 == .prompt ? "Ask every time" : $0.rawValue.capitalized })
         menu("meeting_reminder_time", "Meeting reminder timing", ScheduledMeetingNotificationLeadTime.allCases, \.scheduledMeetingNotificationLeadTime,
              title: { $0 == .atStart ? "At start" : "\(Int($0.seconds / 60)) minutes before" })

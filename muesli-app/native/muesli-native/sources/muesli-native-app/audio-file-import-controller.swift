@@ -197,13 +197,16 @@ enum AudioFileImportController {
 
         // Run speaker diarization if available
         var diarizedTranscript = rawTranscript
+        var speakerRoutePrints: [SpeakerRoutePrints] = []
         if let diarizerManager = await transcriptionCoordinator.getDiarizerManager(),
            diarizerManager.isAvailable {
             progress("Identifying speakers...")
             do {
-                let speakerSegments = try await transcriptionCoordinator.diarizeRecordedAudio(at: wavURL) { fraction in
+                let diarization = try await transcriptionCoordinator.diarizeRecordedAudioWithPrints(at: wavURL) { fraction in
                     progress("Identifying speakers · \(Int(fraction * 100))%")
                 }
+                let speakerSegments = diarization.segments
+                speakerRoutePrints = [SpeakerRoutePrints(route: .mixed, prints: diarization.prints, segments: speakerSegments)]
                 if !speakerSegments.isEmpty {
                     diarizedTranscript = formatTranscriptWithSpeakers(
                         transcription: transcription,
@@ -279,6 +282,10 @@ enum AudioFileImportController {
             selectedTemplateKind: templateSnapshot.kind,
             selectedTemplatePrompt: templateSnapshot.prompt,
             folderID: folderID
+        )
+
+        await controller.captureSpeakerIdentity(
+            meetingID: meetingID, transcript: diarizedTranscript, routes: speakerRoutePrints
         )
 
         return ImportResult(

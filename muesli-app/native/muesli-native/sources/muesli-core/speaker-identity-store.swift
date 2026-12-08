@@ -1,0 +1,910 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Speaker Identity Store
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
+import Foundation
+import SQLite3
+
+// MARK: - 2. SPEAKER VOICEPRINT
+/// A captured voice vector for one speaker label of one meeting, together with
+/// the person it was taught for.
+public struct SpeakerVoiceprint: Sendable, Equatable {
+    public var id: Int64?
+    public var meetingID: Int64
+    public var route: SpeakerAudioRoute
+    public var speakerLabel: String
+    public var speakerKey: String
+    public var personID: String?
+    public var confirmed: Bool
+    public var embedding: [Float]
+    public var modelKey: String
+    public var speechSeconds: Double
+    public var sampleStart: Double?
+    public var sampleEnd: Double?
+    public var batchID: String?
+    public var createdAt: Date
+
+    public var dimension: Int { embedding.count }
+
+    public init(
+        id: Int64? = nil,
+        meetingID: Int64,
+        route: SpeakerAudioRoute,
+        speakerLabel: String,
+        speakerKey: String,
+        personID: String? = nil,
+        confirmed: Bool = false,
+        embedding: [Float],
+        modelKey: String,
+        speechSeconds: Double,
+        sampleStart: Double? = nil,
+        sampleEnd: Double? = nil,
+        batchID: String? = nil,
+        createdAt: Date = Date()
+    ) {
+        self.id = id
+        self.meetingID = meetingID
+        self.route = route
+        self.speakerLabel = speakerLabel
+        self.speakerKey = speakerKey
+        self.personID = personID
+        self.confirmed = confirmed
+        self.embedding = embedding
+        self.modelKey = modelKey
+        self.speechSeconds = speechSeconds
+        self.sampleStart = sampleStart
+        self.sampleEnd = sampleEnd
+        self.batchID = batchID
+        self.createdAt = createdAt
+    }
+}
+
+// MARK: - 3. SPEAKER ASSIGNMENT
+/// The name a speaker label carries in one meeting. A suggestion waits for
+/// review, while an applied row renames the transcript.
+public struct SpeakerAssignment: Sendable, Equatable {
+    public enum Source: String, Sendable, CaseIterable {
+        case user
+        case voice
+    }
+
+    public enum State: String, Sendable, CaseIterable {
+        case suggested
+        case applied
+    }
+
+    public var meetingID: Int64
+    public var route: SpeakerAudioRoute
+    public var speakerLabel: String
+    public var personID: String
+    public var score: Float?
+    public var source: Source
+    public var state: State
+    public var locked: Bool
+    public var batchID: String?
+
+    public init(
+        meetingID: Int64,
+        route: SpeakerAudioRoute,
+        speakerLabel: String,
+        personID: String,
+        score: Float? = nil,
+        source: Source,
+        state: State,
+        locked: Bool = false,
+        batchID: String? = nil
+    ) {
+        self.meetingID = meetingID
+        self.route = route
+        self.speakerLabel = speakerLabel
+        self.personID = personID
+        self.score = score
+        self.source = source
+        self.state = state
+        self.locked = locked
+        self.batchID = batchID
+    }
+}
+
+// MARK: - 4. SCHEMA
+/// Voice prints, per-label assignments, per-label rejections and the journal
+/// that lets a people merge be undone. A print is a vector blob so it can never
+/// be read back through the text-only SQL helpers.
+private enum SpeakerIdentitySchema {
+    static let statements: [String] = [
+        """
+        CREATE TABLE IF NOT EXISTS meeting_speaker_voiceprints (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            meeting_id INTEGER NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+            route TEXT NOT NULL CHECK(route IN ('system','microphone','mixed')),
+            speaker_label TEXT NOT NULL,
+            speaker_key TEXT NOT NULL,
+            person_id TEXT,
+            confirmed INTEGER NOT NULL DEFAULT 0,
+            embedding BLOB NOT NULL,
+            dimension INTEGER NOT NULL,
+            model_key TEXT NOT NULL,
+            speech_seconds REAL NOT NULL,
+            sample_start REAL,
+            sample_end REAL,
+            batch_id TEXT,
+            created_at REAL NOT NULL,
+            UNIQUE(meeting_id, route, speaker_label))
+        """,
+        """
+        CREATE INDEX IF NOT EXISTS idx_meeting_speaker_voiceprints_person
+            ON meeting_speaker_voiceprints(person_id, confirmed)
+        """,
+        """
+        CREATE INDEX IF NOT EXISTS idx_meeting_speaker_voiceprints_batch
+            ON meeting_speaker_voiceprints(batch_id)
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS meeting_speaker_assignments (
+            meeting_id INTEGER NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+            route TEXT NOT NULL,
+            speaker_label TEXT NOT NULL,
+            person_id TEXT NOT NULL,
+            score REAL,
+            source TEXT NOT NULL CHECK(source IN ('user','voice')),
+            state TEXT NOT NULL CHECK(state IN ('suggested','applied')),
+            locked INTEGER NOT NULL DEFAULT 0,
+            batch_id TEXT,
+            created_at REAL NOT NULL,
+            updated_at REAL NOT NULL,
+            PRIMARY KEY(meeting_id, route, speaker_label))
+        """,
+        """
+        CREATE INDEX IF NOT EXISTS idx_meeting_speaker_assignments_person
+            ON meeting_speaker_assignments(person_id)
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS meeting_speaker_rejections (
+            meeting_id INTEGER NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+            route TEXT NOT NULL,
+            speaker_label TEXT NOT NULL,
+            person_id TEXT NOT NULL,
+            created_at REAL NOT NULL,
+            PRIMARY KEY(meeting_id, route, speaker_label, person_id))
+        """,
+        """
+        CREATE TABLE IF NOT EXISTS meeting_people_merge_speaker_rows (
+            merge_id TEXT NOT NULL,
+            kind TEXT NOT NULL CHECK(kind IN ('voiceprint','assignment','rejection')),
+            row_key TEXT NOT NULL,
+            original_person_id TEXT NOT NULL,
+            PRIMARY KEY(merge_id, kind, row_key))
+        """,
+    ]
+}
+
+extension DictationStore {
+
+    /// Runs on every launch, so each statement is idempotent.
+    func migrateSpeakerIdentity(db: OpaquePointer?) throws {
+        for statement in SpeakerIdentitySchema.statements {
+            try MeetingChatSQL.execute(statement, db: db)
+        }
+    }
+
+    // MARK: - 5. VOICE PRINTS
+
+    /// A print captured again for the same label replaces the previous one,
+    /// because the fresh capture is the newer evidence for that voice.
+    @discardableResult
+    public func insertSpeakerVoiceprints(_ prints: [SpeakerVoiceprint]) throws -> Int {
+        let usable = prints.filter { speakerHasUsableVector($0.embedding) }
+        guard !usable.isEmpty else { return 0 }
+        return try withChatDatabase { db in
+            try MeetingChatSQL.transaction(db: db) {
+                for voiceprint in usable {
+                    try writeSpeakerVoiceprint(voiceprint, db: db)
+                }
+                return usable.count
+            }
+        }
+    }
+
+    public func speakerVoiceprints(meetingID: Int64) throws -> [SpeakerVoiceprint] {
+        try withChatDatabase { db in
+            try MeetingChatSQL.rows(
+                """
+                SELECT \(SpeakerColumns.voiceprints)
+                FROM meeting_speaker_voiceprints
+                WHERE meeting_id = ?
+                ORDER BY route, speaker_label
+                """,
+                [.integer(meetingID)],
+                db: db,
+                map: { speakerVoiceprintRow($0) }
+            )
+        }
+    }
+
+    /// Teaching samples only: a print counts once a user confirmed it for a
+    /// person who still exists.
+    public func personVoiceSamples(minimumSeconds: Double) throws -> [SpeakerVoiceprintMatcher.PersonSamples] {
+        try withChatDatabase { db in
+            let rows = try MeetingChatSQL.rows(
+                """
+                SELECT v.person_id, v.embedding, v.model_key, v.speech_seconds
+                FROM meeting_speaker_voiceprints v
+                WHERE v.confirmed = 1
+                  AND v.person_id IS NOT NULL
+                  AND v.speech_seconds >= ?
+                  AND v.person_id IN (SELECT id FROM meeting_people)
+                ORDER BY v.person_id, v.id
+                """,
+                [.real(minimumSeconds)],
+                db: db
+            ) { statement -> (String, SpeakerVoiceprintMatcher.PersonSamples.Sample) in
+                (
+                    MeetingChatSQL.text(statement, 0),
+                    SpeakerVoiceprintMatcher.PersonSamples.Sample(
+                        embedding: speakerVector(statement, column: 1),
+                        modelKey: MeetingChatSQL.text(statement, 2),
+                        speechSeconds: sqlite3_column_double(statement, 3)
+                    )
+                )
+            }
+            var order: [String] = []
+            var grouped: [String: [SpeakerVoiceprintMatcher.PersonSamples.Sample]] = [:]
+            for (personID, sample) in rows {
+                guard speakerHasUsableVector(sample.embedding) else { continue }
+                if grouped[personID] == nil { order.append(personID) }
+                grouped[personID, default: []].append(sample)
+            }
+            return order.map {
+                SpeakerVoiceprintMatcher.PersonSamples(personID: $0, samples: grouped[$0] ?? [])
+            }
+        }
+    }
+
+    /// Prints no one has been told who they belong to, most recent first.
+    public func unnamedVoiceprints() throws -> [SpeakerVoiceprint] {
+        try withChatDatabase { db in
+            try MeetingChatSQL.rows(
+                """
+                SELECT \(SpeakerColumns.voiceprints)
+                FROM meeting_speaker_voiceprints
+                WHERE person_id IS NULL
+                ORDER BY created_at DESC, id DESC
+                """,
+                db: db,
+                map: { speakerVoiceprintRow($0) }
+            )
+        }
+    }
+
+    public func voiceSamples(personID: String) throws -> [SpeakerVoiceprint] {
+        try withChatDatabase { db in
+            try MeetingChatSQL.rows(
+                """
+                SELECT \(SpeakerColumns.voiceprints)
+                FROM meeting_speaker_voiceprints
+                WHERE person_id = ? AND confirmed = 1
+                ORDER BY created_at DESC, id DESC
+                """,
+                [.text(personID)],
+                db: db,
+                map: { speakerVoiceprintRow($0) }
+            )
+        }
+    }
+
+    public func deleteVoiceSample(id: Int64) throws {
+        try withChatDatabase { db in
+            try MeetingChatSQL.execute(
+                "DELETE FROM meeting_speaker_voiceprints WHERE id = ?",
+                [.integer(id)],
+                db: db
+            )
+        }
+    }
+
+    // MARK: - 6. ASSIGNMENTS AND REJECTIONS
+
+    /// An automatic write never changes a locked row, so a confirmed name stays
+    /// until a user changes it.
+    public func upsertSpeakerAssignment(_ assignment: SpeakerAssignment) throws {
+        try withChatDatabase { db in
+            try writeSpeakerAssignment(assignment, db: db)
+        }
+    }
+
+    public func speakerAssignments(meetingID: Int64) throws -> [SpeakerAssignment] {
+        try withChatDatabase { db in
+            try MeetingChatSQL.rows(
+                """
+                SELECT \(SpeakerColumns.assignments)
+                FROM meeting_speaker_assignments
+                WHERE meeting_id = ?
+                ORDER BY route, speaker_label
+                """,
+                [.integer(meetingID)],
+                db: db,
+                map: { speakerAssignmentRow($0) }
+            )
+        }
+    }
+
+    public func deleteSpeakerAssignment(meetingID: Int64, route: SpeakerAudioRoute, label: String) throws {
+        try withChatDatabase { db in
+            try MeetingChatSQL.execute(
+                """
+                DELETE FROM meeting_speaker_assignments
+                WHERE meeting_id = ? AND route = ? AND speaker_label = ?
+                """,
+                [.integer(meetingID), .text(route.rawValue), .text(label)],
+                db: db
+            )
+        }
+    }
+
+    public func addSpeakerRejection(
+        meetingID: Int64,
+        route: SpeakerAudioRoute,
+        label: String,
+        personID: String
+    ) throws {
+        try withChatDatabase { db in
+            try MeetingChatSQL.execute(
+                """
+                INSERT OR IGNORE INTO meeting_speaker_rejections
+                  (meeting_id, route, speaker_label, person_id, created_at)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                [
+                    .integer(meetingID),
+                    .text(route.rawValue),
+                    .text(label),
+                    .text(personID),
+                    .real(Date().timeIntervalSince1970),
+                ],
+                db: db
+            )
+        }
+    }
+
+    public func speakerRejections(meetingID: Int64) throws -> [String: Set<String>] {
+        try withChatDatabase { db in
+            let rows = try MeetingChatSQL.rows(
+                """
+                SELECT speaker_label, person_id
+                FROM meeting_speaker_rejections
+                WHERE meeting_id = ?
+                ORDER BY speaker_label, person_id
+                """,
+                [.integer(meetingID)],
+                db: db
+            ) { statement in
+                (MeetingChatSQL.text(statement, 0), MeetingChatSQL.text(statement, 1))
+            }
+            var rejections: [String: Set<String>] = [:]
+            for (label, personID) in rows {
+                rejections[label, default: []].insert(personID)
+            }
+            return rejections
+        }
+    }
+
+    /// A confirmed name is a user decision, so it locks the label and becomes
+    /// teaching evidence. Confirming a person also clears the rejection the
+    /// user earlier recorded for that label.
+    public func confirmSpeaker(
+        meetingID: Int64,
+        route: SpeakerAudioRoute,
+        label: String,
+        personID: String,
+        batchID: String? = nil
+    ) throws {
+        try withChatDatabase { db in
+            try MeetingChatSQL.transaction(db: db) {
+                let assignment = SpeakerAssignment(
+                    meetingID: meetingID,
+                    route: route,
+                    speakerLabel: label,
+                    personID: personID,
+                    score: nil,
+                    source: .user,
+                    state: .applied,
+                    locked: true,
+                    batchID: batchID
+                )
+                try writeSpeakerAssignment(assignment, db: db)
+                try MeetingChatSQL.execute(
+                    """
+                    UPDATE meeting_speaker_voiceprints
+                    SET person_id = ?, confirmed = 1
+                    WHERE meeting_id = ? AND route = ? AND speaker_label = ?
+                    """,
+                    [.text(personID), .integer(meetingID), .text(route.rawValue), .text(label)],
+                    db: db
+                )
+                try MeetingChatSQL.execute(
+                    """
+                    DELETE FROM meeting_speaker_rejections
+                    WHERE meeting_id = ? AND route = ? AND speaker_label = ? AND person_id = ?
+                    """,
+                    [.integer(meetingID), .text(route.rawValue), .text(label), .text(personID)],
+                    db: db
+                )
+            }
+        }
+    }
+
+    // MARK: - 7. PEOPLE AND NAMES
+
+    /// Voices are personal data, so deleting a person removes every print, name
+    /// and rejection collected for them.
+    public func forgetVoices(personID: String) throws {
+        try withChatDatabase { db in
+            try MeetingChatSQL.transaction(db: db) {
+                for table in SpeakerTables.identified {
+                    try MeetingChatSQL.execute(
+                        "DELETE FROM \(table) WHERE person_id = ?",
+                        [.text(personID)],
+                        db: db
+                    )
+                }
+            }
+        }
+    }
+
+    public func peopleWithVoices() throws -> [(
+        personID: String,
+        displayName: String,
+        sampleCount: Int,
+        lastHeardAt: Date
+    )] {
+        try withChatDatabase { db in
+            try MeetingChatSQL.rows(
+                """
+                SELECT v.person_id, p.display_name, COUNT(*), MAX(v.created_at)
+                FROM meeting_speaker_voiceprints v
+                JOIN meeting_people p ON p.id = v.person_id
+                WHERE v.confirmed = 1 AND v.person_id IS NOT NULL
+                GROUP BY v.person_id, p.display_name
+                ORDER BY p.display_name COLLATE NOCASE, v.person_id
+                """,
+                db: db
+            ) { statement -> (personID: String, displayName: String, sampleCount: Int, lastHeardAt: Date) in
+                (
+                    personID: MeetingChatSQL.text(statement, 0),
+                    displayName: MeetingChatSQL.text(statement, 1),
+                    sampleCount: Int(sqlite3_column_int64(statement, 2)),
+                    lastHeardAt: Date(timeIntervalSince1970: sqlite3_column_double(statement, 3))
+                )
+            }
+        }
+    }
+
+    /// A suggested name is not shown in the transcript, so only applied rows
+    /// resolve. The first name recorded for a label wins.
+    public func speakerDisplayNames(meetingID: Int64) throws -> [String: String] {
+        try withChatDatabase { db in
+            let rows = try MeetingChatSQL.rows(
+                """
+                SELECT a.speaker_label, p.display_name
+                FROM meeting_speaker_assignments a
+                JOIN meeting_people p ON p.id = a.person_id
+                WHERE a.meeting_id = ? AND a.state = 'applied'
+                ORDER BY a.speaker_label, p.display_name
+                """,
+                [.integer(meetingID)],
+                db: db
+            ) { statement in
+                (MeetingChatSQL.text(statement, 0), MeetingChatSQL.text(statement, 1))
+            }
+            var names: [String: String] = [:]
+            for (label, displayName) in rows where names[label] == nil {
+                names[label] = displayName
+            }
+            return names
+        }
+    }
+
+    // MARK: - 8. MEETING LIFECYCLE AND MERGES
+
+    /// Runs inside the caller's connection and transaction, so no begin or
+    /// commit happens here.
+    func deleteSpeakerRows(meetingID: Int64, db: OpaquePointer?) throws {
+        for table in SpeakerTables.identified {
+            try MeetingChatSQL.execute(
+                "DELETE FROM \(table) WHERE meeting_id = ?",
+                [.integer(meetingID)],
+                db: db
+            )
+        }
+    }
+
+    func clearSpeakerRows(db: OpaquePointer?) throws {
+        for table in SpeakerTables.all {
+            try MeetingChatSQL.execute("DELETE FROM \(table)", db: db)
+        }
+    }
+
+    /// One capture pass owns one batch, so discarding that pass discards its
+    /// prints and the names it assigned.
+    public func deleteSpeakerRows(batchID: String) throws {
+        try withChatDatabase { db in
+            try MeetingChatSQL.transaction(db: db) {
+                try MeetingChatSQL.execute(
+                    "DELETE FROM meeting_speaker_voiceprints WHERE batch_id = ?",
+                    [.text(batchID)],
+                    db: db
+                )
+                try MeetingChatSQL.execute(
+                    "DELETE FROM meeting_speaker_assignments WHERE batch_id = ?",
+                    [.text(batchID)],
+                    db: db
+                )
+            }
+        }
+    }
+
+    public func forgetAllVoices() throws {
+        try withChatDatabase { db in
+            try MeetingChatSQL.transaction(db: db) {
+                try clearSpeakerRows(db: db)
+            }
+        }
+    }
+
+    /// Rejections are copied rather than moved because the merge may be undone,
+    /// and a rejection the target already holds must not be journaled.
+    func moveSpeakerRows(mergeID: String, sourceID: String, targetID: String, db: OpaquePointer?) throws {
+        try MeetingChatSQL.execute(
+            """
+            INSERT INTO meeting_people_merge_speaker_rows (merge_id, kind, row_key, original_person_id)
+            SELECT ?, 'voiceprint', CAST(id AS TEXT), person_id
+            FROM meeting_speaker_voiceprints WHERE person_id = ?
+            """,
+            [.text(mergeID), .text(sourceID)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            "UPDATE meeting_speaker_voiceprints SET person_id = ? WHERE person_id = ?",
+            [.text(targetID), .text(sourceID)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            """
+            INSERT INTO meeting_people_merge_speaker_rows (merge_id, kind, row_key, original_person_id)
+            SELECT ?, 'assignment', CAST(meeting_id AS TEXT) || '|' || route || '|' || speaker_label, person_id
+            FROM meeting_speaker_assignments WHERE person_id = ?
+            """,
+            [.text(mergeID), .text(sourceID)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            "UPDATE meeting_speaker_assignments SET person_id = ? WHERE person_id = ?",
+            [.text(targetID), .text(sourceID)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            """
+            INSERT INTO meeting_people_merge_speaker_rows (merge_id, kind, row_key, original_person_id)
+            SELECT ?, 'rejection', CAST(s.meeting_id AS TEXT) || '|' || s.route || '|' || s.speaker_label, ?
+            FROM meeting_speaker_rejections s
+            WHERE s.person_id = ?
+              AND NOT EXISTS (
+                SELECT 1 FROM meeting_speaker_rejections t
+                WHERE t.person_id = ?
+                  AND t.meeting_id = s.meeting_id
+                  AND t.route = s.route
+                  AND t.speaker_label = s.speaker_label)
+            """,
+            [.text(mergeID), .text(sourceID), .text(sourceID), .text(targetID)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            """
+            INSERT OR IGNORE INTO meeting_speaker_rejections
+              (meeting_id, route, speaker_label, person_id, created_at)
+            SELECT s.meeting_id, s.route, s.speaker_label, ?, s.created_at
+            FROM meeting_speaker_rejections s
+            JOIN meeting_people_merge_speaker_rows j
+              ON j.merge_id = ? AND j.kind = 'rejection'
+             AND j.row_key = CAST(s.meeting_id AS TEXT) || '|' || s.route || '|' || s.speaker_label
+            WHERE s.person_id = ?
+            """,
+            [.text(targetID), .text(mergeID), .text(sourceID)],
+            db: db
+        )
+    }
+
+    func restoreSpeakerRows(mergeID: String, db: OpaquePointer?) throws {
+        guard let targetID = try MeetingChatSQL.rows(
+            "SELECT target_id FROM meeting_people_merges WHERE id = ?",
+            [.text(mergeID)],
+            db: db,
+            map: { MeetingChatSQL.text($0, 0) }
+        ).first else {
+            throw NSError(
+                domain: "SpeakerIdentityStore",
+                code: 0,
+                userInfo: [NSLocalizedDescriptionKey: "The speaker rows of this merge are incomplete."]
+            )
+        }
+        try MeetingChatSQL.execute(
+            """
+            UPDATE meeting_speaker_voiceprints SET person_id = (
+                SELECT j.original_person_id FROM meeting_people_merge_speaker_rows j
+                WHERE j.merge_id = ? AND j.kind = 'voiceprint'
+                  AND j.row_key = CAST(meeting_speaker_voiceprints.id AS TEXT))
+            WHERE person_id = ?
+              AND EXISTS (
+                SELECT 1 FROM meeting_people_merge_speaker_rows j
+                WHERE j.merge_id = ? AND j.kind = 'voiceprint'
+                  AND j.row_key = CAST(meeting_speaker_voiceprints.id AS TEXT))
+            """,
+            [.text(mergeID), .text(targetID), .text(mergeID)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            """
+            UPDATE meeting_speaker_assignments SET person_id = (
+                SELECT j.original_person_id FROM meeting_people_merge_speaker_rows j
+                WHERE j.merge_id = ? AND j.kind = 'assignment'
+                  AND j.row_key = CAST(meeting_speaker_assignments.meeting_id AS TEXT)
+                    || '|' || meeting_speaker_assignments.route
+                    || '|' || meeting_speaker_assignments.speaker_label)
+            WHERE person_id = ?
+              AND EXISTS (
+                SELECT 1 FROM meeting_people_merge_speaker_rows j
+                WHERE j.merge_id = ? AND j.kind = 'assignment'
+                  AND j.row_key = CAST(meeting_speaker_assignments.meeting_id AS TEXT)
+                    || '|' || meeting_speaker_assignments.route
+                    || '|' || meeting_speaker_assignments.speaker_label)
+            """,
+            [.text(mergeID), .text(targetID), .text(mergeID)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            """
+            DELETE FROM meeting_speaker_rejections
+            WHERE person_id = ?
+              AND EXISTS (
+                SELECT 1 FROM meeting_people_merge_speaker_rows j
+                WHERE j.merge_id = ? AND j.kind = 'rejection'
+                  AND j.row_key = CAST(meeting_speaker_rejections.meeting_id AS TEXT)
+                    || '|' || meeting_speaker_rejections.route
+                    || '|' || meeting_speaker_rejections.speaker_label)
+            """,
+            [.text(targetID), .text(mergeID)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            "DELETE FROM meeting_people_merge_speaker_rows WHERE merge_id = ?",
+            [.text(mergeID)],
+            db: db
+        )
+    }
+
+    // MARK: - 9. SQL HELPERS
+
+    private func speakerVoiceprintRow(_ statement: OpaquePointer?) -> SpeakerVoiceprint {
+        SpeakerVoiceprint(
+            id: sqlite3_column_int64(statement, 0),
+            meetingID: sqlite3_column_int64(statement, 1),
+            route: SpeakerAudioRoute(rawValue: MeetingChatSQL.text(statement, 2)) ?? .mixed,
+            speakerLabel: MeetingChatSQL.text(statement, 3),
+            speakerKey: MeetingChatSQL.text(statement, 4),
+            personID: speakerOptionalText(statement, 5),
+            confirmed: sqlite3_column_int(statement, 6) != 0,
+            embedding: speakerVector(statement, column: 7),
+            modelKey: MeetingChatSQL.text(statement, 9),
+            speechSeconds: sqlite3_column_double(statement, 10),
+            sampleStart: speakerOptionalDouble(statement, 11),
+            sampleEnd: speakerOptionalDouble(statement, 12),
+            batchID: speakerOptionalText(statement, 13),
+            createdAt: Date(timeIntervalSince1970: sqlite3_column_double(statement, 14))
+        )
+    }
+
+    private func speakerAssignmentRow(_ statement: OpaquePointer?) -> SpeakerAssignment {
+        SpeakerAssignment(
+            meetingID: sqlite3_column_int64(statement, 0),
+            route: SpeakerAudioRoute(rawValue: MeetingChatSQL.text(statement, 1)) ?? .mixed,
+            speakerLabel: MeetingChatSQL.text(statement, 2),
+            personID: MeetingChatSQL.text(statement, 3),
+            score: speakerOptionalScore(statement, 4),
+            source: SpeakerAssignment.Source(rawValue: MeetingChatSQL.text(statement, 5)) ?? .voice,
+            state: SpeakerAssignment.State(rawValue: MeetingChatSQL.text(statement, 6)) ?? .suggested,
+            locked: sqlite3_column_int(statement, 7) != 0,
+            batchID: speakerOptionalText(statement, 8)
+        )
+    }
+
+    private func writeSpeakerVoiceprint(_ voiceprint: SpeakerVoiceprint, db: OpaquePointer?) throws {
+        try writeSpeakerRow(
+            """
+            INSERT OR REPLACE INTO meeting_speaker_voiceprints
+              (meeting_id, route, speaker_label, speaker_key, person_id, confirmed, embedding, dimension,
+               model_key, speech_seconds, sample_start, sample_end, batch_id, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            [
+                .integer(voiceprint.meetingID),
+                .text(voiceprint.route.rawValue),
+                .text(voiceprint.speakerLabel),
+                .text(voiceprint.speakerKey),
+                speakerTextValue(voiceprint.personID),
+                .integer(voiceprint.confirmed ? 1 : 0),
+                .blob(voiceprint.embedding),
+                .integer(Int64(voiceprint.embedding.count)),
+                .text(voiceprint.modelKey),
+                .real(voiceprint.speechSeconds),
+                speakerRealValue(voiceprint.sampleStart),
+                speakerRealValue(voiceprint.sampleEnd),
+                speakerTextValue(voiceprint.batchID),
+                .real(voiceprint.createdAt.timeIntervalSince1970),
+            ],
+            db: db
+        )
+    }
+
+    private func writeSpeakerAssignment(_ assignment: SpeakerAssignment, db: OpaquePointer?) throws {
+        let now = Date().timeIntervalSince1970
+        try writeSpeakerRow(
+            """
+            INSERT INTO meeting_speaker_assignments
+              (meeting_id, route, speaker_label, person_id, score, source, state, locked, batch_id,
+               created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(meeting_id, route, speaker_label) DO UPDATE SET
+              person_id = excluded.person_id,
+              score = excluded.score,
+              source = excluded.source,
+              state = excluded.state,
+              locked = excluded.locked,
+              batch_id = excluded.batch_id,
+              updated_at = excluded.updated_at
+            WHERE meeting_speaker_assignments.locked = 0 OR excluded.source = 'user'
+            """,
+            [
+                .integer(assignment.meetingID),
+                .text(assignment.route.rawValue),
+                .text(assignment.speakerLabel),
+                .text(assignment.personID),
+                speakerScoreValue(assignment.score),
+                .text(assignment.source.rawValue),
+                .text(assignment.state.rawValue),
+                .integer(assignment.locked ? 1 : 0),
+                speakerTextValue(assignment.batchID),
+                .real(now),
+                .real(now),
+            ],
+            db: db
+        )
+    }
+
+    /// The only statement path that can bind a vector blob. Everything else
+    /// goes through MeetingChatSQL.
+    private func writeSpeakerRow(_ sql: String, _ values: [SpeakerSQLValue], db: OpaquePointer?) throws {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else {
+            throw speakerFailure(db)
+        }
+        defer { sqlite3_finalize(statement) }
+        let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+        for (offset, value) in values.enumerated() {
+            let index = Int32(offset + 1)
+            switch value {
+            case .text(let text):
+                sqlite3_bind_text(statement, index, text, -1, transient)
+            case .integer(let integer):
+                sqlite3_bind_int64(statement, index, integer)
+            case .real(let real):
+                sqlite3_bind_double(statement, index, real)
+            case .null:
+                sqlite3_bind_null(statement, index)
+            case .blob(let embedding):
+                let data = embedding.withUnsafeBufferPointer { Data(buffer: $0) }
+                _ = data.withUnsafeBytes {
+                    sqlite3_bind_blob(statement, index, $0.baseAddress, Int32(data.count), transient)
+                }
+            }
+        }
+        guard sqlite3_step(statement) == SQLITE_DONE else { throw speakerFailure(db) }
+    }
+
+    private func speakerFailure(_ db: OpaquePointer?) -> NSError {
+        let message = db.map { String(cString: sqlite3_errmsg($0)) } ?? "The speaker database is not open."
+        return NSError(
+            domain: "SpeakerIdentityStore",
+            code: Int(sqlite3_errcode(db)),
+            userInfo: [NSLocalizedDescriptionKey: message]
+        )
+    }
+
+    /// Copies the stored bytes into a new array so no SQLite pointer outlives
+    /// the step, and so the copy does not depend on blob alignment.
+    private func speakerVector(_ statement: OpaquePointer?, column: Int32) -> [Float] {
+        let byteCount = Int(sqlite3_column_bytes(statement, column))
+        let stride = MemoryLayout<Float>.stride
+        guard byteCount > 0, byteCount % stride == 0,
+              let bytes = sqlite3_column_blob(statement, column) else { return [] }
+        var values = [Float](repeating: 0, count: byteCount / stride)
+        values.withUnsafeMutableBytes { destination in
+            destination.copyMemory(from: UnsafeRawBufferPointer(start: bytes, count: byteCount))
+        }
+        return values
+    }
+
+    private func speakerHasUsableVector(_ embedding: [Float]) -> Bool {
+        guard !embedding.isEmpty else { return false }
+        var sumOfSquares = 0.0
+        for value in embedding {
+            guard value.isFinite else { return false }
+            let scaled = Double(value)
+            sumOfSquares += scaled * scaled
+        }
+        return sumOfSquares > 0 && sumOfSquares.isFinite
+    }
+
+    private func speakerOptionalText(_ statement: OpaquePointer?, _ column: Int32) -> String? {
+        guard sqlite3_column_type(statement, column) != SQLITE_NULL else { return nil }
+        return MeetingChatSQL.text(statement, column)
+    }
+
+    private func speakerOptionalDouble(_ statement: OpaquePointer?, _ column: Int32) -> Double? {
+        guard sqlite3_column_type(statement, column) != SQLITE_NULL else { return nil }
+        return sqlite3_column_double(statement, column)
+    }
+
+    private func speakerOptionalScore(_ statement: OpaquePointer?, _ column: Int32) -> Float? {
+        guard sqlite3_column_type(statement, column) != SQLITE_NULL else { return nil }
+        return Float(sqlite3_column_double(statement, column))
+    }
+
+    private func speakerTextValue(_ value: String?) -> SpeakerSQLValue {
+        guard let value else { return .null }
+        return .text(value)
+    }
+
+    private func speakerRealValue(_ value: Double?) -> SpeakerSQLValue {
+        guard let value else { return .null }
+        return .real(value)
+    }
+
+    private func speakerScoreValue(_ value: Float?) -> SpeakerSQLValue {
+        guard let value else { return .null }
+        return .real(Double(value))
+    }
+}
+
+/// Column order shared by the row readers.
+private enum SpeakerColumns {
+    static let voiceprints = [
+        "id", "meeting_id", "route", "speaker_label", "speaker_key", "person_id", "confirmed",
+        "embedding", "dimension", "model_key", "speech_seconds", "sample_start", "sample_end",
+        "batch_id", "created_at",
+    ].joined(separator: ", ")
+
+    static let assignments = [
+        "meeting_id", "route", "speaker_label", "person_id", "score", "source", "state",
+        "locked", "batch_id",
+    ].joined(separator: ", ")
+}
+
+/// Tables that hold identity rows. The journal is internal bookkeeping and is
+/// cleared with everything else.
+private enum SpeakerTables {
+    static let identified = [
+        "meeting_speaker_voiceprints",
+        "meeting_speaker_assignments",
+        "meeting_speaker_rejections",
+    ]
+    static let all = identified + ["meeting_people_merge_speaker_rows"]
+}
+
+/// A statement parameter, including the blob that MeetingChatSQL cannot bind.
+private enum SpeakerSQLValue {
+    case text(String)
+    case integer(Int64)
+    case real(Double)
+    case null
+    case blob([Float])
+}

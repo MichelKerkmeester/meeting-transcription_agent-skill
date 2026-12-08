@@ -110,6 +110,7 @@ struct MeetingSessionResult {
     let systemRecordingURL: URL?
     let templateSnapshot: MeetingTemplateSnapshot
     var visualContext: String? = nil
+    var speakerRoutePrints: [SpeakerRoutePrints] = []
 }
 
 // MARK: - 4. MEETING SESSION RESULT EXTENSION
@@ -139,7 +140,8 @@ extension MeetingSessionResult {
             retainedRecordingError: retainedRecordingError,
             systemRecordingURL: systemRecordingURL,
             templateSnapshot: templateSnapshot,
-            visualContext: newVisualContext ?? visualContext
+            visualContext: newVisualContext ?? visualContext,
+            speakerRoutePrints: speakerRoutePrints
         )
     }
 }
@@ -941,10 +943,13 @@ final class MeetingSession {
         }
 
         var diarizationSegments: [TimedSpeakerSegment]?
+        var systemSpeakerPrints: [String: SpeakerPrint] = [:]
         if let systemAudioURL {
             // Run speaker diarization on system audio (batch post-processing)
             do {
-                diarizationSegments = try await transcriptionCoordinator.diarizeSystemAudio(at: systemAudioURL)
+                let systemDiarization = try await transcriptionCoordinator.diarizeSystemAudioWithPrints(at: systemAudioURL)
+                diarizationSegments = systemDiarization?.segments
+                systemSpeakerPrints = systemDiarization?.prints ?? [:]
             } catch {
                 fputs("[meeting] system diarization failed: \(ContentPrivacy.shared.logDescription(error))\n", stderr)
                 MeetingSessionDiagnostics.recordSystemDiarizationFailure(error)
@@ -953,12 +958,15 @@ final class MeetingSession {
 
         var micDiarizationSegments: [TimedSpeakerSegment]?
         var micDiarizationError = micDiarizationSetupError
+        var micSpeakerPrints: [String: SpeakerPrint] = [:]
         if let micDiarizationURL {
             // In-person meetings: split the room mic into local speakers. Best-effort;
             // on failure the mic channel keeps its single "You" label.
             onProgress?(.diarizingSpeakers)
             do {
-                let segments = try await transcriptionCoordinator.diarizeRecordedAudio(at: micDiarizationURL)
+                let micDiarization = try await transcriptionCoordinator.diarizeRecordedAudioWithPrints(at: micDiarizationURL)
+                let segments = micDiarization.segments
+                micSpeakerPrints = micDiarization.prints
                 let speakerCount = Set(segments.map(\.speakerId)).count
                 fputs("[meeting] mic diarization complete: \(segments.count) segments, \(speakerCount) speakers\n", stderr)
                 micDiarizationSegments = segments
@@ -1135,7 +1143,13 @@ final class MeetingSession {
             retainedRecordingError: retainedRecordingWriterError,
             systemRecordingURL: systemAudioURL,
             templateSnapshot: templateSnapshot,
-            visualContext: visualContext.isEmpty ? nil : visualContext
+            visualContext: visualContext.isEmpty ? nil : visualContext,
+            speakerRoutePrints: [
+                SpeakerRoutePrints(route: .system, prints: systemSpeakerPrints,
+                                   segments: protectedTranscriptInputs.diarizationSegments ?? []),
+                SpeakerRoutePrints(route: .microphone, prints: micSpeakerPrints,
+                                   segments: protectedTranscriptInputs.micDiarizationSegments ?? []),
+            ]
         )
     }
 

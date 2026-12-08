@@ -1190,6 +1190,27 @@ struct SettingsView: View {
                 settingsControl("diarize_microphone")
             }
             Divider().background(MuesliTheme.surfaceBorder)
+            settingsCompactRow(
+                "Remember voices",
+                description: "Keeps one voice sample per speaker on this Mac to recognize people later."
+            ) {
+                settingsControl("speaker_voice_memory")
+            }
+            Divider().background(MuesliTheme.surfaceBorder)
+            settingsCompactRow(
+                "Name speakers automatically",
+                description: "Applies a name only when a voice clearly matches a known person."
+            ) {
+                settingsControl("speaker_auto_naming")
+            }
+            Divider().background(MuesliTheme.surfaceBorder)
+            settingsCompactRow(
+                "Show live speaker names",
+                description: "Shows a provisional name while the meeting runs."
+            ) {
+                settingsControl("speaker_live_names")
+            }
+            Divider().background(MuesliTheme.surfaceBorder)
             settingsRow("Final transcript", controlWidth: meetingControlWidth) {
                 if usesUnifiedMeetingTranscript {
                     Text("\(appState.config.resolvedMeetingLiveCaptionBackend.label) (same model)")
