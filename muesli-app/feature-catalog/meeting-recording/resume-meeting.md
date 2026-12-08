@@ -1,0 +1,66 @@
+---
+title: "Resume a finished meeting"
+description: "A completed meeting can be reopened for more recording, and the new transcript is appended to the earlier one on the same meeting."
+trigger_phrases:
+  - "resume a finished meeting"
+  - "resume recording"
+  - "continue recording a meeting"
+  - "append to a meeting transcript"
+version: 1.0.0.0
+---
+
+# Resume a finished meeting
+
+## 1. OVERVIEW
+
+A completed meeting can be reopened for more recording, and the new transcript is appended to the earlier one on the same meeting.
+
+A person uses it to add a second part to a meeting that already ended. The recording stays on the same meeting row in the list.
+
+---
+
+## 2. HOW IT WORKS
+
+### Core behavior
+
+A completed meeting shows a "Resume" button in its detail view when no other recording or editing workflow is active. `canResumeFinishedMeeting` combines `MeetingResumePolicy` and an empty retranscription queue. The policy allows only the completed status, so a meeting that is recording, processing, note only or failed shows no resume control.
+
+`resumeFinishedMeeting` requires a transcription model. It calls `prepareMeetingForResume`, which saves a resume snapshot, deletes the live transcript checkpoints and sets the row back to recording. muesli reuses the existing row and does not create a new meeting.
+
+At stop, `mergedResumeResult` joins the earlier transcript and the new one with `resumeSeparator`, adds the new duration to the stored duration and merges the visual context. When `hasNewTranscriptContent` is true, muesli regenerates the summary from the combined transcript. When nothing new was captured, the earlier notes stay unchanged.
+
+### Edge cases
+
+`combinedResumeVisualContext` keeps the newest part within `combinedVisualContextLimit` characters. Discarding a resumed recording calls `restoreResumedMeetingIfNeeded`, which returns the meeting to its completed state instead of deleting it.
+
+---
+
+## 3. SOURCE FILES
+
+### Implementation
+
+| File | Layer | Role |
+|---|---|---|
+| `native/muesli-native/sources/muesli-native-app/meeting-resume-policy.swift` | Shared | line 12: MeetingResumePolicy declares the resume gate and the transcript merge |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | resumeFinishedMeeting reopens the meeting and merges the result |
+| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | The "Resume" button calls resumeFinishedMeeting |
+| `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | prepareMeetingForResume snapshots the row and reopens it for recording |
+
+### Validation And Tests
+
+| File | Type | Role |
+|---|---|---|
+| `native/muesli-native/tests/muesli-tests/meeting-resume-policy-tests.swift` | Automated test | Checks the completed-only gate, the separator and the visual context merge |
+
+---
+
+## 4. SOURCE METADATA
+
+- Group: Meeting recording
+- Canonical catalog source: `feature-catalog.md`
+- Feature file path: `meeting-recording/resume-meeting.md`
+- Origin: upstream
+
+Related references:
+- [follow-up-meeting.md](follow-up-meeting.md) - Follow-up meeting
+- [discard-recording.md](discard-recording.md) - Discard a recording

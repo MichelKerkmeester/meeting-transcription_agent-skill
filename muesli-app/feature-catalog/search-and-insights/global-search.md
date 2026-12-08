@@ -1,0 +1,68 @@
+---
+title: "Global search panel"
+description: "The global search panel searches dictations, meetings, commands, Quill, Cotypist, chats, recaps, screen history and vidshots from one field."
+trigger_phrases:
+  - "global search panel"
+  - "search all history"
+  - "search dictations and meetings"
+  - "search screen history"
+  - "find menu search"
+version: 1.0.0.0
+---
+
+# Global search panel
+
+## 1. OVERVIEW
+
+The global search panel searches dictations, meetings, commands, Quill, Cotypist, chats, recaps, screen history and vidshots from one field.
+
+A person opens the panel from the "Search…" button in the sidebar or from the "Find" menu command, and the panel appears as a sheet over the dashboard. In this fork, a multi-word query matches a document that holds every word in any position, while a quoted run still requires its words to sit together.
+
+---
+
+## 2. HOW IT WORKS
+
+The panel focuses a search field with the placeholder "Search all history…". A row of chips selects "All" or one kind: "Dictations", "Meetings", "Commands", "Quill", "Cotypist", "Screen history", "Chat", "Recaps" or "Vidshots". A "People" chip after "Meetings" switches the list to meeting participants.
+
+A date picker offers "Any time", "Today", "Past 7 days" and "Past 30 days". A text field with the placeholder "Filter by app…" narrows results by app name or bundle ID. `refreshResponse` and `refreshPeople` wait 200 milliseconds before a search. A result row shows the kind, the title, a two-line excerpt, the date and the app name. A screen history row without media adds "Text only". For a normal search, a result whose title holds every query term sorts before the rest, and the rest sort by date.
+
+Selecting a result resolves it against its source store. A dictation, Quill conversation or Cotypist session opens a text preview with "Copy text". A meeting opens the meeting document, a chat selects the saved chat, a screen history hit opens the capture, a vidshot opens the vidshot detail and a recap opens the daily recap. The panel rechecks the visible query every 5 seconds in `body` and refreshes when the database revision changes. When a source cannot be read, the panel names the unavailable sources and offers "Retry".
+
+---
+
+## 3. SOURCE FILES
+
+### Implementation
+
+| File | Layer | Role |
+|---|---|---|
+| `native/muesli-native/sources/muesli-native-app/global-search-panel.swift` | Handler | line 240: GlobalSearchPanel declares the panel, its request state and its result rows |
+| `native/muesli-native/sources/muesli-native-app/global-search-worker.swift` | Shared | `GlobalSearchWorker` checks database revisions and validates chat and recap sources |
+| `native/muesli-native/sources/muesli-core/global-search-service.swift` | Shared | `GlobalSearchService` merges index hits with screen history and sorts them |
+| `native/muesli-native/sources/muesli-core/global-search-index.swift` | Shared | `GlobalSearchIndex` maintains the full text index and quotes each query term |
+| `native/muesli-native/sources/muesli-native-app/dashboard-root-view.swift` | Handler | Presents the panel as a sheet |
+| `native/muesli-native/sources/muesli-native-app/sidebar-view.swift` | Handler | The sidebar search button opens the panel |
+| `native/muesli-native/sources/muesli-native-app/app-delegate.swift` | Handler | The "Find" menu item calls `focusSearchField` |
+| `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | Holds `globalSearchPresented` |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `focusSearchField` opens the history window and sets `globalSearchPresented` |
+
+### Validation And Tests
+
+| File | Type | Role |
+|---|---|---|
+| `native/muesli-native/tests/muesli-tests/global-search-tests.swift` | Automated test | Checks multi-word matches, quoted phrases and literal operator text |
+| `native/muesli-native/tests/muesli-tests/global-search-presentation-tests.swift` | Automated test | Checks person pagination, keyboard selection and stale search rejection |
+| `native/muesli-native/tests/muesli-tests/global-search-worker-tests.swift` | Automated test | Checks source validation and screen catalog recovery |
+
+---
+
+## 4. SOURCE METADATA
+
+- Group: Search and insights
+- Canonical catalog source: `feature-catalog.md`
+- Feature file path: `search-and-insights/global-search.md`
+- Origin: fork-changed (global-search-terms-and-cli-search)
+
+Related references:
+- [search-results.md](search-results.md) - Shows dictation and meeting matches in two tabs
+- [timeline.md](timeline.md) - Shows captured activity in day groups
