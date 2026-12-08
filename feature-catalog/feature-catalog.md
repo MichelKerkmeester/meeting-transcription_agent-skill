@@ -5,8 +5,8 @@ trigger_phrases:
   - "sk-muesli-meetings feature catalog"
   - "muesli meetings features"
   - "what can the muesli skill do"
-last_updated: "2026-12-01"
-version: 1.0.1.0
+last_updated: "2026-12-08"
+version: 1.1.0.0
 ---
 
 # sk-muesli-meetings: Feature Catalog
@@ -68,6 +68,22 @@ A roll-up of the unticked action items across a period, grouped by owner, with t
 #### Source Files
 
 See [`operations/open-action-items.md`](operations/open-action-items.md) for full implementation and test file listings.
+
+---
+
+### Setup to-do list
+
+#### Description
+
+The operator's open items and the settled decisions of the setup, read from the history reference when the to-do list is asked for.
+
+#### Current Reality
+
+A request for the to-do list is answered from `references/history-and-open-items.md`: the open items of its section 2 and the settled decisions of its section 3. An item is ticked or removed only on evidence or the operator's word. Meeting action items are a separate roll-up.
+
+#### Source Files
+
+See [`operations/setup-to-do-list.md`](operations/setup-to-do-list.md) for full implementation and test file listings.
 
 ---
 
@@ -186,6 +202,22 @@ The session reads named settings only and never prints `config.json` or a key. M
 #### Source Files
 
 See [`safety/privacy-and-secrets.md`](safety/privacy-and-secrets.md) for full implementation and test file listings.
+
+---
+
+### Library protections
+
+#### Description
+
+What a session never does to the library, and when a write to the database or the settings has to wait.
+
+#### Current Reality
+
+A session never edits a transcript, deletes a meeting or a recording, or creates, renames or deletes a folder. A database write other than `muesli-cli meetings update-notes`, and a settings change, wait until Muesli is closed and a dated backup exists. The post-meeting filing hook is the one exception for the folder of an unfiled meeting.
+
+#### Source Files
+
+See [`safety/library-protections.md`](safety/library-protections.md) for full implementation and test file listings.
 
 ---
 

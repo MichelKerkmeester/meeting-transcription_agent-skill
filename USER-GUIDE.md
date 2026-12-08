@@ -66,6 +66,10 @@ Nothing else runs on a schedule: recaps happen when you ask. To see what the hoo
 
 **Testing the app by hand.** `muesli-app/manual-testing-playbook/manual-testing-playbook.md` holds one scenario per feature. Read its run rules and fixtures first. Then open one scenario, check its preconditions, follow its steps in Muesli and finish with its undo line. Note `PASS`, `FAIL` or `SKIP` with one line of reason in `benchmark/reports/<date>--muesli-app--<variant>/verdicts.csv` in this folder, with no meeting text and no names.
 
+**Testing the agent by hand.** `manual-testing-playbook/conversations/` holds scripted chats with Claude in this folder.
+Read the conversation run rules in `manual-testing-playbook/manual-testing-playbook.md`, then start each chat with `claude --permission-mode manual` and deny every change to the library and anything that sends data out.
+Record the id, the verdict and one line of reason as those rules say, never the reply.
+
 ---
 
 ## 6. IF SOMETHING LOOKS WRONG
