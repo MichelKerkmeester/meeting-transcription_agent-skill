@@ -140,28 +140,43 @@ struct SpeakerStopNamingTests {
         return personID
     }
 
-    @Test("the summary input carries a name applied at stop")
-    func summaryInputCarriesNameAppliedAtStop() throws {
+    @Test("the summary input carries the name the save applies")
+    func summaryInputCarriesNameTheSaveApplies() throws {
         let store = try makeStore()
         let personA = try teach(person: "person-a", embedding: basisVector(at: 0), in: store)
         let meetingID = try makeMeeting(in: store)
+        let routes = systemRoutes(prints: ["7": print(embedding: basisVector(at: 0))])
 
         let outcome = SpeakerStopNaming.captureThenName(
             meetingID: meetingID,
             transcript: systemTranscript,
-            routes: systemRoutes(prints: ["7": print(embedding: basisVector(at: 0))]),
+            routes: routes,
             config: AppConfig(),
             store: store
         )
 
         #expect(outcome.summaryTranscript.contains("person-a: Synthetic one"))
         #expect(!outcome.summaryTranscript.contains("Speaker 1: Synthetic one"))
-        #expect(outcome.capturedRoutes)
+        #expect(try store.speakerAssignments(meetingID: meetingID).isEmpty)
+        #expect(try store.speakerVoiceprints(meetingID: meetingID).isEmpty)
+
+        SpeakerIdentityCapture.capture(
+            meetingID: meetingID,
+            transcript: systemTranscript,
+            routes: routes,
+            config: AppConfig(),
+            store: store
+        )
+
         let applied = try store.speakerAssignments(meetingID: meetingID)
             .filter { $0.state == .applied }
         #expect(applied.count == 1)
         #expect(applied.first?.speakerLabel == "Speaker 1")
         #expect(applied.first?.personID == personA)
+        #expect(
+            SpeakerNameSummaryInput.transcript(systemTranscript, meetingID: meetingID, store: store)
+                == outcome.summaryTranscript
+        )
     }
 
     @Test("voice memory off keeps Speaker N")
@@ -182,7 +197,6 @@ struct SpeakerStopNamingTests {
 
         let saved = try store.speakerVoiceprints(meetingID: meetingID)
         #expect(outcome.summaryTranscript == systemTranscript)
-        #expect(outcome.capturedRoutes == false)
         #expect(saved.isEmpty)
     }
 
@@ -194,15 +208,26 @@ struct SpeakerStopNamingTests {
         var config = AppConfig()
         config.speakerAutoNamingEnabled = false
 
+        let routes = systemRoutes(prints: ["7": print(embedding: basisVector(at: 0))])
         let outcome = SpeakerStopNaming.captureThenName(
             meetingID: meetingID,
             transcript: systemTranscript,
-            routes: systemRoutes(prints: ["7": print(embedding: basisVector(at: 0))]),
+            routes: routes,
             config: config,
             store: store
         )
 
         #expect(outcome.summaryTranscript == systemTranscript)
+        #expect(try store.speakerAssignments(meetingID: meetingID).isEmpty)
+
+        SpeakerIdentityCapture.capture(
+            meetingID: meetingID,
+            transcript: systemTranscript,
+            routes: routes,
+            config: config,
+            store: store
+        )
+
         let assignments = try store.speakerAssignments(meetingID: meetingID)
         let suggestion = try #require(assignments.first { $0.speakerLabel == "Speaker 1" })
         #expect(suggestion.state == .suggested)
@@ -226,32 +251,108 @@ struct SpeakerStopNamingTests {
     }
 
     @Test("the save step does not store prints twice")
-    func saveStepDoesNotStorePrintsTwice() throws {
+    func saveStepStoresPrintsOnce() throws {
         let store = try makeStore()
         _ = try teach(person: "person-a", embedding: basisVector(at: 0), in: store)
         let meetingID = try makeMeeting(in: store)
+        let routes = systemRoutes(prints: ["7": print(embedding: basisVector(at: 0))])
+
+        _ = SpeakerStopNaming.captureThenName(
+            meetingID: meetingID,
+            transcript: systemTranscript,
+            routes: routes,
+            config: AppConfig(),
+            store: store
+        )
+
+        #expect(try store.speakerVoiceprints(meetingID: meetingID).isEmpty)
+
+        let first = SpeakerIdentityCapture.capture(
+            meetingID: meetingID,
+            transcript: systemTranscript,
+            routes: routes,
+            config: AppConfig(),
+            store: store
+        )
+        #expect(first.storedPrints == 1)
+
+        SpeakerIdentityCapture.capture(
+            meetingID: meetingID,
+            transcript: systemTranscript,
+            routes: routes,
+            config: AppConfig(),
+            store: store
+        )
+
+        #expect(try store.speakerVoiceprints(meetingID: meetingID).count == 1)
+    }
+
+    @Test("the stop step writes no speaker rows")
+    func stopStepWritesNoSpeakerRows() throws {
+        let store = try makeStore()
+        _ = try teach(person: "person-a", embedding: basisVector(at: 0), in: store)
+        let meetingID = try makeMeeting(in: store)
+        let routes = systemRoutes(prints: [
+            "7": print(embedding: basisVector(at: 0)),
+            "3": print(embedding: basisVector(at: 4)),
+        ])
+
         let outcome = SpeakerStopNaming.captureThenName(
             meetingID: meetingID,
             transcript: systemTranscript,
-            routes: systemRoutes(prints: ["7": print(embedding: basisVector(at: 0))]),
+            routes: routes,
             config: AppConfig(),
             store: store
         )
-        #expect(outcome.capturedRoutes)
-        let captured = try store.speakerVoiceprints(meetingID: meetingID)
-        #expect(captured.count == 1)
 
-        let save = SpeakerIdentityCapture.capture(
+        #expect(outcome.summaryTranscript.contains("person-a: Synthetic one"))
+        #expect(try store.speakerVoiceprints(meetingID: meetingID).isEmpty)
+        #expect(try store.speakerAssignments(meetingID: meetingID).isEmpty)
+        #expect(try store.speakerRejections(meetingID: meetingID).isEmpty)
+    }
+
+    @Test("a suggestion that replaces an applied name leaves the label generic")
+    func suggestionReplacingAppliedNameLeavesLabelGeneric() throws {
+        let store = try makeStore()
+        _ = try teach(person: "person-a", embedding: basisVector(at: 0), in: store)
+        let personB = try teach(person: "person-b", embedding: basisVector(at: 5), in: store)
+        let meetingID = try makeMeeting(in: store)
+        try store.upsertSpeakerAssignment(
+            SpeakerAssignment(
+                meetingID: meetingID,
+                route: .system,
+                speakerLabel: "Speaker 1",
+                personID: personB,
+                score: 0.9,
+                source: .voice,
+                state: .applied
+            )
+        )
+        let routes = systemRoutes(prints: ["7": print(embedding: blend(similarity: 0.55))])
+
+        let outcome = SpeakerStopNaming.captureThenName(
             meetingID: meetingID,
             transcript: systemTranscript,
-            routes: [],
+            routes: routes,
             config: AppConfig(),
             store: store
         )
 
-        let saved = try store.speakerVoiceprints(meetingID: meetingID)
-        #expect(save == SpeakerIdentityCapture.Result.empty)
-        #expect(saved.count == 1)
+        #expect(outcome.summaryTranscript.contains("Speaker 1: Synthetic one"))
+        #expect(!outcome.summaryTranscript.contains("person-b"))
+
+        SpeakerIdentityCapture.capture(
+            meetingID: meetingID,
+            transcript: systemTranscript,
+            routes: routes,
+            config: AppConfig(),
+            store: store
+        )
+
+        #expect(
+            SpeakerNameSummaryInput.transcript(systemTranscript, meetingID: meetingID, store: store)
+                == outcome.summaryTranscript
+        )
     }
 
     @Test("an import preview names a known voice")
@@ -300,5 +401,33 @@ struct SpeakerStopNamingTests {
         )
 
         #expect(preview == systemTranscript)
+    }
+
+    @Test("the save matches before it replaces a confirmed sample")
+    func saveMatchesBeforeReplacingConfirmedSample() throws {
+        let store = try makeStore()
+        let meetingID = try makeMeeting(in: store)
+        let personA = try makePerson(in: store, meetingID: meetingID, identifier: "contact:person-a", name: "person-a")
+        // The person's only sample sits on this meeting's Speaker 1, with no lock left on the label.
+        try store.insertSpeakerVoiceprints([
+            SpeakerVoiceprint(meetingID: meetingID, route: .system, speakerLabel: "Speaker 1", speakerKey: "system:7",
+                              embedding: basisVector(at: 0), modelKey: SpeakerVoiceprintModel.currentKey, speechSeconds: 12)
+        ])
+        try store.confirmSpeaker(meetingID: meetingID, route: .system, label: "Speaker 1", personID: personA)
+        try store.clearSpeakerNames(meetingID: meetingID)
+        let routes = systemRoutes(prints: ["7": print(embedding: basisVector(at: 0))])
+
+        let outcome = SpeakerStopNaming.captureThenName(
+            meetingID: meetingID, transcript: systemTranscript, routes: routes, config: AppConfig(), store: store
+        )
+        #expect(outcome.summaryTranscript.contains("person-a: Synthetic one"))
+
+        SpeakerIdentityCapture.capture(
+            meetingID: meetingID, transcript: systemTranscript, routes: routes, config: AppConfig(), store: store
+        )
+
+        let applied = try store.speakerAssignments(meetingID: meetingID).filter { $0.state == .applied }
+        #expect(applied.first { $0.speakerLabel == "Speaker 1" }?.personID == personA)
+        #expect(SpeakerNameSummaryInput.transcript(systemTranscript, meetingID: meetingID, store: store) == outcome.summaryTranscript)
     }
 }

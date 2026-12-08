@@ -174,6 +174,7 @@ readonly TEST_FILTERS=(
   LiveSpeakerNamingTests
   WindowAppearanceTests
   SpeakerViewRenderTests
+  SpeakerStopSaveFailureTests
 )
 
 run_tests() {

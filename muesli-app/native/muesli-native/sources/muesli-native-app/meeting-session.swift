@@ -118,6 +118,7 @@ extension MeetingSessionResult {
     /// Returns a copy with transcript, notes, and optional timing overrides.
     /// Used by the resume-recording flow to persist the merged transcript while
     /// keeping the original meeting date and accumulating only recorded duration.
+    /// Prints keep only the labels this session's own transcript shows, so they never land on an earlier session's label.
     func overriding(
         startTime newStartTime: Date? = nil,
         durationSeconds newDurationSeconds: Double? = nil,
@@ -141,7 +142,7 @@ extension MeetingSessionResult {
             systemRecordingURL: systemRecordingURL,
             templateSnapshot: templateSnapshot,
             visualContext: newVisualContext ?? visualContext,
-            speakerRoutePrints: speakerRoutePrints
+            speakerRoutePrints: SpeakerIdentityCapture.shownRoutes(speakerRoutePrints, in: self.rawTranscript)
         )
     }
 }
@@ -279,8 +280,8 @@ final class MeetingSession {
     var onProvisionalSpeaker: (([SpeechSegment], String) -> Void)?
     /// People known by voice, read once at start when live names are on.
     var liveSpeakerPeopleProvider: (@Sendable () async -> LiveSpeakerPeople)?
-    /// Names the speakers before the summary is written, and reports whether it
-    /// stored the prints so the save step does not store them twice.
+    /// Names the speakers before the summary is written. It stores nothing, so the
+    /// save step stores the prints once the meeting is saved.
     var speakerNamingProvider: ((String, [SpeakerRoutePrints]) async -> SpeakerStopNaming.Outcome)?
     private var liveSpeakerNaming: Task<LiveSpeakerNaming, Never>?
     /// Display-only streaming partial for a source ("You"/"Others", tail text).
@@ -1167,7 +1168,7 @@ final class MeetingSession {
             systemRecordingURL: systemAudioURL,
             templateSnapshot: templateSnapshot,
             visualContext: visualContext.isEmpty ? nil : visualContext,
-            speakerRoutePrints: speakerNaming?.capturedRoutes == true ? [] : speakerRoutePrints
+            speakerRoutePrints: speakerRoutePrints
         )
     }
 

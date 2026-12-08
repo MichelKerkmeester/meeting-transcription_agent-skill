@@ -9055,7 +9055,7 @@ public final class MuesliController: NSObject {
                 meetingSession.speakerNamingProvider = { [weak self] transcript, routes in
                     await MainActor.run {
                         guard let self else {
-                            return SpeakerStopNaming.Outcome(summaryTranscript: transcript, capturedRoutes: false)
+                            return SpeakerStopNaming.Outcome(summaryTranscript: transcript)
                         }
                         return SpeakerStopNaming.captureThenName(meetingID: meetingID, transcript: transcript, routes: routes,
                                                                  config: self.config, store: self.dictationStore)
@@ -10230,7 +10230,7 @@ public final class MuesliController: NSObject {
         let regeneratedNotes: String
         do {
             regeneratedNotes = try await MeetingSummaryClient.summarize(
-                transcript: SpeakerNameSummaryInput.transcript(combined, meetingID: meetingID, store: dictationStore),
+                transcript: SpeakerStopNaming.captureThenName(meetingID: meetingID, transcript: combined, routes: SpeakerIdentityCapture.shownRoutes(result.speakerRoutePrints, in: result.rawTranscript), config: config, store: dictationStore).summaryTranscript,
                 meetingTitle: result.title,
                 config: config,
                 template: result.templateSnapshot,

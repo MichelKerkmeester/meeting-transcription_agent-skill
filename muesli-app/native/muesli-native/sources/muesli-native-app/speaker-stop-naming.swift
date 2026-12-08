@@ -7,15 +7,16 @@ import MuesliCore
 /// The naming pass a stopped meeting runs before its summary, and the preview of
 /// what that pass would name while the meeting is still in progress.
 enum SpeakerStopNaming {
-    /// The transcript the summary reads, and whether this step stored the prints.
+    /// The transcript the summary reads.
     struct Outcome: Sendable, Equatable {
         var summaryTranscript: String
-        /// True when this step stored the prints, so the save step must not store them again.
-        var capturedRoutes: Bool
     }
 
-    /// Captures and matches the voice prints of a finished meeting, then renders
-    /// the names it applied into the transcript the summary reads.
+    /// Matches the voice prints of a finished meeting and renders the names a save
+    /// would apply into the transcript the summary reads.
+    ///
+    /// Nothing is written here. The save step stores the prints once the meeting row
+    /// is saved, so a failed save leaves the meeting's speaker rows as they were.
     static func captureThenName(
         meetingID: Int64,
         transcript: String,
@@ -23,20 +24,72 @@ enum SpeakerStopNaming {
         config: AppConfig,
         store: DictationStore
     ) -> Outcome {
-        guard config.speakerVoiceMemoryEnabled else {
-            return Outcome(summaryTranscript: transcript, capturedRoutes: false)
+        let storedOnly = {
+            Outcome(summaryTranscript: SpeakerNameSummaryInput.transcript(transcript, meetingID: meetingID, store: store))
         }
-        SpeakerIdentityCapture.capture(
-            meetingID: meetingID,
-            transcript: transcript,
-            routes: routes,
-            config: config,
-            store: store
-        )
-        return Outcome(
-            summaryTranscript: SpeakerNameSummaryInput.transcript(transcript, meetingID: meetingID, store: store),
-            capturedRoutes: true
-        )
+        guard config.speakerVoiceMemoryEnabled, routes.contains(where: { !$0.prints.isEmpty }) else {
+            return storedOnly()
+        }
+        do {
+            let planned = try SpeakerIdentityCapture.proposal(
+                meetingID: meetingID,
+                transcript: transcript,
+                routes: routes,
+                store: store,
+                now: Date()
+            )
+            let rows = try SpeakerIdentityCapture.proposedAssignments(
+                for: planned,
+                meetingID: meetingID,
+                config: config,
+                store: store
+            )
+            let personNames = Dictionary(
+                try store.peopleWithVoices().map { ($0.personID, $0.displayName) },
+                uniquingKeysWith: { first, _ in first }
+            )
+            let names = projectedNames(
+                stored: try store.speakerDisplayNames(meetingID: meetingID),
+                existing: try store.speakerAssignments(meetingID: meetingID),
+                proposed: rows,
+                personNames: personNames
+            )
+            return Outcome(summaryTranscript: SpeakerNameLayer.resolve(transcript: transcript, names: names))
+        } catch {
+            fputs(
+                "[speaker-identity] stop names unavailable: \(ContentPrivacy.shared.logDescription(error))\n",
+                stderr
+            )
+            return storedOnly()
+        }
+    }
+
+    /// The names a meeting shows once a capture's proposed rows are saved. A proposed
+    /// row replaces the unlocked row of its route and label and becomes the newest
+    /// decision for that label, so an applied proposal names the label and a
+    /// suggestion clears the name the replaced row gave it.
+    static func projectedNames(
+        stored: [String: String],
+        existing: [SpeakerAssignment],
+        proposed: [SpeakerAssignment],
+        personNames: [String: String]
+    ) -> [String: String] {
+        var names = stored
+        for row in proposed {
+            let replaced = existing.first { $0.route == row.route && $0.speakerLabel == row.speakerLabel }
+            if replaced?.locked == true { continue }
+            if row.state == .applied {
+                if let name = personNames[row.personID] { names[row.speakerLabel] = name }
+                continue
+            }
+            guard replaced?.state == .applied else { continue }
+            // Another route's applied name for the label survives the replacement.
+            let survives = existing.contains {
+                $0.speakerLabel == row.speakerLabel && $0.route != row.route && $0.state == .applied
+            }
+            if !survives { names[row.speakerLabel] = nil }
+        }
+        return names
     }
 
     /// Names the labels of a transcript that has no stored row yet, as an import

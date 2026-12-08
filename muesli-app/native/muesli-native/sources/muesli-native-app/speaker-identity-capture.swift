@@ -39,6 +39,14 @@ enum SpeakerIdentityCapture {
         static let empty = Result(storedPrints: 0, applied: 0, suggested: 0)
     }
 
+    /// The prints one capture would store, with the names it must leave alone.
+    struct Proposal: Sendable {
+        var batchID: String
+        var prints: [SpeakerVoiceprint]
+        var lockedLabels: Set<String>
+        var lockedPeople: Set<String>
+    }
+
     /// Raw diarizer ID to the label the transcript shows. The mapping repeats
     /// the formatter, because a print is only useful when it names a label a
     /// reader can see in the saved transcript.
@@ -70,6 +78,21 @@ enum SpeakerIdentityCapture {
             labels.insert(String(label))
         }
         return labels
+    }
+
+    /// The prints of each route whose label the transcript shows, with routes left empty dropped.
+    /// A resumed meeting's new prints may only name labels its own session shows.
+    static func shownRoutes(_ routes: [SpeakerRoutePrints], in transcript: String) -> [SpeakerRoutePrints] {
+        let shown = transcriptLabels(in: transcript)
+        return routes.compactMap { routePrints in
+            let labels = labelMap(for: routePrints)
+            var kept = routePrints
+            kept.prints = routePrints.prints.filter { rawID, _ in
+                guard let label = labels[rawID] else { return false }
+                return shown.contains(label)
+            }
+            return kept.prints.isEmpty ? nil : kept
+        }
     }
 
     static func thresholds(from config: AppConfig) -> SpeakerVoiceprintMatcher.Thresholds {
@@ -127,6 +150,83 @@ enum SpeakerIdentityCapture {
         return prints
     }
 
+    /// Picks the prints a capture would store for one meeting. Reads the store and writes nothing.
+    static func proposal(meetingID: Int64, transcript: String, routes: [SpeakerRoutePrints],
+                         store: DictationStore, now: Date) throws -> Proposal {
+        let existing = try store.speakerAssignments(meetingID: meetingID)
+        let lockedRows = existing.filter { $0.locked }
+        let lockedLabels = Set(lockedRows.map { $0.speakerLabel })
+        // A person already fixed to one label of this meeting is not proposed for
+        // a second one.
+        let lockedPeople = Set(lockedRows.map { $0.personID })
+        let batchID = UUID().uuidString
+        let prints = candidateVoiceprints(meetingID: meetingID, transcript: transcript, routes: routes,
+                                          skippingLabels: lockedLabels, batchID: batchID, now: now)
+        return Proposal(batchID: batchID, prints: prints, lockedLabels: lockedLabels, lockedPeople: lockedPeople)
+    }
+
+    /// The names the matcher gives a proposal's prints, in print order. Reads the store and writes nothing.
+    static func proposedAssignments(for proposal: Proposal, meetingID: Int64, config: AppConfig,
+                                    store: DictationStore) throws -> [SpeakerAssignment] {
+        let limits = thresholds(from: config)
+        let people = try store.personVoiceSamples(minimumSeconds: limits.minimumTeachSeconds)
+            .filter { !proposal.lockedPeople.contains($0.personID) }
+        let outcomes = SpeakerVoiceprintMatcher.match(
+            candidates: proposal.prints.map { voiceprint in
+                SpeakerVoiceprintMatcher.Candidate(
+                    label: voiceprint.speakerLabel,
+                    route: voiceprint.route,
+                    embedding: voiceprint.embedding,
+                    modelKey: voiceprint.modelKey,
+                    speechSeconds: voiceprint.speechSeconds
+                )
+            },
+            people: people,
+            rejectedPersonIDsByLabel: try store.speakerRejections(meetingID: meetingID),
+            lockedLabels: proposal.lockedLabels,
+            thresholds: limits,
+            autoNamingEnabled: config.speakerAutoNamingEnabled
+        )
+
+        var assignments: [SpeakerAssignment] = []
+        for voiceprint in proposal.prints {
+            guard let outcome = outcomes[voiceprint.speakerLabel] else { continue }
+            switch outcome {
+            case .none:
+                continue
+            case .auto(let personID, let score):
+                assignments.append(
+                    SpeakerAssignment(
+                        meetingID: meetingID,
+                        route: voiceprint.route,
+                        speakerLabel: voiceprint.speakerLabel,
+                        personID: personID,
+                        score: score,
+                        source: .voice,
+                        state: .applied,
+                        locked: false,
+                        batchID: proposal.batchID
+                    )
+                )
+            case .suggest(let personID, let score):
+                assignments.append(
+                    SpeakerAssignment(
+                        meetingID: meetingID,
+                        route: voiceprint.route,
+                        speakerLabel: voiceprint.speakerLabel,
+                        personID: personID,
+                        score: score,
+                        source: .voice,
+                        state: .suggested,
+                        locked: false,
+                        batchID: proposal.batchID
+                    )
+                )
+            }
+        }
+        return assignments
+    }
+
     /// Capture is a side effect of a finished meeting, so it reports what it did
     /// and never interrupts the caller with an error.
     @discardableResult
@@ -166,85 +266,29 @@ enum SpeakerIdentityCapture {
     ) throws -> Result {
         let started = Date()
 
-        let existing = try store.speakerAssignments(meetingID: meetingID)
-        let lockedRows = existing.filter { $0.locked }
-        let lockedLabels = Set(lockedRows.map { $0.speakerLabel })
-        // A person already fixed to one label of this meeting is not proposed for
-        // a second one.
-        let lockedPeople = Set(lockedRows.map { $0.personID })
-
-        let batchID = UUID().uuidString
-        let prints = candidateVoiceprints(
+        let planned = try proposal(
             meetingID: meetingID,
             transcript: transcript,
             routes: routes,
-            skippingLabels: lockedLabels,
-            batchID: batchID,
+            store: store,
             now: now
         )
+        guard !planned.prints.isEmpty else { return .empty }
 
-        guard !prints.isEmpty else { return .empty }
-        let stored = try store.insertSpeakerVoiceprints(prints)
-
-        let limits = thresholds(from: config)
-        let people = try store.personVoiceSamples(minimumSeconds: limits.minimumTeachSeconds)
-            .filter { !lockedPeople.contains($0.personID) }
-        let outcomes = SpeakerVoiceprintMatcher.match(
-            candidates: prints.map { voiceprint in
-                SpeakerVoiceprintMatcher.Candidate(
-                    label: voiceprint.speakerLabel,
-                    route: voiceprint.route,
-                    embedding: voiceprint.embedding,
-                    modelKey: voiceprint.modelKey,
-                    speechSeconds: voiceprint.speechSeconds
-                )
-            },
-            people: people,
-            rejectedPersonIDsByLabel: try store.speakerRejections(meetingID: meetingID),
-            lockedLabels: lockedLabels,
-            thresholds: limits,
-            autoNamingEnabled: config.speakerAutoNamingEnabled
+        // Matching reads the samples before this capture writes, the order the stop step uses,
+        // so a print that replaces a confirmed sample cannot change the names the summary showed.
+        let rows = try proposedAssignments(
+            for: planned,
+            meetingID: meetingID,
+            config: config,
+            store: store
         )
-
-        var applied = 0
-        var suggested = 0
-        for voiceprint in prints {
-            guard let outcome = outcomes[voiceprint.speakerLabel] else { continue }
-            switch outcome {
-            case .none:
-                continue
-            case .auto(let personID, let score):
-                try store.upsertSpeakerAssignment(
-                    SpeakerAssignment(
-                        meetingID: meetingID,
-                        route: voiceprint.route,
-                        speakerLabel: voiceprint.speakerLabel,
-                        personID: personID,
-                        score: score,
-                        source: .voice,
-                        state: .applied,
-                        locked: false,
-                        batchID: batchID
-                    )
-                )
-                applied += 1
-            case .suggest(let personID, let score):
-                try store.upsertSpeakerAssignment(
-                    SpeakerAssignment(
-                        meetingID: meetingID,
-                        route: voiceprint.route,
-                        speakerLabel: voiceprint.speakerLabel,
-                        personID: personID,
-                        score: score,
-                        source: .voice,
-                        state: .suggested,
-                        locked: false,
-                        batchID: batchID
-                    )
-                )
-                suggested += 1
-            }
+        let stored = try store.insertSpeakerVoiceprints(planned.prints)
+        for row in rows {
+            try store.upsertSpeakerAssignment(row)
         }
+        let applied = rows.filter { $0.state == .applied }.count
+        let suggested = rows.count - applied
 
         let elapsed = Int((Date().timeIntervalSince(started) * 1000).rounded())
         fputs(
