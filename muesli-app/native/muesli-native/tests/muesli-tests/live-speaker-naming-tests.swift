@@ -8,7 +8,7 @@ import MuesliCore
 
 // Matrix axes: switch (on, off), voice memory (on, off), chunk length (under, over minimum),
 // voice state (candidate, named, unnamed), matcher outcome (none, suggest, auto), stop (before, after).
-// Adversarial rows: empty people snapshot, embedding failure, backlog.
+// Adversarial rows: empty people snapshot, embedding failures in a row, backlog.
 
 @Suite("Live speaker naming")
 struct LiveSpeakerNamingTests {
@@ -78,6 +78,16 @@ struct LiveSpeakerNamingTests {
             outcomes.append(outcome)
         }
         return outcomes
+    }
+
+    // Names one two-second chunk at its own slot, so every chunk has its own range.
+    private func nameOne(
+        _ naming: LiveSpeakerNaming,
+        at slot: Int,
+        embed: LiveSpeakerNaming.Embedder
+    ) async -> String? {
+        let start = Double(slot) * 2
+        return await naming.nameChunk(segmentIDs: [UUID()], range: start...(start + 2), embed: embed)
     }
 
     private func makeStore() throws -> DictationStore {
@@ -277,27 +287,107 @@ struct LiveSpeakerNamingTests {
         #expect(counter.value == 0)
     }
 
-    @Test("one failed embedding turns live names off for the meeting")
-    func embeddingFailureStopsNaming() async {
+    @Test("one failed embedding skips only its chunk and the next chunk is named")
+    func oneFailureSkipsOnlyItsChunk() async {
         let naming = makeNaming(
             people: [person("person-a", embedding: vector(cosine: 1))],
             displayNames: displayNames
         )
-        let counter = Counter()
         let embedding = vector(cosine: 0.95)
 
-        let failed = await naming.nameChunk(segmentIDs: [UUID()], range: 0...2, embed: {
-            throw SyntheticFailure.embedding
-        })
+        let warmUp = await nameChunks(naming, ids: [UUID(), UUID(), UUID()], cosine: 0.95)
+        #expect(warmUp[2] == "Person A")
+
+        let failed = await nameOne(naming, at: 3, embed: { throw SyntheticFailure.embedding })
         #expect(failed == nil)
 
-        let afterFailure = await naming.nameChunk(segmentIDs: [UUID()], range: 2...4, embed: {
+        let counter = Counter()
+        let next = await nameOne(naming, at: 4, embed: {
             counter.increment()
             return embedding
         })
+        #expect(counter.value == 1)
+        #expect(next == "Person A")
+    }
 
-        #expect(afterFailure == nil)
-        #expect(counter.value == 0)
+    @Test("three failed embeddings in a row turn live names off for the meeting")
+    func threeFailuresStopNaming() async {
+        let naming = makeNaming(
+            people: [person("person-a", embedding: vector(cosine: 1))],
+            displayNames: displayNames
+        )
+        let embedding = vector(cosine: 0.95)
+        let failures = Counter()
+        let fail: LiveSpeakerNaming.Embedder = {
+            failures.increment()
+            throw SyntheticFailure.embedding
+        }
+
+        for slot in 0..<3 {
+            let outcome = await nameOne(naming, at: slot, embed: fail)
+            #expect(outcome == nil)
+        }
+        #expect(failures.value == 3)
+
+        let after = Counter()
+        let outcome = await nameOne(naming, at: 3, embed: {
+            after.increment()
+            return embedding
+        })
+        #expect(outcome == nil)
+        #expect(after.value == 0)
+    }
+
+    @Test("a success between failures starts the count again")
+    func successResetsTheFailureCount() async {
+        let naming = makeNaming(
+            people: [person("person-a", embedding: vector(cosine: 1))],
+            displayNames: displayNames
+        )
+        let embedding = vector(cosine: 0.95)
+
+        let warmUp = await nameChunks(naming, ids: [UUID(), UUID(), UUID()], cosine: 0.95)
+        #expect(warmUp[2] == "Person A")
+
+        let failures = Counter()
+        let fail: LiveSpeakerNaming.Embedder = {
+            failures.increment()
+            throw SyntheticFailure.embedding
+        }
+        let good: LiveSpeakerNaming.Embedder = { embedding }
+
+        let atThree = await nameOne(naming, at: 3, embed: fail)
+        let atFour = await nameOne(naming, at: 4, embed: fail)
+        let atFive = await nameOne(naming, at: 5, embed: good)
+        let atSix = await nameOne(naming, at: 6, embed: fail)
+        let atSeven = await nameOne(naming, at: 7, embed: fail)
+        let atEight = await nameOne(naming, at: 8, embed: good)
+
+        #expect(atThree == nil)
+        #expect(atFour == nil)
+        #expect(atFive == "Person A")
+        #expect(atSix == nil)
+        #expect(atSeven == nil)
+        #expect(atEight == "Person A")
+        #expect(failures.value == 4)
+    }
+
+    @Test("the failure gate closes on the third failure in a row and a success resets it")
+    func failureGateCounts() {
+        var gate = LiveEmbeddingFailureGate()
+        #expect(gate.recordFailure() == false)
+        #expect(gate.recordFailure() == false)
+        gate.recordSuccess()
+        #expect(gate.failuresInARow == 0)
+
+        #expect(gate.recordFailure() == false)
+        #expect(gate.recordFailure() == false)
+        #expect(gate.recordFailure() == true)
+        #expect(gate.isClosed)
+
+        #expect(gate.recordFailure() == false)
+        gate.recordSuccess()
+        #expect(gate.isClosed)
     }
 
     @Test("a chunk beyond the embedding backlog returns nil without embedding")

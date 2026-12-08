@@ -161,6 +161,7 @@ readonly TEST_FILTERS=(
   SpeakerSampleRemovalTests
   SpeakerSampleRemovalMemoryOffTests
   SpeakerNameChatInputTests
+  LiveProvisionalSpeakerNamesTests
   SpeakerForgetMergeTests
   SpeakerNameExportTests
   SpeakerNameCLITests

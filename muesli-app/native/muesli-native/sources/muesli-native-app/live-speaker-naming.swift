@@ -93,7 +93,7 @@ actor LiveSpeakerNaming {
     private var chunkRanges: [ClosedRange<Double>] = []
     private var pendingEmbeddings = 0
     private var isStopped = false
-    private var hasFailed = false
+    private var failureGate = LiveEmbeddingFailureGate()
 
     init(
         people: [SpeakerVoiceprintMatcher.PersonSamples],
@@ -137,7 +137,7 @@ actor LiveSpeakerNaming {
     }
 
     func nameChunk(segmentIDs: [UUID], range: ClosedRange<Double>, embed: Embedder) async -> String? {
-        guard !isStopped, !hasFailed else { return nil }
+        guard !isStopped, !failureGate.isClosed else { return nil }
 
         let seconds = range.upperBound - range.lowerBound
         guard seconds.isFinite, seconds >= config.minimumChunkSeconds else { return nil }
@@ -148,16 +148,21 @@ actor LiveSpeakerNaming {
 
         do {
             guard let embedding = try await embed() else { return nil }
+            failureGate.recordSuccess()
             guard !isStopped else { return nil }
             chunkRanges.append(range)
             return provisionalName(segmentIDs: segmentIDs, embedding: embedding, seconds: seconds)
         } catch {
-            // Naming is an extra that rides along with a meeting, so one embedding
-            // failure turns it off for the rest of the meeting instead of raising.
-            if !hasFailed {
-                hasFailed = true
+            // Naming is an extra that rides along with a meeting, so a failed embedding
+            // skips its chunk and only a run of failures turns naming off.
+            if failureGate.recordFailure() {
                 fputs(
-                    "[meeting] live speaker naming off for this meeting: \(ContentPrivacy.shared.logDescription(error))\n",
+                    "[meeting] live speaker naming off for this meeting after \(LiveEmbeddingFailureGate.maximumFailuresInARow) failed embeddings in a row: \(ContentPrivacy.shared.logDescription(error))\n",
+                    stderr
+                )
+            } else if !failureGate.isClosed {
+                fputs(
+                    "[meeting] live speaker naming skipped one chunk: \(ContentPrivacy.shared.logDescription(error))\n",
                     stderr
                 )
             }
@@ -277,5 +282,29 @@ enum LiveSpeakerChunkRouting {
         onTranscribed(segments, remoteSpeaker)
         guard let name, let resolved = await name.value else { return }
         onProvisional(segments, resolved)
+    }
+}
+
+// MARK: - 6. LIVE EMBEDDING FAILURE GATE
+/// Counts failed live embeddings in a row. One failure skips only its own chunk. Three in a
+/// row turn live names off for the rest of the meeting, and a success starts the count again.
+struct LiveEmbeddingFailureGate: Sendable, Equatable {
+    static let maximumFailuresInARow = 3
+
+    private(set) var failuresInARow = 0
+    private(set) var isClosed = false
+
+    /// Returns true only for the failure that closes the gate, so the caller logs that once.
+    mutating func recordFailure() -> Bool {
+        guard !isClosed else { return false }
+        failuresInARow += 1
+        guard failuresInARow >= Self.maximumFailuresInARow else { return false }
+        isClosed = true
+        return true
+    }
+
+    mutating func recordSuccess() {
+        guard !isClosed else { return }
+        failuresInARow = 0
     }
 }
