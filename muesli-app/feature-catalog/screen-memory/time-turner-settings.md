@@ -25,7 +25,7 @@ The section is titled "Time Turner". The "Screen history" row holds the `time_tu
 
 The "Capture" subsection holds "Pause on inactivity" for `time_turner_pause_on_inactivity` and "Check screen every" for `time_turner_interval`. The "Excluded apps" subsection holds "Add app…", which opens an application picker, and a "Remove" button for each chosen bundle. The list is kept in `timeTurnerExcludedApps`.
 
-The "Storage & retention" subsection holds "Keep screenshots for", "Keep searchable history for" and "Screenshot storage budget". "Screenshot storage" and "Available disk space" print `usedBytes` and `freeBytes`, and a note estimates the daily size from `averageImageBytes` and `timeTurnerInterval`. "How retention works" expands three notes about screenshots, searchable text and recaps.
+The "Storage & retention" subsection holds "Keep screenshots for", "Keep searchable history for" and "Screenshot storage budget". "Screenshot storage" and "Available disk space" print `usedBytes` and `freeBytes`, and a note estimates the size per 8 active hours from `averageImageBytes` and `timeTurnerInterval`. "How retention works" expands three notes about screenshots, searchable text and recaps.
 
 ---
 

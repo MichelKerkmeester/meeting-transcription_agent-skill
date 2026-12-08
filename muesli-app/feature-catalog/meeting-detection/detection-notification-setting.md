@@ -25,7 +25,7 @@ A person meets it in the "Settings" window under the "Meeting Notifications" sec
 
 The control in that row is `settingsControl("meeting_detection")`. The definition in the settings catalog is `toggle("meeting_detection", "Detected meeting notifications", \.showMeetingDetectionNotification)`. The row carries the text "Detects calls from browser, camera, microphone, or app audio activity.".
 
-`detectionEnabledProvider` reads the switch on every detection pass. When it reports false, a visible card is dismissed and no new card appears. `syncMeetingDetectionMonitor` stops the monitor once no meeting setting needs it and dismisses a presented detection. While the switch is off, the muted app list under it is hidden, so `mutedMeetingDetectionAppBundleIDs` cannot be edited there.
+`detectionEnabledProvider` reads the switch on every detection pass. When it reports false, a visible card is dismissed and no new card appears. `syncMeetingDetectionMonitor` stops the monitor once no meeting setting needs it and dismisses a presented detection. In this fork a platform listed in `autoRecordDetectedMeetingPlatforms` counts as such a setting, so the monitor keeps running while the switch is off. While the switch is off, the muted app list under it is hidden, so `mutedMeetingDetectionAppBundleIDs` cannot be edited there.
 
 ---
 
@@ -53,7 +53,7 @@ The control in that row is `settingsControl("meeting_detection")`. The definitio
 - Group: Meeting detection
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `meeting-detection/detection-notification-setting.md`
-- Origin: upstream
+- Origin: fork-changed (auto-record-detected-meetings)
 
 Related references:
 - [detection-notification.md](detection-notification.md) - Shows the card for a detected meeting

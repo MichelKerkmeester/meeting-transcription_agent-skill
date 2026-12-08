@@ -25,7 +25,7 @@ The `loadModel` method on `WhisperKitTranscriber` loads one model per transcribe
 
 `makeDecodeOptions` reads `WhisperKitLanguage.preferenceForLoadedModel`. A multilingual model with `.auto` turns on detection, a pinned value becomes the decode language, and an English-only model keeps default English decoding. `supportsWhisperLanguageSelection` on `BackendOption` hides the language menu on those English-only variants.
 
-`transcribe` adds the meeting vocabulary as `promptTokens` and returns the joined text with optional segment and word timings. `transcribePreview` passes `allowDownload: false` and sets `temperatureFallbackCount` to zero, so a live window hands back its hypothesis and waits for more audio. `isModelDownloaded` and `deleteModel` go through `ManagedASRModelPlans.whisperKit`, so the installed check, the download and the delete share one directory rule. In the "Models" screen the "Whisper" card has a "Variant" menu and a "Language" menu.
+`transcribe` returns the joined text with optional segment and word timings. In this fork it first adds the meeting vocabulary as `promptTokens`. `transcribePreview` passes `allowDownload: false` and sets `temperatureFallbackCount` to zero, so a live window hands back its hypothesis and waits for more audio. `isModelDownloaded` and `deleteModel` go through `ManagedASRModelPlans.whisperKit`, so the installed check, the download and the delete share one directory rule. In the "Models" screen the "Whisper" card has a "Variant" menu and a "Language" menu.
 
 ---
 
@@ -54,7 +54,7 @@ The `loadModel` method on `WhisperKitTranscriber` loads one model per transcribe
 - Group: Transcription models
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `transcription-models/whisper-backend.md`
-- Origin: upstream
+- Origin: fork-changed (meeting-custom-words)
 
 Related references:
 - [models-page.md](models-page.md) - The screen that offers the "Whisper" card

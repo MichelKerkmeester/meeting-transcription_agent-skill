@@ -27,7 +27,7 @@ A user picks a template in the template menu of a recording meeting, or sets a d
 
 ### Resolution
 
-`resolveSnapshot` returns the requested template. When the request is empty or names the auto template, it uses the configured `defaultMeetingTemplateID` and falls back to auto. `resolveExactSnapshot` returns nil for an id that no longer resolves, and the app then reports that the template is gone. `MeetingTemplates.snapshot` reuses the id, the name and the prompt stored on the meeting record when all three exist, keeps a stored prompt when the name is missing, and otherwise resolves the template by id.
+`resolveSnapshot` returns the requested template. When the request is empty or names the auto template, it uses the configured `defaultMeetingTemplateID` and falls back to auto. `resolveExactSnapshot` returns nil for an id that no longer resolves, and the app then reports that the template is gone. `MeetingTemplates.snapshot` reuses the id, the name and the prompt stored on the meeting record when all three exist, and otherwise resolves the template by id. In this fork a stored prompt is kept when only the name is missing.
 
 ### Where the prompt goes
 
@@ -60,7 +60,7 @@ A user picks a template in the template menu of a recording meeting, or sets a d
 - Group: Summaries and templates
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `summaries-and-templates/meeting-templates.md`
-- Origin: upstream
+- Origin: fork-changed (template-transfer-and-snapshot-fallback)
 
 Related references:
 - [templates-manager.md](templates-manager.md) - Templates manager

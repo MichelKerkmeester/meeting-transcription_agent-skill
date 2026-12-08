@@ -25,7 +25,7 @@ A person sets it in Settings, on the "Meetings" pane under "Meeting Notification
 
 `resolved` picks the action that the prompt can run, from the two availability flags the panel passes. A prompt without a join link falls back to `recordOnly`, because a calendar event without a meeting link can still be transcribed. `availableAlternatives` returns the other actions that the prompt can run, and the panel puts them behind the chevron next to the primary button. An empty list leaves a plain single button.
 
-`MeetingNotificationController` arms the primary button with the resolved action and runs the handler for it. The "Coming Up" row in `MeetingsView` builds the same split control through `joinActionControl` and sends each action to the controller. The value is saved under `meeting_join_action`.
+`MeetingNotificationController` arms the primary button with the resolved action and runs the handler for it. The "Coming Up" row in `MeetingsView` builds the same split control through `joinActionControl` and sends each action to the controller. The value is saved in the config under `meeting_join_default_action`.
 
 ---
 

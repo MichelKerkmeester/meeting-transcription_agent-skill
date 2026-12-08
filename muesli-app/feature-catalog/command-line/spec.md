@@ -23,7 +23,7 @@ A caller reads it before running a command. The CLI also points at it in the fix
 
 `muesli-cli spec` builds a `CLIContext` from the global options and prints one JSON success envelope through `emitSuccess`. The payload is a `CommandSpecPayload`, which holds `schemaVersion` and a `commands` list. Each `SpecCommand` entry carries `name`, `usage`, `summary` and `examples`.
 
-The entries come from `MuesliCLI.specPayload()`. Running `muesli-cli` with no subcommand reaches `MuesliCLI.run()` and prints the same payload under the command name `muesli-cli`.
+The entries come from `MuesliCLI.specPayload()`. In this fork the list also holds `meetings search`. Running `muesli-cli` with no subcommand reaches `MuesliCLI.run()` and prints the same payload under the command name `muesli-cli`.
 
 When a caller passes an argument that the parser rejects, `MuesliCLI.exit(withError:)` prints a failure envelope. Its `fix` field tells the caller to run `muesli-cli spec`, except for a rejection under `captures`, which prints an input error of its own.
 
@@ -52,7 +52,7 @@ When a caller passes an argument that the parser rejects, `MuesliCLI.exit(withEr
 - Group: Command line
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `command-line/spec.md`
-- Origin: upstream
+- Origin: fork-changed (global-search-terms-and-cli-search)
 
 Related references:
 - [info.md](info.md) - Reports the paths a command resolves

@@ -408,7 +408,7 @@ The Whisper backend loads a WhisperKit Core ML model and returns text with optio
 
 #### Current Reality
 
-Upstream feature. It starts at `WhisperKitTranscriber` in `whisper-cpp-backend.swift`.
+Upstream feature that the fork feature `meeting-custom-words` changed. It starts at `WhisperKitTranscriber` in `whisper-cpp-backend.swift`.
 
 #### Source Files
 
@@ -682,7 +682,7 @@ The Live tab of a recording meeting shows committed captions and provisional str
 
 #### Current Reality
 
-Upstream feature. It starts at `LiveTranscriptView` in `live-transcript-view.swift`.
+Upstream feature that the fork feature `meeting-custom-words` changed. It starts at `LiveTranscriptView` in `live-transcript-view.swift`.
 
 #### Source Files
 
@@ -842,7 +842,7 @@ An audio file dropped on the meetings screen or chosen in the Import menu become
 
 #### Current Reality
 
-Upstream feature. It starts at `AudioFileImportController` in `audio-file-import-controller.swift`.
+Upstream feature that the fork feature `meeting-custom-words` changed. It starts at `AudioFileImportController` in `audio-file-import-controller.swift`.
 
 #### Source Files
 
@@ -972,7 +972,7 @@ muesli combines microphone, camera, app, browser and audio signals to decide tha
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingDetector` in `meeting-detector.swift`.
+Upstream feature that the fork feature `auto-record-detected-meetings` changed. It starts at `MeetingDetector` in `meeting-detector.swift`.
 
 #### Source Files
 
@@ -1052,7 +1052,7 @@ A small card names the detected meeting and offers to start transcribing it.
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingNotificationController` in `meeting-notification-controller.swift`.
+Upstream feature that the fork feature `auto-record-detected-meetings` changed. It starts at `MeetingNotificationController` in `meeting-notification-controller.swift`.
 
 #### Source Files
 
@@ -1068,7 +1068,7 @@ A Settings switch turns the detected meeting card on or off.
 
 #### Current Reality
 
-Upstream feature. It starts at `showMeetingDetectionNotification` in `models.swift`.
+Upstream feature that the fork feature `auto-record-detected-meetings` changed. It starts at `showMeetingDetectionNotification` in `models.swift`.
 
 #### Source Files
 
@@ -1696,7 +1696,7 @@ A meeting template gives the summary model the sections to follow for one meetin
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingTemplates` in `meeting-templates.swift`.
+Upstream feature that the fork feature `template-transfer-and-snapshot-fallback` changed. It starts at `MeetingTemplates` in `meeting-templates.swift`.
 
 #### Source Files
 
@@ -2068,7 +2068,7 @@ A dictionary entry holds the word to match and the text that should replace it.
 
 #### Current Reality
 
-Upstream feature. It starts at `CustomWord` in `custom-word-matcher.swift`.
+Upstream feature that the fork feature `dictionary-threshold-and-import-diagnostics` changed. It starts at `CustomWord` in `custom-word-matcher.swift`.
 
 #### Source Files
 
@@ -2100,7 +2100,7 @@ After a dictation the app reads focused app text and offers to add a noticed cor
 
 #### Current Reality
 
-Upstream feature. It starts at `DictionarySuggestionPromptController` in `dictionary-suggestion-prompt-controller.swift`.
+Upstream feature that the fork feature `dictionary-sort-filter-tags` changed. It starts at `DictionarySuggestionPromptController` in `dictionary-suggestion-prompt-controller.swift`.
 
 #### Source Files
 
@@ -2978,7 +2978,7 @@ The spec command prints every muesli-cli command with its usage line, summary an
 
 #### Current Reality
 
-Upstream feature. It starts at `SpecCommand` in `muesli-cli.swift`.
+Upstream feature that the fork feature `global-search-terms-and-cli-search` changed. It starts at `SpecCommand` in `muesli-cli.swift`.
 
 #### Source Files
 
@@ -3730,12 +3730,18 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 
 | Fork feature | Entry | Mark |
 |---|---|---|
+| `auto-record-detected-meetings` | [Meeting detection](meeting-detection/meeting-detection-signals.md) | fork-changed |
+| `auto-record-detected-meetings` | [Detected meeting prompt](meeting-detection/detection-notification.md) | fork-changed |
+| `auto-record-detected-meetings` | [Detected meeting notifications](meeting-detection/detection-notification-setting.md) | fork-changed |
 | `auto-record-detected-meetings` | [Auto-record detected meetings](meeting-detection/auto-record-detected.md) | fork-added |
 | `harden-meeting-hook-runner` | [Post-meeting hook](export-and-hooks/meeting-hook.md) | fork-changed |
 | `dictionary-threshold-and-import-diagnostics` | [Matching threshold](dictionary/matching-threshold.md) | fork-changed |
+| `dictionary-threshold-and-import-diagnostics` | [Word replacements](dictionary/replacements.md) | fork-changed |
 | `dictionary-threshold-and-import-diagnostics` | [Import and export the dictionary](dictionary/dictionary-import-export.md) | fork-changed |
 | `global-search-terms-and-cli-search` | [Global search panel](search-and-insights/global-search.md) | fork-changed |
+| `global-search-terms-and-cli-search` | [Show the command spec](command-line/spec.md) | fork-changed |
 | `global-search-terms-and-cli-search` | [Search meetings](command-line/meetings-search.md) | fork-added |
+| `template-transfer-and-snapshot-fallback` | [Meeting note templates](summaries-and-templates/meeting-templates.md) | fork-changed |
 | `template-transfer-and-snapshot-fallback` | [Templates manager](summaries-and-templates/templates-manager.md) | fork-changed |
 | `template-transfer-and-snapshot-fallback` | [Export and import templates](summaries-and-templates/template-export-import.md) | fork-added |
 | `template-transfer-and-snapshot-fallback` | [Re-summarize a meeting](summaries-and-templates/resummarize.md) | fork-changed |
@@ -3748,11 +3754,15 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `defer-forced-chunk-rotation-to-speech-end` | [Chunk cut waits for the speech end](meeting-recording/forced-chunk-rotation.md) | fork-changed |
 | `meeting-chat-excerpt-cap-and-stop-words` | [Chat passage retrieval](meeting-chat/chat-retrieval.md) | fork-changed |
 | `meeting-chat-excerpt-cap-and-stop-words` | [Insights word analysis](search-and-insights/insights-word-analysis.md) | fork-changed |
+| `meeting-custom-words` | [Whisper speech backend](transcription-models/whisper-backend.md) | fork-changed |
+| `meeting-custom-words` | [Live transcript](meeting-recording/live-transcript.md) | fork-changed |
+| `meeting-custom-words` | [Import an audio file](meeting-recording/audio-file-import.md) | fork-changed |
 | `meeting-custom-words` | [Re-transcribe a recording](meetings-library/re-transcription.md) | fork-changed |
 | `meeting-custom-words` | [Dictionary in meeting transcripts](dictionary/meeting-custom-words.md) | fork-added |
 | `meeting-custom-words` | [Vocabulary prompt for meeting models](dictionary/whisper-meeting-vocabulary.md) | fork-added |
 | `meeting-custom-words` | [Custom word matching](dictionary/word-matching.md) | fork-changed |
 | `dictionary-sort-filter-tags` | [Dictionary screen](dictionary/dictionary-screen.md) | fork-changed |
+| `dictionary-sort-filter-tags` | [Word suggestions from corrections](dictionary/dictionary-suggestions.md) | fork-changed |
 | `dictionary-sort-filter-tags` | [Dictionary search, sort and filters](dictionary/dictionary-search-sort.md) | fork-added |
 | `dictionary-sort-filter-tags` | [Dictionary tags](dictionary/dictionary-tags.md) | fork-added |
 | `dictionary-sort-filter-tags` | [Dictionary bulk actions](dictionary/dictionary-bulk-actions.md) | fork-added |

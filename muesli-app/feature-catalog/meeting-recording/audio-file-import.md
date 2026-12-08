@@ -23,7 +23,7 @@ A user meets it in the "Import" menu of the meetings screen, where the item "Aud
 
 `importAudioFile` refuses while a meeting records, while a re-transcription runs or while model files change. It also refuses when no transcription model is available and shows "Download a transcription model before importing audio files.". It then opens `selectFile`, the panel titled "Import Audio File for Transcription" with the hint "Choose an audio file (m4a, mp4, wav, mp3)". `importAudioFileFromURL` takes a file dropped on the meetings screen and checks it with `isSupportedFileURL`, which accepts m4a, mp4, wav and mp3.
 
-`AudioFileImportController.importAudioFile` converts the file with `convertToWAV`, loads the transcription model and transcribes the file. When a diarizer is available it runs `diarizeRecordedAudio` and `formatTranscriptWithSpeakers` puts speaker labels on the result. The custom words apply to the transcript, then the app generates a title and the notes from a meeting template. Each stage reports a string such as "Transcribing audio · 42%" through `progress`, and `floatingProgressLabel` drops the percentage for the floating indicator.
+`AudioFileImportController.importAudioFile` converts the file with `convertToWAV`, loads the transcription model and transcribes the file. When a diarizer is available it runs `diarizeRecordedAudio` and `formatTranscriptWithSpeakers` puts speaker labels on the result. In this fork the dictionary terms go to the model as hints and the dictionary is applied to the transcript. The app then generates a title and the notes from a meeting template. Each stage reports a string such as "Transcribing audio · 42%" through `progress`, and `floatingProgressLabel` drops the percentage for the floating indicator.
 
 The import copies the converted audio into `meeting-recordings` so the meeting can be transcribed again, then `persistImportedAudioMeeting` stores the meeting with the transcript, the notes, the folder and the saved recording path. The start time sits one file duration before the end time. The title comes from the generated title, or from the file name when that title is empty. A file without speech stops the import with "No speech was transcribed from the selected audio file.".
 
@@ -53,7 +53,7 @@ The import copies the converted audio into `meeting-recordings` so the meeting c
 - Group: Meeting recording
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `meeting-recording/audio-file-import.md`
-- Origin: upstream
+- Origin: fork-changed (meeting-custom-words)
 
 Related references:
 - [speaker-labels.md](speaker-labels.md) - Speaker labels

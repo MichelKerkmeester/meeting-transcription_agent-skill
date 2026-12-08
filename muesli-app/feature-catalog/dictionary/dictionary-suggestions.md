@@ -33,7 +33,7 @@ A suggestion appears as a floating card titled "Add correction?" with the observ
 
 The "Suggested Corrections" section lists the stored `dictionarySuggestions` with the observed text, the replacement, how often it was seen and the app name. Each row has "Add correction" and "Dismiss correction". The list pages through the suggestions when more exist.
 
-`addDictionarySuggestion` stores a new pair at the front of the list or increments the count of an existing pair. `acceptDictionarySuggestion` appends the pair as a dictionary entry with an added date. A dismissed pair goes to `dismissedDictionarySuggestionKeys` and is not offered again. The stored list is cut to `maxDictionarySuggestions` entries.
+`addDictionarySuggestion` stores a new pair at the front of the list or increments the count of an existing pair. `acceptDictionarySuggestion` appends the pair as a dictionary entry. In this fork the new entry carries an added date. A dismissed pair goes to `dismissedDictionarySuggestionKeys` and is not offered again. The stored list is cut to `maxDictionarySuggestions` entries.
 
 ---
 
@@ -65,7 +65,7 @@ The "Suggested Corrections" section lists the stored `dictionarySuggestions` wit
 - Group: Dictionary
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `dictionary/dictionary-suggestions.md`
-- Origin: upstream
+- Origin: fork-changed (dictionary-sort-filter-tags)
 
 Related references:
 - [dictionary-screen.md](dictionary-screen.md) - The Dictionary screen

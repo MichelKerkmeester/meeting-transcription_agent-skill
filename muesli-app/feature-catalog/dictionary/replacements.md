@@ -25,7 +25,7 @@ A person fills the "Replace with" field when the saved spelling differs from wha
 
 In the dictionary row, "Word" and "Replace with" are edited in place and "Save word" calls `updateCustomWord`. An empty "Replace with" field saves no replacement, so the saved word becomes the text that is written.
 
-`CustomWordDictionaryCodec` merges an imported entry by its normalized word. An import without a replacement keeps the existing one. An import with an empty replacement clears it, so the matcher removes the matched word. `encode` writes `replacement` only for entries that have one.
+`CustomWordDictionaryCodec` merges an imported entry by its normalized word. In this fork an import without a replacement keeps the existing one. An import with an empty replacement clears it, so the matcher removes the matched word. `encode` writes `replacement` only for entries that have one.
 
 ---
 
@@ -54,7 +54,7 @@ In the dictionary row, "Word" and "Replace with" are edited in place and "Save w
 - Group: Dictionary
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `dictionary/replacements.md`
-- Origin: upstream
+- Origin: fork-changed (dictionary-threshold-and-import-diagnostics)
 
 Related references:
 - [word-matching.md](word-matching.md) - Custom word matching

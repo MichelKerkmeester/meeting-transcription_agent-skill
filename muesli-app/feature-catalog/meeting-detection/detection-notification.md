@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 A small card names the detected meeting and offers to start transcribing it.
 
-A person in a call meets it as a panel in the top right corner of the screen, with a countdown before it goes away.
+A person in a call meets it as a panel in the top right corner of the screen, with a countdown before it goes away. In this fork a call on a platform listed in `autoRecordDetectedMeetingPlatforms` starts recording without the card. Each detected call gets one automatic attempt, and the card stays the fallback.
 
 ---
 
@@ -53,7 +53,7 @@ The detected meeting card carries no join link, so it shows one button labelled 
 - Group: Meeting detection
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `meeting-detection/detection-notification.md`
-- Origin: upstream
+- Origin: fork-changed (auto-record-detected-meetings)
 
 Related references:
 - [detection-notification-setting.md](detection-notification-setting.md) - Turns the detected meeting card on or off

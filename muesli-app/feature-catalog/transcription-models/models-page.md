@@ -26,7 +26,7 @@ The screen opens with the heading "Models" and a segmented control that switches
 
 When the files are missing the card offers "Download". While files arrive the card offers "Pause" and shows a progress bar. When the files are installed the card offers "Set Active" if the model is not the active one and, unless the system manages that model, a delete button titled with the model name. Deleting asks for confirmation with the text "The downloaded model files will be removed from this Mac. You can download the model again later."
 
-The "Parakeet Family" and "Whisper" cards use a "Variant" menu in place of separate cards, and both add a "Language" menu. The "Unavailable downloads" disclosure lists installed models that the running macOS does not support and offers "Delete" for each. The card list comes from `BackendOption.compatibleOptions`, so a model this Mac cannot run is not offered for selection.
+The "Parakeet Family" and "Whisper" cards use a "Variant" menu in place of separate cards, and each adds a "Language" menu when the chosen variant is multilingual. The "Unavailable downloads" disclosure lists installed models that the running macOS does not support and offers "Delete" for each. The card list comes from `BackendOption.compatibleOptions`, so a model this Mac cannot run is not offered for selection.
 
 ---
 

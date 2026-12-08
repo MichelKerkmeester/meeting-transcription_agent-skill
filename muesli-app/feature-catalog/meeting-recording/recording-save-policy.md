@@ -45,7 +45,7 @@ A keep answer reaches `persistTemporaryRecordingAsync`. That function checks the
 
 | File | Type | Role |
 |---|---|---|
-| `native/muesli-native/tests/muesli-tests/meetings-navigation-tests.swift` | Automated test | Calls `shouldRetainMeetingRecording` for the three policies and sets `meetingRecordingSavePolicy` before a stop |
+| `native/muesli-native/tests/muesli-tests/meetings-navigation-tests.swift` | Automated test | Calls `shouldRetainMeetingRecording` for the `prompt` and `never` policies and sets `meetingRecordingSavePolicy` before a stop |
 | `native/muesli-native/tests/muesli-tests/models-tests.swift` | Automated test | Checks the default of `meetingRecordingSavePolicy` and its round trip through the stored config |
 
 ---

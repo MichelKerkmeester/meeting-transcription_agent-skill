@@ -21,7 +21,7 @@ A user opens the active meeting and selects "Live" next to "Notes". The view sho
 
 ## 2. HOW IT WORKS
 
-While a meeting records, the controller appends each transcribed chunk to `liveMeetingTranscript` and each streaming tail to `liveMeetingPartialYou` or `liveMeetingPartialOthers`. `LiveTranscriptView` turns the committed lines into bubbles with the speaker and the time. It shows the partial tails in dashed bubbles above them.
+While a meeting records, the controller appends each transcribed chunk to `liveMeetingTranscript` and each streaming tail to `liveMeetingPartialYou` or `liveMeetingPartialOthers`. In this fork the dictionary is applied to each committed line before it is appended. `LiveTranscriptView` turns the committed lines into bubbles with the speaker and the time. It shows the partial tails in dashed bubbles above them.
 
 The list runs newest first and stays at the newest caption while the user remains near the top. When the user scrolls away to read history, new captions wait and a "New messages" button appears at the top of the view.
 
@@ -56,7 +56,7 @@ The "Copy" button copies the committed transcript plus both partial tails and sh
 - Group: Meeting recording
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `meeting-recording/live-transcript.md`
-- Origin: upstream
+- Origin: fork-changed (meeting-custom-words)
 
 Related references:
 - [floating-transcript.md](floating-transcript.md) - Shows the transcript beside the recording indicator

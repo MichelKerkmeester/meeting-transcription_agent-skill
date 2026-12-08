@@ -23,7 +23,7 @@ A user meets it in the "Appearance" pane of the "Settings" screen, where the the
 
 `MuesliTheme` declares named roles instead of raw colors. Background, surface, text and accent roles are built with `Color.adaptive`, so one role resolves to its Light or its Dark value when it is drawn. The text roles `textPrimary`, `textSecondary` and `textTertiary` also carry an alpha per appearance.
 
-Ultra Dark is the `ultraDark` flag on `MuesliTheme.appearance`. While it is true, every background and surface role resolves to black or near black. `accent` becomes white. `toggleAccent` keeps the saved accent so switches stay readable. `applyAppThemeAppearance` reads `appearanceMode` from the configuration, sets that flag and sets `NSApp.appearance` from `AppAppearanceMode.appearanceName`.
+Ultra Dark is the `ultraDark` flag on `MuesliTheme.appearance`. While it is true, every background role and every filled surface role resolves to black or near black, and `surfaceBorder` becomes a translucent white. `accent` becomes white. `toggleAccent` keeps the saved accent so switches stay readable. `applyAppThemeAppearance` reads `appearanceMode` from the configuration, sets that flag and sets `NSApp.appearance` from `AppAppearanceMode.appearanceName`.
 
 `AppAppearanceMode` holds the choices "Light", "Follow System", "Dark" and "Ultra Dark". The "Appearance" pane shows them through the `appearance` setting and stores an accent preset through `accent_color`. `MuesliTheme.font` and the helpers `title1`, `headline`, `body`, `caption` and `metadata` return Nunito Sans through `AppFonts`. A monospaced request returns the system monospaced font.
 
