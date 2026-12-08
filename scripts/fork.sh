@@ -164,6 +164,8 @@ readonly TEST_FILTERS=(
   LiveSpeakerGrouperTests
   SystemChunkPurityTests
   LiveSpeakerNamingTests
+  WindowAppearanceTests
+  SpeakerViewRenderTests
 )
 
 run_tests() {
