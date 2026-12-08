@@ -74,6 +74,7 @@ final class PeopleViewModel {
     nonisolated static let unnamedVoiceLimit = 20
 
     let databaseURL: URL
+    private let config: @MainActor () -> AppConfig
 
     private(set) var people: [PersonWithVoice] = []
     private(set) var unnamedVoices: [UnnamedVoiceRow] = []
@@ -83,12 +84,16 @@ final class PeopleViewModel {
     private(set) var hasLoaded = false
     private(set) var errorMessage: String?
 
-    init(databaseURL: URL) {
+    init(databaseURL: URL, config: @escaping @MainActor () -> AppConfig = { AppConfig() }) {
         self.databaseURL = databaseURL
+        self.config = config
     }
 
     convenience init(controller: MuesliController) {
-        self.init(databaseURL: controller.speakerIdentityStore.resolvedDatabaseURL)
+        self.init(
+            databaseURL: controller.speakerIdentityStore.resolvedDatabaseURL,
+            config: { controller.config }
+        )
     }
 
     var selectedPerson: PersonWithVoice? {
@@ -206,11 +211,21 @@ final class PeopleViewModel {
 
     func deleteSample(id: Int64) async {
         let url = databaseURL
+        let config = self.config()
+        let personID = selectedPersonID
         // A successful reload clears the message, so a failure is reported after it.
         var failure: String?
         do {
             try await Task.detached(priority: .userInitiated) {
-                try DictationStore(databaseURL: url).deleteVoiceSample(id: id)
+                guard let personID else {
+                    // A sample list belongs to one selected person, so this is a fallback.
+                    try DictationStore(databaseURL: url).deleteVoiceSample(id: id)
+                    return
+                }
+                try SpeakerAssignmentService(
+                    store: DictationStore(databaseURL: url),
+                    config: { config }
+                ).removeVoiceSample(id: id, personID: personID)
             }.value
         } catch {
             failure = "That sample could not be deleted."
@@ -226,10 +241,14 @@ final class PeopleViewModel {
 
     func forgetVoices(personID: String) async {
         let url = databaseURL
+        let config = self.config()
         var failure: String?
         do {
             try await Task.detached(priority: .userInitiated) {
-                try DictationStore(databaseURL: url).forgetVoices(personID: personID)
+                try SpeakerAssignmentService(
+                    store: DictationStore(databaseURL: url),
+                    config: { config }
+                ).forgetVoices(personID: personID)
             }.value
         } catch {
             failure = "That voice could not be forgotten."

@@ -173,8 +173,8 @@ struct SpeakerIdentityStoreTests {
         #expect(try store.speakerDisplayNames(meetingID: meetingID)["Speaker 1"] == "Person A")
 
         try store.forgetVoices(personID: personA)
-        #expect(try store.speakerDisplayNames(meetingID: meetingID).isEmpty)
-        #expect(try store.speakerAssignments(meetingID: meetingID).map(\.speakerLabel) == ["Speaker 2"])
+        #expect(try store.speakerDisplayNames(meetingID: meetingID) == ["Speaker 1": "Person A"])
+        #expect(try store.speakerAssignments(meetingID: meetingID).map(\.speakerLabel).sorted() == ["Speaker 1", "Speaker 2"])
     }
 
     @Test("Confirming a label on one route replaces its name on another route")

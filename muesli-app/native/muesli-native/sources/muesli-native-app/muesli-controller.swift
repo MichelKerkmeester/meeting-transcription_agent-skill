@@ -7200,9 +7200,9 @@ public final class MuesliController: NSObject {
                 self.appState.meetingRetranscriptions[meeting.id]?.fraction = 0
                 self.appState.meetingRetranscriptions[meeting.id]?.message = "Loading speaker identification…"
                 let coordinator = self.transcriptionCoordinator
-                let diarization = try await RecordedTranscriptDiarization.apply(to: transcription) { [weak self] in
+                let diarization = try await RecordedTranscriptDiarization.applyCapturingPrints(to: transcription) { [weak self] in
                     await coordinator.preloadDiarizer(trigger: .retranscription)
-                    return try await coordinator.diarizeRecordedAudio(
+                    return try await coordinator.diarizeRecordedAudioWithPrints(
                         at: recordingURL,
                         progress: { [weak self] fraction in
                             await MainActor.run {
@@ -7213,8 +7213,9 @@ public final class MuesliController: NSObject {
                     )
                 }
                 try Task.checkCancellation()
-                rawTranscript = await MeetingVocabulary.applyOffMain(to: diarization.transcript, customWords: snapshot.customWords).text
-                self.appState.meetingRetranscriptions[meeting.id]?.warning = diarization.warning
+                rawTranscript = await MeetingVocabulary.applyOffMain(to: diarization.outcome.transcript, customWords: snapshot.customWords).text
+                self.appState.meetingRetranscriptions[meeting.id]?.warning = diarization.outcome.warning
+                let speakerNaming = SpeakerRetranscriptionNaming.prepare(meetingID: meeting.id, transcript: rawTranscript, routePrints: diarization.routePrints, config: snapshot, store: self.dictationStore)
 
                 let templateSnapshot = self.meetingTemplateSnapshot(for: meeting)
                 let participantNames = await self.summaryParticipantNames(meetingID: meeting.id)
@@ -7225,7 +7226,7 @@ public final class MuesliController: NSObject {
                 self.setMeetingProcessingStage(.summarizingNotes, processingID: processingID)
                 do {
                     formattedNotes = try await MeetingSummaryClient.summarize(
-                        transcript: SpeakerNameSummaryInput.transcript(rawTranscript, meetingID: meeting.id, store: self.dictationStore),
+                        transcript: speakerNaming.summaryTranscript,
                         meetingTitle: meeting.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Meeting" : meeting.title,
                         config: snapshot,
                         template: templateSnapshot,
@@ -7262,6 +7263,7 @@ public final class MuesliController: NSObject {
                     if error is CancellationError { throw error }
                     throw MeetingRetranscriptionError.failedToSave(underlying: error)
                 }
+                SpeakerRetranscriptionNaming.refreshAndApply(meetingID: meeting.id, transcript: rawTranscript, routePrints: diarization.routePrints, config: snapshot, store: self.dictationStore)
 
                 if let summaryFailureWarning {
                     let previousWarning = self.appState.meetingRetranscriptions[meeting.id]?.warning
@@ -9049,6 +9051,15 @@ public final class MuesliController: NSObject {
                 meetingSession.participantNamesProvider = { [weak self] in
                     guard let self else { return [] }
                     return await self.summaryParticipantNames(meetingID: meetingID)
+                }
+                meetingSession.speakerNamingProvider = { [weak self] transcript, routes in
+                    await MainActor.run {
+                        guard let self else {
+                            return SpeakerStopNaming.Outcome(summaryTranscript: transcript, capturedRoutes: false)
+                        }
+                        return SpeakerStopNaming.captureThenName(meetingID: meetingID, transcript: transcript, routes: routes,
+                                                                 config: self.config, store: self.dictationStore)
+                    }
                 }
                 meetingSession.liveTitleProvider = { [weak self] in
                     await MainActor.run {

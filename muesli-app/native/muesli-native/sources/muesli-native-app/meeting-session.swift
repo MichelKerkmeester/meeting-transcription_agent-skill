@@ -279,6 +279,9 @@ final class MeetingSession {
     var onProvisionalSpeaker: (([SpeechSegment], String) -> Void)?
     /// People known by voice, read once at start when live names are on.
     var liveSpeakerPeopleProvider: (@Sendable () async -> LiveSpeakerPeople)?
+    /// Names the speakers before the summary is written, and reports whether it
+    /// stored the prints so the save step does not store them twice.
+    var speakerNamingProvider: ((String, [SpeakerRoutePrints]) async -> SpeakerStopNaming.Outcome)?
     private var liveSpeakerNaming: Task<LiveSpeakerNaming, Never>?
     /// Display-only streaming partial for a source ("You"/"Others", tail text).
     /// Empty text clears the source's tail. Called on a background thread.
@@ -1089,6 +1092,14 @@ final class MeetingSession {
         let visualContext = await screenContextCollector.stopAndDrain()
         Self.logger.info("visual context drained chars=\(visualContext.count) includedInPrompt=\(!visualContext.isEmpty) useOCR=\(self.config.useCoreAudioTap)")
         fputs("[meeting] visual context drained chars=\(visualContext.count) includedInPrompt=\(!visualContext.isEmpty) useOCR=\(config.useCoreAudioTap)\n", stderr)
+        let speakerRoutePrints = [
+            SpeakerRoutePrints(route: .system, prints: systemSpeakerPrints,
+                               segments: protectedTranscriptInputs.diarizationSegments ?? []),
+            SpeakerRoutePrints(route: .microphone, prints: micSpeakerPrints,
+                               segments: protectedTranscriptInputs.micDiarizationSegments ?? []),
+        ]
+        let speakerNaming = await speakerNamingProvider?(rawTranscript, speakerRoutePrints)
+        let summaryTranscript = speakerNaming?.summaryTranscript ?? rawTranscript
         onProgress?(.summarizingNotes)
         let participantNames = await participantNamesProvider?() ?? []
         // Read notes last: edits made during title generation or screen-context drain
@@ -1098,7 +1109,7 @@ final class MeetingSession {
         do {
             analytics.finish(transcriptHadFailures ? .partial : .success, model: analyticsModel)
             formattedNotes = try await MeetingSummaryClient.summarize(
-                transcript: rawTranscript,
+                transcript: summaryTranscript,
                 meetingTitle: generatedTitle,
                 config: config,
                 template: templateSnapshot,
@@ -1156,12 +1167,7 @@ final class MeetingSession {
             systemRecordingURL: systemAudioURL,
             templateSnapshot: templateSnapshot,
             visualContext: visualContext.isEmpty ? nil : visualContext,
-            speakerRoutePrints: [
-                SpeakerRoutePrints(route: .system, prints: systemSpeakerPrints,
-                                   segments: protectedTranscriptInputs.diarizationSegments ?? []),
-                SpeakerRoutePrints(route: .microphone, prints: micSpeakerPrints,
-                                   segments: protectedTranscriptInputs.micDiarizationSegments ?? []),
-            ]
+            speakerRoutePrints: speakerNaming?.capturedRoutes == true ? [] : speakerRoutePrints
         )
     }
 

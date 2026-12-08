@@ -155,6 +155,13 @@ readonly TEST_FILTERS=(
   SpeakerSamplePlayerTests
   SpeakerThresholdCalibrationTests
   SpeakerNameSummaryInputTests
+  SpeakerStopNamingTests
+  SpeakerRetranscriptionRemapTests
+  SpeakerRetranscriptionNamingTests
+  SpeakerSampleRemovalTests
+  SpeakerSampleRemovalMemoryOffTests
+  SpeakerNameChatInputTests
+  SpeakerForgetMergeTests
   SpeakerNameExportTests
   SpeakerNameCLITests
   SpeakerBackfillServiceTests

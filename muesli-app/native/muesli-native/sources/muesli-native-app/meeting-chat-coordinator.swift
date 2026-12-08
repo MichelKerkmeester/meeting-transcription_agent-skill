@@ -151,7 +151,8 @@ actor MeetingChatWorker {
             return (evidence, history)
         }
         // Supply relevant context from an explicitly selected source. Additional retrieval is model-directed.
-        let evidence = try retrieval.retrieve(question: turn.question, scope: turn.scope, priorQuestions: history.map(\.question), includeScopeContext: true)
+        let retrieved = try retrieval.retrieve(question: turn.question, scope: turn.scope, priorQuestions: history.map(\.question), includeScopeContext: true)
+        let evidence = SpeakerNameChatInput.attachingNames(to: retrieved, databaseURL: store.databaseURL)
         try store.attachEvidence(turnID: turn.id, dependencies: evidence.dependencies, attemptID: turn.attemptID)
         return (evidence, history)
     }
@@ -247,6 +248,7 @@ actor MeetingChatWorker {
         result.coverage.isPartialRecap = evidence.coverage.isPartialRecap || incomingIsPartialRecap || omittedForBudget
         // Attach before the next network call so deletion invalidates every source already disclosed.
         try store.attachEvidence(turnID: turn.id, dependencies: result.dependencies, attemptID: turn.attemptID)
+        result = SpeakerNameChatInput.attachingNames(to: result, databaseURL: store.databaseURL)
         return (result, nextKey, incoming.count, nextPage)
     }
     private func scopedSource(_ id: Int64, scope: MeetingChatScope) throws -> MeetingChatSourceSnapshot? {

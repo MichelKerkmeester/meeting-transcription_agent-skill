@@ -82,6 +82,51 @@ enum SpeakerIdentityCapture {
         )
     }
 
+    /// The unstored prints a transcript can show, one per visible label, skipping reserved and
+    /// skipped labels. Capture, the import preview and re-transcription share this rule.
+    static func candidateVoiceprints(
+        meetingID: Int64,
+        transcript: String,
+        routes: [SpeakerRoutePrints],
+        skippingLabels: Set<String>,
+        batchID: String?,
+        now: Date
+    ) -> [SpeakerVoiceprint] {
+        let shown = transcriptLabels(in: transcript)
+
+        var prints: [SpeakerVoiceprint] = []
+        var claimedLabels: Set<String> = []
+        for routePrints in routes {
+            let labelsByRawID = labelMap(for: routePrints)
+            for rawID in routePrints.prints.keys.sorted() {
+                guard let voiceprint = routePrints.prints[rawID] else { continue }
+                guard let label = labelsByRawID[rawID] else { continue }
+                guard shown.contains(label) else { continue }
+                guard !skippingLabels.contains(label) else { continue }
+                guard !SpeakerVoiceprintMatcher.reservedLabels.contains(label) else { continue }
+                guard claimedLabels.insert(label).inserted else { continue }
+                prints.append(
+                    SpeakerVoiceprint(
+                        meetingID: meetingID,
+                        route: routePrints.route,
+                        speakerLabel: label,
+                        speakerKey: "\(routePrints.route.rawValue):\(rawID)",
+                        personID: nil,
+                        confirmed: false,
+                        embedding: voiceprint.embedding,
+                        modelKey: SpeakerVoiceprintModel.currentKey,
+                        speechSeconds: voiceprint.speechSeconds,
+                        sampleStart: voiceprint.longestStart,
+                        sampleEnd: voiceprint.longestEnd,
+                        batchID: batchID,
+                        createdAt: now
+                    )
+                )
+            }
+        }
+        return prints
+    }
+
     /// Capture is a side effect of a finished meeting, so it reports what it did
     /// and never interrupts the caller with an error.
     @discardableResult
@@ -120,7 +165,6 @@ enum SpeakerIdentityCapture {
         now: Date
     ) throws -> Result {
         let started = Date()
-        let shown = transcriptLabels(in: transcript)
 
         let existing = try store.speakerAssignments(meetingID: meetingID)
         let lockedRows = existing.filter { $0.locked }
@@ -130,36 +174,14 @@ enum SpeakerIdentityCapture {
         let lockedPeople = Set(lockedRows.map { $0.personID })
 
         let batchID = UUID().uuidString
-        var prints: [SpeakerVoiceprint] = []
-        var claimedLabels: Set<String> = []
-        for routePrints in routes {
-            let labelsByRawID = labelMap(for: routePrints)
-            for rawID in routePrints.prints.keys.sorted() {
-                guard let voiceprint = routePrints.prints[rawID] else { continue }
-                guard let label = labelsByRawID[rawID] else { continue }
-                guard shown.contains(label) else { continue }
-                guard !lockedLabels.contains(label) else { continue }
-                guard !SpeakerVoiceprintMatcher.reservedLabels.contains(label) else { continue }
-                guard claimedLabels.insert(label).inserted else { continue }
-                prints.append(
-                    SpeakerVoiceprint(
-                        meetingID: meetingID,
-                        route: routePrints.route,
-                        speakerLabel: label,
-                        speakerKey: "\(routePrints.route.rawValue):\(rawID)",
-                        personID: nil,
-                        confirmed: false,
-                        embedding: voiceprint.embedding,
-                        modelKey: SpeakerVoiceprintModel.currentKey,
-                        speechSeconds: voiceprint.speechSeconds,
-                        sampleStart: voiceprint.longestStart,
-                        sampleEnd: voiceprint.longestEnd,
-                        batchID: batchID,
-                        createdAt: now
-                    )
-                )
-            }
-        }
+        let prints = candidateVoiceprints(
+            meetingID: meetingID,
+            transcript: transcript,
+            routes: routes,
+            skippingLabels: lockedLabels,
+            batchID: batchID,
+            now: now
+        )
 
         guard !prints.isEmpty else { return .empty }
         let stored = try store.insertSpeakerVoiceprints(prints)

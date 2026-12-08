@@ -172,4 +172,79 @@ struct SpeakerNameCLITests {
         #expect(payload.rawTranscript.contains("[10:00:03] Others: synthetic reply"))
         #expect(!payload.rawTranscript.contains("Person A"))
     }
+
+    @Test("transcribe --summarize hands the summary the transcript as transcribed")
+    func summaryReceivesTranscribedText() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("muesli-speaker-cli-summary-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        // An echo summarizer keeps the run offline and shows the exact bytes the
+        // summary received.
+        let pipeline = MuesliAudioTranscriptionPipeline(
+            audioPreparer: NameCheckAudioPreparer(wavURL: root.appendingPathComponent("unused.wav")),
+            transcriber: NameCheckTranscriber(text: syntheticTranscript),
+            summarizer: EchoSummarizer(),
+            dataChangePoster: {}
+        )
+        let context = CLIContext(
+            dbPath: root.appendingPathComponent("synthetic.db").path,
+            supportDir: root.path
+        )
+
+        let result = try await pipeline.run(
+            request: .init(
+                sourceURL: root.appendingPathComponent("synthetic.wav"),
+                model: .parakeetUnified,
+                title: "Synthetic",
+                summarize: true,
+                saveMeeting: false
+            ),
+            context: context
+        )
+
+        #expect(result.summary == "ECHO\n" + syntheticTranscript)
+        #expect(!FileManager.default.fileExists(atPath: context.databaseURL.path))
+    }
+
+    @Test("the summary seam resolves applied names when a meeting is known")
+    func summarySeamResolvesAppliedNames() throws {
+        let store = try makeStore()
+        let meetingID = try makeMeeting(in: store)
+        let personA = try makePerson(in: store, meetingID: meetingID, identifier: "contact:a", name: "Person A")
+        try store.confirmSpeaker(meetingID: meetingID, route: .system, label: "Speaker 1", personID: personA)
+
+        let withMeeting = MuesliAudioTranscriptionPipeline.summaryTranscript(syntheticTranscript, meetingID: meetingID, store: store)
+        // A fresh transcription has no stored meeting, so an unknown meeting must
+        // pass the text through byte for byte.
+        let withoutMeeting = MuesliAudioTranscriptionPipeline.summaryTranscript(syntheticTranscript, meetingID: nil, store: store)
+
+        #expect(withMeeting.contains("[10:00:01] Person A: synthetic line one"))
+        #expect(withMeeting.contains("Speaker 2: synthetic line two"))
+        #expect(withMeeting.contains("Others: synthetic reply"))
+        #expect(withoutMeeting == syntheticTranscript)
+    }
+}
+
+private struct NameCheckAudioPreparer: AudioPreparing {
+    let wavURL: URL
+
+    func prepareAudio(sourceURL: URL) async throws -> PreparedAudioFile {
+        PreparedAudioFile(wavURL: wavURL, durationSeconds: 1, deleteWhenDone: false)
+    }
+}
+
+private struct NameCheckTranscriber: AudioTranscribing {
+    let text: String
+
+    func transcribe(wavURL: URL, model: TranscribeModel, progress: @escaping (String) -> Void) async throws -> HeadlessTranscription {
+        HeadlessTranscription(text: text, durationSeconds: nil)
+    }
+}
+
+private struct EchoSummarizer: MeetingSummarizing {
+    func summarize(transcript: String, title: String, supportDirectory: URL) async throws -> String {
+        "ECHO\n" + transcript
+    }
 }

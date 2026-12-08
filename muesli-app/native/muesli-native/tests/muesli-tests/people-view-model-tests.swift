@@ -258,7 +258,7 @@ struct PeopleViewModelTests {
         #expect(model.samples.isEmpty)
         #expect(model.people.map(\.displayName) == ["Person B"])
         #expect(try store.voiceSamples(personID: a.personID).isEmpty)
-        #expect(try store.speakerDisplayNames(meetingID: a.meetingID).isEmpty)
+        #expect(try store.speakerDisplayNames(meetingID: a.meetingID) == ["Speaker 1": "Person A"])
         #expect(try store.voiceSamples(personID: b.personID).count == 1)
     }
 

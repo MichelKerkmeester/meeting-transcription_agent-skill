@@ -106,6 +106,19 @@ public struct SpeakerAssignment: Sendable, Equatable {
     }
 }
 
+/// A user's statement that a label of one meeting is not this person.
+public struct SpeakerRejection: Sendable, Equatable {
+    public var route: SpeakerAudioRoute
+    public var speakerLabel: String
+    public var personID: String
+
+    public init(route: SpeakerAudioRoute, speakerLabel: String, personID: String) {
+        self.route = route
+        self.speakerLabel = speakerLabel
+        self.personID = personID
+    }
+}
+
 // MARK: - 4. SCHEMA
 /// Voice prints, per-label assignments, per-label rejections and the journal
 /// that lets a people merge be undone. A print is a vector blob so it can never
@@ -342,6 +355,24 @@ extension DictationStore {
         }
     }
 
+    /// Meetings where the voice matcher, not a user, named this person. Only these
+    /// can lose or change a name when one of the person's samples goes away.
+    public func meetingIDsWithAutomaticNames(personID: String) throws -> [Int64] {
+        try withChatDatabase { db in
+            try MeetingChatSQL.rows(
+                """
+                SELECT DISTINCT meeting_id
+                FROM meeting_speaker_assignments
+                WHERE person_id = ? AND locked = 0 AND source = 'voice'
+                ORDER BY meeting_id
+                """,
+                [.text(personID)],
+                db: db,
+                map: { sqlite3_column_int64($0, 0) }
+            )
+        }
+    }
+
     public func addSpeakerRejection(
         meetingID: Int64,
         route: SpeakerAudioRoute,
@@ -445,18 +476,27 @@ extension DictationStore {
 
     // MARK: - 7. PEOPLE AND NAMES
 
-    /// Voices are personal data, so deleting a person removes every print, name
-    /// and rejection collected for them.
+    /// Voices are personal data, so deleting a person removes every print and
+    /// rejection collected for them. A name a user confirmed or locked stays,
+    /// because it is the user's choice and holds no voice data.
     public func forgetVoices(personID: String) throws {
         try withChatDatabase { db in
             try MeetingChatSQL.transaction(db: db) {
-                for table in SpeakerTables.identified {
+                for table in ["meeting_speaker_voiceprints", "meeting_speaker_rejections"] {
                     try MeetingChatSQL.execute(
                         "DELETE FROM \(table) WHERE person_id = ?",
                         [.text(personID)],
                         db: db
                     )
                 }
+                try MeetingChatSQL.execute(
+                    """
+                    DELETE FROM meeting_speaker_assignments
+                    WHERE person_id = ? AND locked = 0 AND source = 'voice'
+                    """,
+                    [.text(personID)],
+                    db: db
+                )
             }
         }
     }
@@ -554,10 +594,87 @@ extension DictationStore {
         }
     }
 
+    /// Re-transcription can renumber labels, so a meeting's prints, names and rejections are
+    /// replaced together or not at all.
+    public func replaceSpeakerRows(meetingID: Int64, prints: [SpeakerVoiceprint],
+                                   assignments: [SpeakerAssignment], rejections: [SpeakerRejection]) throws {
+        try withChatDatabase { db in
+            try MeetingChatSQL.transaction(db: db) {
+                try deleteSpeakerRows(meetingID: meetingID, db: db)
+                for voiceprint in prints where voiceprint.meetingID == meetingID && speakerHasUsableVector(voiceprint.embedding) {
+                    try writeSpeakerVoiceprint(voiceprint, db: db)
+                }
+                for assignment in assignments where assignment.meetingID == meetingID {
+                    try writeSpeakerAssignment(assignment, db: db)
+                }
+                let createdAt = Date().timeIntervalSince1970
+                for rejection in rejections {
+                    try MeetingChatSQL.execute(
+                        """
+                        INSERT OR IGNORE INTO meeting_speaker_rejections
+                          (meeting_id, route, speaker_label, person_id, created_at)
+                        VALUES (?, ?, ?, ?, ?)
+                        """,
+                        [
+                            .integer(meetingID),
+                            .text(rejection.route.rawValue),
+                            .text(rejection.speakerLabel),
+                            .text(rejection.personID),
+                            .real(createdAt),
+                        ],
+                        db: db
+                    )
+                }
+            }
+        }
+    }
+
+    /// Removes the names and rejections of one meeting and keeps its prints.
+    public func clearSpeakerNames(meetingID: Int64) throws {
+        try withChatDatabase { db in
+            try MeetingChatSQL.transaction(db: db) {
+                try MeetingChatSQL.execute(
+                    "DELETE FROM meeting_speaker_assignments WHERE meeting_id = ?",
+                    [.integer(meetingID)],
+                    db: db
+                )
+                try MeetingChatSQL.execute(
+                    "DELETE FROM meeting_speaker_rejections WHERE meeting_id = ?",
+                    [.integer(meetingID)],
+                    db: db
+                )
+            }
+        }
+    }
+
+    /// Voices are personal data, so forgetting them removes every print, every
+    /// rejection, the names chosen automatically and every merge journal row that
+    /// points at those names. A name a user confirmed keeps its journal row, so
+    /// undoing an older merge still returns that name to the person it was
+    /// confirmed for.
     public func forgetAllVoices() throws {
         try withChatDatabase { db in
             try MeetingChatSQL.transaction(db: db) {
-                try clearSpeakerRows(db: db)
+                try MeetingChatSQL.execute("DELETE FROM meeting_speaker_voiceprints", db: db)
+                try MeetingChatSQL.execute("DELETE FROM meeting_speaker_rejections", db: db)
+                try MeetingChatSQL.execute(
+                    """
+                    DELETE FROM meeting_speaker_assignments
+                    WHERE locked = 0 AND source = 'voice'
+                    """,
+                    db: db
+                )
+                try MeetingChatSQL.execute(
+                    """
+                    DELETE FROM meeting_people_merge_speaker_rows
+                    WHERE kind <> 'assignment'
+                       OR row_key NOT IN (
+                           SELECT CAST(meeting_id AS TEXT) || '|' || route || '|' || speaker_label
+                           FROM meeting_speaker_assignments
+                       )
+                    """,
+                    db: db
+                )
             }
         }
     }

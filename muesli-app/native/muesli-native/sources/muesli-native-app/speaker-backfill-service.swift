@@ -166,7 +166,13 @@ final class SpeakerBackfillService {
         progress: (Int, Int) -> Void = { _, _ in }
     ) async throws -> SpeakerBackfillReport {
         do {
-            return try await runBatch(candidates, batchID: batchID, progress: progress)
+            let report = try await runBatch(candidates, batchID: batchID, progress: progress)
+            // A cancel that lands after the last meeting was written still undoes the run,
+            // because its report has not reached anyone yet.
+            if Task.isCancelled, !report.cancelled {
+                return try abandon(report, batchID: batchID)
+            }
+            return report
         } catch {
             // A failed run never returns its batch id, so its rows go now or
             // they could never be undone as one review.
@@ -372,6 +378,15 @@ final class SpeakerBackfillService {
     /// accepted during the review, so one delete removes the whole review.
     func undo(batchID: String) throws {
         try store.deleteSpeakerRows(batchID: batchID)
+    }
+
+    /// Cancels a run and removes its batch whatever state it is in. A run still going drops
+    /// its own rows. A run that already returned keeps its rows until this undo, because its
+    /// report never reached the operator.
+    func cancel(run: Task<SpeakerBackfillReport, Error>, batchID: String) async throws {
+        run.cancel()
+        _ = try? await run.value
+        try undo(batchID: batchID)
     }
 
     // MARK: - 11. HELPERS

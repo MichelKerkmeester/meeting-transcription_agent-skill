@@ -35,6 +35,8 @@ final class SpeakerBackfillReviewModel {
     /// Names the current pass, so a stopped one cannot deliver a report over a newer run.
     private var runID = UUID()
     private var runTask: Task<SpeakerBackfillReport, Error>?
+    /// The batch of the run in flight, so a Cancel that lands after the run finished can still undo it.
+    private var runBatchID: String?
 
     init(controller: MuesliController) {
         self.controller = controller
@@ -68,7 +70,9 @@ final class SpeakerBackfillReviewModel {
             try await controller.diarizeRecordingWithSpeakerPrints(at: url)
         }
         let token = UUID()
+        let batchID = UUID().uuidString
         runID = token
+        runBatchID = batchID
         errorMessage = nil
         let run = Task.detached(priority: .utility) {
             let service = SpeakerBackfillService(
@@ -77,9 +81,9 @@ final class SpeakerBackfillReviewModel {
                 diarize: diarize
             )
             let candidates = try service.candidates()
-            return try await service.run(candidates) { done, total in
+            return try await service.run(candidates, batchID: batchID) { done, total in
                 Task { @MainActor [weak self] in
-                    guard let self, self.runID == token else { return }
+                    guard let self, self.runID == token, self.runTask != nil else { return }
                     self.phase = .running(done: done, total: total)
                 }
             }
@@ -93,20 +97,41 @@ final class SpeakerBackfillReviewModel {
                 self.decisions = [:]
                 self.phase = .finished
                 self.runTask = nil
+                self.runBatchID = nil
             } catch {
                 guard let self, self.runID == token else { return }
                 self.errorMessage = "The review stopped: a meeting could not be read."
                 self.phase = .idle
                 self.runTask = nil
+                self.runBatchID = nil
             }
         }
     }
 
-    /// The service drops the rows of a cancelled batch itself, so only the local state
-    /// is left to reset here.
+    /// A run still going drops its own rows. A run that finished before its report showed is
+    /// undone by its batch id here, because that report is never shown.
     func cancel() {
-        runTask?.cancel()
+        if let run = runTask, let batchID = runBatchID {
+            let config = controller.config
+            let databaseURL = controller.speakerIdentityStore.resolvedDatabaseURL
+            Task { @MainActor [weak self] in
+                do {
+                    try await Task.detached(priority: .userInitiated) {
+                        try await SpeakerBackfillService(
+                            store: DictationStore(databaseURL: databaseURL),
+                            config: { config },
+                            diarize: inertDiarize
+                        ).cancel(run: run, batchID: batchID)
+                    }.value
+                } catch {
+                    self?.errorMessage = "The review could not be undone."
+                    return
+                }
+                await self?.loadCandidates()
+            }
+        }
         runTask = nil
+        runBatchID = nil
         runID = UUID()
         report = nil
         phase = .idle

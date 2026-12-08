@@ -87,7 +87,7 @@ struct PersonVoiceDetailView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Deletes every stored voice sample of this person and the speaker names and rejections that came with them. Transcripts stay as they are.")
+            Text("Deletes every stored voice sample of this person and the automatic speaker names and rejections that came with them. Names you confirmed and transcripts stay as they are.")
         }
     }
 
@@ -210,7 +210,7 @@ struct ForgetAllVoicesButton: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("Deletes every stored voice sample, speaker name and rejection on this Mac. Meetings, people and transcripts stay.")
+                Text("Deletes every stored voice sample, automatic speaker name and rejection on this Mac. Names you confirmed, meetings, people and transcripts stay.")
             }
     }
 }

@@ -148,6 +148,25 @@ final class SpeakerAssignmentService {
         }
     }
 
+    /// Deleting a sample removes the evidence behind the person's automatic names,
+    /// so those names are rebuilt from what is left. Names a user set stay.
+    func removeVoiceSample(id: Int64, personID: String) throws {
+        try store.deleteVoiceSample(id: id)
+        let meetingIDs = try store.meetingIDsWithAutomaticNames(personID: personID)
+        try refreshAutomaticNames(meetingIDs: meetingIDs, personID: personID)
+    }
+
+    /// The affected meetings are read first, because forgetting deletes the very
+    /// rows that name the person. Their labels may then match another known voice.
+    func forgetVoices(personID: String) throws {
+        let meetingIDs = try store.meetingIDsWithAutomaticNames(personID: personID)
+        try store.forgetVoices(personID: personID)
+        guard config().speakerVoiceMemoryEnabled else { return }
+        for meetingID in meetingIDs {
+            try rerunMatcher(meetingID: meetingID)
+        }
+    }
+
     /// An automatic name stays unlocked and carries no batch, so undoing a review leaves it in place.
     private func write(
         meetingID: Int64,
@@ -184,5 +203,26 @@ final class SpeakerAssignmentService {
         }
         guard !existing.locked, existing.source == .voice else { return }
         try store.deleteSpeakerAssignment(meetingID: meetingID, route: candidate.route, label: candidate.label)
+    }
+
+    /// With voice memory off the matcher may not run, so the service cannot tell
+    /// whether the remaining samples still carry a name and removes it.
+    private func refreshAutomaticNames(meetingIDs: [Int64], personID: String) throws {
+        let memoryOn = config().speakerVoiceMemoryEnabled
+        for meetingID in meetingIDs {
+            if memoryOn {
+                try rerunMatcher(meetingID: meetingID)
+            }
+            let printed = Set(try store.speakerVoiceprints(meetingID: meetingID).map {
+                "\($0.route.rawValue)|\($0.speakerLabel)"
+            })
+            for row in try store.speakerAssignments(meetingID: meetingID)
+            where !row.locked && row.source == .voice && row.personID == personID {
+                let hasPrint = printed.contains("\(row.route.rawValue)|\(row.speakerLabel)")
+                if !memoryOn || !hasPrint {
+                    try store.deleteSpeakerAssignment(meetingID: meetingID, route: row.route, label: row.speakerLabel)
+                }
+            }
+        }
     }
 }

@@ -9,8 +9,8 @@ import MuesliCore
 ///
 /// A summary matters more than the labels it reads, so a failure to read the
 /// names yields the plain transcript instead of failing the summary.
-enum SpeakerNameSummaryInput {
-    static func transcript(_ raw: String, meetingID: Int64, store: DictationStore) -> String {
+public enum SpeakerNameSummaryInput {
+    public static func transcript(_ raw: String, meetingID: Int64, store: DictationStore) -> String {
         let names: [String: String]
         do {
             // Names are read per call, never cached, so a rename or an undo

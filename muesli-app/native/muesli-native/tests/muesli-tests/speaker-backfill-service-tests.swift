@@ -466,6 +466,78 @@ struct SpeakerBackfillServiceTests {
         }
     }
 
+    @Test("a cancel that lands after the last meeting was read undoes the run")
+    func lateCancelInsideTheRunUndoesIt() async throws {
+        let fixture = try makeBackfillFixture()
+        let fake = fakeDiarization()
+        // The operator cancels while the last meeting is read, after the run's last check.
+        let service = makeService(store: fixture.store, diarize: { _ in
+            withUnsafeCurrentTask { $0?.cancel() }
+            return fake
+        })
+        let candidate = fixture.candidate
+        let report = try await Task {
+            try await service.run([candidate], batchID: "batch-late")
+        }.value
+
+        #expect(report.cancelled)
+        #expect(report.suggestions.isEmpty)
+        let prints = try fixture.store.speakerVoiceprints(meetingID: fixture.meetingID)
+        let assignments = try fixture.store.speakerAssignments(meetingID: fixture.meetingID)
+        #expect(prints.isEmpty)
+        #expect(assignments.isEmpty)
+    }
+
+    @Test("a cancel after the run finished but before its report was read undoes the run")
+    func cancelAfterFinishUndoesTheRun() async throws {
+        let fixture = try makeBackfillFixture()
+        let service = fixture.service
+        let candidate = fixture.candidate
+        let run = Task { try await service.run([candidate], batchID: "batch-unread") }
+        let report = try await run.value
+
+        // The run wrote its rows before the cancel, so only the undo can remove them.
+        #expect(report.cancelled == false)
+        #expect(try fixture.store.speakerVoiceprints(meetingID: fixture.meetingID).isEmpty == false)
+
+        try await fixture.service.cancel(run: run, batchID: "batch-unread")
+
+        let prints = try fixture.store.speakerVoiceprints(meetingID: fixture.meetingID)
+        let assignments = try fixture.store.speakerAssignments(meetingID: fixture.meetingID)
+        #expect(prints.isEmpty)
+        #expect(assignments.isEmpty)
+    }
+
+    @Test("cancel removes only its own batch")
+    func cancelKeepsOtherBatches() async throws {
+        let fixture = try makeBackfillFixture()
+        let secondPath = syntheticRecordingPath(2)
+        let secondMeetingID = try makeMeeting(
+            in: fixture.store,
+            title: "Second recording",
+            transcript: syntheticTranscript(),
+            recordingPath: secondPath
+        )
+        let second = SpeakerBackfillCandidate(
+            meetingID: secondMeetingID,
+            title: "Second recording",
+            recordingURL: URL(fileURLWithPath: secondPath)
+        )
+        _ = try await fixture.service.run([second], batchID: "batch-kept")
+
+        let service = fixture.service
+        let candidate = fixture.candidate
+        let run = Task { try await service.run([candidate], batchID: "batch-unread") }
+        _ = try await run.value
+        try await fixture.service.cancel(run: run, batchID: "batch-unread")
+
+        let firstPrints = try fixture.store.speakerVoiceprints(meetingID: fixture.meetingID)
+        #expect(firstPrints.isEmpty)
+        let secondPrints = try fixture.store.speakerVoiceprints(meetingID: secondMeetingID)
+        #expect(secondPrints.isEmpty == false)
+        #expect(secondPrints.allSatisfy { $0.batchID == "batch-kept" })
+    }
+
     @Test("a store failure part way through removes the batch already written")
     func storeFailureUndoesTheBatch() async throws {
         let store = try makeStore()

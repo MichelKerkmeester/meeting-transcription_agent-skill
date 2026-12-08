@@ -239,10 +239,17 @@ enum AudioFileImportController {
 
         progress("Generating summary...")
         let templateSnapshot = context.templateSnapshot
+        // The summary reads the names a match would apply. The saved transcript keeps generic labels.
+        let namingTranscript = diarizedTranscript
+        let namingRoutes = speakerRoutePrints
+        let summaryTranscript = await MainActor.run {
+            SpeakerStopNaming.previewTranscript(namingTranscript, routes: namingRoutes, config: config,
+                                                store: controller.speakerIdentityStore)
+        }
         let formattedNotes: String
         do {
             formattedNotes = try await MeetingSummaryClient.summarize(
-                transcript: diarizedTranscript,
+                transcript: summaryTranscript,
                 meetingTitle: generatedTitle,
                 config: config,
                 template: templateSnapshot,

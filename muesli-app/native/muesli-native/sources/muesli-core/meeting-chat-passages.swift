@@ -26,9 +26,13 @@ public struct MeetingChatEvidence: Sendable {
     public var dependencies: [MeetingChatDependency]
     public var coverage: MeetingChatCoverage
     public var metrics: MeetingChatRetrievalMetrics
-    public init(scope: MeetingChatScope, passages: [MeetingChatPassage], dependencies: [MeetingChatDependency], coverage: MeetingChatCoverage, metrics: MeetingChatRetrievalMetrics = .init()) {
+    /// Display names per meeting and transcript label, read for one request.
+    /// Never stored, indexed or cited.
+    public var speakerNames: [Int64: [String: String]]
+    public init(scope: MeetingChatScope, passages: [MeetingChatPassage], dependencies: [MeetingChatDependency], coverage: MeetingChatCoverage, metrics: MeetingChatRetrievalMetrics = .init(), speakerNames: [Int64: [String: String]] = [:]) {
         self.scope = scope; self.passages = passages; self.dependencies = dependencies; self.coverage = coverage
         self.metrics = metrics
+        self.speakerNames = speakerNames
     }
 }
 
