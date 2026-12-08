@@ -178,6 +178,8 @@ readonly TEST_FILTERS=(
   SpeakerMergeRetranscriptionTests
   SpeakerDroppedNameRecordTests
   SpeakerRetranscriptionRecordTests
+  SpeakerNameHistorySQLTests
+  SpeakerNameCitationTests
 )
 
 run_tests() {

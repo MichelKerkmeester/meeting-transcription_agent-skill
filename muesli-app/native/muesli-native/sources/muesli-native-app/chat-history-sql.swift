@@ -236,6 +236,9 @@ final class ChatHistorySQL {
             )
             try work.account(rows: Int(sqlite3_changes(db)))
         }
+        if tables.contains("meetings"), needsText(in: "meetings") {
+            try nameMeetingSpeakers(databaseURL: databaseURL)
+        }
         for table in ["chats", "recaps"] where tables.contains(table) {
             let query =
                 table == "chats"
@@ -263,6 +266,33 @@ final class ChatHistorySQL {
         }
         // Failure to detach must prevent untrusted execution.
         try exec("DETACH source")
+    }
+
+    /// Model SQL reads applied speaker names in meeting text. The rows are named
+    /// here, before any model SQL runs, so a query that never selects the id
+    /// still reads names.
+    private func nameMeetingSpeakers(databaseURL: URL) throws {
+        var rows: [(id: String, text: String)] = []
+        do {
+            var statement: OpaquePointer?
+            guard sqlite3_prepare_v2(db, "SELECT id,text FROM main.meetings WHERE text IS NOT NULL", -1, &statement, nil) == SQLITE_OK
+            else { throw failure }
+            defer { sqlite3_finalize(statement) }
+            var rc = sqlite3_step(statement)
+            while rc == SQLITE_ROW {
+                rows.append((
+                    id: String(cString: sqlite3_column_text(statement, 0)),
+                    text: String(cString: sqlite3_column_text(statement, 1))))
+                rc = sqlite3_step(statement)
+            }
+            guard rc == SQLITE_DONE else { throw failure }
+        }
+        let names = SpeakerNameHistorySQL(databaseURL: databaseURL)
+        for row in rows {
+            try work.check()
+            guard let named = names.namedText(row.text, meetingID: row.id) else { continue }
+            try bound("UPDATE main.meetings SET text=? WHERE id=?", [named, row.id])
+        }
     }
 
     func dependencies(_ tables: Set<String>) throws -> [ChatHistoryDependency] {

@@ -37,6 +37,7 @@ struct MeetingChatCitationView: View {
     @State private var checked = false
     @State private var available = false
     @State private var changed = false
+    @State private var shownExcerpt: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label { Text(citation.kind.label) } icon: { AIIcon(.fileText, size: 14) }
@@ -45,7 +46,7 @@ struct MeetingChatCitationView: View {
             Text("\(citation.startDate.formatted(date: .abbreviated, time: .shortened)) · \(citation.kind.label)\(citation.timestamp.map { " · \($0)" } ?? "")")
                 .font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textSecondary)
             ScrollView {
-                Text(citation.excerpt).font(MuesliTheme.reading()).lineSpacing(5).textSelection(.enabled)
+                Text(shownExcerpt ?? citation.excerpt).font(MuesliTheme.reading()).lineSpacing(5).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(14)
             }.frame(maxHeight: 300).background(MuesliTheme.backgroundDeep, in: RoundedRectangle(cornerRadius: 10))
             if changed { Text("This source changed since the answer was written.").font(MuesliTheme.font(.caption)).foregroundStyle(.orange) }
@@ -55,9 +56,10 @@ struct MeetingChatCitationView: View {
             }.buttonStyle(.borderedProminent).disabled(!available).accessibilityIdentifier("meeting-chat-open-source")
         }
         .padding(20).frame(width: 440)
-        .task(id: coordinator.sourceMutationVersion) {
+        .task(id: "\(citation.id)|\(coordinator.sourceMutationVersion)") {
             let source = await coordinator.source(citation.meetingID)
             available = source != nil; changed = source?.revision != citation.revision; checked = true
+            shownExcerpt = await SpeakerNameCitationText.displayedExcerpt(for: citation, databaseURL: coordinator.store.databaseURL)
         }
     }
 }
