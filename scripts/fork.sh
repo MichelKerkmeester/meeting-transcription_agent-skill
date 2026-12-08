@@ -180,6 +180,8 @@ readonly TEST_FILTERS=(
   SpeakerRetranscriptionRecordTests
   SpeakerNameHistorySQLTests
   SpeakerNameCitationTests
+  SpeakerBackfillReviewBusyTests
+  SpeakerBackfillReviewStartTests
 )
 
 run_tests() {

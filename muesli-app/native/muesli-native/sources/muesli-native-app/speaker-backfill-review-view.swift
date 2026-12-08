@@ -13,6 +13,28 @@ private let inertDiarize: @Sendable (URL) async throws -> SpeakerBackfillDiariza
     (segments: [], prints: [:])
 }
 
+/// The undo of a cancelled run outlives the sheet that started it, so a reopened sheet
+/// finds it here and keeps Start off until it ends. Keyed by database, so two stores
+/// never share an entry. An entry removes itself when its undo ends.
+@MainActor
+enum SpeakerBackfillPendingUndo {
+    private static var pending: [URL: (token: UUID, task: Task<Bool, Never>)] = [:]
+
+    static func task(for databaseURL: URL) -> Task<Bool, Never>? {
+        Self.pending[databaseURL.standardizedFileURL]?.task
+    }
+
+    static func track(_ task: Task<Bool, Never>, for databaseURL: URL) {
+        let key = databaseURL.standardizedFileURL
+        let token = UUID()
+        Self.pending[key] = (token: token, task: task)
+        Task { @MainActor in
+            _ = await task.value
+            if Self.pending[key]?.token == token { Self.pending[key] = nil }
+        }
+    }
+}
+
 /// Owns one review pass: it counts what can be reviewed, runs the backfill on a store of
 /// its own, and records a decision only after the store took it.
 @MainActor
@@ -38,11 +60,31 @@ final class SpeakerBackfillReviewModel {
     /// The batch of the run in flight, so a Cancel that lands after the run finished can still undo it.
     private var runBatchID: String?
 
-    init(controller: MuesliController) {
+    typealias CancelUndo = @Sendable (Task<SpeakerBackfillReport, Error>, String) async throws -> Void
+    /// Nil runs the service's own cancel. Tests pass a closure that can hold the undo.
+    private let cancelUndo: CancelUndo?
+
+    init(controller: MuesliController, cancelUndo: CancelUndo? = nil) {
         self.controller = controller
+        self.cancelUndo = cancelUndo
+        // A sheet reopened while an earlier sheet's undo still runs waits for that undo.
+        if let pending = SpeakerBackfillPendingUndo.task(for: controller.speakerIdentityStore.resolvedDatabaseURL) {
+            isWorking = true
+            Task { @MainActor [weak self] in
+                let undone = await pending.value
+                guard let self else { return }
+                await self.loadCandidates()
+                if !undone { self.errorMessage = "The review could not be undone." }
+                self.isWorking = false
+            }
+        }
     }
 
     var voiceMemoryEnabled: Bool { controller.config.speakerVoiceMemoryEnabled }
+
+    /// Start stays off while a cancelled run's undo is pending, so a new run never
+    /// overlaps the rows that undo removes.
+    var canStart: Bool { (candidateCount ?? 0) > 0 && !isWorking }
 
     /// Only the number reaches the idle state, so the candidates themselves are dropped.
     func loadCandidates() async {
@@ -63,7 +105,7 @@ final class SpeakerBackfillReviewModel {
     }
 
     func start() {
-        guard phase == .idle, runTask == nil, voiceMemoryEnabled else { return }
+        guard phase == .idle, runTask == nil, !isWorking, voiceMemoryEnabled else { return }
         let config = controller.config
         let databaseURL = controller.speakerIdentityStore.resolvedDatabaseURL
         let diarize: @Sendable (URL) async throws -> SpeakerBackfillDiarization = { [controller] url in
@@ -109,25 +151,37 @@ final class SpeakerBackfillReviewModel {
     }
 
     /// A run still going drops its own rows. A run that finished before its report showed is
-    /// undone by its batch id here, because that report is never shown.
+    /// undone by its batch id here, because that report is never shown. Start stays off until
+    /// that undo ends, also when it fails, and also in a sheet reopened meanwhile.
     func cancel() {
         if let run = runTask, let batchID = runBatchID {
             let config = controller.config
             let databaseURL = controller.speakerIdentityStore.resolvedDatabaseURL
-            Task { @MainActor [weak self] in
+            let undo: CancelUndo = cancelUndo ?? { pending, batch in
+                try await SpeakerBackfillService(
+                    store: DictationStore(databaseURL: databaseURL),
+                    config: { config },
+                    diarize: inertDiarize
+                ).cancel(run: pending, batchID: batch)
+            }
+            isWorking = true
+            let pending = Task.detached(priority: .userInitiated) { () -> Bool in
                 do {
-                    try await Task.detached(priority: .userInitiated) {
-                        try await SpeakerBackfillService(
-                            store: DictationStore(databaseURL: databaseURL),
-                            config: { config },
-                            diarize: inertDiarize
-                        ).cancel(run: run, batchID: batchID)
-                    }.value
+                    try await undo(run, batchID)
+                    return true
                 } catch {
+                    return false
+                }
+            }
+            SpeakerBackfillPendingUndo.track(pending, for: databaseURL)
+            Task { @MainActor [weak self] in
+                guard await pending.value else {
                     self?.errorMessage = "The review could not be undone."
+                    self?.isWorking = false
                     return
                 }
                 await self?.loadCandidates()
+                self?.isWorking = false
             }
         }
         runTask = nil
@@ -283,7 +337,7 @@ struct SpeakerBackfillReviewView: View {
             actionLabel("Start review")
         }
         .buttonStyle(.muesli(.primary))
-        .disabled((model.candidateCount ?? 0) == 0)
+        .disabled(!model.canStart)
     }
 
     @ViewBuilder
