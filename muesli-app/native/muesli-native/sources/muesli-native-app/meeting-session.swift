@@ -274,6 +274,12 @@ final class MeetingSession {
     /// follow-up; injected into the summary prompt for action-item carry-forward.
     var previousMeetingNotes: String?
     var onChunkTranscribed: (([SpeechSegment], String) -> Void)?
+    /// Display-only provisional name for the segments of one system chunk. Checkpoints and the
+    /// saved transcript never receive it.
+    var onProvisionalSpeaker: (([SpeechSegment], String) -> Void)?
+    /// People known by voice, read once at start when live names are on.
+    var liveSpeakerPeopleProvider: (@Sendable () async -> LiveSpeakerPeople)?
+    private var liveSpeakerNaming: Task<LiveSpeakerNaming, Never>?
     /// Display-only streaming partial for a source ("You"/"Others", tail text).
     /// Empty text clears the source's tail. Called on a background thread.
     var onPartialTranscript: ((String, String) -> Void)?
@@ -446,6 +452,7 @@ final class MeetingSession {
         let vadManager = await transcriptionCoordinator.getVadManager()
         let now = Date()
         diagnostics = MeetingSessionDiagnostics(title: title, startedAt: now)
+        liveSpeakerNaming = LiveSpeakerNaming.begin(config: config, people: liveSpeakerPeopleProvider)
 
         // AEC must be loaded before audio pipeline starts (streaming mode)
         await neuralAec.preload()
@@ -956,6 +963,11 @@ final class MeetingSession {
             }
         }
 
+        // The purity count is logged against the final diarization, then every live name is dropped.
+        await liveSpeakerNaming?.value.finish(segments: diarizationSegments?.map {
+            (speakerID: $0.speakerId, start: Double($0.startTimeSeconds), end: Double($0.endTimeSeconds))
+        })
+
         var micDiarizationSegments: [TimedSpeakerSegment]?
         var micDiarizationError = micDiarizationSetupError
         var micSpeakerPrints: [String: SpeakerPrint] = [:]
@@ -1279,9 +1291,11 @@ final class MeetingSession {
         let segmentID = UUID()
         let partialSession = systemPartialSession()
         partialSession?.markSegmentBoundary(id: segmentID)
+        // With live names on, the naming task deletes the chunk file once it has embedded it.
+        let liveNaming = liveSpeakerNaming
         let task = Task { [weak self] () -> [SpeechSegment] in
             defer {
-                try? FileManager.default.removeItem(at: chunkURL)
+                if liveNaming == nil { try? FileManager.default.removeItem(at: chunkURL) }
             }
             guard let self else { return [] }
             return await Self.resolveChunkTranscript(timing: chunkTiming, finalizedText: {
@@ -1322,6 +1336,18 @@ final class MeetingSession {
                 return []
             })
         }
+        let liveName = liveNaming.map { naming in
+            Task { [weak self] () -> String? in
+                defer { try? FileManager.default.removeItem(at: chunkURL) }
+                // Transcription goes first, so naming never delays a chunk.
+                guard !(await task.value).isEmpty, let coordinator = self?.transcriptionCoordinator else { return nil }
+                return await naming.value.nameChunk(
+                    segmentIDs: [segmentID],
+                    range: chunkOffset...(chunkOffset + max(chunkDuration, 0)),
+                    embed: { try await coordinator.embedSpeakerAudio(at: chunkURL) }
+                )
+            }
+        }
         let (registered, retireID) = systemChunkCollector.add(task, id: segmentID)
         if registered {
             Task { [weak self] in
@@ -1337,7 +1363,12 @@ final class MeetingSession {
                 guard self.systemChunkCollector.retire(id: retireID, segments: resolvedSegments) else { return }
                 self.commitSystemPartialSegment(id: retireID)
                 guard !resolvedSegments.isEmpty else { return }
-                self.onChunkTranscribed?(resolvedSegments, "Others")
+                await LiveSpeakerChunkRouting.deliver(
+                    segments: resolvedSegments,
+                    name: liveName,
+                    onTranscribed: { self.onChunkTranscribed?($0, $1) },
+                    onProvisional: { self.onProvisionalSpeaker?($0, $1) }
+                )
             }
         } else {
             task.cancel()

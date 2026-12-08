@@ -6,6 +6,7 @@
 
 // MARK: - 1. IMPORTS
 import AppKit
+import MuesliCore
 import Observation
 import SwiftUI
 
@@ -36,6 +37,7 @@ struct LiveTranscriptBubble: View {
     let lines: [String]
     let isUser: Bool
     let isPartial: Bool
+    var provisionalName: String? = nil
     var onOpen: (() -> Void)? = nil
     @State private var isHovered = false
     @State private var didCopy = false
@@ -46,9 +48,10 @@ struct LiveTranscriptBubble: View {
             if isUser { copyButton }
             VStack(alignment: .leading, spacing: 2) {
                 if let speaker {
-                    Text(speaker + (timestamp.map { "  \($0)" } ?? ""))
+                    Text((provisionalName.map { "\($0) (provisional)" } ?? speaker) + (timestamp.map { "  \($0)" } ?? ""))
                         .font(MuesliTheme.font(size: 10, weight: .medium))
                         .foregroundStyle(MuesliTheme.textTertiary)
+                        .help(provisionalName == nil ? "" : "Live guess. The saved transcript is named after the meeting ends.")
                 }
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                     Text(line)
@@ -192,6 +195,7 @@ struct LiveTranscriptFeedView: View {
                         lines: [message.text],
                         isUser: message.isUser,
                         isPartial: false,
+                        provisionalName: LiveProvisionalSpeakerNames.shared.name(for: message),
                         onOpen: onOpen
                     )
                 }
@@ -411,5 +415,47 @@ struct LiveTranscriptFollowState: Equatable {
     mutating func showLatest() {
         isFollowing = true
         hasPendingUpdates = false
+    }
+}
+
+// MARK: - 10. LIVE PROVISIONAL SPEAKER NAMES
+/// Provisional names for remote live lines. They sit beside the transcript text and never inside it, so a
+/// copy, a checkpoint or the saved meeting keeps its `Others` label. The controller fills the map while a
+/// meeting runs and clears it with the live transcript.
+@MainActor
+@Observable
+final class LiveProvisionalSpeakerNames {
+    static let shared = LiveProvisionalSpeakerNames()
+
+    private(set) var namesByLine: [String: String] = [:]
+
+    static func key(timestamp: String?, text: String) -> String {
+        "\(timestamp ?? "")\u{1F}\(text)"
+    }
+
+    /// Keys each segment the way the live views parse its line, so a name finds its row whichever of
+    /// the two arrives first.
+    func record(segments: [SpeechSegment], meetingStart: Date, customWords: [CustomWord], name: String) {
+        let calendar = Calendar(identifier: .gregorian)
+        for segment in segments {
+            let text = segment.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { continue }
+            let components = calendar.dateComponents([.hour, .minute, .second], from: meetingStart.addingTimeInterval(segment.start))
+            let timestamp = String(format: "%02d:%02d:%02d", components.hour ?? 0, components.minute ?? 0, components.second ?? 0)
+            let line = MeetingVocabulary.liveLine(timestampLabel: timestamp, speaker: "Others", text: text, customWords: customWords)
+            for message in TranscriptChatMessage.messages(from: line) {
+                namesByLine[Self.key(timestamp: message.timestamp, text: message.text)] = name
+            }
+        }
+    }
+
+    func name(for message: TranscriptChatMessage) -> String? {
+        guard message.speaker?.localizedCaseInsensitiveCompare("Others") == .orderedSame else { return nil }
+        return namesByLine[Self.key(timestamp: message.timestamp, text: message.text)]
+    }
+
+    func clear() {
+        guard !namesByLine.isEmpty else { return }
+        namesByLine = [:]
     }
 }

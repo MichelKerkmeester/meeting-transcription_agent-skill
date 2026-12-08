@@ -2471,6 +2471,7 @@ public final class MuesliController: NSObject {
         if let ownerID, appState.liveMeetingTranscriptOwnerID != ownerID { return }
         if let generation, liveMeetingTranscriptGeneration != generation { return }
         appState.liveMeetingTranscript = ""
+        LiveProvisionalSpeakerNames.shared.clear()
         appState.liveMeetingPartialYou = ""
         appState.liveMeetingPartialOthers = ""
         appState.liveMeetingTranscriptOwnerID = nil
@@ -9099,6 +9100,27 @@ public final class MuesliController: NSObject {
                         )
                     }
                 }
+                meetingSession.onProvisionalSpeaker = { [weak self, weak meetingSession] segments, name in
+                    Task { @MainActor [weak self, weak meetingSession] in
+                        guard let self, self.isCurrentLiveMeetingTranscriptSession(
+                            ownerID: meetingID,
+                            generation: transcriptGeneration
+                        ) else { return }
+                        LiveProvisionalSpeakerNames.shared.record(
+                            segments: segments,
+                            meetingStart: meetingSession?.startTime ?? Date(),
+                            customWords: self.config.customWords,
+                            name: name
+                        )
+                    }
+                }
+                let liveSpeakerDatabaseURL = dictationStore.resolvedDatabaseURL
+                let liveSpeakerTeachSeconds = config.speakerMinimumTeachSeconds
+                meetingSession.liveSpeakerPeopleProvider = {
+                    await Task.detached(priority: .utility) {
+                        LiveSpeakerPeople.load(databaseURL: liveSpeakerDatabaseURL, minimumTeachSeconds: liveSpeakerTeachSeconds)
+                    }.value
+                }
                 meetingSession.onPartialTranscript = { [weak self] speaker, tail in
                     Task { @MainActor [weak self] in
                         guard let self else { return }
@@ -9126,6 +9148,7 @@ public final class MuesliController: NSObject {
                 appState.liveMeetingTranscriptOwnerID = meetingID
                 liveMeetingTranscriptGeneration = transcriptGeneration
                 appState.liveMeetingTranscript = ""
+                LiveProvisionalSpeakerNames.shared.clear()
                 appState.liveMeetingPartialYou = ""
                 appState.liveMeetingPartialOthers = ""
                 indicator.updateMeetingTranscript(

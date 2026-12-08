@@ -161,6 +161,9 @@ readonly TEST_FILTERS=(
   SpeakerNameSurfaceTests
   PeopleViewModelTests
   PeopleSidebarOrderTests
+  LiveSpeakerGrouperTests
+  SystemChunkPurityTests
+  LiveSpeakerNamingTests
 )
 
 run_tests() {

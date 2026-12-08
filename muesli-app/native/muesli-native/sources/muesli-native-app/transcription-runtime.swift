@@ -1702,6 +1702,20 @@ actor TranscriptionCoordinator {
         return result
     }
 
+    /// Embeds one short audio file as a single voice, for live speaker naming. Runs on the
+    /// coordinator like the other diarizer work, and returns nil when the diarizer is not loaded
+    /// so a meeting without it simply shows no live names.
+    func embedSpeakerAudio(at url: URL) async throws -> [Float]? {
+        try Task.checkCancellation()
+        guard let diarizerManager, diarizerManager.isAvailable else { return nil }
+        let samples = try AudioConverter().resampleAudioFile(url)
+        guard !samples.isEmpty else { return nil }
+        // The embedding model reads at most ten seconds of 16 kHz audio.
+        let window = Array(samples.prefix(160_000))
+        let embedding = try diarizerManager.extractSpeakerEmbedding(from: window)
+        return embedding.isEmpty ? nil : embedding
+    }
+
     func getVadManager() -> VadManager? {
         vadManager
     }
