@@ -403,8 +403,8 @@ struct SpeakerStopNamingTests {
         #expect(preview == systemTranscript)
     }
 
-    @Test("the save matches before it replaces a confirmed sample")
-    func saveMatchesBeforeReplacingConfirmedSample() throws {
+    @Test("the save leaves a confirmed sample and proposes no name on its label")
+    func saveLeavesConfirmedSampleAndItsLabel() throws {
         let store = try makeStore()
         let meetingID = try makeMeeting(in: store)
         let personA = try makePerson(in: store, meetingID: meetingID, identifier: "contact:person-a", name: "person-a")
@@ -415,19 +415,19 @@ struct SpeakerStopNamingTests {
         ])
         try store.confirmSpeaker(meetingID: meetingID, route: .system, label: "Speaker 1", personID: personA)
         try store.clearSpeakerNames(meetingID: meetingID)
-        let routes = systemRoutes(prints: ["7": print(embedding: basisVector(at: 0))])
+        let routes = systemRoutes(prints: ["7": print(embedding: basisVector(at: 3))])
 
         let outcome = SpeakerStopNaming.captureThenName(
             meetingID: meetingID, transcript: systemTranscript, routes: routes, config: AppConfig(), store: store
         )
-        #expect(outcome.summaryTranscript.contains("person-a: Synthetic one"))
-
         SpeakerIdentityCapture.capture(
             meetingID: meetingID, transcript: systemTranscript, routes: routes, config: AppConfig(), store: store
         )
 
-        let applied = try store.speakerAssignments(meetingID: meetingID).filter { $0.state == .applied }
-        #expect(applied.first { $0.speakerLabel == "Speaker 1" }?.personID == personA)
+        let sample = try #require(try store.speakerVoiceprints(meetingID: meetingID).first { $0.speakerLabel == "Speaker 1" })
+        #expect(sample.confirmed)
+        #expect(sample.embedding == basisVector(at: 0))
+        #expect(try store.speakerAssignments(meetingID: meetingID).isEmpty)
         #expect(SpeakerNameSummaryInput.transcript(systemTranscript, meetingID: meetingID, store: store) == outcome.summaryTranscript)
     }
 }

@@ -150,6 +150,13 @@ enum SpeakerIdentityCapture {
         return prints
     }
 
+    /// A confirmed print is a user's teaching sample, so a later capture leaves its
+    /// label alone.
+    static func confirmedLabels(meetingID: Int64, store: DictationStore) throws -> Set<String> {
+        let prints = try store.speakerVoiceprints(meetingID: meetingID)
+        return Set(prints.filter { $0.confirmed }.map { $0.speakerLabel })
+    }
+
     /// Picks the prints a capture would store for one meeting. Reads the store and writes nothing.
     static func proposal(meetingID: Int64, transcript: String, routes: [SpeakerRoutePrints],
                          store: DictationStore, now: Date) throws -> Proposal {
@@ -160,8 +167,10 @@ enum SpeakerIdentityCapture {
         // a second one.
         let lockedPeople = Set(lockedRows.map { $0.personID })
         let batchID = UUID().uuidString
+        let teachingLabels = try confirmedLabels(meetingID: meetingID, store: store)
         let prints = candidateVoiceprints(meetingID: meetingID, transcript: transcript, routes: routes,
-                                          skippingLabels: lockedLabels, batchID: batchID, now: now)
+                                          skippingLabels: lockedLabels.union(teachingLabels),
+                                          batchID: batchID, now: now)
         return Proposal(batchID: batchID, prints: prints, lockedLabels: lockedLabels, lockedPeople: lockedPeople)
     }
 

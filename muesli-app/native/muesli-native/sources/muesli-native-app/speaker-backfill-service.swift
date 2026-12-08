@@ -255,6 +255,10 @@ final class SpeakerBackfillService {
             let assignments = try store.speakerAssignments(meetingID: candidate.meetingID)
             let lockedRows = assignments.filter { $0.locked }
             let lockedLabels = Set(lockedRows.map(\.speakerLabel))
+            let confirmedLabels = try SpeakerIdentityCapture.confirmedLabels(
+                meetingID: candidate.meetingID,
+                store: store
+            )
             // A person already fixed to one label of this meeting is not proposed
             // for a second one.
             let lockedPeople = Set(lockedRows.map(\.personID))
@@ -267,6 +271,8 @@ final class SpeakerBackfillService {
                 guard let label = aligned[rawID] else { continue }
                 guard !SpeakerVoiceprintMatcher.reservedLabels.contains(label) else { continue }
                 guard !lockedLabels.contains(label) else { continue }
+                // A confirmed print is the user's teaching sample and undo would not restore it.
+                guard !confirmedLabels.contains(label) else { continue }
                 guard let voiceprint = diarization.prints[rawID] else { continue }
                 // The kept recording mixes both channels, so a print from it can
                 // only ever describe the mixed route.
