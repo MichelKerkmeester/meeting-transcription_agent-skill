@@ -3440,7 +3440,7 @@ See [`app-shell/app-menus.md`](app-shell/app-menus.md) for full implementation a
 
 #### Description
 
-A step by step window collects the name, the use case, the model, the shortcut and the permissions before the dashboard opens for the first time.
+A step by step window collects the name, the use case, the model, the permissions and, for a use case with push to talk, the shortcut before the dashboard opens for the first time.
 
 #### Current Reality
 
@@ -3456,7 +3456,7 @@ See [`app-shell/onboarding.md`](app-shell/onboarding.md) for full implementation
 
 #### Description
 
-The permission step of onboarding asks for the system access the chosen use case needs and holds setup at that step until the access is granted.
+The permission step of onboarding asks for the system access the chosen use case needs and keeps its main button disabled until the access is granted, while the Set up later button ends setup without it.
 
 #### Current Reality
 

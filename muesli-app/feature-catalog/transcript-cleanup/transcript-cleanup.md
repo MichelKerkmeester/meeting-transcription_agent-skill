@@ -23,7 +23,7 @@ A user meets the feature as the "AI transcript cleanup" switch in the "Dictation
 
 ### Core behavior
 
-`TranscriptCleanupClient.clean` builds the request. `formatInput` wraps the transcript in a `<USER-INPUT>` block and adds an `<APP-CONTEXT>` block when app context exists. The system prompt gains guidance to use that context only for names, acronyms and formatting, and never to copy it into the output. It then calls `generate`, which picks the transport from the selected backend: ChatGPT, OpenAI, Anthropic, OpenRouter, Ollama, LM Studio or a custom endpoint. The reply passes through `cleanOutput`, which trims the ends and collapses runs of blank lines.
+`TranscriptCleanupClient.clean` builds the request. `formatInput` wraps the transcript in a `<USER-INPUT>` block and adds an `<APP-CONTEXT>` block when app context exists. The system prompt gains guidance to use that context only for obvious transcription errors, names, acronyms and formatting intent, and never to copy it into the output unless the user dictated it. It then calls `generate`, which picks the transport from the selected backend: ChatGPT, OpenAI, Anthropic, OpenRouter, Ollama, LM Studio or a custom endpoint. The reply passes through `cleanOutput`, which trims the ends and collapses runs of blank lines.
 
 An empty reply is accepted only when the dictated words carried a deletion cue. A reply that the output cleaner judges unusable raises `TranscriptCleanupError.rejectedOutput`. `postProcessDictationWithHostedBackend` turns each of those cases into a nil result, so the dictation keeps its raw words and the runtime applies `FillerWordFilter` instead.
 

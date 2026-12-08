@@ -1,6 +1,6 @@
 ---
 title: "Onboarding"
-description: "A step by step window collects the name, the use case, the model, the shortcut and the permissions before the dashboard opens for the first time."
+description: "A step by step window collects the name, the use case, the model, the permissions and, for a use case with push to talk, the shortcut before the dashboard opens for the first time."
 trigger_phrases:
   - "onboarding"
   - "welcome to muesli"
@@ -13,7 +13,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-A step by step window collects the name, the use case, the model, the shortcut and the permissions before the dashboard opens for the first time.
+A step by step window collects the name, the use case, the model, the permissions and, for a use case with push to talk, the shortcut before the dashboard opens for the first time.
 
 A new user meets this window on the first launch. A user meets it again whenever a dashboard window is requested while setup is unfinished.
 
@@ -23,7 +23,7 @@ A new user meets this window on the first launch. A user meets it again whenever
 
 While `config.hasCompletedOnboarding` is false the app opens the "Welcome to muesli" window instead of the dashboard. The welcome step asks for a name and records the use case through the cards "Voice Notes", "Dictation", "Meetings" or "Everything". `OnboardingFlow.orderedSteps` builds the remaining steps from that choice, so a meetings user also sees the summary and calendar steps. The permission step asks for the paste permission only when the use case includes dictation.
 
-Each step fills the window. The model step is "Choose your transcription model", the shortcut step is "Dictation Shortcut" and the calendar step is "Bring your meetings into muesli". The bottom bar shows one dot per step and offers "Back" from the second step on. The primary button changes with the step: "Continue", "Download & Continue", "Finish", "Skip", "Set up later" or "Not now".
+Each step fills the window. The model step is "Choose your transcription model", the shortcut step is "Dictation Shortcut" and the calendar step is "Bring your meetings into muesli". The bottom bar shows one dot per step and offers "Back" from the second step on, except on the dictation test once the test has succeeded. The primary button changes with the step: "Continue", "Download & Continue" or "Finish". Some steps add a second button: "Skip", "Set up later" or "Not now".
 
 Finishing calls `OnboardingProgress.clear`, then `completeOnboarding` on the controller. That method writes the name, the backend, the hotkey, the use case and any summary key into the configuration, starts the monitors that setup deferred and opens the dashboard on the Timeline tab. A model that is still downloading continues in the background through `continueModelPreparationAfterOnboarding`.
 

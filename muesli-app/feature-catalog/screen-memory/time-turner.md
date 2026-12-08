@@ -42,7 +42,9 @@ The day strip holds a "Previous day" button, a "Choose history date" button that
 
 ### Validation And Tests
 
-No test file names the symbols of this feature.
+| File | Type | Role |
+|---|---|---|
+| `native/muesli-native/tests/muesli-tests/global-search-presentation-tests.swift` | Automated test | Sets `timeTurnerShowsRecap`, the Recap switch over `timeTurnerSection`, and checks that opening a capture returns the page to History |
 
 ---
 

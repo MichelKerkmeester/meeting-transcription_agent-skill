@@ -25,7 +25,7 @@ The planner chooses one action per step from this catalog. A person sees the act
 
 `ComputerUseToolExecutor` runs each call. The `execute` method checks `validationFailure` and `requiresConfirmation` before it dispatches. Element calls resolve an `element_id` or `element_index` from the latest observation. Coordinate calls use the `screenshot_id` of the current screenshot. Text entry activates the named app and can focus the observed element first. Paste writes the text to the clipboard and restores the earlier contents.
 
-`edit_text` is prepared by `ComputerUseTextEditing` before the runtime applies the edit. A coordinate click with no label, a risky target label, `Cmd-Q` or `Cmd-W` and an unsafe URL each need confirmation. The executor returns `needsConfirmation` for those calls before it acts. The executor does not run `edit_text` itself.
+`edit_text` is prepared by `ComputerUseTextEditing` before the runtime applies the edit. A coordinate click with no label, a risky target label, `Cmd-Q` or `Cmd-W` and an unsafe URL each need confirmation. The executor returns `needsConfirmation` for those calls before it acts, except that an unsafe URL fails `validationFailure` first and comes back as `unsupported`. The executor does not run `edit_text` itself.
 
 ---
 

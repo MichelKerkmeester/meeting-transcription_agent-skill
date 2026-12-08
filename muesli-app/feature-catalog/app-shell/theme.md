@@ -21,7 +21,7 @@ A user meets it in the "Appearance" pane of the "Settings" screen, where the the
 
 ## 2. HOW IT WORKS
 
-`MuesliTheme` declares named roles instead of raw colors. Background, surface, text and accent roles are built with `Color.adaptive`, so one role resolves to its Light or its Dark value when it is drawn. The text roles `textPrimary`, `textSecondary` and `textTertiary` also carry an alpha per appearance.
+`MuesliTheme` declares named roles instead of raw colors. The background and filled surface roles are built with `Color.adaptive`, and `surfaceBorder` and the text roles with `Color.adaptiveAlpha`, so one role resolves to its Light or its Dark value when it is drawn. The accent roles come from `MuesliAccentPalette`. The text roles `textPrimary`, `textSecondary` and `textTertiary` also carry an alpha per appearance.
 
 Ultra Dark is the `ultraDark` flag on `MuesliTheme.appearance`. While it is true, every background role and every filled surface role resolves to black or near black, and `surfaceBorder` becomes a translucent white. `accent` becomes white. `toggleAccent` keeps the saved accent so switches stay readable. `applyAppThemeAppearance` reads `appearanceMode` from the configuration, sets that flag and sets `NSApp.appearance` from `AppAppearanceMode.appearanceName`.
 

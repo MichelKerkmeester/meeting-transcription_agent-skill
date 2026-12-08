@@ -26,7 +26,7 @@ It runs in the background after launch. The "Disable anonymous analytics" settin
 
 On the first enabled launch, `start` reads `localDictationWordBaseline` once and queues a `baseline` batch that covers the existing local dictations. Later saves add to the pending count. `flush` sends one `daily` batch when the day number changes. A timer in `start` calls `flush` every 60 seconds. The worker writes the state before it calls the sink, so a restart does not send the same batch again.
 
-The sink is `sendWordBatch`, which emits a signal named `dictation.words_` followed by the batch kind and the word count. The worker reads `MuesliTelemetry.privacy.consentToken`. A nil or changed token clears the pending count and blocks the baseline. `record` accepts at most 256 queued calls, and a corrupt or unknown state file stops the worker instead of replaying a baseline.
+The sink is `sendWordBatch`, which emits a signal named `dictation.words_` followed by the batch kind, with the word count as the signal's value. The worker reads `MuesliTelemetry.privacy.consentToken`. A nil or changed token clears the pending count and blocks the baseline. `record` accepts at most 256 queued calls, and a corrupt or unknown state file stops the worker instead of replaying a baseline.
 
 ---
 

@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 The Parakeet backend loads a FluidAudio Core ML model and decodes dictation, live caption windows and meeting audio on the Mac.
 
-A person picks a variant in the "Parakeet Family" card of the "Models" screen and then sets it active. Dictation uses that variant until another model is chosen. Meetings use the model saved in `meetingTranscriptionBackend`.
+A person picks a variant in the "Parakeet Family" card of the "Models" screen and then sets it active. Dictation uses that variant until another model is chosen. Meetings use the backend and the model saved in `meetingTranscriptionBackend` and `meetingTranscriptionModel`.
 
 ---
 

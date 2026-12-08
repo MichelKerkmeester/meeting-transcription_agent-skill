@@ -23,7 +23,7 @@ A user meets it on the "History" tab of Time Turner and in a larger window when 
 
 For the selected day the explorer asks `VisualMemoryController` for the captures and keeps them in `TimeTurnerDaySnapshot`. The selected screenshot sits under a header that carries the source name and the "On this Mac" label.
 
-The scrub track draws a bar per capture and an app icon each time the app changes. Dragging moves the playhead and `VisualMemoryDayTimeline` chooses the capture nearest to it. A "Previous moment" and a "Next moment" button and the left and right arrow keys step one capture at a time, and the track reports "Gaps compressed" when `VisualMemoryScrubScale` shortens long pauses.
+The scrub track draws a bar per capture and an app icon where the app changes, leaving out an icon that would sit less than 30 points after the one before. Dragging moves the playhead and `VisualMemoryDayTimeline` chooses the capture nearest to it. A "Previous moment" and a "Next moment" button and the left and right arrow keys step one capture at a time, and the track reports "Gaps compressed" when `VisualMemoryScrubScale` shortens long pauses.
 
 "Show captured text" opens a "Captured text" panel with a "Copy text" button. The ellipsis menu holds "Forget this chunk…", which asks "Forget this recording chunk?" and then deletes the chunk. "Expand screen history" opens the explorer in its own window and "Search screen history" opens a popover with the field "Search captured text or window titles".
 

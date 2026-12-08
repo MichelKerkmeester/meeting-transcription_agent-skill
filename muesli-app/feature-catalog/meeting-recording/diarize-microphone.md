@@ -25,7 +25,7 @@ The toggle is declared as `diarize_microphone` and writes `diarizeMicrophoneAudi
 
 After capture stops and the chunks are transcribed, a session with that track reports the `diarizingSpeakers` stage, which the status item shows as "Identifying Speakers". `diarizeRecordedAudio` reads the track window by window through `RecordedAudioDiarizationSession` and returns the `TimedSpeakerSegment` values. The session keeps the result as `micDiarizationSegments` and passes it into the transcript reconciliation.
 
-A failed diarization run keeps the single microphone speaker and writes the reason to stderr. The same happens when the diarizer is unavailable, because `diarizeRecordedAudio` throws `DiarizerError` in that case. When several voices remain, `TranscriptFormatter` labels the microphone lines "Local speaker 1" and onward. The meeting diagnostics record the raw segments and the error when the flag is on.
+A failed diarization run keeps the single microphone speaker and writes the reason to stderr. The same happens when the diarizer is unavailable, because `diarizeRecordedAudio` throws `DiarizerError` in that case. When several voices remain, `TranscriptFormatter` labels the microphone lines "Local speaker 1" and onward. The meeting diagnostics record the segment count, the speaker counts and the error when the flag is on.
 
 ---
 

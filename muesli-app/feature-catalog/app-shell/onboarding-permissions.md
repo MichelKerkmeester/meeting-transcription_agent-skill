@@ -1,6 +1,6 @@
 ---
 title: "Onboarding permission gate"
-description: "The permission step of onboarding asks for the system access the chosen use case needs and holds setup at that step until the access is granted."
+description: "The permission step of onboarding asks for the system access the chosen use case needs and keeps its main button disabled until the access is granted, while the Set up later button ends setup without it."
 trigger_phrases:
   - "onboarding permission gate"
   - "permission step"
@@ -13,9 +13,9 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-The permission step of onboarding asks for the system access the chosen use case needs and holds setup at that step until the access is granted.
+The permission step of onboarding asks for the system access the chosen use case needs and keeps its main button disabled until the access is granted, while the Set up later button ends setup without it.
 
-A new user meets it after the model step. A user who resumes a half finished setup meets it again when the access it needs is missing.
+A new user meets it after the model step, or after the shortcut step when the use case has push to talk. A user who resumes a half finished setup meets it again when the access it needs is missing.
 
 ---
 

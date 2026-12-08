@@ -27,7 +27,7 @@ The user meets it in Settings, where "Computer use planner backend" switches the
 
 The local call describes only the tools in `desktopTools`, filtered by `supportedTools`. The coordinate click tools and the browser tools fall outside that set, so the local model is not offered them. `move_cursor` is in the set. The call passes no screenshot to the local model and adds its own planner instructions to the system prompt.
 
-The answer must be one native tool call for a supplied tool, with arguments that match that tool's schema. `decode` and `decodeNativeResponse` enforce the shape and raise `ComputerUsePlannerError` otherwise. A malformed answer gets one repair attempt that repeats the validation error and the allowed tool names. A rejected call is never executed. Cancellation is checked before and after generation, so a late answer cannot act.
+The answer must be one native tool call for a supplied tool, with arguments that match that tool's schema. `decode` and `decodeNativeResponse` enforce the shape and raise `ComputerUsePlannerError` otherwise, except that `decodeNativeResponse` passes on the JSON parser's own error for an answer that is not JSON. A malformed answer gets one repair attempt that repeats the validation error and the allowed tool names. A rejected call is never executed. Cancellation is checked before and after generation, so a late answer cannot act.
 
 ### Settings
 

@@ -21,7 +21,7 @@ A caller uses it to pull a short passage out of a recording, such as the span ar
 
 ## 2. HOW IT WORKS
 
-`muesli-cli captures zoom` takes a capture ID and exactly one selector: `--at` or `--mark`. `FeedbackCaptureContext.validateZoomSelector` rejects a call with both selectors or with neither one. `--at` takes an M:SS timestamp and pads the span by two seconds on each side. `--mark` takes the mark id `mN` and pads by one second. The capture must hold an available video file, so a capture without one fails before any rendering.
+`muesli-cli captures zoom` takes a capture ID and exactly one selector: `--at` or `--mark`. `FeedbackCaptureContext.validateZoomSelector` rejects a call with both selectors or with neither one. `--at` takes an M:SS timestamp and pads the span by two seconds on each side. `--mark` takes the number N of the mark `mN` and pads by one second. The capture must hold an available video file, so a capture without one fails before any rendering.
 
 `FeedbackCaptureRenderer.zoom` refuses a capture that is still `recording` or `processing`. `FeedbackCaptureContext.zoom` keeps at most six frames and records each mark or click it leaves out as a failure.
 

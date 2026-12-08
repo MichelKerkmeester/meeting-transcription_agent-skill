@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 The setup flow links an iPhone or iPad to the same private iCloud text sync by scanning a QR code from this Mac.
 
-The user meets it in Settings, in the "iCloud Sync" section titled "Sync with iPhone or iPad". The same flow appears on the sync card.
+The user meets it in Settings, in the "iCloud Sync" section, in the row "Sync with iPhone or iPad". The same flow appears on the sync card.
 
 ---
 
