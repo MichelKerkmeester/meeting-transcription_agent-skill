@@ -8,7 +8,7 @@ import MuesliCore
 // MARK: - 2. MEETING DROPPED SPEAKER NAMES MODEL
 
 /// The confirmed people a re-transcription could not place on any label of the new transcript, and
-/// every label a reader can hand each of them.
+/// the unnamed labels a reader can hand each of them.
 ///
 /// A dropped name carries a person and nothing else: the print that proved it does not survive the
 /// new transcript, so a reader resolves each row. The labels come from that transcript, so the
@@ -59,11 +59,15 @@ final class MeetingDroppedSpeakerNamesModel {
             do {
                 let entries = try DictationStore(databaseURL: url)
                     .droppedSpeakerNames(meetingID: meetingID)
+                // A label that already carries a name keeps it, so this list never rewrites a name.
+                let named = try DictationStore(databaseURL: url)
+                    .speakerDisplayNames(meetingID: meetingID)
                 // A reserved label names a channel or an unknown voice, so it cannot take a person.
                 let labelOptions = SpeakerIdentityCapture.transcriptLabels(in: transcript)
                     .filter {
                         SpeakerNameLayer.isGenericSpeakerLabel($0)
                             && !SpeakerVoiceprintMatcher.reservedLabels.contains($0)
+                            && named[$0] == nil
                     }
                     .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
                 return Snapshot(entries: entries, labelOptions: labelOptions)
@@ -100,6 +104,12 @@ final class MeetingDroppedSpeakerNamesModel {
         }
     }
 
+    /// Names applied elsewhere in the meeting view reach this list at once.
+    func offeredLabels(using speakerNames: MeetingSpeakerNamesModel) -> [String] {
+        guard speakerNames.meetingID == meetingID else { return [] }
+        return labelOptions.filter { speakerNames.names[$0] == nil }
+    }
+
     /// Hands one dropped person a label of the current transcript, through the same write the
     /// speaker rows use, so one assignment covers both lists. A names model of another meeting
     /// is never written through, so a switch between meetings cannot name a label elsewhere.
@@ -109,6 +119,8 @@ final class MeetingDroppedSpeakerNamesModel {
         using speakerNames: MeetingSpeakerNamesModel
     ) async {
         guard speakerNames.meetingID == meetingID else { return }
+        await reload()
+        guard offeredLabels(using: speakerNames).contains(label) else { return }
         await speakerNames.assign(label: label, personID: personID)
         await reload()
     }
@@ -146,6 +158,7 @@ struct MeetingDroppedSpeakerNamesList: View {
 
     private func row(for entry: DroppedSpeakerName) -> some View {
         let name = entry.displayName
+        let labels = model.offeredLabels(using: speakerNames)
         return HStack(spacing: MuesliTheme.spacing8) {
             Text(name)
                 .font(MuesliTheme.body())
@@ -154,8 +167,8 @@ struct MeetingDroppedSpeakerNamesList: View {
                 .truncationMode(.tail)
             Spacer()
             Menu("Assign to…") {
-                ForEach(model.labelOptions, id: \.self) { label in
-                    Button(labelTitle(for: label)) {
+                ForEach(labels, id: \.self) { label in
+                    Button(label) {
                         Task {
                             await model.reassign(
                                 personID: entry.personID,
@@ -168,7 +181,7 @@ struct MeetingDroppedSpeakerNamesList: View {
             }
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .disabled(model.labelOptions.isEmpty)
+            .disabled(labels.isEmpty)
             .accessibilityLabel("Assign \(name) to a speaker")
             Button {
                 Task { await model.dismiss(personID: entry.personID) }
@@ -183,11 +196,5 @@ struct MeetingDroppedSpeakerNamesList: View {
             .accessibilityLabel("Dismiss \(name)")
         }
         .frame(minHeight: 28)
-    }
-
-    /// A label shows the name it already carries, so the menu never hides a rename.
-    private func labelTitle(for label: String) -> String {
-        let name = speakerNames.displayName(for: label)
-        return name == label ? label : "\(label) (\(name))"
     }
 }

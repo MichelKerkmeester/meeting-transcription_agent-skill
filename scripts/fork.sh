@@ -184,6 +184,7 @@ readonly TEST_FILTERS=(
   SpeakerBackfillReviewStartTests
   SpeakerResumeLabelTests
   SpeakerMergeDroppedUndoTests
+  SpeakerDroppedNameOptionTests
   SpeakerCaptureConfirmedSampleTests
 )
 
