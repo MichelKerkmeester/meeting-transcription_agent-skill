@@ -139,13 +139,16 @@ struct SpeakerViewRenderTests {
             )
         }
         let size = NSSize(width: 300, height: 380)
-        // The picker waits 200 ms before its search, so both renders settle well past it.
-        let emptyImage = try #require(await renderInWindow(picker(empty), size: size, settleMilliseconds: 600))
-        let emptyAgain = try #require(await renderInWindow(picker(empty), size: size, settleMilliseconds: 600))
-        let seededImage = try #require(await renderInWindow(picker(seeded), size: size, settleMilliseconds: 600))
+        // The picker waits 200 ms before its search, so every render settles well past it.
+        // Each picture must repeat, so a seeded picture that differs shows the person and not noise.
+        let emptyImage = try #require(await repeatablePicture("empty-picker") {
+            await renderInWindow(picker(empty), size: size, settleMilliseconds: 600)
+        })
+        let seededImage = try #require(await repeatablePicture("seeded-picker") {
+            await renderInWindow(picker(seeded), size: size, settleMilliseconds: 600)
+        })
         #expect(emptyImage.size == size)
         #expect(!isBlank(emptyImage))
-        #expect(pixels(emptyAgain) == pixels(emptyImage))
         #expect(pixels(seededImage) != pixels(emptyImage))
     }
 
@@ -156,6 +159,30 @@ struct SpeakerViewRenderTests {
         let image = try #require(await renderInWindow(SpeakerBackfillReviewView(controller: controller), size: size))
         #expect(image.size == size)
         #expect(!isBlank(image))
+    }
+
+    /// Renders until two pictures in a row are equal, at most three times, and returns that picture.
+    /// A suite running beside this one has once changed a single render in a full gate, for a
+    /// cause no probe has reproduced, so one odd picture is retried. When no two agree, every
+    /// picture is written to a temporary folder that the recorded issue names.
+    private func repeatablePicture(
+        _ name: String,
+        render: () async -> NSBitmapImageRep?
+    ) async -> NSBitmapImageRep? {
+        var pictures: [NSBitmapImageRep] = []
+        for _ in 0..<3 {
+            guard let next = await render() else { continue }
+            if let last = pictures.last, pixels(last) == pixels(next) { return next }
+            pictures.append(next)
+        }
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("muesli-render-\(name)-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        for (index, picture) in pictures.enumerated() {
+            try? pixels(picture)?.write(to: folder.appendingPathComponent("\(index + 1).png"))
+        }
+        Issue.record("No two renders in a row of \(name) drew the same picture. Pictures: \(folder.path)")
+        return nil
     }
 
     /// Hosts a view in a borderless window, lets its tasks settle, and returns a bitmap of it.
