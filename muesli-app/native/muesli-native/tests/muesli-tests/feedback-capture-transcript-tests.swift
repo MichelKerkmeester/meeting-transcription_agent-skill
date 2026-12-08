@@ -254,23 +254,32 @@ struct FeedbackCaptureTranscriptTests {
         #expect(result.missing?.reason == "transcription timed out after ten minutes")
     }
 
-    @Test func permitWaitDoesNotConsumeActiveBudget() async throws {
+    @Test(.timeLimit(.minutes(2))) func permitWaitDoesNotConsumeActiveBudget() async throws {
         let coordinator = TranscriptionCoordinator()
         let gate = coordinator.inferenceGate
         try await gate.acquire()
         let url = try captureFixtureAudio(seconds: 1)
         defer { try? FileManager.default.removeItem(at: url) }
+        let ended = CaptureCallCounter()
         let task = Task {
-            await FeedbackCaptureTranscriptionJob().run(timeout: .milliseconds(500)) {
+            let result = await FeedbackCaptureTranscriptionJob().run(timeout: .milliseconds(500)) {
                 try await coordinator.transcribeFeedbackCapture(at: url, preferred: nil,
                     config: AppConfig(), installed: [.parakeetUnified]) { _, _, _ in
                     SpeechTranscriptionResult(text: "queued", segments: [])
                 }
             }
+            await ended.increment()
+            return result
         }
         // Always release the held permit if setup fails or the test is cancelled.
         defer { task.cancel(); Task { await gate.release() } }
-        try await captureWaitUntil(timeout: .seconds(15)) { await gate.queuedWaiterCount() == 1 }
+        // The job asks the main actor for foreground activity before it queues, and in a full
+        // run other suites keep the main actor busy for many seconds. A deadline here measures
+        // that queue and not the budget, so only the waiter or the end of the job ends the wait.
+        while await gate.queuedWaiterCount() != 1 {
+            try #require(await ended.count == 0, "The job ended before it waited for the permit")
+            try await Task.sleep(for: .milliseconds(10))
+        }
         try await Task.sleep(for: .milliseconds(1500))
         await gate.release()
         let result = await task.value

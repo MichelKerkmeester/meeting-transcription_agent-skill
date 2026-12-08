@@ -242,7 +242,7 @@ test -d "$HOME/Library/Caches/muesli-fork/upstream/base" || git -c advice.detach
 python3 -I muesli-app/fork/conversion/logic_diff.py --old-dir "$HOME/Library/Caches/muesli-fork/upstream/base" --new-dir muesli-app --renames muesli-app/fork/conversion/renames.json --expect muesli-app/fork/conversion/fork-delta.txt
 ```
 
-Its last line is `delta=same files=70` today.
+Its last line is `delta=same files=71` today.
 
 ---
 

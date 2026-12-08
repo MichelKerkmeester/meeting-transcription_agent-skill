@@ -25,6 +25,7 @@ native/MuesliNative/Sources/MuesliNativeApp/WhisperCppBackend.swift
 native/MuesliNative/Tests/MuesliTests/CustomWordDictionaryTests.swift
 native/MuesliNative/Tests/MuesliTests/CustomWordMatcherTests.swift
 native/MuesliNative/Tests/MuesliTests/DictionaryFileOperationsTests.swift
+native/MuesliNative/Tests/MuesliTests/FeedbackCaptureTranscriptTests.swift
 native/MuesliNative/Tests/MuesliTests/GlobalSearchTests.swift
 native/MuesliNative/Tests/MuesliTests/InsightsTests.swift
 native/MuesliNative/Tests/MuesliTests/MeetingChatRetrievalTests.swift
