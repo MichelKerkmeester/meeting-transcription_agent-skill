@@ -25,7 +25,7 @@ No view or command in the app calls `signIn`, so a person cannot connect a Googl
 
 `signIn` makes a PKCE verifier and challenge, starts a loopback listener on the port in `redirectURI`, opens the Google authorization page and waits for the redirect for `callbackTimeoutSeconds`. The request asks for `scopes`, the read-only calendar events scope. The manager compares the returned state with the expected value and answers the browser with "Sign-in failed" on a mismatch. A valid code leads to the token exchange and to a page that reads "Google Calendar connected".
 
-Tokens go to `CredentialFileMigration` under `access_token`, `refresh_token` and `expires_at`, and the older `google-calendar-auth.json` file is migrated into the vault. `validAccessToken` returns the stored token while it is still valid and refreshes it otherwise. `signOut` deletes the stored tokens. `isVerified` reports the `verified` flag of the credentials.
+Tokens go to `CredentialFileMigration` under `access_token`, `refresh_token` and `expires_at`, and the older `google-calendar-auth.json` file is migrated into the vault. `validAccessToken` returns the stored token while it is still valid and refreshes an expired one. Without a readable `expires_at` it returns the stored token as it is. `signOut` deletes the stored tokens. `isVerified` reports the `verified` flag of the credentials.
 
 ---
 

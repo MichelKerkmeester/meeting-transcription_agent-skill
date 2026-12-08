@@ -35,7 +35,7 @@ The flag is one input, not a detection of its own. `MeetingMediaSignalFilter` dr
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/camera-activity-monitor.swift` | Shared | line 13: CameraActivityMonitor publishes the camera state from a serial queue |
+| `native/muesli-native/sources/muesli-native-app/camera-activity-monitor.swift` | Shared | line 13: CameraActivityMonitor runs its observer on a serial queue and publishes the camera state on the main actor |
 | `native/muesli-native/sources/muesli-native-app/meeting-monitor.swift` | Shared | line 247: MeetingMediaSignalFilter removes the camera signal that muesli owns |
 | `native/muesli-native/sources/muesli-native-app/meeting-candidate-resolver.swift` | Shared | line 276: MeetingCandidateResolver needs the microphone for a camera app |
 | `native/muesli-native/sources/muesli-native-app/meeting-detector.swift` | Shared | line 67: MeetingDetector ranks camera with microphone first |

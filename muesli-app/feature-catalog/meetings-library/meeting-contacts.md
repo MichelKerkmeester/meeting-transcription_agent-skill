@@ -23,7 +23,7 @@ A user meets it from the "Create New Contact…" item in the "Add person" menu o
 
 The meeting header holds a participants control. Its "Add person" menu lists "Enter a name…", "Choose from Contacts…" and "Create New Contact…". The last item presents a sheet titled "Create New Contact" with a "First name", a "Last name" and an "Email" field.
 
-"Save Contact" stays disabled until the first or the last name holds a non-blank value. While the write runs the sheet shows "Saving to Contacts…" and refuses a dismissal.
+"Save Contact" stays disabled until the first or the last name holds a non-blank value. While the write runs the sheet shows "Saving to Contacts…" and blocks the interactive dismissal, while "Cancel" stays enabled.
 
 `MeetingContactCreator.create` requests Contacts access, adds a `CNMutableContact` to the default container and returns a `MeetingParticipantDraft` built by `MeetingContactIdentity`. A refused permission shows the alert "Couldn't Save Contact" with an "Open System Settings" button. The participants view then attaches the returned person to the meeting.
 

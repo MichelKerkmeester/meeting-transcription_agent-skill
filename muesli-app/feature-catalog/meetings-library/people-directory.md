@@ -23,7 +23,7 @@ A user meets it on the "Meetings" screen, where the "Meetings view" picker switc
 
 The "People" side of the picker shows a "Search people…" field and the people of the meetings. Typing filters the list through the people search of `GlobalSearchWorker`. An empty result shows "No people found."
 
-Choosing a person shows the name, the email address and the meetings that person attended. "Show more meetings" appends the next page. Choosing a meeting opens it through `showMeetingDocument`.
+Choosing a person shows the name, the email address when the person has one, and the meetings that person attended. "Show more meetings" appends the next page. Choosing a meeting opens it through `showMeetingDocument`.
 
 The same view lists "Possible duplicates" pairs with a "Review" button. A merge asks "Merge these people?" and keeps the name the user picks. A "Merged people" disclosure lists the earlier merges with an "Undo" button.
 

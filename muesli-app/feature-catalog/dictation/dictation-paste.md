@@ -25,7 +25,7 @@ When the user stops a dictation, `completeDictationPaste` calls `paste` in `Past
 
 The paste chord comes from `PasteShortcut`. "Automatic (⌘V)" resolves Command and the key that types "v" in the current keyboard layout. A custom chord is used as recorded. `simulatePaste` posts the chord as a synthetic key event that Muesli marks.
 
-If the clipboard write fails or another app takes the clipboard before dispatch, the app sends no paste. The app still saves the transcript to History when privacy mode allows it. It then shows the warning "Dictation wasn't pasted. Find it in History." When the paste is dispatched, the same completion saves the prepared text and starts dictionary correction monitoring if it is enabled. The "Paste shortcut" row in the "Dictations" screen selects the automatic chord or revalidates a saved custom chord.
+If the clipboard write fails or another app takes the clipboard before dispatch, the app sends no paste. The app still saves the transcript to History when privacy mode allows it. It then shows the warning "Dictation wasn't pasted. Find it in History." When the paste is dispatched, the same completion saves the prepared text and starts dictionary correction monitoring if it is enabled. The "Paste shortcut" row in the "Dictations" screen selects the automatic chord or starts the recording of a custom chord.
 
 ---
 

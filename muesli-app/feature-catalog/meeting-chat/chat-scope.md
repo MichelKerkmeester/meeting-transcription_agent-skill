@@ -23,9 +23,9 @@ A user reaches it from the button in the composer footer that carries the access
 
 A segmented control offers "All saved meetings", "Folder" and "Specific meetings". Folder mode lists the folders of the library and adds a note that the folder alone is searched and its subfolders are excluded. Specific mode lists meetings with a "Find meetings by title" field and a checkbox per meeting, and it offers "Clear selection" once a meeting is ticked.
 
-The "Date range" switch adds the "From" and "Through" date pickers, limited to the dates of the listed meetings by `MeetingChatScopePolicy.dateBounds`. "Apply" stays disabled while folder mode has no folder or the end date is before the start date, and `MeetingChatScopePolicy.validDates` rejects a range that reaches past today. "Cancel" closes the sheet without a change.
+The "Date range" switch adds the "From" and "Through" date pickers, limited by `MeetingChatScopePolicy.dateBounds` to the days from the earliest listed meeting through today. "Apply" stays disabled while folder mode has no folder or the end date is before the start date, and `MeetingChatScopePolicy.validDates` rejects a range that reaches past today. "Cancel" closes the sheet without a change.
 
-Applying calls `MeetingChatCoordinator.setScope`. With no conversation open the coordinator creates one with that scope, otherwise it updates the current conversation. The footer then reports the scope through `scopeLabel`, as "All saved meetings", as the folder name followed by "This folder only", or as a count of selected meetings. The `@` menu adds a single meeting through `addMeetingToScope` and drops the date limits. An unused draft follows the meeting or folder on screen through `MeetingChatScopePolicy.suggestedScope`.
+Applying calls `MeetingChatCoordinator.setScope`. With no conversation open the coordinator creates one with that scope, otherwise it updates the current conversation. The footer then reports the scope through `scopeLabel`, as "All saved meetings", as the folder name followed by "This folder only", as the title of a single selected meeting or as a count of selected meetings. The `@` menu adds a single meeting through `addMeetingToScope` and drops the date limits. An unused draft follows the meeting or folder on screen through `MeetingChatScopePolicy.suggestedScope`.
 
 ---
 

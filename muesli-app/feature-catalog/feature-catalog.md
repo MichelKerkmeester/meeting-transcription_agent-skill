@@ -420,7 +420,7 @@ See [`transcription-models/whisper-backend.md`](transcription-models/whisper-bac
 
 #### Description
 
-The Qwen3 ASR backend loads a Core ML model on the Neural Engine and transcribes audio with automatic detection or a pinned language.
+The Qwen3 ASR backend loads a Core ML model and transcribes audio with automatic detection or a pinned language.
 
 #### Current Reality
 
@@ -2566,7 +2566,7 @@ See [`screen-memory/vidshot-gallery.md`](screen-memory/vidshot-gallery.md) for f
 
 #### Description
 
-During a Vidshot, a short click leaves a numbered pin and holding the Draw modifier while dragging draws ink on the captured screen.
+During a Vidshot, with the Draw modifier held, a short click leaves a numbered pin and a drag draws ink on the captured screen.
 
 #### Current Reality
 

@@ -54,7 +54,7 @@ While the model is not ready the section shows its size or what went wrong, with
 
 | File | Type | Role |
 |---|---|---|
-| `native/muesli-native/tests/muesli-tests/cotypist-history-tests.swift` | Automated test | Checks that a build without the helper refuses every Cotypist setting and starts no download |
+| `native/muesli-native/tests/muesli-tests/cotypist-history-tests.swift` | Automated test | Checks that a build without the helper refuses the Cotypist settings the test lists and starts no download |
 | `native/muesli-native/tests/muesli-tests/cotypist-setup-guide-layout-tests.swift` | Automated test | Checks where the guide panel sits beside the settings window |
 
 ---

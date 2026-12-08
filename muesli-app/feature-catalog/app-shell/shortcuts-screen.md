@@ -25,7 +25,7 @@ The screen carries one card per feature: "Dictation", "Computer Use Command", "Q
 
 Pressing "Change…" hands the next key press to `HotkeyShortcutRecorder` and the button then reads a prompt such as "Press shortcut…" or "Press a modifier and letter...". Esc cancels and keeps the saved key. A captured key shows "Saving…" until `applySetting` verifies the stored value. Any warning or error then appears next to that card.
 
-The dictation card also holds a "Recording mode" menu for the `dictation_activation` setting and an "Activation delay" field in milliseconds. "Reset to Defaults" calls `resetShortcutDefaults`. Each card shows a message from `PushToTalkEnablementPolicy` or `ShortcutFeatureEnablementPolicy` while the feature is enabled and the permissions it needs are missing.
+The dictation card also holds a "Recording mode" menu for the `dictation_activation` setting and an "Activation delay" field in milliseconds. "Reset to Defaults" calls `resetShortcutDefaults`. Each shortcut card shows a message from `PushToTalkEnablementPolicy` or `ShortcutFeatureEnablementPolicy` while the feature is enabled and the permissions it needs are missing.
 
 ---
 

@@ -46,7 +46,7 @@ The filter bar adds an origin picker, a target application menu, a "Privacy" con
 
 | File | Type | Role |
 |---|---|---|
-| `native/muesli-native/tests/muesli-tests/meetings-navigation-tests.swift` | Automated test | Checks `TimelineSearchRequest` keeps rows only for the same scope and limit |
+| `native/muesli-native/tests/muesli-tests/meetings-navigation-tests.swift` | Automated test | Checks `TimelineSearchRequest` keeps rows for the same scope while the limit stays or grows |
 | `native/muesli-native/tests/muesli-tests/feedback-capture-store-tests.swift` | Automated test | Checks `timelineEntries` paging, search and filters |
 | `native/muesli-native/tests/muesli-tests/dictation-store-tests.swift` | Automated test | Checks `timelineEntries` search text and offsets |
 

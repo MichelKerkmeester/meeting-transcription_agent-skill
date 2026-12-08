@@ -26,7 +26,7 @@ The "Nemotron 3.5 Multilingual" card appears under "Live Meetings" on the "Model
 
 `Nemotron35StreamingTranscriber` loads the preprocessor, encoder, decoder and joint Core ML models. It keeps a stream state and decodes one `chunkSamples` chunk at a time. The meeting engine buffers captured audio, appends each decoded chunk to the running text and sends the full text to the caption handler. The full-file path walks the same chunks and returns the joined text.
 
-The "Language" menu on the card and the "Nemotron language" setting map a choice to a `promptId`. `auto` selects the auto-detect id. When Nemotron is the dictation model, the app starts a streaming dictation session and words appear in the active app while the user speaks. A language change calls `setNemotron35PromptId` before the next session starts.
+The "Language" menu on the card and the "Nemotron language" setting map a choice to a `promptId`. `auto` selects the auto-detect id. When Nemotron is the dictation model, a hands-free session starts a streaming dictation session, and in paste mode words appear in the active app while the user speaks. A held key records first and transcribes on release. A language change calls `setNemotron35PromptId` before the next session starts.
 
 ---
 

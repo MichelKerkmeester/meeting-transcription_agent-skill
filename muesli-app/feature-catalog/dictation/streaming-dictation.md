@@ -23,7 +23,7 @@ The user selects the "Nemotron 3.5 Multilingual" model and starts a hands-free d
 
 With the local provider and the "Nemotron 3.5 Multilingual" model, a hands-free dictation session uses `StreamingDictationController`. `start` begins microphone capture at once and creates the recognizer state in the background, so early audio stays queued. The captured samples are sliced into chunks of `chunkSamples` samples, and `drainQueue` transcribes one chunk at a time. `onPartialText` receives the full transcript so far.
 
-The controller types only the new part of each update. `receiveNemotronStreamingPartial` compares the new full text with `previousStreamText` and sends the delta to `typeText` in `PasteController`, so the text appears at the cursor without touching the clipboard.
+The controller types only the new part of each update. `receiveNemotronStreamingPartial` compares the new full text with `previousStreamText`. In paste mode, unless a formatting rule for the target app buffers the session, it sends the delta to `typeText` in `PasteController`, so the text appears at the cursor without touching the clipboard.
 
 `stop` closes capture, drains the queued audio, waits up to `stopStreamStateTimeout` for the recognizer state and returns the final transcript. `cancel` stops the recorder and resets the session without a final transcript. `currentPower` reports the microphone level that the recording indicator uses. There is no separate switch for dictation streaming. The selected local model decides the path.
 

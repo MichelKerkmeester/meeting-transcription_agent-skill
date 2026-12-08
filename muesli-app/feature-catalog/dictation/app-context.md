@@ -25,7 +25,7 @@ The user meets it in Settings as the "App context" row and, one step further, as
 
 `capture` in `DictationContextCapture` reads the frontmost application from `NSWorkspace.shared.frontmostApplication` and fills a `DictationContext`. With Accessibility it reads up to `maxDocumentChars` characters before the cursor through `kAXStringForRangeParameterizedAttribute`, reads the selected text and, for a browser, the document URL. The document identifier comes from the document attribute or from the window title. `formatForPrompt` turns the result into the block the post-processor reads, starting with "App: " and adding the document context, the selected text and the OCR text when each is present. `formatForStorage` writes the compact value for the `app_context` column.
 
-When OCR is on and Screen Recording is granted, `capture` calls `captureVisibleScreen` in `ScreenContextCapture` and keeps the OCR text only when the bundle identifier and the document identifier match the Accessibility capture. `ScreenContextCapture` binds the focused window by frame and title, refuses an ambiguous match, captures that window and runs on-device OCR. The screenshot is not saved and only the recognized text is used.
+When OCR is on and Screen Recording is granted, `capture` calls `captureVisibleScreen` in `ScreenContextCapture` and keeps the OCR text only when the bundle identifier matches the Accessibility capture. When that capture holds a document identifier, it must match too. `ScreenContextCapture` binds the focused window by frame and title, refuses an ambiguous match, captures that window and runs on-device OCR. The screenshot is not saved and only the recognized text is used.
 
 ---
 

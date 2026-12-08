@@ -25,7 +25,7 @@ A user chooses "Record Screen…" in the meeting view or the status bar menu and
 
 `start` writes an MP4 with `AVAssetWriter` and captures video only at a `minimumFrameInterval` of 1/15 second. The writer uses HEVC when `hasHardwareEncoder` finds a hardware encoder, otherwise H.264, with `AVVideoAverageBitRateKey` at 2_000_000 and `AVVideoMaxKeyFrameIntervalKey` at 30. `audioOutputSettings` writes AAC at 16 kHz mono and 32 kbps.
 
-`beginClip` refuses to record when free space is below 2_000_000_000 bytes. `stop` drains the remaining audio and finishes the writer. On success it returns the clip duration. A pause closes the clip and a resume starts a new one, so a meeting can show several parts. Stopping the meeting stops the screen recording too.
+`beginClip` refuses to record unless free space is above 2_000_000_000 bytes. `stop` drains the remaining audio and finishes the writer. When the drain stalls, the writer finishes without the audio that is left. On success it returns the clip duration. A pause closes the clip and a resume starts a new one, so a meeting can show several parts. Stopping the meeting stops the screen recording too.
 
 ---
 

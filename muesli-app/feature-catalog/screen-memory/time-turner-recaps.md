@@ -21,11 +21,11 @@ A user reads the recap on the "Recap" tab of Time Turner and copies it when need
 
 ## 2. HOW IT WORKS
 
-The "Recap" tab mounts `TimeTurnerRecapView` for the chosen day. The view loads a saved recap through `TimeTurnerRecapModel` and shows a "Generate" button. Generation waits until `TimeTurnerRecapAvailability` reports ready, and that check adds `warmup`, which `TimeTurnerRecapAvailability` sets to 12 * 60 * 60 seconds, after capture became ready.
+The "Recap" tab mounts `TimeTurnerRecapView` for the chosen day. The view loads a saved recap through `TimeTurnerRecapModel`. It shows a "Generate" button while no recap exists, and an "Update" button when the provider, the model or the sources differ from those of the loaded recap. Generation waits until `TimeTurnerRecapAvailability` reports ready, and that check adds `warmup`, which `TimeTurnerRecapAvailability` sets to 12 * 60 * 60 seconds, after capture became ready.
 
 Insights appear under section headings. Each insight carries a button per source: a capture opens in the explorer, a history item opens a preview sheet and a meeting opens in Chat.
 
-The "Copy summary" button copies the prose without screenshot references or model details. A menu holds "Check for updates", "Versions" and "Generate again…". The gear button opens "Recap settings" with the backend, the model, "Automatic recap" and "Generate at". The "Recap sources" button opens "Skill sources", where Time Turner is always included and each other source class has a toggle taken from `TimeTurnerRecapInput`.
+The "Copy summary" button copies the prose without screenshot references or model details. Once a recap exists, a menu holds "Check for updates", "Generate again…" and, with more than one version, "Versions". The gear button opens "Recap settings" with the backend, the model, "Automatic recap" and, while the schedule is on, "Generate at". The "Recap sources" button opens "Skill sources", where Time Turner is always included and each other source class has a toggle taken from `TimeTurnerRecapInput`.
 
 ---
 

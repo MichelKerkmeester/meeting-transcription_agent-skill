@@ -21,9 +21,9 @@ A user meets it in the "General" pane of the "Settings" screen. A shortcut toggl
 
 ## 2. HOW IT WORKS
 
-The section shows a row for "Microphone", "Accessibility", "Input Monitoring", "Screen Recording" and "Calendars", plus "System Audio" when the Core Audio tap is on. A row reads "Granted" with a check mark once access exists. Otherwise it offers a "Grant" button that asks macOS for access and a second button with the help text "Open in System Settings".
+The section shows a row for "Microphone", "Accessibility", "Input Monitoring", "Screen Recording" and "Calendars", plus "System Audio" when the Core Audio tap is on. A row reads "Granted" with a check mark once access exists. Otherwise it offers a "Grant" button that asks macOS for access and a second button with the help text "Open in System Settings". The "Calendars" row labels the first button "Open Settings" when access cannot be requested.
 
-The rows read their state from `interactionPermissionSnapshot`. The screen starts `InteractionPermissionMonitor` while it is open. The monitor reports a new snapshot when a permission changes. `SettingsPermissionRefreshReason` names the moments that reload the section: `.initialDisplay`, `.permissionRequested`, `.settingsSelected` and `.appActivated`. Only `.appActivated` also refreshes the launch at login state. Every reason except `.permissionRequested` rechecks system audio.
+The rows read their state from `interactionPermissionSnapshot`, except "Calendars" and "System Audio", which keep their own state. The screen starts `InteractionPermissionMonitor` while it is open. The monitor reports a new snapshot when a permission changes. `SettingsPermissionRefreshReason` names the moments that reload the section: `.initialDisplay`, `.permissionRequested`, `.settingsSelected` and `.appActivated`. Only `.appActivated` also refreshes the launch at login state. Every reason except `.permissionRequested` rechecks system audio while the Core Audio tap is on.
 
 The last row states "Already enabled access in System Settings? Restart muesli to apply permission changes." and offers "Restart muesli…", which calls `confirmPermissionRestart`.
 

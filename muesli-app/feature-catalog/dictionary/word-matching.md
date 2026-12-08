@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 The matcher replaces near-miss transcriptions with the saved spelling when the score reaches the threshold on the entry.
 
-Nobody runs it by hand. It runs on the finished text of a dictation. In this fork it also runs on each line of a meeting transcript.
+In the app nobody runs it by hand. The command line tool applies it in its transcribe command when a dictionary file is given. It runs on the finished text of a dictation. In this fork it also runs on each line of a meeting transcript.
 
 ---
 

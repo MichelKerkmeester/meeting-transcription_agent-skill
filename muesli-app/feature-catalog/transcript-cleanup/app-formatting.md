@@ -23,7 +23,7 @@ A user sets the rules in the "App Formatting" section of the "Dictations" settin
 
 `DictationAppFormatting` holds a letter case and a final period choice. `letterCase` keeps the original case or lowercases the whole text. `finalPeriod` keeps the last period or removes it. `apply(to:)` lowercases first, then drops a final period only when that period is the last non-whitespace character and is not part of an ellipsis, so questions and exclamations survive.
 
-`DictationAppFormattingRule.apply` matches one rule by bundle id and returns the text untouched when no rule matches. `activeRules` keeps only rules with a bundle id and a formatting other than unchanged. `captureDictationFormatting` snapshots those rules when a dictation starts and asks `shouldBufferStreaming` whether the session must wait for the stop. An app with a rule waits, so the words are formatted for the app that receives them. The paste path applies the rule through `prepareTextForTarget`.
+`DictationAppFormattingRule.apply` matches one rule by bundle id and returns the text untouched when no rule matches. `activeRules` keeps only rules with a bundle id and a formatting other than unchanged. `captureDictationFormatting` snapshots those rules when a dictation starts and asks `shouldBufferStreaming` whether the session must wait for the stop. In paste mode an app with a rule waits, so the words are formatted for the app that receives them. The paste path applies the rule through `prepareTextForTarget`.
 
 `DictationFormattingTemplate.builtIns` supplies the starting points "Original", "Casual" and "Lowercase chat". A rule can also carry a saved template id. The rules change capitalization and punctuation only. The code leaves the wording and the cleanup prompt alone.
 

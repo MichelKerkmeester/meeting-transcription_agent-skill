@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 Re-transcription runs the chosen transcription model over the saved recording again and replaces the transcript and the notes.
 
-A user meets it from the "Re-transcribe" menu on a finished meeting that still holds its recording file. In this fork a re-transcription gives the dictionary terms to the model as hints and applies the dictionary to the new transcript.
+A user meets it from the "Re-transcribe" menu on a finished meeting that holds a saved recording path. The run checks that the file exists when it starts. In this fork a re-transcription gives the dictionary terms to the model as hints and applies the dictionary to the new transcript.
 
 ---
 

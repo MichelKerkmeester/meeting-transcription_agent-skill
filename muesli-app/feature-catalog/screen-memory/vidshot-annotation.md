@@ -1,6 +1,6 @@
 ---
 title: "Draw on a capture"
-description: "During a Vidshot, a short click leaves a numbered pin and holding the Draw modifier while dragging draws ink on the captured screen."
+description: "During a Vidshot, with the Draw modifier held, a short click leaves a numbered pin and a drag draws ink on the captured screen."
 trigger_phrases:
   - "draw on a capture"
   - "vidshot annotation"
@@ -13,7 +13,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-During a Vidshot, a short click leaves a numbered pin and holding the Draw modifier while dragging draws ink on the captured screen.
+During a Vidshot, with the Draw modifier held, a short click leaves a numbered pin and a drag draws ink on the captured screen.
 
 You use it over the window or region that the Vidshot records.
 
@@ -27,7 +27,7 @@ You use it over the window or region that the Vidshot records.
 
 ### Overlay
 
-`FeedbackCaptureInkOverlay` puts a click-through panel on every screen and draws the ink inside the capture bounds. Strokes fade after 1300 ms and a pin fades after 350 ms. The `marks` function on `FeedbackCaptureInk` groups strokes that follow each other within 1200 ms into marks of up to six strokes.
+`FeedbackCaptureInkOverlay` puts a click-through panel on every screen and draws the ink inside the capture bounds. A stroke stays for 650 ms and then fades until 1300 ms. A pin disappears after 350 ms. The `marks` function on `FeedbackCaptureInk` groups strokes that follow each other within 1200 ms into marks of up to six strokes.
 
 ### Pins and undo
 

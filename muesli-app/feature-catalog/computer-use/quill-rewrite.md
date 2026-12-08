@@ -45,7 +45,7 @@ The user meets it in a writing request. The app sends the spoken instruction and
 | `native/muesli-native/sources/muesli-native-app/transcription-runtime.swift` | Shared | `transformSelectedTextForQuil` validates, generates and retries once |
 | `native/muesli-native/sources/muesli-native-app/writing-service.swift` | Shared | `WritingService` runs the writing path with the Quill backend and model |
 | `native/muesli-native/sources/muesli-native-app/computer-use-planner-runtime.swift` | Handler | Calls `prepare` for the `edit_text` action of a computer use run |
-| `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | Declares `quill_source`, `quill_local_model` and `enableQuilMode` |
+| `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | Declares the `quill_source` and `quill_local_model` controls and the `quill` toggle that sets `enableQuilMode` |
 
 ### Validation And Tests
 

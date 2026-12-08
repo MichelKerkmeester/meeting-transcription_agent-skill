@@ -31,7 +31,7 @@ For each request `CotypistService` builds `Thresholds` for `CotypistShaper` from
 
 Later words are kept while their average token log-probability clears `trim`. The text stops after a word that ends a sentence. The last word is kept only when the model stopped by itself, so Tab never inserts half a word. A request made inside a word uses the mid-word gate. The "Finish half-typed words" setting allows that request and "Pause before completing" sets how long the helper waits before it asks.
 
-The helper asks in two stages: the first word alone with `maxTokens` 4, then the whole suggestion with `maxTokens` 10. With a one-word setting the first reply is complete, so the second request is skipped.
+The helper asks in two stages: the first word alone with `maxTokens` 4, then the whole suggestion with `maxTokens` 10. With a one-word setting a first reply that holds a word is complete, so the second request is skipped. A first word that ran past the first budget sets `retryFull`, and the second request still runs.
 
 ---
 

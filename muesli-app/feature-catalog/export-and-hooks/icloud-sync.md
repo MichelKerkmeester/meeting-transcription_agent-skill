@@ -42,8 +42,8 @@ The app syncs after a local change and when the user presses "Sync now". `Muesli
 
 | File | Type | Role |
 |---|---|---|
-| `native/muesli-native/tests/muesli-tests/muesli-ck-sync-engine-tests.swift` | Automated test | Checks the sync record encoding and the account, change token and conflict error checks |
-| `native/muesli-native/tests/muesli-tests/dictation-store-tests.swift` | Automated test | Checks the sync zone record encoding and the upload ordering of a fetched remote record |
+| `native/muesli-native/tests/muesli-tests/muesli-ck-sync-engine-tests.swift` | Automated test | Checks the sync record encoding and the account and conflict error checks |
+| `native/muesli-native/tests/muesli-tests/dictation-store-tests.swift` | Automated test | Checks the sync zone record encoding, the upload ordering of a fetched remote record and the expired change token check |
 
 ---
 

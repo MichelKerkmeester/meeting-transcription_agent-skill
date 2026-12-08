@@ -1,6 +1,6 @@
 ---
 title: "Qwen3 ASR backend"
-description: "The Qwen3 ASR backend loads a Core ML model on the Neural Engine and transcribes audio with automatic detection or a pinned language."
+description: "The Qwen3 ASR backend loads a Core ML model and transcribes audio with automatic detection or a pinned language."
 trigger_phrases:
   - "qwen3 asr backend"
   - "qwen3 asr"
@@ -13,7 +13,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-The Qwen3 ASR backend loads a Core ML model on the Neural Engine and transcribes audio with automatic detection or a pinned language.
+The Qwen3 ASR backend loads a Core ML model and transcribes audio with automatic detection or a pinned language.
 
 A person finds the "Qwen3 ASR" card in the "Experimental" section of the "Models" screen. That section opens from its heading.
 

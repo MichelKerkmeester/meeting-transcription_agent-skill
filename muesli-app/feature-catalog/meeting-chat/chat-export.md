@@ -25,7 +25,7 @@ The "Copy" button copies the answer text. Citation markers become bracketed numb
 
 The "Export" menu offers "Export answer…". When the answer has an edited draft, the menu also offers "Copy edited draft" and "Export edited draft…". Both draft actions use the edited text. The export keeps the source list of the original answer and marks that the references belong to the original.
 
-Export opens a save panel with a "Format:" popup for "PDF" or "Markdown". The Markdown export starts with the chat title, the question and the provider with the model, and it adds the context label when one exists. A "## Sources" section repeats each numbered source with its title, date, kind and timestamp and indents the excerpt so meeting text stays plain. When coverage exists, a closing line names how many eligible saved meetings supplied evidence. The app opens the saved file after a successful write and shows the alert "Export failed" when the write fails.
+Export opens a save panel with a "Format:" popup for "PDF" or "Markdown". The Markdown export starts with the chat title, the question and the provider with the model, and it adds the context label when one exists. A "## Sources" section repeats each numbered source with its title, date and kind, adds the timestamp when the source has one, and indents the excerpt so meeting text stays plain. When coverage exists, a closing line names how many eligible saved meetings supplied evidence. The app opens the saved file after a successful write and shows the alert "Export failed" when the write fails.
 
 ---
 
