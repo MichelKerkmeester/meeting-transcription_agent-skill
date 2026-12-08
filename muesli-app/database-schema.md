@@ -358,7 +358,8 @@ it does not alter sync state or infer a device from unrelated imported meetings.
 | `meeting_speaker_assignments` | The person named for a meeting speaker, with score, source (`user`, `voice`), state (`suggested`, `applied`), lock and batch id | `(meeting_id, route, speaker_label)`; deleted with its meeting and by clear meetings | Local-only |
 | `meeting_speaker_rejections` | A person the user said a meeting speaker is not | `(meeting_id, route, speaker_label, person_id)`; deleted with its meeting and by clear meetings | Local-only |
 | `meeting_people_merge_speaker_rows` | Original person of each voice print, assignment or rejection a confirmed people merge moved, so undo can restore it | `(merge_id, kind, row_key)`; cleared by clear meetings | Local-only |
-| `meeting_speaker_dropped_names` | A confirmed person a re-transcription could not place on any new label, kept until a confirm or a dismiss | `(meeting_id, person_id)`; deleted with its meeting and by clear meetings; a people merge moves it to the target | Local-only |
+| `meeting_speaker_dropped_names` | A confirmed person a re-transcription could not place on any new label, kept until a confirm or a dismiss | `(meeting_id, person_id)`; deleted with its meeting and by clear meetings; a people merge moves it to the target and a merge undo moves it back | Local-only |
+| `meeting_people_merge_dropped_names` | Which dropped names a confirmed people merge moved and whether the target already had one, so undo can move them back | `(merge_id, meeting_id)`; deleted with its meeting and by clear meetings | Local-only |
 | `meeting_participant_suggestions` | Reviewable AI candidate name and quoted transcript or manual-note evidence, source fingerprint, and review state | Meeting, fingerprint and candidate name; cascades with its meeting | Local-only |
 | `meeting_transcript_checkpoints` | Incremental live transcript recovery segments | `id`; cascades with its meeting | Local-only |
 | `meeting_resume_snapshots` | Safety copy used while resuming a finished meeting | One row per `meeting_id`; cascades with its meeting | Local-only |
@@ -391,7 +392,7 @@ pass changes; a suggested one never resolves to a name, only an applied one does
 through `speakerDisplayNames(meetingID:)`, which reads applied assignments joined to
 `meeting_people` at read time while the saved transcript keeps its `Speaker N`
 labels. Deleting a meeting deletes its prints, assignments, rejections and
-unplaced names; clearing meetings deletes all five tables. A confirmed people
+unplaced names; clearing meetings deletes all six tables. A confirmed people
 merge moves the source person's prints and assignments to the target, copies its
 rejections, and journals each change in `meeting_people_merge_speaker_rows`,
 which undo restores. A re-transcription moves the meeting's merge journal keys

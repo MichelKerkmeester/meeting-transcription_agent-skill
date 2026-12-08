@@ -208,6 +208,15 @@ private enum SpeakerIdentitySchema {
             created_at REAL NOT NULL,
             PRIMARY KEY(meeting_id, person_id))
         """,
+        """
+        CREATE TABLE IF NOT EXISTS meeting_people_merge_dropped_names (
+            merge_id TEXT NOT NULL,
+            meeting_id INTEGER NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+            original_person_id TEXT NOT NULL,
+            target_had_entry INTEGER NOT NULL,
+            created_at REAL NOT NULL,
+            PRIMARY KEY(merge_id, meeting_id))
+        """,
     ]
 }
 
@@ -920,6 +929,23 @@ extension DictationStore {
             [.text(targetID), .text(mergeID), .text(sourceID)],
             db: db
         )
+        // The undo needs to know which entries moved and whether the target held
+        // an entry of its own, because an entry the target had is not the source's
+        // to take back.
+        try MeetingChatSQL.execute(
+            """
+            INSERT INTO meeting_people_merge_dropped_names
+              (merge_id, meeting_id, original_person_id, target_had_entry, created_at)
+            SELECT ?, s.meeting_id, s.person_id,
+                   EXISTS (
+                     SELECT 1 FROM meeting_speaker_dropped_names t
+                     WHERE t.meeting_id = s.meeting_id AND t.person_id = ?),
+                   s.created_at
+            FROM meeting_speaker_dropped_names s WHERE s.person_id = ?
+            """,
+            [.text(mergeID), .text(targetID), .text(sourceID)],
+            db: db
+        )
         try MeetingChatSQL.execute(
             "UPDATE OR IGNORE meeting_speaker_dropped_names SET person_id = ? WHERE person_id = ?",
             [.text(targetID), .text(sourceID)],
@@ -991,6 +1017,38 @@ extension DictationStore {
                     || '|' || meeting_speaker_rejections.speaker_label)
             """,
             [.text(targetID), .text(mergeID)],
+            db: db
+        )
+        // A moved entry that was dismissed or confirmed stays gone. Where the target
+        // had its own entry the source's was folded into it, so the source gets
+        // it back whatever happened to the target's since.
+        try MeetingChatSQL.execute(
+            """
+            INSERT OR IGNORE INTO meeting_speaker_dropped_names (meeting_id, person_id, created_at)
+            SELECT j.meeting_id, j.original_person_id, j.created_at
+            FROM meeting_people_merge_dropped_names j
+            WHERE j.merge_id = ?
+              AND (j.target_had_entry = 1 OR EXISTS (
+                SELECT 1 FROM meeting_speaker_dropped_names t
+                WHERE t.meeting_id = j.meeting_id AND t.person_id = ?))
+            """,
+            [.text(mergeID), .text(targetID)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            """
+            DELETE FROM meeting_speaker_dropped_names
+            WHERE person_id = ?
+              AND meeting_id IN (
+                SELECT meeting_id FROM meeting_people_merge_dropped_names
+                WHERE merge_id = ? AND target_had_entry = 0)
+            """,
+            [.text(targetID), .text(mergeID)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            "DELETE FROM meeting_people_merge_dropped_names WHERE merge_id = ?",
+            [.text(mergeID)],
             db: db
         )
         try MeetingChatSQL.execute(
@@ -1223,8 +1281,9 @@ private enum SpeakerColumns {
 /// cleared with everything else.
 private enum SpeakerTables {
     static let identified = ["meeting_speaker_voiceprints", "meeting_speaker_assignments", "meeting_speaker_rejections"]
-    /// Identity rows plus the names a re-transcription could not place, all deleted with their meeting.
-    static let meetingOwned = identified + ["meeting_speaker_dropped_names"]
+    /// Identity rows, the names a re-transcription could not place and the record of the ones a merge moved,
+    /// all deleted with their meeting.
+    static let meetingOwned = identified + ["meeting_speaker_dropped_names", "meeting_people_merge_dropped_names"]
     static let all = meetingOwned + ["meeting_people_merge_speaker_rows"]
 }
 
