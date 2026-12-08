@@ -147,7 +147,7 @@ struct PersonVoiceDetailView: View {
         }
         .buttonStyle(.muesli(.quiet))
         .help(isPlaying ? "Stop sample" : "Play sample")
-        .accessibilityLabel(isPlaying ? "Stop sample" : "Play sample")
+        .accessibilityLabel(isPlaying ? "Stop sample from \(sample.meetingTitle)" : "Play sample from \(sample.meetingTitle)")
     }
 
     private func deleteButton(for sample: PersonVoiceSample) -> some View {
@@ -161,7 +161,7 @@ struct PersonVoiceDetailView: View {
         }
         .buttonStyle(.muesli(.quiet))
         .help("Delete this sample")
-        .accessibilityLabel("Delete this sample")
+        .accessibilityLabel("Delete the sample from \(sample.meetingTitle)")
     }
 
     private func play(_ sample: PersonVoiceSample) {

@@ -118,6 +118,12 @@ final class MeetingSpeakerNamesModel {
         return label.hasPrefix("Local speaker") ? .microphone : .system
     }
 
+    /// The route of the row a label already carries. A suggestion, a rejection or a clear acts on
+    /// that row, which can sit on another route than the label's print.
+    private func assignmentRoute(for label: String) -> SpeakerAudioRoute {
+        assignments.first(where: { $0.speakerLabel == label })?.route ?? route(for: label)
+    }
+
     func assign(label: String, personID: String) async {
         let route = route(for: label)
         let meetingID = self.meetingID
@@ -134,7 +140,7 @@ final class MeetingSpeakerNamesModel {
     }
 
     func accept(label: String) async {
-        let route = route(for: label)
+        let route = assignmentRoute(for: label)
         let meetingID = self.meetingID
         let saved = await save { store in
             // These choices never run the matcher, so the config closure is never read.
@@ -148,7 +154,7 @@ final class MeetingSpeakerNamesModel {
     }
 
     func reject(label: String, personID: String) async {
-        let route = route(for: label)
+        let route = assignmentRoute(for: label)
         let meetingID = self.meetingID
         let saved = await save { store in
             // These choices never run the matcher, so the config closure is never read.
@@ -163,7 +169,7 @@ final class MeetingSpeakerNamesModel {
 
     /// Clearing drops the row only; a transcript that was already written is left untouched.
     func clear(label: String) async {
-        let route = route(for: label)
+        let route = assignmentRoute(for: label)
         let meetingID = self.meetingID
         let saved = await save { store in
             try store.deleteSpeakerAssignment(meetingID: meetingID, route: route, label: label)
@@ -413,7 +419,7 @@ struct MeetingSpeakerSuggestionChips: View {
             }
             .buttonStyle(.muesli(.quiet))
             .help("Use this name")
-            .accessibilityLabel("Use this name for \(row.speakerLabel)")
+            .accessibilityLabel("Use \(name) for \(row.speakerLabel)")
             Button {
                 Task { await model.reject(label: row.speakerLabel, personID: row.personID) }
             } label: {
@@ -424,7 +430,7 @@ struct MeetingSpeakerSuggestionChips: View {
             }
             .buttonStyle(.muesli(.quiet))
             .help("Not this person")
-            .accessibilityLabel("Not this person for \(row.speakerLabel)")
+            .accessibilityLabel("\(row.speakerLabel) is not \(name)")
         }
         .padding(.leading, MuesliTheme.spacing12)
         .padding(.trailing, MuesliTheme.spacing4)

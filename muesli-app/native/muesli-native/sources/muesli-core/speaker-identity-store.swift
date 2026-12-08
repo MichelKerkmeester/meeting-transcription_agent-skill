@@ -190,7 +190,8 @@ extension DictationStore {
     // MARK: - 5. VOICE PRINTS
 
     /// A print captured again for the same label replaces the previous one,
-    /// because the fresh capture is the newer evidence for that voice.
+    /// because the fresh capture is the newer evidence for that voice. The row
+    /// keeps its id, so a merge journal and a sample id still find it.
     @discardableResult
     public func insertSpeakerVoiceprints(_ prints: [SpeakerVoiceprint]) throws -> Int {
         let usable = prints.filter { speakerHasUsableVector($0.embedding) }
@@ -390,7 +391,8 @@ extension DictationStore {
 
     /// A confirmed name is a user decision, so it locks the label and becomes
     /// teaching evidence. Confirming a person also clears the rejection the
-    /// user earlier recorded for that label.
+    /// user earlier recorded for that label, and any name the same label holds
+    /// on another route, because a reader resolves a label without its route.
     public func confirmSpeaker(
         meetingID: Int64,
         route: SpeakerAudioRoute,
@@ -410,6 +412,14 @@ extension DictationStore {
                     state: .applied,
                     locked: true,
                     batchID: batchID
+                )
+                try MeetingChatSQL.execute(
+                    """
+                    DELETE FROM meeting_speaker_assignments
+                    WHERE meeting_id = ? AND speaker_label = ? AND route <> ?
+                    """,
+                    [.integer(meetingID), .text(label), .text(route.rawValue)],
+                    db: db
                 )
                 try writeSpeakerAssignment(assignment, db: db)
                 try MeetingChatSQL.execute(
@@ -480,7 +490,8 @@ extension DictationStore {
     }
 
     /// A suggested name is not shown in the transcript, so only applied rows
-    /// resolve. The first name recorded for a label wins.
+    /// resolve. When one label holds an applied name on two routes, the most
+    /// recent decision wins.
     public func speakerDisplayNames(meetingID: Int64) throws -> [String: String] {
         try withChatDatabase { db in
             let rows = try MeetingChatSQL.rows(
@@ -489,7 +500,7 @@ extension DictationStore {
                 FROM meeting_speaker_assignments a
                 JOIN meeting_people p ON p.id = a.person_id
                 WHERE a.meeting_id = ? AND a.state = 'applied'
-                ORDER BY a.speaker_label, p.display_name
+                ORDER BY a.speaker_label, a.updated_at DESC, p.display_name
                 """,
                 [.integer(meetingID)],
                 db: db
@@ -720,10 +731,22 @@ extension DictationStore {
     private func writeSpeakerVoiceprint(_ voiceprint: SpeakerVoiceprint, db: OpaquePointer?) throws {
         try writeSpeakerRow(
             """
-            INSERT OR REPLACE INTO meeting_speaker_voiceprints
+            INSERT INTO meeting_speaker_voiceprints
               (meeting_id, route, speaker_label, speaker_key, person_id, confirmed, embedding, dimension,
                model_key, speech_seconds, sample_start, sample_end, batch_id, created_at)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(meeting_id, route, speaker_label) DO UPDATE SET
+              speaker_key = excluded.speaker_key,
+              person_id = excluded.person_id,
+              confirmed = excluded.confirmed,
+              embedding = excluded.embedding,
+              dimension = excluded.dimension,
+              model_key = excluded.model_key,
+              speech_seconds = excluded.speech_seconds,
+              sample_start = excluded.sample_start,
+              sample_end = excluded.sample_end,
+              batch_id = excluded.batch_id,
+              created_at = excluded.created_at
             """,
             [
                 .integer(voiceprint.meetingID),

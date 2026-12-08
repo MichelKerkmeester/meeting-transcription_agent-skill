@@ -165,6 +165,21 @@ final class SpeakerBackfillService {
         batchID: String = UUID().uuidString,
         progress: (Int, Int) -> Void = { _, _ in }
     ) async throws -> SpeakerBackfillReport {
+        do {
+            return try await runBatch(candidates, batchID: batchID, progress: progress)
+        } catch {
+            // A failed run never returns its batch id, so its rows go now or
+            // they could never be undone as one review.
+            try? undo(batchID: batchID)
+            throw error
+        }
+    }
+
+    private func runBatch(
+        _ candidates: [SpeakerBackfillCandidate],
+        batchID: String,
+        progress: (Int, Int) -> Void
+    ) async throws -> SpeakerBackfillReport {
         let config = self.config()
         var report = SpeakerBackfillReport(
             batchID: batchID,

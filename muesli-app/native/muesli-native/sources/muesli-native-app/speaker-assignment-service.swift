@@ -24,9 +24,11 @@ final class SpeakerAssignmentService {
         self.config = config
     }
 
-    /// A reserved label stands for a channel or a group, so it can never carry a person.
+    /// A reserved label stands for a channel or a group, so it can never carry a person. Any other
+    /// label the name layer cannot resolve is refused too, because its name would never show.
     func assign(meetingID: Int64, route: SpeakerAudioRoute, label: String, personID: String) throws {
-        guard !SpeakerVoiceprintMatcher.reservedLabels.contains(label) else {
+        guard !SpeakerVoiceprintMatcher.reservedLabels.contains(label),
+              SpeakerNameLayer.isGenericSpeakerLabel(label) else {
             throw SpeakerAssignmentError.reservedLabel
         }
         try store.confirmSpeaker(

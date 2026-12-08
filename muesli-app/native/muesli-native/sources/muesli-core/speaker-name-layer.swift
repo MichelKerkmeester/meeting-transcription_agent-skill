@@ -67,7 +67,9 @@ public enum SpeakerNameLayer {
         return String(line[line.startIndex..<labelStart]) + resolved + String(line[separator...])
     }
 
-    private static func isGenericSpeakerLabel(_ label: String) -> Bool {
+    /// Whether a label is one the layer can name: a numbered speaker, never a
+    /// channel, a group or an unnumbered fallback.
+    public static func isGenericSpeakerLabel(_ label: String) -> Bool {
         isNumberedLabel(label, prefix: "Speaker ") || isNumberedLabel(label, prefix: "Local speaker ")
     }
 

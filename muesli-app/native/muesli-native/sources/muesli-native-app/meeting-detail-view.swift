@@ -2592,7 +2592,7 @@ struct TranscriptChatBubble: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 if let speakerNames, let speaker = message.speaker,
-                   !SpeakerVoiceprintMatcher.reservedLabels.contains(speaker) {
+                   SpeakerNameLayer.isGenericSpeakerLabel(speaker) {
                     HStack(spacing: 4) {
                         MeetingSpeakerLabelMenu(label: speaker, model: speakerNames)
                         if let timestamp = message.timestamp {

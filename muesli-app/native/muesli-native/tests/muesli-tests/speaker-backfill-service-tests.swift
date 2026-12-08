@@ -3,6 +3,7 @@
 // ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
+import SQLite3
 import Testing
 @testable import MuesliNativeApp
 
@@ -462,6 +463,66 @@ struct SpeakerBackfillServiceTests {
             let assignments = try store.speakerAssignments(meetingID: meetingID)
             #expect(prints.isEmpty)
             #expect(assignments.isEmpty)
+        }
+    }
+
+    @Test("a store failure part way through removes the batch already written")
+    func storeFailureUndoesTheBatch() async throws {
+        let store = try makeStore()
+        _ = try teach(identifier: "contact:a", name: "Person A", embedding: basisVector(at: 0), in: store)
+        let firstPath = syntheticRecordingPath(1)
+        let secondPath = syntheticRecordingPath(2)
+        let firstMeetingID = try makeMeeting(
+            in: store,
+            title: "First recording",
+            transcript: syntheticTranscript(),
+            recordingPath: firstPath
+        )
+        let secondMeetingID = try makeMeeting(
+            in: store,
+            title: "Second recording",
+            transcript: syntheticTranscript(),
+            recordingPath: secondPath
+        )
+
+        let fake = fakeDiarization()
+        let databasePath = store.resolvedDatabaseURL.path
+        let service = makeService(
+            store: store,
+            diarize: { url in
+                // Losing a table the run reads after its prints are stored makes the
+                // second meeting fail with a store error, not a skip.
+                if url.path == secondPath {
+                    var db: OpaquePointer?
+                    guard sqlite3_open(databasePath, &db) == SQLITE_OK else { return fake }
+                    defer { sqlite3_close(db) }
+                    sqlite3_exec(db, "DROP TABLE meeting_speaker_rejections", nil, nil, nil)
+                }
+                return fake
+            }
+        )
+
+        await #expect(throws: (any Error).self) {
+            _ = try await service.run(
+                [
+                    SpeakerBackfillCandidate(
+                        meetingID: firstMeetingID,
+                        title: "First recording",
+                        recordingURL: URL(fileURLWithPath: firstPath)
+                    ),
+                    SpeakerBackfillCandidate(
+                        meetingID: secondMeetingID,
+                        title: "Second recording",
+                        recordingURL: URL(fileURLWithPath: secondPath)
+                    ),
+                ],
+                batchID: "batch-failed"
+            )
+        }
+
+        for meetingID in [firstMeetingID, secondMeetingID] {
+            #expect(try store.speakerVoiceprints(meetingID: meetingID).isEmpty)
+            #expect(try store.speakerAssignments(meetingID: meetingID).isEmpty)
         }
     }
 

@@ -7019,8 +7019,10 @@ public final class MuesliController: NSObject {
         runMeetingResummary(operation: { [self] in
             let plan = MeetingResummarizationPolicy.plan(for: meeting)
             let participantNames = await summaryParticipantNames(meetingID: meeting.id)
+            // The notes and the title read the same named transcript, so both agree on who spoke.
+            let namedTranscript = SpeakerNameSummaryInput.transcript(meeting.rawTranscript, meetingID: meeting.id, store: dictationStore)
             let notes = try await MeetingSummaryClient.summarize(
-                transcript: SpeakerNameSummaryInput.transcript(meeting.rawTranscript, meetingID: meeting.id, store: dictationStore),
+                transcript: namedTranscript,
                 meetingTitle: plan.promptTitle,
                 config: summaryConfig,
                 template: templateSnapshot,
@@ -7032,7 +7034,7 @@ public final class MuesliController: NSObject {
             let generatedTitle: String?
             if MeetingResummarizationPolicy.shouldGenerateTitle(for: meeting) {
                 generatedTitle = await MeetingSummaryClient.generateTitle(
-                    transcript: meeting.rawTranscript,
+                    transcript: namedTranscript,
                     manualNotes: meeting.manualNotes,
                     config: summaryConfig,
                     openRouterAPIKeyOverride: openRouterKey

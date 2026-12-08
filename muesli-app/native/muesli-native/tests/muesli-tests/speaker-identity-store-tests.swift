@@ -177,6 +177,30 @@ struct SpeakerIdentityStoreTests {
         #expect(try store.speakerAssignments(meetingID: meetingID).map(\.speakerLabel) == ["Speaker 2"])
     }
 
+    @Test("Confirming a label on one route replaces its name on another route")
+    func confirmReplacesNameOnOtherRoute() throws {
+        let store = try makeStore()
+        let meetingID = try makeMeeting(in: store)
+        let personA = try makePerson(in: store, meetingID: meetingID, identifier: "contact:a", name: "Person A")
+        let personB = try makePerson(in: store, meetingID: meetingID, identifier: "contact:b", name: "Person B")
+        try store.upsertSpeakerAssignment(SpeakerAssignment(
+            meetingID: meetingID,
+            route: .system,
+            speakerLabel: "Speaker 1",
+            personID: personA,
+            source: .user,
+            state: .applied,
+            locked: true
+        ))
+
+        try store.confirmSpeaker(meetingID: meetingID, route: .mixed, label: "Speaker 1", personID: personB)
+
+        #expect(try store.speakerDisplayNames(meetingID: meetingID) == ["Speaker 1": "Person B"])
+        let rows = try store.speakerAssignments(meetingID: meetingID)
+        #expect(rows.count == 1)
+        #expect(rows.first?.route == .mixed)
+    }
+
     @Test("Rejections are stored per label and person")
     func rejectionsAreStoredPerLabel() throws {
         let store = try makeStore()
@@ -306,6 +330,103 @@ struct SpeakerIdentityStoreTests {
         #expect(try store.speakerVoiceprints(meetingID: firstID).first?.personID == target)
         #expect(try store.speakerAssignments(meetingID: secondID).first?.personID == target)
         #expect(try store.speakerVoiceprints(meetingID: firstID).first?.confirmed == true)
+    }
+
+    @Test("Writing a print again keeps its row id, so a merge undo still returns it")
+    func rewrittenPrintKeepsIDThroughMergeUndo() throws {
+        let store = try makeStore()
+        let firstID = try makeMeeting(in: store, title: "First")
+        let secondID = try makeMeeting(in: store, title: "Second")
+        let target = try makePerson(
+            in: store,
+            meetingID: firstID,
+            identifier: "contact:a",
+            name: "Person A",
+            email: "shared-contact-key"
+        )
+        let source = try makePerson(
+            in: store,
+            meetingID: secondID,
+            identifier: "contact:b",
+            name: "Person B",
+            email: "shared-contact-key"
+        )
+        try store.insertSpeakerVoiceprints([
+            voiceprint(meetingID: firstID, label: "Speaker 1", embedding: basisVector(at: 0), personID: source, confirmed: true),
+        ])
+        let originalID = try #require(store.speakerVoiceprints(meetingID: firstID).first?.id)
+
+        try store.mergeMeetingPeople(targetID: target, sourceID: source)
+        try store.insertSpeakerVoiceprints([
+            voiceprint(meetingID: firstID, label: "Speaker 1", embedding: basisVector(at: 2), personID: target, confirmed: true),
+        ])
+
+        let rewritten = try #require(store.speakerVoiceprints(meetingID: firstID).first)
+        #expect(rewritten.id == originalID)
+        #expect(rewritten.embedding == basisVector(at: 2))
+
+        try store.undoMeetingPeopleMerge(id: try #require(store.meetingPeopleMergeHistory().first?.id))
+
+        #expect(try store.speakerVoiceprints(meetingID: firstID).first?.personID == source)
+        #expect(try store.speakerVoiceprints(meetingID: firstID).count == 1)
+    }
+
+    @Test("A merge undo removes copied rejections and keeps the ones the target held")
+    func mergeUndoKeepsTargetRejections() throws {
+        let store = try makeStore()
+        let firstID = try makeMeeting(in: store, title: "First")
+        let secondID = try makeMeeting(in: store, title: "Second")
+        let target = try makePerson(
+            in: store,
+            meetingID: firstID,
+            identifier: "contact:a",
+            name: "Person A",
+            email: "shared-contact-key"
+        )
+        let source = try makePerson(
+            in: store,
+            meetingID: secondID,
+            identifier: "contact:b",
+            name: "Person B",
+            email: "shared-contact-key"
+        )
+        try store.addSpeakerRejection(meetingID: firstID, route: .system, label: "Speaker 1", personID: target)
+        try store.addSpeakerRejection(meetingID: firstID, route: .system, label: "Speaker 1", personID: source)
+        try store.addSpeakerRejection(meetingID: firstID, route: .system, label: "Speaker 2", personID: source)
+
+        try store.mergeMeetingPeople(targetID: target, sourceID: source)
+
+        let merged = try store.speakerRejections(meetingID: firstID)
+        #expect(merged["Speaker 1"] == Set([target, source]))
+        #expect(merged["Speaker 2"] == Set([target, source]))
+
+        try store.undoMeetingPeopleMerge(id: try #require(store.meetingPeopleMergeHistory().first?.id))
+
+        let restored = try store.speakerRejections(meetingID: firstID)
+        #expect(restored["Speaker 1"] == Set([target, source]))
+        #expect(restored["Speaker 2"] == Set([source]))
+    }
+
+    @Test("Opening the store again keeps one copy of each speaker table")
+    func migrationRunsTwice() throws {
+        let store = try makeStore()
+        try store.migrateIfNeeded()
+        let reopened = DictationStore(databaseURL: store.resolvedDatabaseURL)
+        try reopened.migrateIfNeeded()
+
+        var db: OpaquePointer?
+        #expect(sqlite3_open_v2(store.resolvedDatabaseURL.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK)
+        defer { sqlite3_close(db) }
+        var statement: OpaquePointer?
+        let sql = """
+            SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN (
+              'meeting_speaker_voiceprints', 'meeting_speaker_assignments',
+              'meeting_speaker_rejections', 'meeting_people_merge_speaker_rows')
+            """
+        #expect(sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK)
+        defer { sqlite3_finalize(statement) }
+        #expect(sqlite3_step(statement) == SQLITE_ROW)
+        #expect(sqlite3_column_int(statement, 0) == 4)
     }
 
     @Test("Discarding a capture batch removes only that batch's rows")

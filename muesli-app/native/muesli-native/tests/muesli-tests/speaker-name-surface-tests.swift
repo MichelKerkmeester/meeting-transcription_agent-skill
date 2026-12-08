@@ -272,4 +272,42 @@ struct SpeakerNameSurfaceTests {
         #expect(!loweredKeys.contains { $0.contains("voice") })
         #expect(!loweredKeys.contains { $0.contains("embedding") })
     }
+
+    @Test("Clearing a name in the meeting view reaches the row the name sits on")
+    @MainActor
+    func clearUsesTheAssignmentRoute() async throws {
+        let store = try makeStore()
+        let meetingID = try makeMeeting(in: store)
+        let personA = try makePerson(in: store, meetingID: meetingID, identifier: "contact:a", name: "Person A")
+        var vector = [Float](repeating: 0, count: SpeakerVoiceprintModel.dimension)
+        vector[0] = 1
+        try store.insertSpeakerVoiceprints([
+            SpeakerVoiceprint(
+                meetingID: meetingID,
+                route: .mixed,
+                speakerLabel: "Speaker 1",
+                speakerKey: "mixed:a",
+                embedding: vector,
+                modelKey: SpeakerVoiceprintModel.currentKey,
+                speechSeconds: 20
+            )
+        ])
+        try store.upsertSpeakerAssignment(SpeakerAssignment(
+            meetingID: meetingID,
+            route: .system,
+            speakerLabel: "Speaker 1",
+            personID: personA,
+            source: .user,
+            state: .applied,
+            locked: true
+        ))
+        let model = MeetingSpeakerNamesModel(meetingID: meetingID, databaseURL: store.resolvedDatabaseURL)
+        await model.reload()
+        #expect(model.displayName(for: "Speaker 1") == "Person A")
+
+        await model.clear(label: "Speaker 1")
+
+        #expect(try store.speakerDisplayNames(meetingID: meetingID).isEmpty)
+        #expect(model.displayName(for: "Speaker 1") == "Speaker 1")
+    }
 }

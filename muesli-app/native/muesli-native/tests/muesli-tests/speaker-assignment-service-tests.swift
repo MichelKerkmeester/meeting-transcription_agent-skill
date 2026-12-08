@@ -192,6 +192,28 @@ struct SpeakerAssignmentServiceTests {
         #expect(reserved.confirmed == false)
     }
 
+    @Test("assign refuses an unnumbered label the transcript could never show named")
+    func assignRefusesUnnumberedLabel() throws {
+        let store = try makeStore()
+        let config = AppConfig()
+        let service = SpeakerAssignmentService(store: store, config: { config })
+        let meetingID = try makeMeeting(in: store)
+        let personA = try makePerson(
+            in: store,
+            meetingID: meetingID,
+            identifier: "contact:a",
+            name: "Person A"
+        )
+
+        #expect(throws: SpeakerAssignmentError.reservedLabel) {
+            try service.assign(meetingID: meetingID, route: .microphone, label: "Local speaker", personID: personA)
+        }
+        #expect(try store.speakerAssignments(meetingID: meetingID).isEmpty)
+
+        try service.assign(meetingID: meetingID, route: .microphone, label: "Local speaker 2", personID: personA)
+        #expect(try store.speakerDisplayNames(meetingID: meetingID) == ["Local speaker 2": "Person A"])
+    }
+
     @Test("accept applies the suggestion and keeps its batch")
     func acceptAppliesSuggestion() throws {
         let store = try makeStore()
