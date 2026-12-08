@@ -13,11 +13,16 @@ struct SpeakerRoutePrints: Sendable {
     var route: SpeakerAudioRoute
     var prints: [String: SpeakerPrint]
     var segments: [TimedSpeakerSegment]
+    /// Formatter label to the label the saved transcript uses, so a resumed
+    /// session's prints follow its renumbered lines.
+    var relabels: [String: String]
 
-    init(route: SpeakerAudioRoute, prints: [String: SpeakerPrint], segments: [TimedSpeakerSegment]) {
+    init(route: SpeakerAudioRoute, prints: [String: SpeakerPrint], segments: [TimedSpeakerSegment],
+         relabels: [String: String] = [:]) {
         self.route = route
         self.prints = prints
         self.segments = segments
+        self.relabels = relabels
     }
 }
 
@@ -51,17 +56,20 @@ enum SpeakerIdentityCapture {
     /// the formatter, because a print is only useful when it names a label a
     /// reader can see in the saved transcript.
     static func labelMap(for routePrints: SpeakerRoutePrints) -> [String: String] {
+        let formatterLabels: [String: String]
         switch routePrints.route {
         case .system, .mixed:
-            return TranscriptFormatter.speakerLabelMap(for: routePrints.segments, prefix: "Speaker")
+            formatterLabels = TranscriptFormatter.speakerLabelMap(for: routePrints.segments, prefix: "Speaker")
         case .microphone:
             // The microphone splits into local voices only when the room held
             // several; otherwise the whole channel stays with its owner.
-            guard let local = SpeakerAttribution.localDiarization(from: routePrints.segments) else {
-                return [:]
+            if let local = SpeakerAttribution.localDiarization(from: routePrints.segments) {
+                formatterLabels = TranscriptFormatter.speakerLabelMap(for: local, prefix: "Local speaker")
+            } else {
+                formatterLabels = [:]
             }
-            return TranscriptFormatter.speakerLabelMap(for: local, prefix: "Local speaker")
         }
+        return formatterLabels.mapValues { routePrints.relabels[$0] ?? $0 }
     }
 
     static func transcriptLabels(in transcript: String) -> Set<String> {

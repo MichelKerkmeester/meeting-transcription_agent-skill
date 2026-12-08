@@ -10193,13 +10193,15 @@ public final class MuesliController: NSObject {
     /// clear the pending-transcript marker — that happens on successful persist or
     /// failure restore.
     private func mergedResumeResult(
-        for result: MeetingSessionResult,
+        for stopped: MeetingSessionResult,
         meetingID: Int64?
     ) async -> MeetingSessionResult {
         guard let meetingID,
               let prior = pendingResumePriorTranscript[meetingID] else {
-            return result
+            return stopped
         }
+        // Each session numbers its speakers from 1, so the new labels are set apart before the join.
+        let result = SpeakerResumeLabels.setApart(stopped, meetingID: meetingID, prior: prior, config: config, store: dictationStore)
         let manualNotes = manualNotesForLiveMeeting(id: meetingID)
         let combined = MeetingResumePolicy.combinedResumeTranscript(
             prior: prior,
