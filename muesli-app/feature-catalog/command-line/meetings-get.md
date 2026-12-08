@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 The meetings get command returns one stored meeting as JSON, with the raw transcript, the formatted notes and the audio and recording paths.
 
-A caller runs it with an id from `meetings list` to read the whole record.
+A caller runs it with an id from `meetings list` to read the detail payload of that meeting.
 
 ---
 

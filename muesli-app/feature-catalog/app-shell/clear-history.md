@@ -16,7 +16,7 @@ version: 1.0.0.0
 
 Clear history deletes every saved dictation or every saved meeting after a destructive confirmation in the General settings pane.
 
-A user reaches it from the "Data" group in Settings, usually to remove local history or to free the space the recordings hold.
+A user reaches it from the "Data" group in Settings.
 
 ---
 

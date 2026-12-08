@@ -22,11 +22,11 @@ A person opens it from the "Models" item in the sidebar to install a model, to c
 
 ## 2. HOW IT WORKS
 
-The screen opens with the heading "Models" and a segmented control that switches between the categories `ModelsCategory` defines: "Dictation", "Live Meetings", "Cleanup", "Quill" and "Cotypist". The "Cotypist" category appears only when the build includes Cotypist. A card names the model, shows a size label and a description, and carries a status badge such as "Active", "Downloaded" or "Incompatible". An incompatible card greys its text and disables its actions.
+The screen opens with the heading "Models" and a segmented control that switches between the categories `ModelsCategory` defines: "Dictation", "Live Meetings", "Cleanup", "Quill" and "Cotypist". The "Cotypist" category appears only when the build includes Cotypist. A card names the model, shows a size label and a description, and carries a status badge such as "Active", "Downloaded" or "Incompatible". An incompatible card greys its text and disables its activation button, while "Delete" stays available for a downloaded model.
 
 When the files are missing the card offers "Download". While files arrive the card offers "Pause" and shows a progress bar. When the files are installed the card offers "Set Active" if the model is not the active one and, unless the system manages that model, a delete button titled with the model name. Deleting asks for confirmation with the text "The downloaded model files will be removed from this Mac. You can download the model again later."
 
-The "Parakeet Family" and "Whisper" cards use a "Variant" menu in place of separate cards, and each can add a "Language" menu: the Parakeet card for every variant on the `fluidaudio` backend, the Whisper card for a variant that is not English only. The "Unavailable downloads" disclosure lists installed models that the running macOS does not support and offers "Delete" for each. The card list comes from `BackendOption.compatibleOptions`, so a model this Mac cannot run is not offered for selection.
+The "Parakeet Family" and "Whisper" cards use a "Variant" menu in place of separate cards, and each can add a "Language" menu: the Parakeet card for every variant on the `fluidaudio` backend, the Whisper card for a variant that is not English only. The "Unavailable downloads" disclosure lists installed models that the running macOS does not support and offers "Delete" for each. The speech model cards come from `BackendOption.compatibleOptions`, so a model this Mac cannot run is not offered for selection. The Cotypist cards come from `CotypistModel.allCases`.
 
 ---
 

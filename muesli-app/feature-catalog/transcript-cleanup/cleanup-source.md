@@ -25,7 +25,7 @@ A user meets the result in the "Cleanup" category of the "Models" screen, where 
 
 `latestReleases` merges the accepted releases over `bundledLatest`, which holds the build each slot ships with. A release is kept only when `validationFailure` passes. That check requires a matching slot and runtime, a positive sequence and a version, a repository under `Muesli-HQ/`, a full hex revision, flat and unique file names whose first file is the one the runtime loads, a size and a lower-case SHA-256 digest for each file and, when a `minimumAppVersion` is given, one the app meets. A wrong signature raises `CatalogError.badSignature` and a schema other than 1 raises `CatalogError.unsupportedSchema`.
 
-`fetchLatest` returns nil on any failure, so the previous set stays in place. `checkCleanupModelUpdates` calls it at most once per `6 * 3600` seconds and never downloads weights. `ModelLibraryState` starts `latestCleanupReleases` from `bundledLatest`. `cleanupModelUpdates` lists the installed models whose catalog release has a higher `sequence`. The update prompt names the download size and states that cleanup keeps using the current model until the update finishes.
+`fetchLatest` returns nil on any failure, so the previous set stays in place. `checkCleanupModelUpdates` calls it at most once per `6 * 3600` seconds after a fetch that worked, unless `force` is set, and never downloads weights. `ModelLibraryState` starts `latestCleanupReleases` from `bundledLatest`. `cleanupModelUpdates` lists the installed models whose catalog release has a higher `sequence`. The update prompt names the download size and states that cleanup keeps using the current model until the update finishes.
 
 ---
 

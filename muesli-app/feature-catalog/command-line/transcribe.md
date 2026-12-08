@@ -1,6 +1,6 @@
 ---
 title: "Transcribe an audio file"
-description: "The transcribe command turns a local audio file into text with a bundled local model and prints text, Markdown or JSON."
+description: "The transcribe command turns a local audio file into text with a local model and prints text, Markdown or JSON."
 trigger_phrases:
   - "transcribe an audio file"
   - "muesli-cli transcribe"
@@ -13,7 +13,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-The transcribe command turns a local audio file into text with a bundled local model and prints text, Markdown or JSON.
+The transcribe command turns a local audio file into text with a local model and prints text, Markdown or JSON.
 
 A person runs it on a recording they already have, such as a weekly planning call, to get a transcript without opening the app.
 
@@ -35,7 +35,7 @@ The default `--model` is `parakeet-unified`. `--dictionary` loads a JSON file th
 
 `--format` chooses `text`, `markdown` or `json`. The `json` form wraps `TranscribeJSONPayload` in the success envelope. `--output` creates the parent folder and writes the text there, otherwise the text goes to standard output.
 
-`--summarize` asks the configured summary backend. A failure becomes a warning instead of an error. `--save-meeting` migrates the database, copies the audio into the `meeting-recordings` folder and inserts a meeting with the template id `cli-audio-import`. The title comes from `--title`, else from the file name.
+`--summarize` asks the configured summary backend. A failure becomes a warning instead of an error. `--save-meeting` migrates the database, copies the audio into the `meeting-recordings` folder and inserts a meeting with the template id `cli-audio-import`. A failed copy becomes a warning and the meeting is still inserted. The title comes from `--title`, else from the file name.
 
 ---
 

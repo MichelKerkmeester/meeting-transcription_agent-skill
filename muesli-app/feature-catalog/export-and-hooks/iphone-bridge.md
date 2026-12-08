@@ -23,7 +23,7 @@ The user meets it in Settings, in the "iCloud Sync" section, in the row "Sync wi
 
 `ICloudSyncFlowPolicy.action` picks the button from the bridge state, the enabled flag, the known companion device and the discovery state. The result is one of "Set up sync", "Continue setup", "Connect device", "Sync now", "Reconnect", "Reset", "Try again", "Working…" or "Checking…". "Reconnect" and "Reset" ask for confirmation in an alert before they repair or clear the local sync state.
 
-"Set up sync" and "Continue setup" present `IPhoneBridgeQRCodeSheet` and start `beginIPhoneBridgeDeviceDiscovery`. The sheet holds the QR code built from `IPhoneBridgeLinks.iOSSyncDeepLinkURL` and lists "Same iCloud account", "Text sync only" and "Audio stays local". It also offers "Open iPhone app page" and "Copy setup link", and it closes when a companion device appears.
+"Set up sync" and "Continue setup" present `IPhoneBridgeQRCodeSheet` and start `beginIPhoneBridgeDeviceDiscovery`. In this fork the build signs the app without the iCloud entitlements, so that function turns sync off and returns before discovery starts. The sheet holds the QR code built from `IPhoneBridgeLinks.iOSSyncDeepLinkURL` and lists "Same iCloud account", "Text sync only" and "Audio stays local". It also offers "Open iPhone app page" and "Copy setup link", and it closes when a companion device appears.
 
 Discovery asks for a bridge device refresh every `retryInterval` until `timeout`. When the wait expires, the card states "Couldn't find your device. Open muesli there, then try again."
 

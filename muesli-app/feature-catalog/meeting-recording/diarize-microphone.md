@@ -23,9 +23,9 @@ The user turns it on with the "Identify in-room speakers" toggle in Settings. It
 
 The toggle is declared as `diarize_microphone` and writes `diarizeMicrophoneAudio`. When the flag is set, `setupMicDiarizationRecorderIfNeeded` opens a `PCMChunkRecorder` for a whole-meeting copy of the cleaned microphone audio, and `appendCleanedMicSamplesOnQueue` appends every cleaned block to it. When the flag is off, no such track exists.
 
-After capture stops and the chunks are transcribed, a session with that track reports the `diarizingSpeakers` stage, which the status item shows as "Identifying Speakers". `diarizeRecordedAudio` reads the track window by window through `RecordedAudioDiarizationSession` and returns the `TimedSpeakerSegment` values. The session keeps the result as `micDiarizationSegments` and passes it into the transcript reconciliation.
+After capture stops, a session with that track reports the `diarizingSpeakers` stage, which the status item shows as "Identifying Speakers". `diarizeRecordedAudio` reads the track window by window through `RecordedAudioDiarizationSession` and returns the `TimedSpeakerSegment` values. The session keeps the result as `micDiarizationSegments` and passes it into the transcript reconciliation.
 
-A failed diarization run keeps the single microphone speaker and writes the reason to stderr. The same happens when the diarizer is unavailable, because `diarizeRecordedAudio` throws `DiarizerError` in that case. When several voices remain, `TranscriptFormatter` labels the microphone lines "Local speaker 1" and onward. The meeting diagnostics record the segment count, the speaker counts and the error when the flag is on.
+A failed diarization run keeps the single microphone speaker and writes the reason to stderr. The same happens when the diarizer is unavailable, because `diarizeRecordedAudio` throws `DiarizerError` in that case. When several voices remain, `TranscriptFormatter` labels the microphone lines "Local speaker 1" and onward. The meeting diagnostics record the segment count, the speaker counts and the error when meeting diagnostics are enabled.
 
 ---
 

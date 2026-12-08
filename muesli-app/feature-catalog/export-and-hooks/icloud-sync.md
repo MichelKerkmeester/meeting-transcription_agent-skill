@@ -21,7 +21,7 @@ The user meets it in Settings, in the "iCloud Sync" section, where the app shows
 
 ## 2. HOW IT WORKS
 
-`MuesliICloudSyncEngine` defines the `MuesliSyncZone` zone and the `MuesliTextRecord` and `MuesliBridgeDevice` record types in the container `iCloud.com.mueslihq.muesli`. `prepareForCKSyncEngine` creates the zone when it is missing and resets the stored cloud metadata after a recreated zone. `hasRequiredEntitlement` reads the iCloud container entitlements, and the app turns sync off when they are absent.
+`MuesliICloudSyncEngine` defines the `MuesliSyncZone` zone and the `MuesliTextRecord` and `MuesliBridgeDevice` record types in the container `iCloud.com.mueslihq.muesli`. `prepareForCKSyncEngine` creates the zone when it is missing and resets the stored cloud metadata after a recreated zone. `hasRequiredEntitlement` reads the iCloud container entitlements, and the app turns sync off when they are absent. In this fork the build signs the app without those entitlements, so sync stays off.
 
 The app syncs after a local change and when the user presses "Sync now". `MuesliCKSyncEngine` sends the local text records and applies the remote ones. `ICloudSyncResult` counts the uploaded and downloaded dictations and meetings, and the settings pane shows the last sync time as "Last synced:".
 
@@ -52,7 +52,7 @@ The app syncs after a local change and when the user presses "Sync now". `Muesli
 - Group: Export and hooks
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `export-and-hooks/icloud-sync.md`
-- Origin: upstream
+- Origin: fork-changed (local-build-settings)
 
 Related references:
 - [iphone-bridge.md](iphone-bridge.md) - Pairs a phone or tablet with the same sync

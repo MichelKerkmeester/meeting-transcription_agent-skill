@@ -25,7 +25,7 @@ The model runs inside Muesli rather than in the input method, so the helper that
 
 `CotypistEngine` is an actor. It loads one `ModelContainer` with `LLMModelFactory` and `CleanupHFTokenizerLoader` and holds it for the life of the engine. `complete` feeds the prompt, picks the most likely token at each step and returns a `CotypistCompletion` with the tokens, the stop reason, the reused token count and the time the prompt and the decode took.
 
-Between requests the engine keeps a `CotypistState` cache. It reuses the longest shared prefix of the new prompt, trims the cache when the prompt shrinks and processes only the tokens that are new. `isCurrent` is checked before and during inference, so a request that newer typing has overtaken stops with `CancellationError` instead of holding the model.
+Between requests the engine keeps a `CotypistState` cache. It reuses the longest shared prefix of the new prompt, trims the cache when the prompt shrinks and processes only the tokens that are new, plus the last prompt token, which it always feeds again. `isCurrent` is checked before and during inference, so a request that newer typing has overtaken stops with `CancellationError` instead of holding the model.
 
 When the user paused inside a word the request carries the half-typed word as `heal`. The engine then restricts the first tokens to the entries of `CotypistVocabulary` that `allowed` accepts, so the model finishes the typed word instead of starting a new one. A suggestion never begins with a line break. Generation stops at the first line break. `releaseCachedMemory` gives the cached buffers back to the system once the engine is gone.
 
@@ -53,7 +53,7 @@ When the user paused inside a word the request carries the half-typed word as `h
 | File | Type | Role |
 |---|---|---|
 | `native/muesli-native/tests/muesli-tests/cotypist-shaper-tests.swift` | Automated test | Checks that every model has a pinned, hashed download and that the frequency setting moves the first-word gate |
-| `native/muesli-native/tests/muesli-tests/cotypist-model-comparison-tests.swift` | Automated test | Runs the models over recorded samples when `MUESLI_COTYPIST_COMPARISON_REPORT` is set |
+| `native/muesli-native/tests/muesli-tests/cotypist-model-comparison-tests.swift` | Automated test | When `MUESLI_COTYPIST_COMPARISON_REPORT` is set, runs the models over a synthetic corpus, or over the dictations of `MUESLI_COTYPIST_COMPARISON_DB` |
 
 ---
 

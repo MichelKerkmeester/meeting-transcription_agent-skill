@@ -15,13 +15,13 @@ version: 1.0.0.0
 
 Holding the dictation shortcut records while the key is down, and releasing it stops the take.
 
-The user meets the mode in the "Shortcuts" screen as a switch in the "Dictation" section, next to the "Hold to record, release to transcribe" caption.
+The user meets the mode in the "Shortcuts" screen as a switch in the "Dictation" section, next to a caption that reads "Hold to record, release to transcribe" while the shortcut is not a toggle combination.
 
 ---
 
 ## 2. HOW IT WORKS
 
-While the user holds the shortcut, `HotkeyMonitor` arms the session on key down and starts recording after the activation delay. Releasing the key calls `handleStop`, which ends the audio session and sends the take to transcription. If the key comes up before recording starts, the monitor calls `onCancel` and keeps no take.
+While the user holds the shortcut, `HotkeyMonitor` arms the session on key down and starts recording after the activation delay. Releasing the key calls `handleStop`, which ends the audio session and sends the take to transcription. If the key comes up before recording starts, the monitor calls `onCancel` and keeps no take. With double tap on, a short tap delays that call through `scheduleArmCancel` for the double tap window.
 
 For a key combination, the `pushToTalk` activation ends the session when the chord key or one of its modifiers is released. `finishCombinationPushToTalk` calls `onStop` after recording started and `onCancel` when the take was only prepared.
 

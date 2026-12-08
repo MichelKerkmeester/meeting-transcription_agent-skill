@@ -21,7 +21,7 @@ The user meets the updater in the application menu, in the menu bar icon menu an
 
 ## 2. HOW IT WORKS
 
-At launch `AppDelegate` reads `SUFeedURL` from its Info.plist. When the key is present and not empty, the app creates `SPUStandardUpdaterController` with `SparkleUpdateDelegate` as the updater and user-driver delegate. When no feed is configured, the app leaves the updater unset.
+At launch `AppDelegate` reads `SUFeedURL` from its Info.plist. When the key is present and not empty, the app creates `SPUStandardUpdaterController` with `SparkleUpdateDelegate` as the updater and user-driver delegate. When no feed is configured, the app leaves the updater unset. In this fork the build writes an empty `SUFeedURL`, so the app creates no updater and "Check for Updates…" stays disabled.
 
 The application menu and the menu bar icon menu offer "Check for Updates…". The item is enabled only when `updaterController` exists. Choosing it calls `checkForUpdates`, which waits for menu tracking to end through `afterMenuTracking` and then calls `updaterController.checkForUpdates(nil)`.
 
@@ -55,7 +55,7 @@ The application menu and the menu bar icon menu offer "Check for Updates…". Th
 - Group: App shell
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `app-shell/updates.md`
-- Origin: upstream
+- Origin: fork-changed (local-build-settings)
 
 Related references:
 - [about-screen.md](about-screen.md) - Shows the update status banner

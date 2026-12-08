@@ -29,7 +29,7 @@ The window is titled "Manage Templates" and lists each custom template with its 
 
 ### Import and export
 
-"Import" opens a file panel titled "Import muesli Templates" and accepts one JSON file. "Export" writes `muesli-templates.json`. `CustomMeetingTemplateCodec` writes a plain array of name, prompt and icon with no ids, and it reads either that array or a config object that holds a `custom_meeting_templates` list. The import merges by a lowercased name. A new name gets a fresh id. A known name with a different prompt or icon is replaced. The result appears in an alert titled "Templates" with the added, updated and skipped counts. An import that starts while another one runs is refused.
+"Import" opens a file panel titled "Import muesli Templates" and accepts one JSON file. "Export" opens a save panel that suggests the name `muesli-templates.json` and writes the chosen file. `CustomMeetingTemplateCodec` writes a plain array of name, prompt and icon with no ids, and it reads either that array or a config object that holds a `custom_meeting_templates` list. The import merges by a lowercased name. A new name gets a fresh id. A known name with a different prompt or icon is replaced. The result appears in an alert titled "Templates". It states the added, updated and skipped counts when the import added or updated a template, and a plain message otherwise. An import that starts while another one runs is refused.
 
 ---
 

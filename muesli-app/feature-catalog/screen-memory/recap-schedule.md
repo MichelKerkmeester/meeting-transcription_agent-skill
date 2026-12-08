@@ -23,7 +23,7 @@ You set it in the recap settings under "Automatic recap" and "Generate at".
 
 ### Schedule
 
-`TimeTurnerDailySchedule` applies only when `timeTurnerEnabled` is on, `recapSchedule` is "previous" or "today" and the local hour has reached `recapScheduleHour`. It resolves the target to the start of the previous day or the current day and builds a slot key from that day, the schedule and the hour.
+`TimeTurnerDailySchedule` applies only when `timeTurnerEnabled` is on, `recapSchedule` is "previous" or "today" and the local hour has reached `recapScheduleHour`. It resolves the target to the start of the previous day or the current day and builds a slot key from the current day, the schedule and the hour.
 
 ### Clock
 

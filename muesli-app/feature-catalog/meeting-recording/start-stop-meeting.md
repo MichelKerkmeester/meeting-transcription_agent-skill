@@ -31,7 +31,7 @@ A failed stage requests a stop with the error. A start that passes the 20 second
 
 ### Stop
 
-Stopping sets the phase to `stopping`. The microphone and the system audio driver stop independently. `MeetingCaptureShutdown` applies a 12 second deadline through `stop`. When both drivers return, `onQuiesced` sets the phase to `stopped`. The controller then transcribes the captured audio and persists the meeting.
+Stopping sets the phase to `stopping`. The microphone and the system audio driver stop independently. `MeetingCaptureShutdown` applies a 12 second deadline through `stop`. When both drivers return, `onQuiesced` sets the phase to `stopped`. The stop continues when the drivers have returned or the deadline has passed, and the controller then transcribes the captured audio and persists the meeting.
 
 ---
 

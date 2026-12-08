@@ -27,7 +27,7 @@ You start one from the Vidshots screen, from the Vidshot section in Experimental
 
 ### Record
 
-While the capture runs, the app writes `recording.mp4`, `narration.wav` and `events.jsonl` inside a bundle owned by `FeedbackCaptureStore`. `FeedbackCaptureAttempt` records the first video frame and the first microphone sample, then aligns their clocks. The recording indicator shows "Preparing Vidshot" and then the elapsed time.
+While the capture runs, the app writes `recording.mp4`, `narration.wav` and `events.jsonl` inside a bundle owned by `FeedbackCaptureStore`. `FeedbackCaptureAttempt` records the first video frame and the microphone start frame, taken at the start signal or at the first sample block, then aligns their clocks. The recording indicator shows "Preparing Vidshot" and then the elapsed time.
 
 ### Finish
 

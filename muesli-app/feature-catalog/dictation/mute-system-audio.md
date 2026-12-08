@@ -25,7 +25,7 @@ Settings lists "Mute system audio during dictation", which writes `muteSystemAud
 
 `duckCurrentDefaultDevice` sets muted on each output element that it reads as unmuted and keeps the previous value in a `DeviceSnapshot`. When no element could be muted, it sets the volumes to zero instead and keeps those values. `ensureCurrentDefaultDucked` repeats the work when the default device changes during the session.
 
-`restoreDictationDucking` writes the stored values back. It delays the restore by the default `stabilizationTimeout` of 0.5 seconds and polls every `stabilizationPollInterval` of 0.05 seconds while the default device reports a changed sample rate. A value is restored only when the element is still muted, or still at zero, so a change the user made during the dictation stays.
+`restoreDictationDucking` writes the stored values back. It restores at once when the default device reports its earlier sample rate. While the device reports a changed rate it polls every `stabilizationPollInterval` of 0.05 seconds, for at most the default `stabilizationTimeout` of 0.5 seconds. A value is restored only when the element is still muted, or still at zero, so a change the user made during the dictation stays.
 
 ---
 

@@ -21,7 +21,7 @@ The row sits in the "Meeting Summaries" section of Settings. The menu bar offers
 
 ## 2. HOW IT WORKS
 
-The "Summary backend" row uses the `summary_source` control. Its menu comes from `selectable`, which leaves out Claude Code when muesli cannot find the executable.
+The "Summary backend" row uses the `summary_source` control. Its menu comes from `selectable`, which leaves out Claude Code when muesli cannot find the executable and Claude Code is not the selected backend.
 
 The choice is stored in `meetingSummaryBackend`. The backend lookup in `MeetingSummaryBackendOption` returns ChatGPT when the value is empty or unknown. `summaryConfiguration` copies the config with another backend and model for one request without changing the saved default.
 

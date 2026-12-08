@@ -25,7 +25,7 @@ The switch writes `enableBufferedLiveDictation`. It is available for the local p
 
 Recognition sends `BufferedTranscriptionUpdate` values to the `offer` method of `BufferedDictationPreviewDelivery`. The delivery keeps only the newest pending update, sends one write at a time and passes committed text with an empty tail, so a revised hypothesis never rewrites visible text. `close` drops pending previews.
 
-When the user stops, `finishStandardDictationStop` closes the delivery and `deliver` from `BufferedDictationFinalizer` writes the final transcript through the same target. If that write fails, the app saves the transcript to History and warns that live insertion stopped. When no supported target exists, the app reports that live updates are unavailable and uses the normal paste path.
+When the user stops, `finishStandardDictationStop` closes the delivery and `deliver` from `BufferedDictationFinalizer` writes the final transcript through the same target. If that write fails, the app saves the transcript to History and warns that live insertion stopped. When the save fails as well, or the privacy setting does not permit it, an alert shows the text instead. When no supported target exists, the app reports that live updates are unavailable and uses the normal paste path.
 
 ---
 

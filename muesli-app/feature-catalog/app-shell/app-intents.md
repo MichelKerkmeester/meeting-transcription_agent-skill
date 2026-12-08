@@ -24,7 +24,7 @@ A user adds the actions to a shortcut or runs them with Siri. The read actions a
 
 ### The actions
 
-`MuesliAppShortcuts` declares the actions the Shortcuts app lists for muesli: "Start Dictation", "Stop Dictation", "Start Meeting Recording", "Stop Meeting Recording", "Get Last Dictation" and "Get Last Meeting Notes". Each action carries a spoken phrase built on `applicationName`, such as "Start dictation in muesli", and a system image for the Shortcuts app.
+`MuesliAppShortcuts` declares the actions the Shortcuts app lists for muesli: "Start Dictation", "Stop Dictation", "Start Meeting Recording", "Stop Meeting Recording", "Get Last Dictation" and "Get Last Meeting Notes". Each action carries a spoken phrase built on `applicationName`, such as "Start dictation in muesli", and a system image for the Shortcuts app. In this fork the build makes the app without the App Intents metadata file, which the build script names as what lets the Shortcuts app, Siri and Spotlight find the actions.
 
 ### Capture actions
 

@@ -29,7 +29,7 @@ The library tools run only in a general chat. `execute` checks `permitsLibrary` 
 
 ### Document tools
 
-Attached files use a separate tool set. `read_document` returns metadata when page is null and otherwise returns text or OCR for a page range. `search_document` finds a literal phrase from a start page, and `render_document_page` returns a page image when the selected model accepts images. Each call takes a `document_id` issued in the attachment manifest. The tools never accept a path or a URL from the model.
+Attached files use a separate tool set. `read_document` returns metadata when page is null and otherwise returns text or OCR for a page range. `search_document` finds a literal phrase from a start page, and `render_document_page` returns a page image when the summary backend is ChatGPT, OpenAI, OpenRouter or Anthropic. Each call takes a `document_id` issued in the attachment manifest. The tools never accept a path or a URL from the model.
 
 ---
 

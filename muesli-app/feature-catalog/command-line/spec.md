@@ -25,7 +25,7 @@ A caller reads it before running a command. The CLI also points at it in the fix
 
 The entries come from `MuesliCLI.specPayload()`. In this fork the list also holds `meetings search`. Running `muesli-cli` with no subcommand reaches `MuesliCLI.run()` and prints the same payload under the command name `muesli-cli`.
 
-When a caller passes an argument that the parser rejects, `MuesliCLI.exit(withError:)` prints a failure envelope. Its `fix` field tells the caller to run `muesli-cli spec`, except for a rejection under `captures`, which prints an input error of its own.
+When a caller passes an argument that the parser rejects, `MuesliCLI.exit(withError:)` prints a failure envelope. Its `fix` field tells the caller to run `muesli-cli spec`, except for a rejection under `captures list`, `get`, `frames` or `zoom`, which prints an input error of its own.
 
 ---
 

@@ -21,7 +21,7 @@ In this fork, a failure of system audio speaker labeling is written to stderr an
 
 ## 2. HOW IT WORKS
 
-After capture stops, the meeting session hands the system audio file to `diarizeSystemAudio`. When that call throws, the session writes `[meeting] system diarization failed: ` with the privacy description of the error to stderr and calls `MeetingSessionDiagnostics.recordSystemDiarizationFailure`. With no diarization segments the transcript formatter labels every remote line "Others", so the log line is the only trace of the reason.
+After capture stops, the meeting session hands the system audio file to `diarizeSystemAudio`. When that call throws, the session writes `[meeting] system diarization failed: ` with the privacy description of the error to stderr and calls `MeetingSessionDiagnostics.recordSystemDiarizationFailure`. With no diarization segments the transcript formatter labels every remote line "Others", so the stderr line and the log line are the only traces of the reason.
 
 `recordSystemDiarizationFailure` flattens a multi-line description into one line, prefixes the ISO 8601 time and the text `system diarization failed: `, and appends the line to `meeting-diarization-failures.log` in the support folder. `systemDiarizationFailureLogName` holds that file name and `AppIdentity.supportDirectoryURL` is the default folder. The function creates the folder and the file when they are missing.
 

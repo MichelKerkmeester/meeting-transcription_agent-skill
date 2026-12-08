@@ -21,7 +21,7 @@ The user reaches it by selecting a row on the "Meetings" screen.
 
 ## 2. HOW IT WORKS
 
-The header shows the title in `MarqueeTitleTextField` and a metadata line with the start time. The line also shows the word count unless the meeting is recording or processing and the duration for a meeting that is neither in progress nor a Granola import. A folder pill opens the folder menu and the people control summarizes the attached people. When the meeting has a screen recording, the media area shows it in a player with transport controls. The back button reads "Back to Meetings" when the meeting was opened from the browser.
+The header shows the title in `MarqueeTitleTextField` and a metadata line with the start time. Outside the compact quick notes header the line also shows the word count unless the meeting is recording or processing. It shows the duration for a meeting that is neither in progress nor a Granola import. A folder pill opens the folder menu and the people control summarizes the attached people. When the meeting has a screen recording, the media area shows it in a player with transport controls. The back button reads "Back to Meetings" when the meeting was opened from the browser.
 
 A segmented picker switches between "Notes" and "Transcript" through `MeetingDocumentMode`. `defaultDocumentMode` returns notes for note-only, recording, processing and failed meetings. For a completed Granola import it returns notes when the manual notes or the formatted notes hold text. For any other completed meeting it returns notes when the meeting has structured notes. It returns transcript otherwise. Notes render through `MeetingNotesView` and the transcript renders as speaker bubbles.
 

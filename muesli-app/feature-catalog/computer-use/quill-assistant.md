@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 The Quill assistant window shows the answer below the notch with the spoken question, a Copy button and a Follow up button.
 
-The user meets it after a Quill turn ends with an answer or a report about the paste. The window stays until the user starts a new conversation or dismisses the answer.
+The user meets it after a Quill turn ends with an answer or a report about the paste. The window stays until the user starts a new conversation or dismisses the answer, or until the notch shows another state.
 
 ---
 
@@ -25,7 +25,7 @@ The user meets it after a Quill turn ends with an answer or a report about the p
 
 `completeQuillAssistant` adds the turn to `QuillAssistantConversation`, writes the history entry and calls `showQuillAnswer` with the response and the question. The notch opens a panel titled "Quill" with the detail "Response" and hosts `QuillAssistantView` beneath the notch.
 
-`QuillAssistantView` scrolls `QuillAssistantContent`. That content shows the question as a caption and renders the answer through `AIResponse` with text selection enabled. `QuillAssistantLayout` measures the content in a hosting view. `height` keeps the panel between a minimum height and the maximum that the notch passes in.
+`QuillAssistantView` scrolls `QuillAssistantContent`. That content shows the question as a caption when it is not empty and renders the answer through `AIResponse` with text selection enabled. `QuillAssistantLayout` measures the content in a hosting view. `height` keeps the panel between a minimum height and the maximum that the notch passes in.
 
 ### Actions
 

@@ -21,7 +21,7 @@ A user reaches it under "App Formatting" in the "Dictations" settings pane, or t
 
 ## 2. HOW IT WORKS
 
-The section opens with the line "Set a writing style for each app." and lists one expandable row per app that has a rule. The row shows the app icon, its name and the name of the template it follows, or "Custom". Expanding a row shows the "Template" menu, a "Preview" of `DictationFormattingTemplate.previewText` in the chosen style and a "Customize style" group with "Capitalization" and "Final period". The note under that group reads "Lowercase includes names, acronyms and links." and "Removing the final period keeps other punctuation."
+The section opens with the line "Set a writing style for each app." and lists one expandable row per app whose rule changes the text or whose row is expanded. The row shows the app icon, its name and the name of the template it follows, or "Custom". Expanding a row shows the "Template" menu, a "Preview" of `DictationFormattingTemplate.previewText` in the chosen style and a "Customize style" group with "Capitalization" and "Final period". The note under that group reads "Lowercase includes names, acronyms and links." and "Removing the final period keeps other punctuation."
 
 "Add App…" opens a panel that accepts an application bundle. `addDictationFormattingApp` stores the bundle id and display name. The "Most-used apps" list ranks the apps that appear in recent dictation usage and marks a messaging app with a hint to try lowercase chat. A row offers "Customize" and a dismiss button that hides the suggestion for that app. "Remove App" deletes the rule.
 

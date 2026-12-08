@@ -25,7 +25,7 @@ The manager opens as a sheet from the "Manage Presets…" button under the "Clea
 
 The sheet is titled "Manage Cleanup Presets" and carries the line "Create reusable prompts for local and cloud dictation cleanup." It lists "Built-in Presets" and "Custom Presets". `TranscriptCleanupPrompts.builtIns` holds "Default Cleanup", which carries `PostProcessorOption.defaultSystemPrompt`. The active preset is marked "Active".
 
-A built-in row offers "Use" and "Duplicate". A custom row offers "Use", "Edit" and "Delete". "New preset" opens an editor with a "Name" field and a "Prompt" field. Saving refuses an empty name, a name that repeats another preset and an empty prompt. "Duplicate" seeds the editor with the source prompt and a numbered copy of its name, counting up until the name is free.
+A built-in row offers "Use" and "Duplicate". A custom row offers "Use", "Edit" and "Delete". "New preset" opens an editor with a "Name" field and a "Prompt" field. Saving refuses an empty name, a name that repeats another preset and an empty prompt. "Duplicate" seeds the editor with the source prompt and a numbered copy of its name, counting up to 99 until the name is free.
 
 ### What saving changes
 

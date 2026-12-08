@@ -23,7 +23,7 @@ The user meets it on the "Meetings" screen through the "Import" menu, which offe
 
 The user picks "Choose ZIP or CSV…" and selects files. `GranolaImport.read` accepts CSV and ZIP files, limits the input to `maximumBytes`, limits the uncompressed CSV to the same total and stops after `maximumMeetings`. For a ZIP it reads the archive directory first and rejects a damaged, encrypted or unsupported archive.
 
-The sheet previews the parsed records, and its import button states how many meetings it will import. `importGranolaMeetings` then calls `importGranola` on a `DictationStore`, refreshes the app state and schedules an iCloud sync when at least one meeting arrived.
+The sheet previews the parsed records, and its import button states the number of parsed records, which can include documents the import then skips. `importGranolaMeetings` then calls `importGranola` on a `DictationStore`, refreshes the app state and schedules an iCloud sync when at least one meeting arrived.
 
 A CSV must carry the expected Granola header. The parser requires `document_id`, `user_email`, `document_title`, `workspace_name`, `document_created`, `summary`, `notes` and `transcript`, and a row with no summary, notes or transcript fails the file. Imported meetings land in a folder named "Granola". A document whose `syncIdentity` is already stored is skipped, and the report counts the imported and skipped records.
 

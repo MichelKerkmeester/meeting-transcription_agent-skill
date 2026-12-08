@@ -22,7 +22,7 @@ A person who speaks on a call meets it as one of the signals behind a detected m
 
 `MicrophoneActivityMonitor` holds one `MicrophoneActivitySnapshot` with `deviceID`, `isActive` and `isMuted`. It calls `onActivityChanged` after each update. `start()` and `stop()` hand the work to a serial queue. A generation counter drops a snapshot that arrives after a stop.
 
-`CoreAudioMicrophoneActivityObserver` reads the device from `kAudioHardwarePropertyDefaultInputDevice`, adds a listener for `kAudioDevicePropertyDeviceIsRunningSomewhere` and reinstalls the listener when the default device changes. A failed registration is written to stderr and leaves `isActive` empty rather than false. `isMuted` is filled only when the observer is created with `observesMute`. `MicrophoneActivityMonitor` creates its observer without that flag.
+`CoreAudioMicrophoneActivityObserver` reads the device from `kAudioHardwarePropertyDefaultInputDevice`, adds a listener for `kAudioDevicePropertyDeviceIsRunningSomewhere` and reinstalls the listener when the default device changes. A failed registration of that listener is written to stderr and leaves `isActive` empty rather than false. `isMuted` is filled only when the observer is created with `observesMute`. `MicrophoneActivityMonitor` creates its observer without that flag.
 
 The flag is one input, not a detection of its own. `MeetingMediaSignalFilter` drops the microphone while muesli is the app that owns it. `MeetingDetector` then needs a second signal, such as a calendar event, a frontmost app or a known meeting app, before it reports a meeting.
 

@@ -23,7 +23,7 @@ A caller runs it before a read command to learn which library that command will 
 
 `muesli-cli info` builds a `CLIContext` from the global options and prints one JSON success envelope through `emitSuccess`. The `Payload` holds `supportDirectory`, `databasePath`, `databaseExists`, `appBundlePath`, `executablePath` and `schemaVersion`.
 
-`CLIContext` resolves the paths in a fixed order. `--db-path` wins first, then `--support-dir`, then `MUESLI_DB_PATH`, then `MUESLI_SUPPORT_DIR`. With none of them set it uses the default support folder that `MuesliPaths.defaultSupportDirectoryURL()` returns. The database file is `muesli.db` inside the support folder.
+`CLIContext` resolves the paths in a fixed order. `--db-path` wins first, then `--support-dir`, then `MUESLI_DB_PATH`, then `MUESLI_SUPPORT_DIR`. With none of them set it uses the default support folder that `MuesliPaths.defaultSupportDirectoryURL()` returns. Without a database path the database file is `muesli.db` inside the support folder.
 
 `appBundlePath()` walks the executable path for a `Contents` component and returns the enclosing `.app` path. When it finds none it returns `/Applications/Muesli.app` if that folder exists and nil if not, so the payload can lack `appBundlePath`.
 

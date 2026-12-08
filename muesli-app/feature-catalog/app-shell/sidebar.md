@@ -23,7 +23,7 @@ A person uses it inside the dashboard window. It can collapse to a narrow rail o
 
 The expanded sidebar shows the "muesli" name and a greeting when `userName` is set, then a "Search…" button that opens the global search panel with "⌘F". The row list comes from `SidebarOrder.tabs` with the saved order. Footer rows open "Models", "Shortcuts", "Settings" and "About". A compact appearance control sits at the bottom.
 
-The "Meetings" row expands a folder tree. "All Meetings" sits above the folders, and each folder shows its meeting count and a disclosure chevron for subfolders. The plus button creates a folder named "New Folder" and opens its rename field. A folder context menu offers "New Subfolder", "Rename", "Move to Top Level" and "Delete".
+The "Meetings" row expands a folder tree. "All Meetings" sits above the folders, and each folder shows its meeting count and a disclosure chevron for subfolders. The plus button creates a folder named "New Folder" and opens its rename field. A folder context menu offers "New Subfolder", "Rename" and "Delete", plus "Move to Top Level" on a subfolder.
 
 Selecting a row sets `appState.selectedTab`. Timeline, Meetings and Chat route through controller methods such as `showTimelineHome`, `showMeetingsHome` and `showMeetingChatIndex`. `SidebarToggleButton` collapses the sidebar to an icon rail, which keeps the screen icons and the search button.
 

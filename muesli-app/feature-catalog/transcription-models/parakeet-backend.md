@@ -25,7 +25,7 @@ The `loadModels` method on `FluidAudioTranscriber` keeps one loaded model per tr
 
 `FluidAudioModel.modelID` maps an `AsrModelVersion` to a catalog entry: `.v2` gives `BackendOption.parakeetEnglish`, `.redux` gives `BackendOption.parakeetRedux` and `.v3` gives `BackendOption.parakeetMultilingual`. `FluidAudioModel.plan` returns the matching `ManagedASRModelPlans` plan, which `ManagedASRModelDownloader.loadValidated` downloads and checks before the model loads. `ParakeetRuntimePolicy.encoderComputeUnits` picks the encoder compute units per model, and `ParakeetRuntimePolicy.requiresMacOS15` rejects a model on an older macOS with `TranscriberError.requiresMacOS15`.
 
-`transcribe` takes a decode permit, so only one decode runs at a time, and the optional language code reaches the joint decoder. `transcribePreview` passes `allowDownload: false`, so a live caption window restores an installed model and never downloads one. In the "Models" screen the "Parakeet Family" card has a "Variant" menu with "Parakeet Unified", "Parakeet v3", "Parakeet Redux" and "Parakeet v2", plus a "Language" menu that filters the writing script.
+`transcribe` takes a decode permit, so only one decode runs at a time, and the optional language code reaches the joint decoder. `transcribePreview` passes `allowDownload: false`, so a live caption window restores an installed model and never downloads one. In the "Models" screen the "Parakeet Family" card has a "Variant" menu with "Parakeet Unified", "Parakeet v3", "Parakeet Redux" and "Parakeet v2", plus a "Language" menu that filters the writing script and that Parakeet v2 ignores.
 
 ---
 

@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 The templates manager exports custom meeting templates to a JSON file and imports them back into the template list.
 
-In this fork, the templates manager writes custom meeting templates to a JSON file and reads them back. A user finds the "Import" and "Export" actions in the "Manage Templates" window.
+In this fork, the templates manager writes custom meeting templates to a JSON file and reads them back. A user finds the "Import" and "Export" actions in the "Manage Templates" sheet.
 
 ---
 

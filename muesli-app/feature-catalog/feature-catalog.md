@@ -356,7 +356,7 @@ See [`transcription-models/models-page.md`](transcription-models/models-page.md)
 
 #### Description
 
-The model download coordinator transfers the files of a model manifest and reports phase, byte and rate progress while it validates each file.
+The model download coordinator transfers the files of a model manifest, reports phase, byte and rate progress and validates each file.
 
 #### Current Reality
 
@@ -2928,7 +2928,7 @@ iCloud sync keeps dictations and meetings in the user's private iCloud database 
 
 #### Current Reality
 
-Upstream feature. It starts at `MuesliICloudSyncEngine` in `muesli-icloud-sync-engine.swift`.
+Upstream feature that the fork feature `local-build-settings` changed. It starts at `MuesliICloudSyncEngine` in `muesli-icloud-sync-engine.swift`.
 
 #### Source Files
 
@@ -3022,7 +3022,7 @@ See [`command-line/model-terms.md`](command-line/model-terms.md) for full implem
 
 #### Description
 
-The transcribe command turns a local audio file into text with a bundled local model and prints text, Markdown or JSON.
+The transcribe command turns a local audio file into text with a local model and prints text, Markdown or JSON.
 
 #### Current Reality
 
@@ -3556,7 +3556,7 @@ The app checks for application updates through Sparkle and installs a chosen upd
 
 #### Current Reality
 
-Upstream feature. It starts at `SparkleUpdateDelegate` in `app-delegate.swift`.
+Upstream feature that the fork feature `local-build-settings` changed. It starts at `SparkleUpdateDelegate` in `app-delegate.swift`.
 
 #### Source Files
 
@@ -3766,3 +3766,5 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `dictionary-sort-filter-tags` | [Dictionary search, sort and filters](dictionary/dictionary-search-sort.md) | fork-added |
 | `dictionary-sort-filter-tags` | [Dictionary tags](dictionary/dictionary-tags.md) | fork-added |
 | `dictionary-sort-filter-tags` | [Dictionary bulk actions](dictionary/dictionary-bulk-actions.md) | fork-added |
+| `local-build-settings` | [iCloud sync](export-and-hooks/icloud-sync.md) | fork-changed |
+| `local-build-settings` | [App updates](app-shell/updates.md) | fork-changed |

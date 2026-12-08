@@ -25,7 +25,7 @@ A caller uses it to gather evidence for a question about past work without askin
 
 `sources` takes a comma-separated list from `meetings`, `dictations`, `commands`, `quill`, `cotypist`, `chat` and `vidshots`. Leaving it empty returns screen history alone. An unknown source name fails with an input error.
 
-Screen history is read from the `visual-memory` folder under the support directory, and only when `catalog.sqlite` exists inside it. An absent catalog counts as empty history. The command reads the local database and the screen catalog and makes no model call.
+Screen history is read from the `visual-memory` folder under the support directory, and only when `catalog.sqlite` exists inside it. An absent catalog counts as empty history. The command reads only the local database and the screen catalog, each when a chosen source needs it, and makes no model call.
 
 The payload holds `from`, `until`, `captures`, `meetings`, `history` and `coverage`. `coverage` states that the result is partial and not exhaustive history. `MuesliHistoryAccess` rechecks every returned source in `sample` before it answers, and a changed source raises `GlobalSearchError.changedSources`.
 
@@ -37,7 +37,7 @@ The payload holds `from`, `until`, `captures`, `meetings`, `history` and `covera
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/history-command.swift` | Handler | line 21: HistorySample declares the interval options, the source list and the payload |
+| `native/muesli-native/sources/muesli-cli/history-command.swift` | Handler | line 21: HistorySample declares the interval options and the source list and prints the history packet |
 | `native/muesli-native/sources/muesli-core/muesli-history-access.swift` | Shared | Buckets the interval, retrieves meetings and revalidates every source |
 | `native/muesli-native/sources/muesli-core/muesli-history-reader.swift` | Shared | Reads each optional source class over the interval |
 | `native/muesli-native/sources/muesli-core/muesli-history-kind.swift` | Shared | Declares the accepted source names |

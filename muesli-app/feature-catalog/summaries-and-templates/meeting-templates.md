@@ -31,7 +31,7 @@ A user picks a template in the template menu of a recording meeting, or sets a d
 
 ### Where the prompt goes
 
-`summaryInstructions` closes the system prompt with "Follow this note template exactly:" and the template prompt, so the model receives the sections of the template as its instructions. A recording meeting shows a menu whose label reads "Template:" followed by the template name, with "Built-in Templates" and "Custom Templates" sections and a "Manage Templates…" action. The default setting with the `meeting_template` id offers the auto template, the built-in templates and the custom templates.
+`summaryInstructions` closes the system prompt with "Follow this note template exactly:" and the template prompt, so the model receives the sections of the template as its instructions. A recording meeting shows a menu whose label reads "Template:" followed by the template name, with a "Built-in Templates" section, a "Custom Templates" section when custom templates exist and a "Manage Templates…" action. The default setting with the `meeting_template` id offers the auto template, the built-in templates and the custom templates.
 
 ---
 

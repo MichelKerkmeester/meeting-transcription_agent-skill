@@ -31,7 +31,7 @@ At stop, `mergedResumeResult` joins the earlier transcript and the new one with 
 
 ### Edge cases
 
-`combinedResumeVisualContext` keeps the newest part within `combinedVisualContextLimit` characters. Discarding a resumed recording calls `restoreResumedMeetingIfNeeded`, which returns the meeting to its completed state instead of deleting it.
+`combinedResumeVisualContext` joins the earlier and the new context and keeps the newest `combinedVisualContextLimit` characters of the joined text. With only one of the two it returns that one uncut. Discarding a resumed recording calls `restoreResumedMeetingIfNeeded`, which returns the meeting to its completed state instead of deleting it.
 
 ---
 

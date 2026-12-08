@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 When a meeting audio chunk reaches its maximum length during speech, the cut waits for the end of speech before it rotates.
 
-In this fork, the forced audio chunk cut waits for the end of speech so it splits no word. A user does not operate it. It decides where a long meeting chunk ends, so a new live transcript segment does not start in the middle of a spoken word.
+In this fork, the forced audio chunk cut waits for the end of speech, for at most `hardLimitExtension` more, so it rarely splits a word. A user does not operate it. It decides where a long meeting chunk ends, so a new live transcript segment does not start in the middle of a spoken word.
 
 ---
 

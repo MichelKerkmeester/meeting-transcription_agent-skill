@@ -16,7 +16,7 @@ version: 1.0.0.0
 
 The search results view shows dictation and meeting matches in two tabs and opens a meeting from its row.
 
-The dashboard shows the view in place of the selected tab while a search query is active. A person reviews the matches, copies a dictation or opens a meeting.
+The dashboard shows the view in place of the selected tab while a search query is active. A person reviews the matches, copies a dictation or opens a meeting. An opened meeting shows its detail page while the query stays active.
 
 ---
 
@@ -32,7 +32,7 @@ The header holds the two tabs "Dictations" and "Meetings" with a count badge on 
 
 A dictation row shows the start time and up to three lines of the raw text with the query highlighted. `snippetText` starts 60 characters before the first case-insensitive match and ends 60 characters after it. A text without a match shows its first 120 characters. Hovering reveals copy buttons, and a click copies the raw text. A dictation with a computer use trace also offers a trace copy button.
 
-A meeting row shows the title, the start time and the duration, plus a two-line snippet from the formatted notes or the raw transcript. A click calls `showMeetingDocument`.
+A meeting row shows the title, the start time and the duration, plus a two-line snippet from the formatted notes or the raw transcript when one of them holds the query. A click calls `showMeetingDocument`.
 
 ---
 

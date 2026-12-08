@@ -23,7 +23,7 @@ The sheet can appear after a diagnostic incident. The "Report a Problem" action 
 
 `DiagnosticIncidentReporter` creates a `DiagnosticIncident` in `record`, sends its telemetry and sets `pendingDiagnosticIncident` when automatic prompts are enabled and the incident kind was not prompted that day. The dashboard presents `DiagnosticIncidentReportView` as a sheet for that value.
 
-The sheet shows "Diagnostic Failure Detected" for an automatic incident and "Report a Problem" for a manual one. It lists "Failure", "Stage", "Model", "Error" and "Meaning" rows, then the issue body in a scroll view. The privacy note says only allowlisted categories and a random incident ID are included.
+The sheet shows "Diagnostic Failure Detected" for an automatic incident and "Report a Problem" for a manual one. For an automatic incident it lists "Failure", "Stage", "Model", "Error" and "Meaning" rows. The issue body follows in a scroll view. The privacy note says only allowlisted categories and a random incident ID are included.
 
 The buttons are "Not Now" and "Open GitHub Issue". "Open GitHub Issue" calls `openDiagnosticIncidentIssue`, which opens `githubIssueURL` or the fallback URL. The "About" screen also has a "Report a Problem" action and an "Automatic issue reporting prompts" toggle.
 
