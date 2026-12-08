@@ -1,4 +1,5 @@
 native/AIElementsSwift/Package.swift
+native/MuesliNative/Package.swift
 native/MuesliNative/Sources/MuesliCLI/MuesliCLI.swift
 native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift
 native/MuesliNative/Sources/MuesliCore/CustomWordMatcher.swift

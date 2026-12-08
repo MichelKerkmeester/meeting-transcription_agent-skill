@@ -53,6 +53,7 @@ let package = Package(
             name: "MuesliCore",
             dependencies: [.product(name: "ZIPFoundation", package: "ZIPFoundation")],
             path: "sources/muesli-core",
+            exclude: ["README.md", "qwen3-asr/README.md"],
             resources: [.copy("resources/ZIPFoundation-LICENSE.txt"), .copy("resources/med-asr"), .copy("resources/skills")],
             linkerSettings: [
                 .linkedLibrary("sqlite3"),
@@ -84,6 +85,7 @@ let package = Package(
                 "LocalVQEBridge",
             ],
             path: "sources/muesli-native-app",
+            exclude: ["README.md"],
             resources: [.copy("resources/fonts"), .copy("resources/licenses"), .copy("resources/muesli-export-logo.png"), .copy("resources/granola-export-guide.png"), .copy("resources/recording-announcement.aiff")],
             linkerSettings: [
                 .linkedLibrary("sqlite3"),
@@ -102,6 +104,7 @@ let package = Package(
                 "MuesliNativeApp",
             ],
             path: "sources/muesli-native-app-shell",
+            exclude: ["README.md", "app-intents/README.md"],
             swiftSettings: [
                 .unsafeFlags(["-parse-as-library"]),
             ]
@@ -116,6 +119,7 @@ let package = Package(
                 .product(name: "WhisperKit", package: "WhisperKit"),
             ],
             path: "sources/muesli-cli",
+            exclude: ["README.md"],
             // The shared app runtimes add framework dependencies. Xcode app
             // packaging places them beside Resources, rather than the CLI.
             linkerSettings: [
@@ -125,6 +129,7 @@ let package = Package(
         .target(
             name: "AudioGraphExceptionBridge",
             path: "sources/audio-graph-exception-bridge",
+            exclude: ["README.md"],
             publicHeadersPath: "include",
             linkerSettings: [
                 .linkedFramework("AudioToolbox"),
@@ -134,11 +139,13 @@ let package = Package(
         .target(
             name: "LocalVQEBridge",
             path: "sources/local-vqe-bridge",
+            exclude: ["README.md"],
             publicHeadersPath: "include"
         ),
         .target(
             name: "AudioGraphTestSupport",
             path: "tests/audio-graph-test-support",
+            exclude: ["README.md"],
             publicHeadersPath: "include"
         ),
         // Native E-series audio encoder, with separate opt-in reference-parity tests.
@@ -146,11 +153,12 @@ let package = Package(
                 dependencies: [.product(name: "MLX", package: "mlx-swift")],
                 path: "sources/gemma-audio-evaluation", exclude: ["README.md"], resources: [.copy("LICENSE")]),
         .testTarget(name: "GemmaAudioEvaluationTests", dependencies: ["GemmaAudioEvaluation"],
-                    path: "tests/gemma-audio-evaluation-tests"),
+                    path: "tests/gemma-audio-evaluation-tests", exclude: ["README.md"]),
         .testTarget(
             name: "MuesliTests",
             dependencies: ["GemmaAudioEvaluation", .product(name: "MLXNN", package: "mlx-swift"), "MuesliNativeApp", "MuesliLLM", "MuesliCore", "MuesliCLI", "AudioGraphExceptionBridge", "AudioGraphTestSupport", "LocalVQEBridge", .product(name: "ZIPFoundation", package: "ZIPFoundation")],
             path: "tests/muesli-tests",
+            exclude: ["README.md"],
             sources: cleanupEvaluationOnly ? ["backend-tests.swift", "muesli-cleanup-v2-tests.swift", "quil-transformation-tests.swift", "computer-use-local-planner-benchmark-tests.swift", "cleanup-mlx-evaluation-tests.swift", "gemma-audio-end-to-end-tests.swift", "gemma-native-audio-tests.swift", "bodhan-backend-tests.swift", "bodhan-artifact-validation-tests.swift", "bodhan-lifecycle-tests.swift", "cotypist-model-comparison-tests.swift"] : nil,
             linkerSettings: [
                 .linkedLibrary("sqlite3"),
