@@ -16,6 +16,7 @@ Output: one line per file whose logic differs. Repository mode ends with
 from __future__ import annotations
 
 import argparse
+import functools
 import ast
 import json
 import os
@@ -337,13 +338,23 @@ def _rename_forms(renames: dict[str, str]) -> list[tuple[str, str]]:
     return sorted(unique, key=lambda pair: (-len(pair[0]), pair[0], pair[1]))
 
 
-def _normalize_renamed_text(text: str, renames: dict[str, str]) -> str:
-    forms = _rename_forms(renames)
+# Every string and comment asks for the matcher, and building it reads the whole map. The key is
+# the map's content, so a changed map never gets an old matcher.
+@functools.lru_cache(maxsize=4)
+def _rename_matcher(items: tuple[tuple[str, str], ...]) -> tuple[re.Pattern[str], dict[str, str]] | None:
+    forms = _rename_forms(dict(items))
     if not forms:
-        return text
-    replacements = {old: new for old, new in forms}
+        return None
     alternatives = "|".join(re.escape(old) for old, _new in forms)
     pattern = re.compile(r"(?<![\w])(?:" + alternatives + r")(?![\w])")
+    return pattern, {old: new for old, new in forms}
+
+
+def _normalize_renamed_text(text: str, renames: dict[str, str]) -> str:
+    matcher = _rename_matcher(tuple(renames.items()))
+    if matcher is None:
+        return text
+    pattern, replacements = matcher
     return pattern.sub(lambda match: replacements[match.group(0)], text)
 
 
@@ -931,8 +942,9 @@ def _repo_compare(args: argparse.Namespace, renames: dict[str, str]) -> int:
 
 
 def _read_remove_paths(old_dir: Path, new_dir: Path) -> set[str]:
-    for root in (new_dir, old_dir):
-        config = root / "UPSTREAM.json"
+    # A fork keeps its pin file under fork/, which the folder walk leaves out.
+    configs = [root / name for root in (new_dir, old_dir) for name in ("UPSTREAM.json", "fork/UPSTREAM.json")]
+    for config in configs:
         if not config.is_file():
             continue
         try:

@@ -39,21 +39,6 @@ native/MuesliNative/Tests/MuesliTests/MeetingTemplatesDefaultFallbackTests.swift
 native/MuesliNative/Tests/MuesliTests/ModelsTests.swift
 native/MuesliNative/Tests/MuesliTests/MuesliCLITests.swift
 native/MuesliNative/Tests/MuesliTests/StreamingVadControllerTests.swift
-only-old scripts/ci_blacksmith_cache.py
-only-old scripts/ci_cache_experiment.py
-only-old scripts/ci_release_cache.py
-only-old scripts/ci_release_cache_cleanup.py
-only-old scripts/classify_changed_files.sh
-only-old scripts/cloud-agent-install.sh
-only-old scripts/run_ci_macos_check.sh
-only-old scripts/test_ci_blacksmith_cache.py
-only-old scripts/test_ci_cache_experiment.py
-only-old scripts/test_ci_macos_check.sh
-only-old scripts/test_ci_release_cache.py
-only-old scripts/test_ci_release_cache_cleanup.py
-only-old scripts/test_ci_runner_routing.py
-only-old scripts/test_classify_changed_files.sh
-only-old skills/muesli-agent/scripts/resolve_muesli_cli.sh
 only-new native/muesli-native/sources/muesli-core/custom-meeting-template-codec.swift
 only-new native/muesli-native/sources/muesli-core/custom-word-metadata.swift
 only-new native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift

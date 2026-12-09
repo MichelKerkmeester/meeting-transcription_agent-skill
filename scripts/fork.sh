@@ -10,21 +10,25 @@
 #
 # Usage:
 #   fork.sh status                        Base, newest upstream release, installed app
-#   fork.sh repin                         Refuses with exit 2 because the tree is the source.
-#                                         See muesli-app/fork/README.md section 4.
+#   fork.sh repin [latest|<tag>] [--no-test] [--resume]
+#                                         Merge an upstream release into the tree in a
+#                                         rehearsal outside this repo, so a conflict changes
+#                                         nothing here. --resume continues a rehearsal whose
+#                                         conflict markers are resolved.
 #   fork.sh build                         Build and sign to the staging folder, then verify
 #   fork.sh install                       Replace /Applications/Muesli.app with the staged
 #                                         build, after dated backups. Muesli must be closed
 #
 # Environment:
-#   MUESLI_FORK_CACHE       Build cache and staging (default ~/Library/Caches/muesli-fork)
+#   MUESLI_FORK_CACHE       Build cache, staging and repin rehearsals (default ~/Library/Caches/muesli-fork)
 #   MUESLI_FORK_BACKUP_DIR  App backups (default ~/Library/Application Support/muesli-fork/backups)
 #   MUESLI_SIGN_IDENTITY    Signing identity (default: the first "Apple Development" identity)
 #
 # Exit Codes:
-#   0 - Done
-#   1 - A step failed: a failed build or check
-#   2 - Refused before any change: bad usage, a repin, Muesli running
+#   0 - Done, or already at the target
+#   1 - A step failed: a conflict, a failed check, test or build
+#   2 - Refused before any change: bad usage, uncommitted work, no rehearsal to resume,
+#       markers left, Muesli running
 
 set -euo pipefail
 
@@ -93,6 +97,33 @@ sync_build_src() {
   mkdir -p "${BUILD_SRC}"
   # Protect the built LocalVQE runtime: it is not in the tree and takes minutes to rebuild.
   rsync -a --delete --filter='P native/muesli-native/local-vqe/lib/' --exclude=/fork/ "${APP_SRC}/" "${BUILD_SRC}/"
+}
+
+swap_tree() {
+  local new="$1" dest="$2" aside="$3"
+  # A missing new tree leaves the live one alone, before anything moves.
+  [[ -d "${new}" ]] || return 1
+  rm -rf "${aside}"
+  if [[ -e "${dest}" ]]; then
+    mv "${dest}" "${aside}"
+  fi
+  # The old tree waits at aside until the new one is in place, so a failed move can undo itself.
+  if ! mv "${new}" "${dest}"; then
+    rm -rf "${dest}"
+    if [[ -e "${aside}" ]]; then
+      mv "${aside}" "${dest}"
+    fi
+    return 1
+  fi
+}
+
+print_unmarked() {
+  local list
+  list="$(awk -F'\t' '$1 == "conflict" && $2 != "merge" { print "  " $2 "  " $4 }' "$1/report.txt")" \
+    || die "cannot read the conflict records of $1/report.txt"
+  [[ -n "${list}" ]] || return 0
+  echo "These conflicts left no marker, and nothing was written for them. Make each change by hand in $1/tree, or leave the file as it is there:"
+  printf '%s\n' "${list}"
 }
 
 # Suites the gate runs, one name per line. A change that adds tests adds its suites here.
@@ -197,7 +228,7 @@ verify_app() {
   # shellcheck source=/dev/null
   source "${BUILD_SRC}/scripts/localvqe_runtime.sh"
   muesli_localvqe_runtime_is_complete "${app}/Contents/MacOS" || die "LocalVQE runtime incomplete in ${app}"
-  # Each setting the fork needs must be known to the binary, or the patch did not land.
+  # Each setting the fork needs must be known to the binary, or the built app would ignore it.
   while IFS= read -r key; do
     # Read the binary directly: piping strings into grep -q dies of SIGPIPE under pipefail.
     grep -qaF -- "${key}" "${app}/Contents/MacOS/Muesli" || die "binary does not know setting ${key}"
@@ -214,7 +245,8 @@ cmd_status() {
   local url tag latest version team kind markers
   url="$(pin_get repository)"
   tag="$(pin_get tag)"
-  latest="$(latest_release_tag "${url}")"
+  # A failed listing must not end status, so an empty answer becomes the unknown line below.
+  latest="$(latest_release_tag "${url}" 2>/dev/null)" || latest=""
   # Count in an assignment: a failure inside the echo would print a blank count and exit 0.
   markers="$(python3 -c 'import json,sys; print(len(json.load(open(sys.argv[1]))))' "${MARKERS_FILE}" 2>/dev/null)" \
     || die "cannot read the marker map ${MARKERS_FILE}"
@@ -224,7 +256,7 @@ cmd_status() {
   elif [[ "${latest}" == "${tag}" ]]; then
     echo "upstream  ${latest}, up to date"
   else
-    echo "upstream  ${latest} available: see muesli-app/fork/README.md section 4"
+    echo "upstream  ${latest} available: fork.sh repin latest"
   fi
   if [[ -d "${APP}" ]]; then
     version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${APP}/Contents/Info.plist")"
@@ -238,7 +270,242 @@ cmd_status() {
 }
 
 cmd_repin() {
-  refuse "the tree is the source of the fork. Rebuilding it from upstream and the patches would delete every change made since. To take an upstream release, see muesli-app/fork/README.md section 4."
+  local usage="usage: fork.sh repin [latest|<tag>] [--no-test] [--resume]"
+  local arg target="" seen_target=0 no_test=0 resume=0
+  local url old_tag old_commit base_commit target_commit work
+  local dirty status last conflicts stuck saved_tree saved_tag today_tree
+  local swift_list rewrite_list map ignored path number
+  for arg in "$@"; do
+    case "${arg}" in
+      --no-test) no_test=1 ;;
+      --resume) resume=1 ;;
+      --*) refuse "unknown flag ${arg}. ${usage}" ;;
+      *)
+        (( seen_target == 0 )) || refuse "a second target ${arg}. ${usage}"
+        seen_target=1
+        target="${arg}"
+        ;;
+    esac
+  done
+  (( seen_target == 1 )) || target="latest"
+  if [[ "${target}" != "latest" && ! "${target}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    refuse "not a release tag: ${target}. ${usage}"
+  fi
+  # The update replaces muesli-app as a whole, so uncommitted work would leave with the old tree.
+  dirty="$(git -C "${SKILL_ROOT}" status --porcelain -- muesli-app)" \
+    || die "git status failed in ${SKILL_ROOT}"
+  [[ -z "${dirty}" ]] || refuse "muesli-app has uncommitted changes. Commit them first, so the merge has a base."
+  url="$(pin_get repository)"
+  old_tag="$(pin_get tag)"
+  old_commit="$(pin_get commit)"
+  if [[ "${target}" == "latest" ]]; then
+    # A failed listing and a listing without a release tag both end the pipeline with a failure.
+    target="$(latest_release_tag "${url}")" || die "no release tag vX.Y.Z found at ${url}. Check the network and retry."
+  fi
+  if [[ "${target}" == "${old_tag}" ]]; then
+    echo "Already at ${old_tag}."
+    return 0
+  fi
+  work="${CACHE}/repin-${target}"
+  if (( resume == 1 )); then
+    if [[ ! -f "${work}/report.txt" || ! -f "${work}/merge.done" || ! -d "${work}/tree" || ! -d "${work}/upstream" \
+      || ! -f "${work}/app-tree" || ! -f "${work}/old-tag" || ! -f "${work}/delta-before.txt" ]]; then
+      refuse "no finished rehearsal at ${work}. Run: fork.sh repin ${target}"
+    fi
+    saved_tree="$(cat "${work}/app-tree")" || die "cannot read ${work}/app-tree"
+    saved_tag="$(cat "${work}/old-tag")" || die "cannot read ${work}/old-tag"
+    today_tree="$(git -C "${SKILL_ROOT}" rev-parse "HEAD:./muesli-app")" \
+      || die "cannot read HEAD:./muesli-app in ${SKILL_ROOT}"
+    if [[ "${saved_tree}" != "${today_tree}" || "${saved_tag}" != "${old_tag}" ]]; then
+      refuse "the tree changed since the rehearsal, so its base is stale. Run: fork.sh repin ${target} again"
+    fi
+    # A conflict record names a file the merge left markers in, and its fix may still be undone.
+    stuck="$(cut -f1,4 "${work}/report.txt" | sed -n '/^conflict/p' | cut -f2 | sort -u \
+      | while IFS= read -r path; do
+          if [[ -f "${work}/tree/${path}" ]] && grep -q '^<<<<<<<' "${work}/tree/${path}"; then
+            printf '%s\n' "${path}"
+          fi
+        done)" || die "cannot read the conflict records of ${work}/report.txt"
+    if [[ -n "${stuck}" ]]; then
+      echo "Conflict markers are still in these files:"
+      printf '%s\n' "${stuck}"
+      refuse "resolve them in ${work}/tree, then run: fork.sh repin ${target} --resume"
+    fi
+    print_unmarked "${work}"
+  else
+    # A person may have resolved conflicts in an earlier rehearsal, so none is ever deleted here.
+    if [[ -e "${work}" ]]; then
+      number=1
+      while [[ -e "${work}.previous-${number}" ]]; do number=$((number + 1)); done
+      mv "${work}" "${work}.previous-${number}"
+      echo "== rehearsal: the earlier one is kept at ${work}.previous-${number}"
+    fi
+    mkdir -p "${work}"
+    echo "== rehearse: ${old_tag} to ${target} in ${work}"
+    if ! git -c advice.detachedHead=false clone -q --depth 1 --branch "${target}" "${url}" "${work}/upstream"; then
+      die "cannot clone ${url} at ${target} into ${work}/upstream"
+    fi
+    if ! git -C "${work}/upstream" fetch -q --depth 1 origin tag "${old_tag}"; then
+      die "cannot fetch the tag ${old_tag} of ${url} into the clone"
+    fi
+    base_commit="$(git -C "${work}/upstream" rev-parse "${old_tag}^{commit}")" \
+      || die "cannot resolve ${old_tag} in the clone"
+    [[ "${base_commit}" == "${old_commit}" ]] \
+      || die "${old_tag} is ${base_commit} upstream but UPSTREAM.json pins ${old_commit}, so the tree holds no such base"
+    if [[ -e "${work}/upstream/fork" ]]; then
+      die "upstream ships its own fork/ folder, so the fork layer has to move out of the way first"
+    fi
+    rsync -a "${APP_SRC}/" "${work}/tree/"
+    git -C "${SKILL_ROOT}" rev-parse "HEAD:./muesli-app" > "${work}/app-tree" \
+      || die "cannot read HEAD:./muesli-app in ${SKILL_ROOT}"
+    printf '%s\n' "${old_tag}" > "${work}/old-tag"
+    # A later step rewrites the copy's delta list, so a second --resume would compare it with itself.
+    cp "${work}/tree/fork/conversion/fork-delta.txt" "${work}/delta-before.txt"
+    status=0
+    python3 -I "${FORK_DIR}/conversion/upstream_merge.py" \
+      --upstream "${work}/upstream" --base "${old_tag}" --target "${target}" \
+      --tree "${work}/tree" --renames "${work}/tree/fork/conversion/renames.json" \
+      --report "${work}/report.txt" > "${work}/merge.out" || status=$?
+    cat "${work}/merge.out"
+    last="$(tail -n 1 "${work}/merge.out")"
+    if [[ ! "${last}" =~ ^merged= ]]; then
+      die "the merge printed no summary line, so it did not run. See ${work}/merge.out"
+    fi
+    if [[ ! "${last}" =~ conflicts=([0-9]+) ]]; then
+      die "the merge summary holds no conflict count: ${last}"
+    fi
+    conflicts="${BASH_REMATCH[1]}"
+    if (( status == 0 )); then
+      (( conflicts == 0 )) || die "the merge reported ${conflicts} conflicts but exited 0"
+    elif (( status == 1 )); then
+      (( conflicts > 0 )) || die "the merge exited 1 but reported no conflict"
+    else
+      die "the merge failed with status ${status}. See ${work}/merge.out"
+    fi
+    # The mark tells --resume that the merge finished rather than that it is still to run.
+    printf '%s\n' "${target}" > "${work}/merge.done"
+    cat "${work}/report.txt"
+    if (( conflicts > 0 )); then
+      print_unmarked "${work}"
+      echo "Nothing in this repo changed."
+      echo "Resolve the markers in ${work}/tree, then run: fork.sh repin ${target} --resume"
+      exit 1
+    fi
+  fi
+  # The added Swift files carry a header written here, so they read like the rest of the tree.
+  swift_list="${work}/added-swift.txt"
+  sed -n '/^added/p' "${work}/report.txt" | cut -f2 | sed -n '/\.swift$/p' | sort -u \
+    | while IFS= read -r path; do
+        if [[ -f "${work}/tree/${path}" ]]; then
+          printf '%s\n' "${path}"
+        fi
+      done > "${swift_list}"
+  if [[ -s "${swift_list}" ]]; then
+    python3 -I "${FORK_DIR}/conversion/apply_mechanical.py" --repo "${work}/tree" \
+      --files "${swift_list}" --renames "${work}/tree/fork/conversion/renames.json" \
+      || die "apply_mechanical.py left the added Swift files without their header"
+  fi
+  # An upstream line names files the upstream way, so the tree names have to replace them.
+  rewrite_list="${work}/rewrite-files.txt"
+  sed -n '/^rewrite/p' "${work}/report.txt" | cut -f2 | sort -u \
+    | while IFS= read -r path; do
+        if [[ -f "${work}/tree/${path}" ]]; then
+          printf '%s\n' "${work}/tree/${path}"
+        fi
+      done > "${rewrite_list}"
+  map="${work}/renames-no-llm.json"
+  python3 - "${work}/tree/fork/conversion/renames.json" "${map}" <<'PY'
+import json, os, sys
+
+source, dest = sys.argv[1:3]
+# LLM.swift is also an outside library's name, so a rename of it would rewrite the library.
+kept = {k: v for k, v in json.load(open(source)).items() if os.path.basename(k) != "LLM.swift"}
+open(dest, "w").write(json.dumps(kept, indent=2) + "\n")
+PY
+  if [[ -s "${rewrite_list}" ]]; then
+    python3 -I "${FORK_DIR}/conversion/kebab_names.py" rewrite "${map}" "${rewrite_list}" \
+      || die "kebab_names.py left upstream names in the files upstream changed"
+  fi
+  # A merge that kept every upstream change differs from the new release only where the fork
+  # already differed from the old one.
+  status=0
+  python3 -I "${FORK_DIR}/conversion/logic_diff.py" \
+    --old-dir "${work}/upstream" --new-dir "${work}/tree" \
+    --renames "${work}/tree/fork/conversion/renames.json" \
+    --write "${work}/delta-after.txt" > /dev/null || status=$?
+  (( status <= 1 )) || die "the delta check failed with status ${status}"
+  status=0
+  python3 -I "${FORK_DIR}/conversion/upstream_merge.py" fidelity \
+    --expected "${work}/delta-before.txt" \
+    --actual "${work}/delta-after.txt" \
+    --report "${work}/report.txt" || status=$?
+  (( status <= 1 )) || die "the fidelity check could not read its input in ${work}"
+  (( status == 0 )) || die "an upstream change was lost or mangled in the files above. Fix them in ${work}/tree, then run: fork.sh repin ${target} --resume"
+  # A conflict resolved by deleting a file leaves its map entry, and the next merge refuses one.
+  python3 - "${work}/tree" <<'PY'
+import json, os, sys
+
+tree = sys.argv[1]
+path = os.path.join(tree, "fork/conversion/renames.json")
+renames = json.load(open(path))
+kept = {k: v for k, v in renames.items() if os.path.lexists(os.path.join(tree, v))}
+if len(kept) != len(renames):
+    open(path, "w").write(json.dumps(kept, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
+PY
+  target_commit="$(git -C "${work}/upstream" rev-parse "${target}^{commit}")" \
+    || die "cannot resolve ${target} in the clone"
+  python3 - "${work}/tree/fork/UPSTREAM.json" "${target}" "${target_commit}" <<'PY'
+import datetime, json, sys
+
+path, tag, commit = sys.argv[1:4]
+pin = json.load(open(path))
+pin["tag"] = tag
+pin["commit"] = commit
+pin["pinned_on"] = datetime.date.today().isoformat()
+open(path, "w").write(json.dumps(pin, indent=2) + "\n")
+PY
+  cp "${work}/delta-after.txt" "${work}/tree/fork/conversion/fork-delta.txt"
+  # The copy replaces muesli-app next, so the repo must still be the one the rehearsal started from.
+  dirty="$(git -C "${SKILL_ROOT}" status --porcelain -- muesli-app)" \
+    || die "git status failed in ${SKILL_ROOT}"
+  today_tree="$(git -C "${SKILL_ROOT}" rev-parse "HEAD:./muesli-app")" \
+    || die "cannot read HEAD:./muesli-app in ${SKILL_ROOT}"
+  saved_tree="$(cat "${work}/app-tree")" || die "cannot read ${work}/app-tree"
+  if [[ -n "${dirty}" || "${today_tree}" != "${saved_tree}" ]]; then
+    die "muesli-app changed while the merge ran. The rehearsal is kept at ${work}."
+  fi
+  # Bash drops errexit inside a function that stands before ||, so a failed move would be passed
+  # over. A subshell of its own keeps every step fatal and still lets this script explain.
+  set +e
+  (set -e; swap_tree "${work}/tree" "${APP_SRC}" "${work}/previous-tree")
+  status=$?
+  set -e
+  (( status == 0 )) || die "cannot move the merged tree into muesli-app. The rehearsal is kept at ${work}. If muesli-app is missing, the old tree is at ${work}/previous-tree."
+  echo "== repin: muesli-app moved from ${old_tag} to ${target}, the earlier tree is at ${work}/previous-tree"
+  if (( no_test == 0 )); then
+    # The same holds here: a failed copy into the build folder must not test the earlier source.
+    set +e
+    (set -e; run_tests)
+    status=$?
+    set -e
+    (( status == 0 )) || die "tests failed. The update is in the working tree, and git status shows it."
+  fi
+  echo "Next:"
+  echo "  python3 -I muesli-app/fork/conversion/convention_check.py muesli-app"
+  echo "      counts the comment lines upstream brought"
+  echo "  bash scripts/fork.sh build"
+  echo "  quit Muesli, then: bash scripts/fork.sh install"
+  echo "  commit muesli-app/"
+  # Upstream tracks files its own .gitignore lists, so adding them here needs git add -f.
+  status=0
+  ignored="$(sed -n '/^added/p' "${work}/report.txt" | cut -f2 | sed 's#^#muesli-app/#' \
+    | git -C "${SKILL_ROOT}" check-ignore --no-index --stdin)" || status=$?
+  (( status <= 1 )) || die "git check-ignore failed with status ${status}"
+  if [[ -n "${ignored}" ]]; then
+    echo "Upstream tracks these files, but the .gitignore of this repo ignores them:"
+    printf '%s\n' "${ignored}"
+    echo "Stage them with: git add -f <path>"
+  fi
 }
 
 cmd_build() {

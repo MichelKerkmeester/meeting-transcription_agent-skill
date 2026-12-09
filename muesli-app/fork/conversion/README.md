@@ -1,6 +1,6 @@
 ---
 title: "Conversion Tools: Source to Written Conventions"
-description: "Seven Python tools: five convert the source of a Swift app fork to written code conventions without changing logic, one checks the feature catalog against the source and one checks the manual testing playbook against the catalog."
+description: "Eight Python tools: five convert the source of a Swift app fork to written code conventions without changing logic, one checks the feature catalog against the source, one checks the manual testing playbook against the catalog and one merges an upstream release into the fork."
 trigger_phrases:
   - "conversion tools"
   - "logic diff"
@@ -8,6 +8,7 @@ trigger_phrases:
   - "mechanical layer"
   - "kebab names"
   - "work slices"
+  - "upstream merge"
 version: 1.0.0.0
 ---
 
@@ -17,7 +18,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-`muesli-app/fork/conversion/` holds seven Python tools. Five convert the source of a Swift app fork to written code conventions without changing logic. Two convert nothing. `check_catalog_anchors.py` checks that the feature catalog names files, lines and symbols the source holds. `check_playbook_scenarios.py` checks that the manual testing playbook has one well-formed scenario for every catalog entry. Each tool runs on its own from the command line. The tools that read comments each carry their own small tokenizer.
+`muesli-app/fork/conversion/` holds eight Python tools. Five convert the source of a Swift app fork to written code conventions without changing logic. Three convert nothing. `check_catalog_anchors.py` checks that the feature catalog names files, lines and symbols the source holds. `check_playbook_scenarios.py` checks that the manual testing playbook has one well-formed scenario for every catalog entry. `upstream_merge.py` merges an upstream release into the renamed and converted tree, and `fork.sh repin` runs it. Each tool runs on its own from the command line. The tools that read comments each carry their own small tokenizer.
 
 `exclusions.txt` holds the paths that `convention_check.py`, `apply_mechanical.py` and `plan_slices.py list` leave out. `kebab_names.py` does not read that list: it renames the excluded Swift files too and leaves their content alone. It holds the kebab rule as one constant. `apply_mechanical.py` holds the same eight brand words in the same order for the header name. A tool that runs with `python3 -I` cannot import its neighbour, so a test holds the two lists equal. Every tool runs with `python3 -I` from the repository root.
 
@@ -34,6 +35,7 @@ version: 1.0.0.0
 | `kebab_names.py` | Converts Swift file names to kebab case, audits the rename map and applies it. |
 | `check_catalog_anchors.py` | Checks that each feature catalog entry names files, lines and symbols the tree holds. |
 | `check_playbook_scenarios.py` | Checks that the manual testing playbook holds one well-formed scenario per catalog entry. |
+| `upstream_merge.py` | Merges an upstream release into the tree file by file and checks that no file lost an upstream change. |
 | `test_logic_diff.py` | Unit tests for `logic_diff.py`, built with `unittest`. |
 | `test_convention_check.py` | Unit tests for `convention_check.py`, built with `unittest`. |
 | `test_apply_mechanical.py` | Unit tests for `apply_mechanical.py`, built with `unittest`. |
@@ -41,6 +43,7 @@ version: 1.0.0.0
 | `test_kebab_names.py` | Unit tests for `kebab_names.py`, built with `unittest`. |
 | `test_check_catalog_anchors.py` | Unit tests for `check_catalog_anchors.py`, built with `unittest`. |
 | `test_check_playbook_scenarios.py` | Unit tests for `check_playbook_scenarios.py`, built with `unittest`. |
+| `test_upstream_merge.py` | Unit tests for `upstream_merge.py`, built with `unittest` on synthetic git repositories. |
 | `exclusions.txt` | Paths that the checker, the mechanical pass and the slice lister leave out. |
 | `testdata/` | Holds three shell samples and a list of Swift paths that six tests read. |
 
@@ -83,7 +86,7 @@ It prints one line per file that differs in logic. A file that cannot be scanned
 
 `--renames` maps old paths to new ones. A renamed file is compared with its old path. A string literal, a comment, a shell line or a Python string that differs only by a mapped file name is accepted in every language. In repository mode, `--path <folder>` limits the compared files to that folder and may be given more than once.
 
-Folder mode compares every code file of the old folder with its counterpart in the new one. The counterpart is found through the rename map. It ignores `fork/`, `.git/` and the paths of the `remove` list in `UPSTREAM.json`. It prints the old path of each file whose logic differs, `only-old <path>` and `only-new <path>`.
+Folder mode compares every code file of the old folder with its counterpart in the new one. The counterpart is found through the rename map. It ignores `fork/`, `.git/` and the paths of the `remove` list in `UPSTREAM.json`, which it looks for in the root and in the `fork/` folder of the new folder and then of the old one. It prints the old path of each file whose logic differs, `only-old <path>` and `only-new <path>`.
 
 **`convention_check.py`**
 
@@ -164,6 +167,21 @@ The last line is `scenarios=<n> entries=<n> violations=<n>`.
 
 It prints one line per finding before the totals. It pairs every catalog entry with one scenario in the same folder and file name, and reports an entry without a scenario, a scenario without an entry, two scenarios with one id and a gap in the ids. In each scenario it checks the five sections in order, a known `Needs:` value, a preconditions list, the required fields, at least one numbered step, a `FAIL when` sentence, the link back to its catalog entry, an undo line and every relative link. It also reports an email address, a key, a home folder path, a banned word or a leftover placeholder. Run it after a change to the playbook or the catalog. It never writes a file.
 
+**`upstream_merge.py`**
+
+```bash
+python3 -I muesli-app/fork/conversion/upstream_merge.py --upstream <git folder> --base <ref> --target <ref> --tree <folder> --renames <json> --report <file>
+python3 -I muesli-app/fork/conversion/upstream_merge.py fidelity --expected <delta file> --actual <delta file> --report <file>
+```
+
+The last line of a merge is `merged=<n> conflicts=<n> added=<n> deleted=<n> renamed=<n> skipped=<n>`. The last line of `fidelity` is `fidelity=ok left=<n>` or `fidelity=failed lost=<n>`.
+
+`bash scripts/fork.sh repin` runs both on a copy of the tree. Run it by hand only on a copy too, because it writes into `--tree` and rewrites `--renames`. It takes each path that changed between `--base` and `--target` and finds the file here through the rename map. A changed file is merged with `git merge-file`. An added file gets the name the file rules give it here and a map entry. A deleted file is removed when the fork did not change its logic. A renamed file moves and is then merged. Before a text file is merged, upstream's paths into folders under `native/` get the names those folders have here, while license and notice files stay as they are. Paths under `fork/` and paths of the `remove` list are skipped.
+
+The report holds one tab separated record per line. `conflict` names the kind, the upstream path, the tree path and the hunk count. The kind `merge` leaves markers in the file. The kinds `exists`, `changed-here`, `binary`, `missing` and `type` write nothing for the file. `added` and `rewrite` name the files the next steps of `repin` give a header and the tree's file names. `renamed` names an upstream rename. `folder-name` names a file that still holds a capitalized folder name next to a slash.
+
+`fidelity` takes the delta list from before the update and the one from after it. A line of the new list that is neither in the old list nor part of a conflict is printed as `lost`: an upstream change was dropped or mangled there. A line of the old list that is gone is printed as `left` and does not fail the check. It judges whole files, so it cannot see a lost change inside a file the fork had already changed.
+
 ---
 
 ## 5. EXIT CODES
@@ -177,6 +195,7 @@ It prints one line per finding before the totals. It pairs every catalog entry w
 | `kebab_names.py` | The command finished. | `check` counted a collision or `dangling` found a missing name. | An input cannot be used. `apply` found an untracked file at a new name. |
 | `check_catalog_anchors.py` | `violations=0`. | One or more findings. | The catalog or root is no folder, or the inventory or feature table cannot be read or lacks its columns. |
 | `check_playbook_scenarios.py` | `violations=0`. | One or more findings. | The playbook or catalog is no folder, or an argument is missing. |
+| `upstream_merge.py` | A merge with no conflict, or `fidelity=ok`. | A merge with one or more conflicts, or `fidelity=failed`. | An argument is missing, an input cannot be used or a write failed. Inputs are checked before the first write. |
 
 ---
 
@@ -194,7 +213,7 @@ The tests are named `test_<tool>.py`, use `unittest` and build their inputs in a
 
 ## 7. WHAT THE TOOLS NEVER DO
 
-- They never change program logic. A header, a comment or a file name is the only kind of edit.
+- The five conversion tools never change program logic. A header, a comment or a file name is the only kind of edit. `upstream_merge.py` brings upstream's changes into the tree it is given, logic included.
 - They never use the network.
 - They never import a package outside the Python standard library.
 - `apply_mechanical.py` never touches a string, a block comment, a `///` comment, a `// MARK:` line, an issue id or a code token. It never removes a comment.

@@ -341,6 +341,14 @@ class LogicDiffTests(unittest.TestCase):
                 check=False,
             )
 
+    def test_folder_mode_finds_pin_file_under_fork(self) -> None:
+        result = self._run_folder_files(
+            {"scripts/ci.sh": "echo ci\n", "skills/agent/run.sh": "echo run\n", "app.swift": "let a = 1\n"},
+            {"app.swift": "let a = 1\n", "fork/UPSTREAM.json": '{"remove": ["scripts/ci.sh", "skills"]}'},
+        )
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.returncode, 0)
+
     def test_logic_shell_samples_equal_themselves_in_folder_mode(self) -> None:
         result = self._run_sample_folder_diff()
         self.assertEqual(result.returncode, 0)

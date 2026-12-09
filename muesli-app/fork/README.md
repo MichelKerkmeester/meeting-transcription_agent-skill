@@ -34,12 +34,12 @@ At commit `c5f9dd3a445c022dee38649e7e7ab648b611831b` the tree equalled upstream 
 
 | File | What it holds |
 | --- | --- |
-| [`UPSTREAM.json`](./UPSTREAM.json) | The upstream base: `repository`, `tag`, `commit` and `pinned_on` name the release the tree last took in, today `v0.8.6` at commit `ecc2af265409168ea52c1eb10cc46403cd7212f6`, taken in on 2026-12-04. That commit is the base of every later three-way merge. `model` is `source-tree`, and `source_since` is 2026-12-06, the date the tree became the source. `last_generated_commit` is the last commit of this repository whose tree was generated from the tag and the patches, and `patches_last_commit` is the last commit that holds the patch files, today `c5f9dd3a445c022dee38649e7e7ab648b611831b`. The `remove` list names the upstream paths the tree does not carry, today `CLAUDE.md` and `skills`. A path in that list must be relative, carry no `..` and sit outside `fork/`. |
+| [`UPSTREAM.json`](./UPSTREAM.json) | The upstream base: `repository`, `tag`, `commit` and `pinned_on` name the release the tree last took in, today `v0.8.6` at commit `ecc2af265409168ea52c1eb10cc46403cd7212f6`, taken in on 2026-12-04. That commit is the base of every later three-way merge. `model` is `source-tree`, and `source_since` is 2026-12-06, the date the tree became the source. `last_generated_commit` is the last commit of this repository whose tree was generated from the tag and the patches, and `patches_last_commit` is the last commit that holds the patch files, today `c5f9dd3a445c022dee38649e7e7ab648b611831b`. The `remove` list names the upstream paths the tree does not carry: upstream's agent and CI files, its CI scripts, `CLAUDE.md` and `skills`. A path in that list must be relative, carry no `..` and sit outside `fork/`. |
 | [`features.tsv`](./features.tsv) | One row per fork feature, tab separated: `name`, `number` and `kind`. `number` is the four digit number the feature had as a patch file, kept as a historical id. `kind` is `feature`, `docs` or `tests`. A change that lands after the switch adds its own row with `-` as number. |
 | [`markers.json`](./markers.json) | It maps a fork feature name from `features.tsv` to one string literal of 16 bytes or more that only that feature adds. The build check fails when a marker is in no file of `Contents/MacOS/` of the staged app, which proves each fork feature is still in the binary. That proof matters most after an upstream merge. The check fails too when the file cannot be read, holds no entry or holds a marker under 16 bytes. A feature with no entry is skipped. Today eleven features have an entry, and six have none: `auto-record-detected-meetings` is proven by the settings check instead, `drop-link-to-removed-agent-skill` changes a document only, `late-calendar-auto-record` adds constants and no literal, `matcher-corpus-tests` and `meeting-vocabulary-corpus-tests` add test files only, and `local-build-settings` changes build settings and adds no literal. |
 | [`settings.json`](./settings.json) | The settings the fork needs in Muesli's config, today `{"auto_record_detected_meeting_platforms": ["slack"]}`. `install` adds a key only when the config does not set it yet, and `build` and `install` check that the binary knows every key. |
 | [`code-conventions.md`](./code-conventions.md) | The code conventions of the fork: the header, the comment rules, the section dividers, the kebab-case rule for Swift file names with its eight brand words and the same rule for the folders under `native/`. A worker that converts a file reads this document and nothing else. |
-| [`conversion/`](./conversion/) | The tools of the code convention conversion. `logic_diff.py` proves that a change touches comments and whitespace only. `convention_check.py` counts what is left to convert, `apply_mechanical.py` makes the edits that need no judgement, `plan_slices.py` cuts a file list into slices and `kebab_names.py` holds the file name rule. `exclusions.txt` lists the paths no conversion edits. `fork-delta.txt` lists the code files whose logic differs from the upstream base, one upstream path per line, with `only-new` for a file the fork added, under the name it has in the tree, and `only-old` for a code file upstream ships and the tree does not carry: one script under `skills/` and the 14 upstream CI scripts the fork deleted. It says what the fork changes, which the patches said before. `renames.json` maps an upstream path to its path in the tree. It holds 857 entries: the 712 renamed Swift files, which are all but `main.swift` and the two `Package.swift` files, 109 more files under `native/` that moved with their folder and kept their name, and the 36 renamed folders. Every tracked file under `native/` has an entry. See [`conversion/README.md`](./conversion/README.md). |
+| [`conversion/`](./conversion/) | The tools of the code convention conversion. `logic_diff.py` proves that a change touches comments and whitespace only. `convention_check.py` counts what is left to convert, `apply_mechanical.py` makes the edits that need no judgement, `plan_slices.py` cuts a file list into slices and `kebab_names.py` holds the file name rule. `upstream_merge.py` merges an upstream release into the tree for `repin`. `exclusions.txt` lists the paths no conversion edits. `fork-delta.txt` lists the code files whose logic differs from the upstream base, one upstream path per line, with `only-new` for a file the fork added, under the name it has in the tree, and `only-old` for a code file upstream ships, the tree does not carry and the `remove` list does not name, today none. It says what the fork changes, which the patches said before. `renames.json` maps an upstream path to its path in the tree. It holds 857 entries: the 712 renamed Swift files, which are all but `main.swift` and the two `Package.swift` files, 109 more files under `native/` that moved with their folder and kept their name, and the 36 renamed folders. Every tracked upstream file under `native/` has an entry. See [`conversion/README.md`](./conversion/README.md). |
 
 ### Fork features
 
@@ -82,6 +82,7 @@ Each later phase adds its row.
 | 021 readmes-architecture | Each of the 19 folders that hold source code and had no README has one, and `ARCHITECTURE.md` at the root of `muesli-app/` describes the two Swift packages, their targets and dependencies, the dictation flow, the meeting flow and the build. A README states what the files of its folder show: the role of the folder, its files and its entry points. Each SwiftPM target whose folder gained a README excludes it from the target: 11 targets gained an `exclude` argument, 9 in `native/muesli-native` and 2 in `native/ai-elements-swift`, and the arguments name 13 README files. No source file changed, and the three READMEs upstream ships stay as they are. | Each manifest equals its old text once the README `exclude` arguments are taken out. `logic_diff.py` lists the two manifests and no other code file, and `convention_check.py` prints `violations=0` for the whole app. `fork-delta.txt` gained one line, the manifest of `native/muesli-native`, and holds 70 lines. The gate runs 906 tests in 43 suites with the same test names as before. SwiftPM prints 2 unhandled-file warnings, as before, and neither names a new README. |
 | 022 feature-catalog | `feature-catalog/` at the root of `muesli-app/` lists what the app does: 229 entries in 16 category folders and a root file with one section per entry. An entry states the behavior the code shows, lists its source and test files and names at least one line and symbol as an anchor. Its origin line marks the feature as upstream's, as added by a fork feature or as changed by one, and the last section of the root file links the entries of the fork, 38 after the later reads: 11 added and 27 changed. `fork/conversion/check_catalog_anchors.py` is new, with its tests. It checks every path in the implementation table and the test table of an entry, every line and symbol anchor, the origin line and the link from the root file. No source file of the app changed. | The checker prints `entries=229 anchors=510 violations=0` with the feature list, so an origin line names each of the 13 fork features of kind `feature`. The package validator for feature catalogs prints `PASS: 0 violations`. Each entry was written from the code by one worker and read against the code by a second one, and each sentence the second one doubted was checked in the code before it was corrected. `logic_diff.py` prints `delta=same files=70`, and `convention_check.py` prints `violations=0` for the whole app. The tool tests run 266 tests. The gate runs 906 tests in 43 suites with the same test names as before. |
 | 023 manual-testing-playbook | `manual-testing-playbook/` at the root of `muesli-app/` holds one scenario for each of the 229 catalog entries, in the same 16 category folders, and a root file with the run rules, invented fixtures and an index. A scenario states what it needs, its preconditions, the steps, the expected signals, when it passes, when it fails and how to undo it. Steps use the app or one `muesli-cli` command and change only fixture data. `fork/conversion/check_playbook_scenarios.py` is new, with its tests. It checks that every catalog entry has a scenario, the links, the sections and fields, the needs values, the ids, an undo line and that no step names the database or the settings file. No source file of the app changed. No scenario has been run in the installed app yet. | The checker prints `scenarios=229 entries=229 violations=0`. The package validator for playbooks prints `PASS` with `violations=0`. Each scenario was written by one worker from its catalog entry and read against the code by a second one, and the doubted sentences were checked in the code before they were corrected. `logic_diff.py` prints `delta=same files=71`, and `convention_check.py` prints `violations=0` for the whole app. The tool tests run 289 tests. The gate runs 906 tests in 43 suites with the same test names as before. |
+| 025 upstream-update | `fork.sh repin [latest\|<tag>] [--no-test] [--resume]` merges an upstream release into the tree in a rehearsal outside the repository and swaps the tree in only when it is clean. `fork/conversion/upstream_merge.py` is new, with its tests: it handles changed, added, deleted, renamed, skipped and binary files and checks, file by file, that no upstream change was lost. `swap_tree` is back. `status` exits 0 when upstream cannot be reached. `logic_diff.py` in folder mode reads the remove list from `fork/UPSTREAM.json`, so `fork-delta.txt` lost its 15 `only-old` lines and holds 56. It also builds its rename matcher once per map, so the comparison takes seconds instead of minutes. No file of the app changed and no release was taken in. | The tool and its tests were written by different models from one written contract. The tool tests run 318 tests. A throwaway script drove `repin` against a synthetic upstream through clean, conflicted, resumed and failed runs. A trial run of `v0.8.5` in a scratch clone merged 182 files clean, reported 104 conflicts and changed nothing. After a crude resolution that took upstream's side, `--resume` ran every later step through the swap in that clone, and no file outside the conflicts failed the check. `logic_diff.py` prints `delta=same files=56`. The gate runs 906 tests in 43 suites with the same test names. |
 
 ---
 
@@ -96,28 +97,28 @@ bash scripts/fork.sh build
 bash scripts/fork.sh install
 ```
 
-**`status`** reads the base, the newest upstream release tag and the installed app. It writes nothing. It exits 0 when it could read all three, and 1 when upstream's tags cannot be listed, for example offline, or when `markers.json` cannot be read. On this repo it prints:
+**`status`** reads the base, the newest upstream release tag and the installed app. It writes nothing. It exits 0, also when upstream's tags cannot be listed, for example offline. The second line then reads `upstream  unknown: could not list release tags (offline?)`. It exits 1 when `markers.json` cannot be read. On this repo it prints:
 
 ```text
-base      v0.8.6 (ecc2af265409), tree is the source, 11 fork feature marker(s), 2 removed path(s)
+base      v0.8.6 (ecc2af265409), tree is the source, 11 fork feature marker(s), 22 removed path(s)
 upstream  v0.8.6, up to date
 ```
 
-When upstream has a newer release the second line reads `upstream  <tag> available: see muesli-app/fork/README.md section 4`. An installed app adds an `installed` line with its version, its build kind (fork or upstream) and its team. A staged build adds a `staged` line.
+When upstream has a newer release the second line reads `upstream  <tag> available: fork.sh repin latest`. An installed app adds an `installed` line with its version, its build kind (fork or upstream) and its team. A staged build adds a `staged` line.
 
-**`repin`** refuses. Any form, `repin`, `repin latest` or `repin <tag>`, exits 2 before it reads the network, creates a folder or touches a file, and prints:
+**`repin`** takes an upstream release into the tree.
 
-```text
-fork.sh: the tree is the source of the fork. Rebuilding it from upstream and the patches would delete every change made since. To take an upstream release, see muesli-app/fork/README.md section 4.
+```bash
+bash scripts/fork.sh repin [latest|<tag>] [--no-test] [--resume]
 ```
 
-The old repin rebuilt the whole tree from the tag and the patches. It would delete every change made since, so its body is gone. A later phase gives `repin` a new body, a three-way merge of an upstream release into the tree. Until then an upstream release is taken by hand, section 4.
+The target is `latest`, the default, or a release tag `vX.Y.Z`. It merges the release into a copy of the tree under `~/Library/Caches/muesli-fork/repin-<tag>/`, so a conflict or a failed check changes nothing here. A rehearsal with no marker left that passes the check replaces `muesli-app/` and then runs the gate, which `--no-test` leaves out. `--resume` continues a rehearsal whose conflicts a person has resolved. It refuses uncommitted work under `muesli-app/` before it reads the network. The base itself prints `Already at <tag>.` and changes nothing. Section 4 is the whole procedure.
 
 **`build`** builds from a copy at `~/Library/Caches/muesli-fork/src`, which leaves out `fork/`. Upstream's scripts write into their own tree, and `muesli-app/` sits in a cloud-synced folder, so the copy keeps this repo clean. It builds the LocalVQE runtime there when it is missing and signs with the first "Apple Development" identity or `MUESLI_SIGN_IDENTITY`. The signed app is staged in `~/Library/Caches/muesli-fork/stage/`.
 
 `build` drives two upstream scripts. It always runs `scripts/build_native_app.sh release`, and it runs `scripts/build_localvqe.sh` when the runtime is missing. Read both before changing build behavior. The build signs with `scripts/MuesliLocalOnly.entitlements`, so the staged app carries no iCloud or APNs entitlement.
 
-The gate is the suite list `TEST_FILTERS` in `scripts/fork.sh`. No command of that script runs it now, because only the old repin did. Run it by hand from the system folder:
+The gate is the suite list `TEST_FILTERS` in `scripts/fork.sh`. `repin` runs it after it swaps a new tree in. To run it by hand, from the system folder:
 
 ```bash
 C="$HOME/Library/Caches/muesli-fork"; F=$(awk '/^readonly TEST_FILTERS=\(/{f=1;next} f&&/^\)/{f=0} f{gsub(/ /,"");printf "%s|",$0}' scripts/fork.sh); F=${F%|}; rsync -a --delete --filter='P native/muesli-native/local-vqe/lib/' --exclude=/fork/ muesli-app/ "$C/src/" && swift test --package-path "$C/src/native/muesli-native" --scratch-path "$C/spm/test" --filter "$F"
@@ -150,17 +151,17 @@ Three environment variables change where the work lands and who signs it.
 
 | Variable | What it does |
 | --- | --- |
-| `MUESLI_FORK_CACHE` | Build cache and staging. Defaults to `~/Library/Caches/muesli-fork`. |
+| `MUESLI_FORK_CACHE` | Build cache, staging and `repin` rehearsals. Defaults to `~/Library/Caches/muesli-fork`. |
 | `MUESLI_FORK_BACKUP_DIR` | App backups. Defaults to `~/Library/Application Support/muesli-fork/backups`. |
 | `MUESLI_SIGN_IDENTITY` | The signing identity. Defaults to the first "Apple Development" identity. |
 
-Every command works under that one cache. `src` holds the build copy, `spm/release` and `spm/test` hold SwiftPM output and `stage` holds the signed app. Run one fork command at a time. When you run SwiftPM by hand in the copy, pass `--scratch-path` or set `MUESLI_SWIFTPM_SCRATCH_PATH`, so two builds never share a scratch path.
+Every command works under that one cache. `src` holds the build copy, `spm/release` and `spm/test` hold SwiftPM output, `stage` holds the signed app and `repin-<tag>` holds a rehearsal. Run one fork command at a time. When you run SwiftPM by hand in the copy, pass `--scratch-path` or set `MUESLI_SWIFTPM_SCRATCH_PATH`, so two builds never share a scratch path.
 
 | Exit code | Meaning |
 | --- | --- |
-| `0` | Done |
-| `1` | A step failed: a failed build or check |
-| `2` | Refused before any change: bad usage, a repin, Muesli running |
+| `0` | Done, or already at the target |
+| `1` | A step failed: a conflict, a failed check, test or build |
+| `2` | Refused before any change: bad usage, uncommitted work, no rehearsal to resume, markers left, Muesli running |
 
 ### A second app beside the fork
 
@@ -172,45 +173,45 @@ Prefer a fixed lane to a new bundle ID, because each new bundle ID asks for the 
 
 ## 4. TAKING AN UPSTREAM RELEASE
 
-`<base>` is the `tag` of `UPSTREAM.json`, today `v0.8.6`, and `<new>` is the new release tag. Work through the steps in order.
+The tree differs from upstream in file and folder names and in comments, so a release comes in as a three-way merge per file: upstream at the base, upstream at the new release and the file here. `repin` does that in a copy and swaps the copy in only when no conflict marker is left and its check passes. Run every command from the system folder.
 
-1. Commit everything under `muesli-app/` first, so each merged file can be compared and undone.
+1. Commit everything under `muesli-app/`, then run `bash scripts/fork.sh repin latest`. With no conflict it names the new files, rewrites file names in upstream's new lines, checks file by file that no upstream change went missing, moves the base in `UPSTREAM.json`, swaps the tree in and runs the gate.
 
-2. Clone upstream outside the repository and list what changed. When the folder is left from an earlier release, delete it first.
+2. With conflicts it prints the report, says `Nothing in this repo changed.` and stops with exit 1. Open each file of the report under `~/Library/Caches/muesli-fork/repin-<tag>/tree/`. A conflict in a comment or a header takes upstream's code and the converted comment. A conflict in a fork feature keeps the feature and takes upstream's change around it. The frozen patch of that feature shows what the feature changed.
 
-   ```bash
-   git clone -q https://github.com/Muesli-HQ/muesli.git "$HOME/Library/Caches/muesli-fork/upstream/merge"
-   git -C "$HOME/Library/Caches/muesli-fork/upstream/merge" diff --name-status <base> <new>
-   ```
+3. Run `bash scripts/fork.sh repin <tag> --resume`. It refuses while a conflict marker is left, and when `muesli-app/` changed since the rehearsal, which then has to be run again. When it says an upstream change was lost or mangled, fix the named files in the copy and run it again.
 
-3. For each modified file, write the base version and the new version to two files and merge.
+4. Convert the comments upstream brought. `python3 -I muesli-app/fork/conversion/convention_check.py muesli-app` counts them, `apply_mechanical.py` makes the edits that need no judgement and one worker slice does the rest, proven by `logic_diff.py`.
 
-   ```bash
-   git -C "$HOME/Library/Caches/muesli-fork/upstream/merge" show <base>:<path> > "$HOME/Library/Caches/muesli-fork/upstream/base-file"
-   git -C "$HOME/Library/Caches/muesli-fork/upstream/merge" show <new>:<path> > "$HOME/Library/Caches/muesli-fork/upstream/new-file"
-   git merge-file muesli-app/<path> "$HOME/Library/Caches/muesli-fork/upstream/base-file" "$HOME/Library/Caches/muesli-fork/upstream/new-file"
-   ```
+5. Write again the READMEs of folders whose files changed.
 
-   `git merge-file` writes the result into the tree file. Its exit status is the number of conflicts. A file the fork never changed merges clean. The tree path is the upstream path, or the path `conversion/renames.json` maps it to. Skip a file under a path of the `remove` list.
+6. Run `bash scripts/fork.sh build`, which must end with its ok line, then quit Muesli, run `bash scripts/fork.sh install` and commit. The marker check of the build proves no fork feature was merged away.
 
-4. Resolve what conflicts. Keep the fork feature and take upstream's change around it. `conversion/fork-delta.txt` names the files whose logic the fork changed, so a conflict in a code file outside that list is a comment or a header.
+Then check the two documents that point into the source:
 
-5. A file upstream added is copied into the tree, unless it sits under a path of the `remove` list. A file upstream deleted is deleted from the tree. When `fork-delta.txt` names it, decide by hand. A file upstream renamed is moved first and then merged.
+- `python3 -I muesli-app/fork/conversion/check_catalog_anchors.py --catalog muesli-app/feature-catalog --root muesli-app` names each entry whose file, line or symbol moved. Repair each one.
+- A new upstream feature gets a catalog entry and a playbook scenario. `python3 -I muesli-app/fork/conversion/check_playbook_scenarios.py --playbook muesli-app/manual-testing-playbook --catalog muesli-app/feature-catalog` must end with `violations=0` again.
 
-6. Run the gate with the one-line command of section 3, then `bash scripts/fork.sh build`. The build must end with its ok line. The marker check in it proves no fork feature was merged away.
+### Conflicts without markers
 
-7. Move `tag`, `commit` and `pinned_on` in `UPSTREAM.json` to the new release. Write `fork-delta.txt` again against the new base.
+A conflict of kind `exists`, `changed-here`, `binary`, `missing` or `type` writes nothing for the file, so no marker reminds anyone of it. `repin` lists these by name when it stops and again on `--resume`, and it does not wait for them to change, because leaving the file as it is can be the right answer. For each one, make upstream's change by hand in the copy or decide to leave the file.
 
-   ```bash
-   git -C "$HOME/Library/Caches/muesli-fork/upstream/merge" -c advice.detachedHead=false checkout -q <new>
-   python3 -I muesli-app/fork/conversion/logic_diff.py --old-dir "$HOME/Library/Caches/muesli-fork/upstream/merge" --new-dir muesli-app --renames muesli-app/fork/conversion/renames.json --write muesli-app/fork/conversion/fork-delta.txt
-   ```
+- When you add or move a file by hand, add its entry to `fork/conversion/renames.json` of the copy. Without it the next update cannot find the file.
+- When an upstream rename conflicted, move your version to the new name and remove the old file. A file left at the old name fails the fidelity check.
+- When you delete a file, `repin` drops its map entry.
 
-   The first command puts the clone at `<new>`, which the comparison reads. The second exits 1 when the list holds a line, which is the normal case.
+### What stays manual
 
-8. Quit Muesli, run `bash scripts/fork.sh install`, then commit.
+- Resolving conflict hunks and the conflicts without markers.
+- Keeping upstream's change while you resolve a conflict in a file the fork had already changed. The fidelity check judges whole files, so it cannot see a change lost there. Read the diff of the files that `fork-delta.txt` names.
+- Upstream documents and scripts that mention a file in a way the rewrite cannot see. Mentions of `LLM.swift` are never rewritten, because that is also the name of an outside library.
+- A new upstream target in `Package.swift`, which needs its README and its `exclude` entry.
+- New upstream test suites, which the gate runs only once their names are in `TEST_FILTERS`.
+- An upstream change to a vendored file whose license line moved.
 
-Upstream tracks a few files that its own `.gitignore` lists, today `scripts/dev-test.sh`, which is tracked here. A plain `git add` leaves out a new file of that kind, so stage it with `git add -f`.
+Upstream tracks a few files that its own `.gitignore` lists, today `scripts/dev-test.sh`, which is tracked here. A plain `git add` leaves out a new file of that kind. `repin` names those it added, and `git add -f` stages them.
+
+Before the commit, `git stash push -u -- muesli-app` sets an update aside, and the tree from before it also sits at `repin-<tag>/previous-tree`. A new rehearsal of the same tag keeps the earlier ones as `repin-<tag>.previous-1`, `-2` and so on, so resolved files are never deleted.
 
 ---
 
@@ -231,10 +232,10 @@ Expected output: `ok`. Both pin files parse as JSON.
 `status` reads the base, the newest release tag and the installed app. Online it exits 0.
 
 ```bash
-bash scripts/fork.sh repin latest; echo "exit=$?"
+bash scripts/fork.sh repin v0.8.6; echo "exit=$?"
 ```
 
-It prints the refusal and `exit=2`, and changes no file.
+On a committed tree it prints `Already at v0.8.6.` and `exit=0`, and changes no file. It names the tag of `UPSTREAM.json`.
 
 The delta check needs the upstream base cloned to `$HOME/Library/Caches/muesli-fork/upstream/base`. Run both from the system folder. The first line clones the base when the folder is missing. It names the tag of `UPSTREAM.json`, today `v0.8.6`. Delete the folder when the base moves to a new release:
 
@@ -243,13 +244,13 @@ test -d "$HOME/Library/Caches/muesli-fork/upstream/base" || git -c advice.detach
 python3 -I muesli-app/fork/conversion/logic_diff.py --old-dir "$HOME/Library/Caches/muesli-fork/upstream/base" --new-dir muesli-app --renames muesli-app/fork/conversion/renames.json --expect muesli-app/fork/conversion/fork-delta.txt
 ```
 
-Its last line is `delta=same files=71` today.
+Its last line is `delta=same files=56` today.
 
 ---
 
 ## 6. UPKEEP
 
-When upstream ships a release, follow section 4.
+When upstream ships a release, `status` names it. Follow section 4. The rehearsal folders under the cache can be deleted once the update is committed.
 
 When upstream adds a file this repository should not carry, add its path to the remove list and delete the file from the tree.
 

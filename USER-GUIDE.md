@@ -64,6 +64,8 @@ Say a new rule to Claude ("from now on, X goes to Y") and it is added.
 
 Nothing else runs on a schedule: recaps happen when you ask. To see what the hook decided, read the last lines of `meeting-hook-filing.jsonl` in Muesli's data folder.
 
+**A new Muesli release.** The app never updates itself. `bash scripts/fork.sh status` says when upstream has a newer release, and `bash scripts/fork.sh repin latest` takes it into the source, as section 4 of `muesli-app/fork/README.md` describes. Ask Claude to do it.
+
 **Testing the app by hand.** `muesli-app/manual-testing-playbook/manual-testing-playbook.md` holds one scenario per feature. Read its run rules and fixtures first. Then open one scenario, check its preconditions, follow its steps in Muesli and finish with its undo line. Note `PASS`, `FAIL` or `SKIP` with one line of reason in `benchmark/reports/<date>--muesli-app--<variant>/verdicts.csv` in this folder, with no meeting text and no names.
 
 **Testing the agent by hand.** `manual-testing-playbook/conversations/` holds scripted chats with Claude in this folder.
