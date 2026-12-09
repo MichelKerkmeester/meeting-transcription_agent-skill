@@ -59,7 +59,7 @@ protocol MeetingMarkdownAutoExporting {
 }
 
 extension MeetingMarkdownAutoExporting {
-    /// Conformers that predate speaker names keep exporting the generic labels.
+    /// A conformer that takes no names exports the generic labels.
     func exportIfConfigured(meeting: MeetingRecord, config: AppConfig, speakerNames: [String: String]) {
         exportIfConfigured(meeting: meeting, config: config)
     }

@@ -86,6 +86,12 @@ final class SpeakerBackfillReviewModel {
     /// overlaps the rows that undo removes.
     var canStart: Bool { (candidateCount ?? 0) > 0 && !isWorking }
 
+    /// A skipped meeting may lack a recording or a readable start time, and its transcript
+    /// may hold no time stamps, so the line names both the recording and the transcript.
+    static func skippedSummary(_ count: Int) -> String {
+        "\(count) skipped: the recording or the transcript could not be used."
+    }
+
     /// Only the number reaches the idle state, so the candidates themselves are dropped.
     func loadCandidates() async {
         let databaseURL = controller.speakerIdentityStore.resolvedDatabaseURL
@@ -189,6 +195,13 @@ final class SpeakerBackfillReviewModel {
         runID = UUID()
         report = nil
         phase = .idle
+    }
+
+    /// A sheet closed during a run cancels it, so its rows are undone like a pressed Cancel.
+    /// A finished review keeps its suggestions.
+    func sheetClosed() {
+        guard runTask != nil, runBatchID != nil else { return }
+        cancel()
     }
 
     func accept(_ suggestion: SpeakerBackfillSuggestion) async {
@@ -309,6 +322,7 @@ struct SpeakerBackfillReviewView: View {
             }
         }
         .task { await model.loadCandidates() }
+        .onDisappear { model.sheetClosed() }
     }
 
     @ViewBuilder
@@ -373,7 +387,7 @@ struct SpeakerBackfillReviewView: View {
             }
 
             if !report.skippedMeetingIDs.isEmpty {
-                Text("\(report.skippedMeetingIDs.count) skipped: the recording is missing or could not be read.")
+                Text(SpeakerBackfillReviewModel.skippedSummary(report.skippedMeetingIDs.count))
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

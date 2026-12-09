@@ -300,10 +300,7 @@ enum SpeakerIdentityCapture {
             config: config,
             store: store
         )
-        let stored = try store.insertSpeakerVoiceprints(planned.prints)
-        for row in rows {
-            try store.upsertSpeakerAssignment(row)
-        }
+        let stored = try store.insertSpeakerCapture(prints: planned.prints, assignments: rows)
         let applied = rows.filter { $0.state == .applied }.count
         let suggested = rows.count - applied
 

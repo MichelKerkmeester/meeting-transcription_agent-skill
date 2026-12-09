@@ -398,7 +398,8 @@ rejections, and journals each change in `meeting_people_merge_speaker_rows`,
 which undo restores. A re-transcription moves the meeting's merge journal keys
 to the rows that carry the same person, and drops the keys with no such row and
 its rejection keys. Forgetting a person's voice deletes that person's prints,
-assignments and rejections, and a batch id lets one pass be removed in one step.
+rejections and each unlocked assignment voice matching chose, while a name the
+user confirmed or locked stays. A batch id lets one pass be removed in one step.
 These tables and their vectors are local-only; they never go to CloudKit,
 telemetry, exports, the CLI or a provider prompt, and they are written only
 through the `DictationStore` speaker APIs.

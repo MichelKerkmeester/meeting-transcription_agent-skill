@@ -191,6 +191,8 @@ readonly TEST_FILTERS=(
   SpeakerResumeStopSummaryTests
   SpeakerNameHistoryBatchTests
   SpeakerChatExportThreadTests
+  SpeakerReviewFixStoreTests
+  SpeakerReviewFixViewTests
 )
 
 run_tests() {

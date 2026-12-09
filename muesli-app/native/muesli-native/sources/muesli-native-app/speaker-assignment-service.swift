@@ -62,25 +62,12 @@ final class SpeakerAssignmentService {
         guard !SpeakerVoiceprintMatcher.reservedLabels.contains(label) else {
             throw SpeakerAssignmentError.reservedLabel
         }
-        try store.addSpeakerRejection(meetingID: meetingID, route: route, label: label, personID: personID)
+        try store.rejectSpeaker(meetingID: meetingID, route: route, label: label, personID: personID)
+    }
 
-        let assignments = try store.speakerAssignments(meetingID: meetingID)
-        let namedThisPerson = assignments.contains {
-            $0.route == route && $0.speakerLabel == label && $0.personID == personID
-        }
-        if namedThisPerson {
-            try store.deleteSpeakerAssignment(meetingID: meetingID, route: route, label: label)
-        }
-
-        let prints = try store.speakerVoiceprints(meetingID: meetingID)
-        guard var voiceprint = prints.first(where: {
-            $0.route == route && $0.speakerLabel == label && $0.personID == personID && $0.confirmed
-        }) else {
-            return
-        }
-        voiceprint.personID = nil
-        voiceprint.confirmed = false
-        try store.insertSpeakerVoiceprints([voiceprint])
+    /// Removes the name from one label. The label's own print stops teaching with it.
+    func clear(meetingID: Int64, route: SpeakerAudioRoute, label: String) throws {
+        try store.clearSpeakerName(meetingID: meetingID, route: route, label: label)
     }
 
     /// Rebuilds the voice names of one meeting from the evidence that is current, keeping user names intact.
