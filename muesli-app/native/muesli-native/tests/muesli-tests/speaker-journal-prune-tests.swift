@@ -170,14 +170,18 @@ struct SpeakerJournalPruneTests {
         try #require(prepareStatus == SQLITE_OK)
         defer { sqlite3_finalize(statement) }
         var entries: [JournalEntry] = []
-        while sqlite3_step(statement) == SQLITE_ROW {
+        var status = sqlite3_step(statement)
+        while status == SQLITE_ROW {
             entries.append(
                 JournalEntry(
                     kind: columnText(statement, 0),
                     rowKey: columnText(statement, 1)
                 )
             )
+            status = sqlite3_step(statement)
         }
+        // A read that stopped on an error would make every absence check below pass.
+        try #require(status == SQLITE_DONE, "The journal read stopped before the last row")
         return entries
     }
 

@@ -39,6 +39,16 @@ private final class NamesReadSpy {
     }
 }
 
+/// Records, for each render, the meeting shown and the meeting whose names model the transcript gets.
+@MainActor
+private final class TranscriptNamesRecorder {
+    private(set) var pairs: [(shown: Int64, names: Int64?)] = []
+
+    func record(_ shown: Int64, _ names: Int64?) {
+        pairs.append((shown, names))
+    }
+}
+
 /// Holds one names read open until the test opens it, so the read outlives the task that started it.
 /// A continuation is not released by cancellation, which is what keeps the read pending.
 @MainActor
@@ -80,6 +90,7 @@ private struct MeetingDetailHost: View {
     let controller: MuesliController
     let loader: MeetingSpeakerNamesLoader?
     let probe: @MainActor (String) -> Void
+    var transcriptProbe: (@MainActor (Int64, Int64?) -> Void)? = nil
 
     var body: some View {
         var detail = MeetingDetailView(
@@ -89,6 +100,7 @@ private struct MeetingDetailHost: View {
         )
         detail.speakerNamesLoader = loader
         detail.notesPaneProbe = probe
+        detail.transcriptNamesProbe = transcriptProbe
         return detail
     }
 }
@@ -217,6 +229,71 @@ struct SpeakerDetailWiringTests {
         #expect(lastMarkdown.contains("Person B:"), "A cancelled names read replaced the next meeting's names")
     }
 
+    @Test("a meeting switch never hands the transcript the previous meeting's names")
+    func meetingSwitchHidesPreviousNames() async throws {
+        let (controller, store, directory) = try makeController()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let firstID = try makeMeeting(
+            in: store,
+            title: "synthetic-alpha",
+            transcript: "[00:00:01] Speaker 1: alpha words"
+        )
+        let secondID = try makeMeeting(
+            in: store,
+            title: "synthetic-beta",
+            transcript: "[00:00:01] Speaker 1: beta words"
+        )
+        try nameSpeaker(
+            "Person A",
+            identifier: "contact:person-a",
+            meetingID: firstID,
+            label: "Speaker 1",
+            in: store
+        )
+        let first = try #require(try store.meeting(id: firstID))
+        let second = try #require(try store.meeting(id: secondID))
+
+        let shown = ShownMeeting(first)
+        let spy = NamesReadSpy()
+        let gate = NamesReadGate()
+        let transcript = TranscriptNamesRecorder()
+        let loader: MeetingSpeakerNamesLoader = { meetingID, controller in
+            spy.recordCall(meetingID)
+            if meetingID == secondID {
+                await gate.wait()
+            }
+            return await MeetingSpeakerNamesModel.loaded(meetingID: meetingID, controller: controller)
+        }
+        var host = MeetingDetailHost(shown: shown, controller: controller, loader: loader, probe: { _ in })
+        host.transcriptProbe = { transcript.record($0, $1) }
+        let (view, window) = hostView(host)
+        defer { window.contentView = nil }
+
+        guard await pump(view, timeout: readTimeout, until: {
+            transcript.pairs.contains { $0.shown == firstID && $0.names == firstID }
+        }) else {
+            Issue.record("The first meeting's names never reached its transcript")
+            return
+        }
+
+        shown.meeting = second
+
+        guard await pump(view, timeout: readTimeout, until: {
+            spy.calls.contains(secondID) && transcript.pairs.contains { $0.shown == secondID }
+        }) else {
+            Issue.record("The second meeting never rendered")
+            gate.open()
+            return
+        }
+        // The second read is held open, so every render in this window shows the second meeting before its names arrive.
+        try await Task.sleep(for: .milliseconds(300))
+        _ = await pump(view, timeout: 0.2, until: { false })
+        gate.open()
+
+        let stale = transcript.pairs.filter { $0.shown == secondID && $0.names == firstID }
+        #expect(stale.isEmpty, "The second meeting's transcript got the first meeting's names model")
+    }
+
     /// A finite meeting with no structured notes, so the notes pane falls back to the raw transcript.
     private func makeMeeting(in store: DictationStore, title: String, transcript: String) throws -> Int64 {
         try store.insertMeeting(
@@ -294,10 +371,14 @@ struct SpeakerDetailWiringTests {
         loader: MeetingSpeakerNamesLoader?,
         probe: @escaping @MainActor (String) -> Void
     ) -> (host: NSView, window: NSWindow) {
+        hostView(MeetingDetailHost(shown: shown, controller: controller, loader: loader, probe: probe))
+    }
+
+    private func hostView(_ detailHost: MeetingDetailHost) -> (host: NSView, window: NSWindow) {
         _ = NSApplication.shared
         let size = windowSize
         let host = NSHostingView(
-            rootView: MeetingDetailHost(shown: shown, controller: controller, loader: loader, probe: probe)
+            rootView: detailHost
                 .frame(width: size.width, height: size.height, alignment: .topLeading)
         )
         host.frame = NSRect(origin: .zero, size: size)

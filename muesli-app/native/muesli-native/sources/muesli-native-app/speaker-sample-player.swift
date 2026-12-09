@@ -26,6 +26,8 @@ enum SpeakerSamplePlayback: Equatable {
     case missingRecording
     case unreadableRecording
     case emptyRange
+    /// The file opened but the audio output did not start, so nothing can be heard.
+    case couldNotStart
     /// A newer choice or a stop replaced this request before it could sound, so it has nothing to report.
     case superseded
 }
@@ -138,8 +140,9 @@ final class SpeakerSamplePlayer {
                 let player = try makePlayer(url)
                 player.prepareToPlay()
                 player.currentTime = range.lowerBound
-                if requests.current == request {
-                    player.play()
+                // A refused start leaves no sound, so the row must not keep its stop control.
+                if requests.current == request, !player.play() {
+                    return PreparedSpeakerSample(playback: .couldNotStart, player: nil)
                 }
                 // A stop that landed while play() ran could not reach the player, so it is silenced here
                 // and never waits for the main actor.

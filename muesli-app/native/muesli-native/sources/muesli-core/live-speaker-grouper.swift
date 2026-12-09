@@ -7,8 +7,9 @@ import Foundation
 ///
 /// A chunk joins the most similar group at or above the grouping floor, otherwise it opens a
 /// candidate. A candidate becomes a voice once it holds enough chunks or enough speech seconds.
-/// The number of groups is capped so a long meeting keeps bounded memory, and a full table reuses
-/// the slot of its least recently touched candidate so a late voice still gets one.
+/// The number of groups is capped so a long meeting keeps bounded memory. A full table reuses the
+/// slot of its least recently touched candidate, so a late voice still gets one unless every slot
+/// already holds a confirmed voice.
 public struct LiveSpeakerGrouper: Sendable {
 
     private struct Group: Sendable {

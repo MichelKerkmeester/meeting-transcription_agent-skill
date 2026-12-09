@@ -108,6 +108,8 @@ struct MeetingDetailView: View {
     var speakerNamesLoader: MeetingSpeakerNamesLoader? = nil
     /// Receives the markdown the notes pane is given.
     var notesPaneProbe: (@MainActor (String) -> Void)? = nil
+    /// Receives the shown meeting and the meeting of the names model the transcript is given.
+    var transcriptNamesProbe: (@MainActor (Int64, Int64?) -> Void)? = nil
     /// Receives the name of each speaker-name notification the view handles and whether it ran on the main thread.
     var speakerNameChangeProbe: (@MainActor (Notification.Name, Bool) -> Void)? = nil
     @Environment(\.usesCompactQuickNotes) private var usesCompactQuickNotes
@@ -813,13 +815,16 @@ struct MeetingDetailView: View {
                         .foregroundStyle(MuesliTheme.textSecondary)
                 }
 
-                if documentMode == .transcript, let speakerNames {
-                    MeetingSpeakerSuggestionChips(model: speakerNames)
-                    if let droppedSpeakerNames {
-                        MeetingDroppedSpeakerNamesList(model: droppedSpeakerNames, speakerNames: speakerNames)
+                // Right after a meeting switch the models still hold the previous meeting until its read
+                // lands, and a label menu on them would write that meeting's names.
+                let shownNames = speakerNames?.meetingID == meeting.id ? speakerNames : nil
+                if documentMode == .transcript, let shownNames {
+                    MeetingSpeakerSuggestionChips(model: shownNames)
+                    if let droppedSpeakerNames, droppedSpeakerNames.meetingID == meeting.id {
+                        MeetingDroppedSpeakerNamesList(model: droppedSpeakerNames, speakerNames: shownNames)
                     }
                 }
-                let notesMarkdown = Self.notesDisplayContent(for: meeting, citation: sourceTarget?.citation, speakerNames: speakerNames?.meetingID == meeting.id ? (speakerNames?.names ?? [:]) : [:])
+                let notesMarkdown = Self.notesDisplayContent(for: meeting, citation: sourceTarget?.citation, speakerNames: shownNames?.names ?? [:])
                 let _ = notesPaneProbe?(notesMarkdown)
                 ZStack(alignment: .topLeading) {
                     MeetingNotesView(markdown: notesMarkdown,
@@ -829,7 +834,8 @@ struct MeetingDetailView: View {
                         .allowsHitTesting(documentMode == .notes)
                         .accessibilityHidden(documentMode != .notes)
 
-                    MeetingTranscriptView(transcript: meeting.rawTranscript, highlightedRange: sourceTarget.flatMap { $0.showsTranscript ? $0.locate(in: meeting.rawTranscript) : nil }, speakerNames: speakerNames)
+                    let _ = transcriptNamesProbe?(meeting.id, shownNames?.meetingID)
+                    MeetingTranscriptView(transcript: meeting.rawTranscript, highlightedRange: sourceTarget.flatMap { $0.showsTranscript ? $0.locate(in: meeting.rawTranscript) : nil }, speakerNames: shownNames)
                         .opacity(documentMode == .transcript ? 1 : 0)
                         .allowsHitTesting(documentMode == .transcript)
                         .accessibilityHidden(documentMode != .transcript)

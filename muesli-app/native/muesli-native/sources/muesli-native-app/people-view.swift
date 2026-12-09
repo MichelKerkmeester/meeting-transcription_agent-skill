@@ -12,7 +12,7 @@ struct PeopleView: View {
     @State private var model: PeopleViewModel
     @State private var presentationCatalog = SettingsPresentationCatalog()
     @State private var showBackfillReview = false
-    @State private var undoFailed = false
+    @State private var undoFailedBatchID: String?
 
     init(appState: AppState, controller: MuesliController) {
         self.appState = appState
@@ -49,6 +49,9 @@ struct PeopleView: View {
         .environment(\.muesliSettingDefinitions, presentationCatalog.definitions(for: controller))
         .task {
             await model.reload()
+        }
+        .task {
+            await model.followNameChanges()
         }
         .onChange(of: model.people) { _, _ in
             Task { await model.loadCalibration(margin: appState.config.speakerMatchMargin) }
@@ -155,6 +158,12 @@ struct PeopleView: View {
         }
     }
 
+    /// A failed undo speaks for its own review only, so a later review's row starts without it.
+    static func showsUndoFailure(failedBatchID: String?, shownBatchID: String?) -> Bool {
+        guard let failedBatchID else { return false }
+        return failedBatchID == shownBatchID
+    }
+
     /// A review outlives its sheet, so the page offers its undo where the review started.
     @ViewBuilder
     private var lastReviewRow: some View {
@@ -164,7 +173,8 @@ struct PeopleView: View {
             controlWidth: nil
         ) {
             Button("Undo") {
-                undoFailed = false
+                undoFailedBatchID = nil
+                let batchID = lastReview?.report.batchID
                 Task {
                     let undone = await SpeakerBackfillLastReviews.shared.undo(
                         for: lastReviewDatabaseURL,
@@ -173,13 +183,13 @@ struct PeopleView: View {
                     if undone {
                         await model.reload()
                     } else {
-                        undoFailed = true
+                        undoFailedBatchID = batchID
                     }
                 }
             }
             .buttonStyle(.muesli(.destructiveTinted))
         }
-        if undoFailed {
+        if Self.showsUndoFailure(failedBatchID: undoFailedBatchID, shownBatchID: lastReview?.report.batchID) {
             Text("The review could not be undone.")
                 .font(MuesliTheme.caption())
                 .foregroundStyle(MuesliTheme.destructiveText)
@@ -191,14 +201,20 @@ struct PeopleView: View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
             SettingsSectionHeading(title: "Calibration")
             card {
-                if let summary = model.calibration, summary.meetingCount >= 2, !summary.rows.isEmpty {
+                switch model.calibrationCard {
+                case .table(let summary):
                     VStack(alignment: .leading, spacing: MuesliTheme.spacing12) {
                         SettingsNote("From \(summary.sampleCount) confirmed samples in \(summary.meetingCount) meetings. Each meeting is held out once and named from the others, so the rates show how each threshold would name a new meeting.")
                         calibrationGrid(summary.rows)
                         SettingsNote("The highlighted row is the current automatic naming threshold. Rates count samples, never names.")
                     }
-                } else {
-                    SettingsNote(PeopleViewModel.emptyCalibrationNote(failed: model.calibrationFailed))
+                case .loading:
+                    ProgressView()
+                        .controlSize(.small)
+                case .failed:
+                    SettingsNote(PeopleViewModel.emptyCalibrationNote(failed: true))
+                case .tooFew:
+                    SettingsNote(PeopleViewModel.emptyCalibrationNote(failed: false))
                 }
             }
         }

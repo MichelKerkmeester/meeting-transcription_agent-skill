@@ -49,6 +49,14 @@ struct VoiceCalibrationSummary: Sendable, Equatable {
     let rows: [SpeakerThresholdCalibration.Row]
 }
 
+/// What the calibration card shows.
+enum VoiceCalibrationCard: Equatable {
+    case table(VoiceCalibrationSummary)
+    case loading
+    case failed
+    case tooFew
+}
+
 struct PeopleSpeakerSwitch: Sendable, Equatable, Identifiable {
     let id: String
     let label: String
@@ -76,6 +84,25 @@ final class PeopleViewModel {
             ? "Calibration could not be computed."
             : "Calibration needs confirmed voice samples from at least two meetings."
     }
+    /// The state of the calibration card for what the page knows so far.
+    nonisolated static func calibrationCard(
+        summary: VoiceCalibrationSummary?,
+        failed: Bool,
+        peopleLoaded: Bool,
+        peopleLoadFailed: Bool,
+        peopleCount: Int
+    ) -> VoiceCalibrationCard {
+        if let summary, summary.meetingCount >= 2, !summary.rows.isEmpty {
+            return .table(summary)
+        }
+        // Without a People read there is nothing to count, so a failed or pending read must not
+        // claim the samples are too few. A page with voices and no summary has not replayed yet.
+        // A forget clears the summary before its re-read, and a failed re-read starts no replay.
+        if failed || (peopleLoadFailed && summary == nil) { return .failed }
+        if !peopleLoaded || (summary == nil && peopleCount > 0) { return .loading }
+        return .tooFew
+    }
+    nonisolated static let calibrationFailureMessage = "Calibration could not be computed."
     nonisolated static let calibrationSteps: [Float] = [0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75]
     nonisolated static let unnamedVoiceLimit = 20
 
@@ -98,10 +125,40 @@ final class PeopleViewModel {
     // Only the newest calibration run may assign its summary, so a slow earlier run cannot
     // overwrite a fresher one and a forgotten voice is never described after it is gone.
     private var calibrationRun = 0
+    // Following name changes starts reads of its own. A read older than one that already landed is
+    // dropped, so a caller that awaited a read still finds state at least that fresh.
+    private var peopleRun = 0
+    private var peopleLanded = 0
+    private var samplesRun = 0
+    private var samplesLanded = 0
 
     init(databaseURL: URL, config: @escaping @MainActor () -> AppConfig = { AppConfig() }) {
         self.databaseURL = databaseURL
         self.config = config
+    }
+
+    /// Re-reads the people and the open person's samples after every change of a speaker name, until
+    /// the caller's task is cancelled. A stop, a meeting view or the review sheet can name or forget a
+    /// voice while the page is open, and the page must show what the store now holds. `onListening`
+    /// runs once the observer is in place, so a caller can tell a change from now on is seen.
+    func followNameChanges(onListening: @MainActor () -> Void = {}) async {
+        let (changes, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let observer = NotificationCenter.default.addObserver(
+            forName: SpeakerNameChanges.didChange,
+            object: nil,
+            queue: nil
+        ) { _ in
+            continuation.yield(())
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        onListening()
+        for await _ in changes {
+            guard !Task.isCancelled else { return }
+            await reload()
+            if let selectedPersonID {
+                await loadSamples(personID: selectedPersonID)
+            }
+        }
     }
 
     convenience init(controller: MuesliController) {
@@ -111,12 +168,24 @@ final class PeopleViewModel {
         )
     }
 
+    var calibrationCard: VoiceCalibrationCard {
+        Self.calibrationCard(
+            summary: calibration,
+            failed: calibrationFailed,
+            peopleLoaded: hasLoaded,
+            peopleLoadFailed: loadFailed,
+            peopleCount: people.count
+        )
+    }
+
     var selectedPerson: PersonWithVoice? {
         people.first { $0.personID == selectedPersonID }
     }
 
     /// Re-reads the people and the voices nobody has named yet. A failed read keeps what is shown.
     func reload() async {
+        peopleRun += 1
+        let run = peopleRun
         let url = databaseURL
         // One row beyond the shown limit proves more voices follow, so the note appears only
         // when rows are actually held back.
@@ -163,6 +232,8 @@ final class PeopleViewModel {
                     }
                 return (people, unnamed)
             }.value
+            guard run > peopleLanded else { return }
+            peopleLanded = run
             people = loaded.0
             unnamedVoices = Array(loaded.1.prefix(Self.unnamedVoiceLimit))
             unnamedTruncated = loaded.1.count > Self.unnamedVoiceLimit
@@ -176,6 +247,8 @@ final class PeopleViewModel {
                 samplesFailed = false
             }
         } catch {
+            guard run > peopleLanded else { return }
+            peopleLanded = run
             loadFailed = true
             errorMessage = "Voices could not be loaded."
         }
@@ -187,14 +260,17 @@ final class PeopleViewModel {
         samples = []
         hasLoadedSamples = false
         samplesFailed = false
-        errorMessage = nil
+        // A failed People read leaves an outdated list on screen, and its note is the only marker.
+        if !loadFailed { errorMessage = nil }
         guard let personID else { return }
         await loadSamples(personID: personID)
     }
 
     private func loadSamples(personID: String) async {
+        samplesRun += 1
+        let run = samplesRun
         let url = databaseURL
-        errorMessage = nil
+        if !loadFailed { errorMessage = nil }
         do {
             let loaded = try await Task.detached(priority: .userInitiated) { () -> [PersonVoiceSample] in
                 let store = DictationStore(databaseURL: url)
@@ -228,13 +304,15 @@ final class PeopleViewModel {
                 }
             }.value
             // A person picked while this read ran owns the list now, so the late answer is dropped.
-            guard selectedPersonID == personID else { return }
+            guard selectedPersonID == personID, run > samplesLanded else { return }
+            samplesLanded = run
             samples = loaded
             hasLoadedSamples = true
             samplesFailed = false
         } catch {
             // A failure belongs to the person that was read, so a later choice keeps its own state.
-            guard selectedPersonID == personID else { return }
+            guard selectedPersonID == personID, run > samplesLanded else { return }
+            samplesLanded = run
             samplesFailed = true
             errorMessage = "Voice samples could not be loaded."
         }
@@ -377,11 +455,13 @@ final class PeopleViewModel {
             guard run == calibrationRun else { return }
             calibration = summary
             calibrationFailed = false
+            // A replay that worked takes back the note an earlier failed replay left.
+            if errorMessage == Self.calibrationFailureMessage { errorMessage = nil }
         } catch {
             guard run == calibrationRun else { return }
             calibration = nil
             calibrationFailed = true
-            errorMessage = "Calibration could not be computed."
+            errorMessage = Self.calibrationFailureMessage
         }
     }
 }

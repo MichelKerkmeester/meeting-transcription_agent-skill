@@ -41,11 +41,20 @@ final class SpeakerAssignmentService {
     }
 
     /// Accepting keeps the batch of the suggestion, so undoing that review also undoes this accept.
-    func accept(meetingID: Int64, route: SpeakerAudioRoute, label: String) throws {
+    /// `personID` names the suggestion the caller showed. When that person already holds the label, an
+    /// earlier press of the same button won, so the accept is done rather than refused.
+    func accept(meetingID: Int64, route: SpeakerAudioRoute, label: String, personID: String? = nil) throws {
         let assignments = try store.speakerAssignments(meetingID: meetingID)
         guard let suggestion = assignments.first(where: {
             $0.route == route && $0.speakerLabel == label && $0.state == .suggested
+                // A suggestion that changed since the caller read it names a person the caller never saw.
+                && (personID == nil || $0.personID == personID)
         }) else {
+            if let personID, assignments.contains(where: {
+                $0.route == route && $0.speakerLabel == label && $0.state == .applied && $0.personID == personID
+            }) {
+                return
+            }
             throw SpeakerAssignmentError.noSuggestion
         }
         try store.confirmSpeaker(

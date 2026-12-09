@@ -199,6 +199,8 @@ struct PersonVoiceDetailView: View {
                 playbackNotes[sample.id] = "The recording of this meeting could not be read."
             case .emptyRange:
                 playbackNotes[sample.id] = "This sample has no playable range in the recording."
+            case .couldNotStart:
+                playbackNotes[sample.id] = "The sound output could not start, so this sample cannot play."
             case .superseded:
                 break
             }
@@ -221,10 +223,20 @@ struct ForgetAllVoicesButton: View {
 
     @State private var confirm = false
 
+    /// Whether the button is off for what the page could read.
+    // After a failed read the empty lists prove nothing, so the button stays usable.
+    static func isDisabled(loadFailed: Bool, peopleEmpty: Bool, unnamedEmpty: Bool) -> Bool {
+        !loadFailed && peopleEmpty && unnamedEmpty
+    }
+
     var body: some View {
         Button("Forget all voices") { confirm = true }
             .buttonStyle(.muesli(.destructive))
-            .disabled(model.people.isEmpty && model.unnamedVoices.isEmpty)
+            .disabled(Self.isDisabled(
+                loadFailed: model.loadFailed,
+                peopleEmpty: model.people.isEmpty,
+                unnamedEmpty: model.unnamedVoices.isEmpty
+            ))
             .confirmationDialog("Forget all voices?", isPresented: $confirm) {
                 Button("Forget all voices", role: .destructive) {
                     Task { await model.forgetAllVoices() }

@@ -159,13 +159,13 @@ final class MeetingSpeakerNamesModel {
         }
     }
 
-    func accept(label: String, route: SpeakerAudioRoute? = nil) async {
+    func accept(label: String, route: SpeakerAudioRoute? = nil, personID: String? = nil) async {
         let chosenRoute = route ?? assignmentRoute(for: label)
         let meetingID = self.meetingID
         let saved = await save { store in
             // These choices never run the matcher, so the config closure is never read.
             let service = SpeakerAssignmentService(store: store, config: { AppConfig() })
-            try service.accept(meetingID: meetingID, route: chosenRoute, label: label)
+            try service.accept(meetingID: meetingID, route: chosenRoute, label: label, personID: personID)
         }
         await reload()
         if !saved {
@@ -239,6 +239,7 @@ struct MeetingSpeakerAssignmentView: View {
     @State private var query = ""
     @State private var rows: [Row] = []
     @State private var loadFailed = false
+    @State private var hasLoaded = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing12) {
@@ -250,15 +251,19 @@ struct MeetingSpeakerAssignmentView: View {
                 .font(MuesliTheme.body())
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    if loadFailed {
+                    switch Self.listState(loaded: hasLoaded, failed: loadFailed, rowCount: rows.count, query: query) {
+                    case .failed:
                         Text("People could not be loaded.")
                             .font(MuesliTheme.callout())
                             .foregroundStyle(MuesliTheme.destructiveText)
-                    } else if rows.isEmpty {
-                        Text(emptyMessage)
+                    case .loading:
+                        ProgressView()
+                            .controlSize(.small)
+                    case .empty(let message):
+                        Text(message)
                             .font(MuesliTheme.callout())
                             .foregroundStyle(MuesliTheme.textSecondary)
-                    } else {
+                    case .rows:
                         ForEach(rows) { row in
                             personButton(row)
                         }
@@ -278,10 +283,24 @@ struct MeetingSpeakerAssignmentView: View {
         .task(id: query) { await loadRows() }
     }
 
-    private var emptyMessage: String {
-        query.isEmpty
-            ? "No people yet. Add people to a meeting first."
-            : "No one matches that search."
+    /// What the picker list shows.
+    enum ListState: Equatable {
+        case failed
+        case loading
+        case empty(String)
+        case rows
+    }
+
+    static func listState(loaded: Bool, failed: Bool, rowCount: Int, query: String) -> ListState {
+        if failed { return .failed }
+        guard rowCount == 0 else { return .rows }
+        // The first read waits out the typing pause, so until it lands an empty list says nothing.
+        guard loaded else { return .loading }
+        return .empty(
+            query.isEmpty
+                ? "No people yet. Add people to a meeting first."
+                : "No one matches that search."
+        )
     }
 
     private func personButton(_ row: Row) -> some View {
@@ -332,6 +351,7 @@ struct MeetingSpeakerAssignmentView: View {
         }
         loadFailed = false
         rows = found
+        hasLoaded = true
     }
 }
 
@@ -433,7 +453,7 @@ struct MeetingSpeakerSuggestionChips: View {
                 .font(MuesliTheme.caption())
                 .foregroundStyle(MuesliTheme.accentText)
             Button {
-                Task { await model.accept(label: row.speakerLabel, route: row.route) }
+                Task { await model.accept(label: row.speakerLabel, route: row.route, personID: row.personID) }
             } label: {
                 Image(systemName: "checkmark")
                     .font(.system(size: 10, weight: .semibold))

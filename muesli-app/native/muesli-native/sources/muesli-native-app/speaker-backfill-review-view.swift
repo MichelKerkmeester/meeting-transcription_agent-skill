@@ -170,6 +170,12 @@ final class SpeakerBackfillReviewModel {
         "\(count) skipped: the recording or the transcript could not be used."
     }
 
+    /// The line a finished review shows when it has no suggestion.
+    static func noSuggestionNote(_ report: SpeakerBackfillReport) -> String {
+        // With every meeting skipped no voice was compared, so nothing can be said about matches.
+        report.reviewedMeetingIDs.isEmpty ? "No meeting could be reviewed." : "No stored voice matched these meetings."
+    }
+
     /// Only the number reaches the idle state, so the candidates themselves are dropped.
     func loadCandidates() async {
         let databaseURL = controller.speakerIdentityStore.resolvedDatabaseURL
@@ -184,6 +190,8 @@ final class SpeakerBackfillReviewModel {
             }.value
             errorMessage = nil
         } catch {
+            // A count that can no longer be read must not keep Start enabled.
+            candidateCount = nil
             errorMessage = "Older meetings could not be listed."
         }
     }
@@ -481,7 +489,7 @@ struct SpeakerBackfillReviewView: View {
     private var finishedContent: some View {
         if let report = model.report {
             if report.suggestions.isEmpty {
-                Text("No stored voice matched these meetings.")
+                Text(SpeakerBackfillReviewModel.noSuggestionNote(report))
                     .font(MuesliTheme.callout())
                     .foregroundStyle(MuesliTheme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
