@@ -2,6 +2,7 @@
 // MODULE: Meeting Detail View
 // ───────────────────────────────────────────────────────────────
 // MARK: - 1. IMPORTS
+import Combine
 import SwiftUI
 import MuesliCore
 
@@ -107,6 +108,8 @@ struct MeetingDetailView: View {
     var speakerNamesLoader: MeetingSpeakerNamesLoader? = nil
     /// Receives the markdown the notes pane is given.
     var notesPaneProbe: (@MainActor (String) -> Void)? = nil
+    /// Receives the name of each speaker-name notification the view handles and whether it ran on the main thread.
+    var speakerNameChangeProbe: (@MainActor (Notification.Name, Bool) -> Void)? = nil
     @Environment(\.usesCompactQuickNotes) private var usesCompactQuickNotes
     @State private var showRecordingDetails = false
     @State private var speakerNameChanges = 0
@@ -239,11 +242,13 @@ struct MeetingDetailView: View {
                     }
                 }
                 // A rename elsewhere, a merge on the People page or an edit in another window changes the shown names.
-                .onReceive(NotificationCenter.default.publisher(for: SpeakerNameChanges.didChange)) { _ in
+                .onReceive(NotificationCenter.default.publisher(for: SpeakerNameChanges.didChange).receive(on: DispatchQueue.main)) { _ in
+                    speakerNameChangeProbe?(SpeakerNameChanges.didChange, Thread.isMainThread)
                     speakerNameChanges += 1
                     Task { await reloadSpeakerNames(for: meeting.id) }
                 }
-                .onReceive(NotificationCenter.default.publisher(for: .meetingParticipantsDidChange)) { _ in
+                .onReceive(NotificationCenter.default.publisher(for: .meetingParticipantsDidChange).receive(on: DispatchQueue.main)) { _ in
+                    speakerNameChangeProbe?(.meetingParticipantsDidChange, Thread.isMainThread)
                     speakerNameChanges += 1
                     Task { await reloadSpeakerNames(for: meeting.id) }
                 }

@@ -236,6 +236,7 @@ readonly TEST_FILTERS=(
   SpeakerMeetingViewTests
   SpeakerBackfillWriteTests
   SpeakerPlaybackExportTests
+  SpeakerNameChangeThreadTests
   SpeakerJournalPruneTests
   SpeakerPeopleFailedReadTests
   SpeakerIdentifierNameTests
