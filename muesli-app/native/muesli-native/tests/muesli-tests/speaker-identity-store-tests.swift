@@ -421,12 +421,13 @@ struct SpeakerIdentityStoreTests {
         let sql = """
             SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN (
               'meeting_speaker_voiceprints', 'meeting_speaker_assignments',
-              'meeting_speaker_rejections', 'meeting_people_merge_speaker_rows')
+              'meeting_speaker_rejections', 'meeting_people_merge_speaker_rows',
+              'meeting_speaker_dropped_names', 'meeting_people_merge_dropped_names')
             """
         #expect(sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK)
         defer { sqlite3_finalize(statement) }
         #expect(sqlite3_step(statement) == SQLITE_ROW)
-        #expect(sqlite3_column_int(statement, 0) == 4)
+        #expect(sqlite3_column_int(statement, 0) == 6)
     }
 
     @Test("Discarding a capture batch removes only that batch's rows")

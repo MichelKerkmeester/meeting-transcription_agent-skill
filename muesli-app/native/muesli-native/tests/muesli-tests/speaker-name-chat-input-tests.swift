@@ -116,6 +116,31 @@ struct SpeakerNameChatInputTests {
         vector.withUnsafeBufferPointer { Data(buffer: $0) }
     }
 
+    // Walks a value graph so a vector, byte buffer or voice print is caught on any
+    // property, array element, dictionary value, optional payload or nested struct.
+    private func voiceDataPath(in value: Any, at path: String) -> String? {
+        if value is [Float] { return "\(path) is [Float]" }
+        if value is [Double] { return "\(path) is [Double]" }
+        if value is Data { return "\(path) is Data" }
+        if value is SpeakerVoiceprint { return "\(path) is SpeakerVoiceprint" }
+        guard !isScalar(value) else { return nil }
+        let mirror = Mirror(reflecting: value)
+        for (index, child) in mirror.children.enumerated() {
+            let label = child.label ?? "[\(index)]"
+            if let found = voiceDataPath(in: child.value, at: "\(path).\(label)") { return found }
+        }
+        return nil
+    }
+
+    // Scalars carry no meeting content and their mirrors expose storage internals.
+    private func isScalar(_ value: Any) -> Bool {
+        value is String || value is Substring || value is Character || value is Bool
+            || value is Int || value is Int8 || value is Int16 || value is Int32 || value is Int64
+            || value is UInt || value is UInt8 || value is UInt16 || value is UInt32 || value is UInt64
+            || value is Double || value is Float
+            || value is Date || value is UUID || value is URL
+    }
+
     // Every textual shape a leaked vector could take: encoded bytes, a truncated
     // encoding, a hex dump, the first values as text, and the local field names.
     private func markers(for vector: [Float]) -> [Marker] {
@@ -239,9 +264,7 @@ struct SpeakerNameChatInputTests {
         for marker in markers(for: vector) {
             #expect(!text.contains(marker.value), "chat input leaks \(marker.description)")
         }
-        for child in Mirror(reflecting: result).children {
-            #expect(!(child.value is [Float]), "chat evidence carries a stored vector")
-            #expect(!(child.value is SpeakerVoiceprint), "chat evidence carries a voice print")
-        }
+        let leakPath = voiceDataPath(in: result, at: "evidence")
+        #expect(leakPath == nil, "chat evidence carries voice data at \(leakPath ?? "none")")
     }
 }

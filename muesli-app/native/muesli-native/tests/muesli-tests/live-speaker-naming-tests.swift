@@ -127,16 +127,11 @@ struct LiveSpeakerNamingTests {
     // Holds the pending embeds until the test releases them, so the backlog is deterministic.
     private actor EmbedGate {
         private var started = 0
-        private var startWaiter: CheckedContinuation<Void, Never>?
         private var releaseWaiters: [CheckedContinuation<Void, Never>] = []
         private var isReleased = false
 
         func begin() async {
             started += 1
-            if let waiter = startWaiter {
-                startWaiter = nil
-                waiter.resume()
-            }
             if !isReleased {
                 await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
                     releaseWaiters.append(continuation)
@@ -144,12 +139,17 @@ struct LiveSpeakerNamingTests {
             }
         }
 
-        func waitForStarts(_ count: Int) async {
+        // Reports a start count the deadline cut short, so a start that never comes fails the
+        // test instead of suspending it.
+        func waitForStarts(_ count: Int, timeoutSeconds: Double = 5) async -> Bool {
+            let deadline = ContinuousClock.now.advanced(by: .seconds(timeoutSeconds))
             while started < count {
-                await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-                    startWaiter = continuation
+                if ContinuousClock.now >= deadline {
+                    return false
                 }
+                try? await Task.sleep(for: .milliseconds(10))
             }
+            return true
         }
 
         func release() {
@@ -400,34 +400,43 @@ struct LiveSpeakerNamingTests {
         let gate = EmbedGate()
         let embedding = vector(cosine: 0.95)
 
-        let first = Task {
-            await naming.nameChunk(segmentIDs: [UUID()], range: 0...2, embed: {
-                counter.increment()
-                await gate.begin()
-                return embedding
-            })
-        }
-        let second = Task {
-            await naming.nameChunk(segmentIDs: [UUID()], range: 2...4, embed: {
-                counter.increment()
-                await gate.begin()
-                return embedding
-            })
+        let pending = LiveSpeakerNaming.maximumPendingEmbeddings
+        // One task per allowed pending embed, so the backlog fills whatever the bound is.
+        let tasks = (0..<pending).map { index in
+            Task {
+                let start = Double(index) * 2
+                return await naming.nameChunk(segmentIDs: [UUID()], range: start...(start + 2), embed: {
+                    counter.increment()
+                    await gate.begin()
+                    return embedding
+                })
+            }
         }
 
-        await gate.waitForStarts(LiveSpeakerNaming.maximumPendingEmbeddings)
-        #expect(counter.value == LiveSpeakerNaming.maximumPendingEmbeddings)
+        let started = await gate.waitForStarts(pending)
+        #expect(started)
+        #expect(counter.value == pending)
 
-        let extra = await naming.nameChunk(segmentIDs: [UUID()], range: 4...6, embed: {
+        let extraStart = Double(pending) * 2
+        let extra = await naming.nameChunk(segmentIDs: [UUID()], range: extraStart...(extraStart + 2), embed: {
             counter.increment()
             return embedding
         })
         #expect(extra == nil)
-        #expect(counter.value == LiveSpeakerNaming.maximumPendingEmbeddings)
+        #expect(counter.value == pending)
 
         await gate.release()
-        _ = await first.value
-        _ = await second.value
+        for task in tasks {
+            _ = await task.value
+        }
+
+        // A finished embed frees its slot, so the backlog does not swallow later chunks.
+        let afterRelease = Counter()
+        _ = await nameOne(naming, at: pending + 4, embed: {
+            afterRelease.increment()
+            return embedding
+        })
+        #expect(afterRelease.value == 1)
     }
 
     @Test("finish drops the meeting names and stops further embedding")

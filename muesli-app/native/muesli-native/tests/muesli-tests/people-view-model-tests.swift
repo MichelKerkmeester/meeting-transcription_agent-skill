@@ -109,6 +109,38 @@ struct PeopleViewModelTests {
         return (personID, meetingID)
     }
 
+    /// The person the matcher answers for one voice direction, so a deleted sample can be
+    /// checked without a transcript or a meeting of its own.
+    private func matchedPerson(
+        for embedding: [Float],
+        in store: DictationStore
+    ) throws -> String? {
+        let thresholds = SpeakerVoiceprintMatcher.Thresholds()
+        let outcomes = SpeakerVoiceprintMatcher.match(
+            candidates: [
+                SpeakerVoiceprintMatcher.Candidate(
+                    label: "Speaker 1",
+                    route: .system,
+                    embedding: embedding,
+                    modelKey: SpeakerVoiceprintModel.currentKey,
+                    speechSeconds: 12
+                )
+            ],
+            people: try store.personVoiceSamples(minimumSeconds: thresholds.minimumTeachSeconds),
+            rejectedPersonIDsByLabel: [:],
+            lockedLabels: [],
+            thresholds: thresholds,
+            autoNamingEnabled: true
+        )
+        guard let outcome = outcomes["Speaker 1"] else { return nil }
+        switch outcome {
+        case let .suggest(personID, _), let .auto(personID, _):
+            return personID
+        case .none:
+            return nil
+        }
+    }
+
     @Test("Lists people with voices and their samples")
     func listsPeopleWithVoices() async throws {
         let store = try makeStore()
@@ -187,13 +219,16 @@ struct PeopleViewModelTests {
     func deletingSampleRemovesItEverywhere() async throws {
         let store = try makeStore()
         let model = PeopleViewModel(databaseURL: store.resolvedDatabaseURL)
+        let firstDirection = basisVector(at: 0)
+        let secondDirection = basisVector(at: 3)
+        let thirdDirection = basisVector(at: 7)
         let personA = try seedVoice(
             person: "Person A",
             identifier: "contact:a",
             in: store,
             meetingTitle: "Synthetic meeting 1",
             labels: ["Speaker 1"],
-            embedding: basisVector(at: 0)
+            embedding: firstDirection
         ).personID
         try seedVoice(
             person: "Person A",
@@ -201,7 +236,7 @@ struct PeopleViewModelTests {
             in: store,
             meetingTitle: "Synthetic meeting 2",
             labels: ["Speaker 1"],
-            embedding: basisVector(at: 0)
+            embedding: secondDirection
         )
         try seedVoice(
             person: "Person A",
@@ -209,19 +244,35 @@ struct PeopleViewModelTests {
             in: store,
             meetingTitle: "Synthetic meeting 3",
             labels: ["Speaker 1"],
-            embedding: basisVector(at: 0)
+            embedding: thirdDirection
         )
+        // A label only the automatic pass names, so the deleted voice has a name to lose.
+        let matchedMeetingID = try makeMeeting(in: store, title: "Synthetic meeting 4")
+        try store.insertSpeakerVoiceprints([
+            voiceprint(meetingID: matchedMeetingID, label: "Speaker 4", key: 4, embedding: firstDirection)
+        ])
+        let service = SpeakerAssignmentService(store: store, config: { AppConfig() })
+        try service.rerunMatcher(meetingID: matchedMeetingID)
+
+        #expect(try store.speakerDisplayNames(meetingID: matchedMeetingID) == ["Speaker 4": "Person A"])
+        #expect(try matchedPerson(for: firstDirection, in: store) == personA)
+        #expect(try matchedPerson(for: secondDirection, in: store) == personA)
 
         await model.reload()
         await model.select(personID: personA)
         #expect(model.samples.count == 3)
-        let doomed = try #require(model.samples.first)
+        let doomed = try #require(model.samples.first { $0.meetingTitle == "Synthetic meeting 1" })
 
         await model.deleteSample(id: doomed.id)
 
         #expect(model.samples.count == 2)
         #expect(!model.samples.contains { $0.id == doomed.id })
         #expect(model.people.first?.sampleCount == 2)
+        #expect(try matchedPerson(for: firstDirection, in: store) == nil)
+        #expect(try matchedPerson(for: secondDirection, in: store) == personA)
+        #expect(try matchedPerson(for: thirdDirection, in: store) == personA)
+        #expect(try store.speakerDisplayNames(meetingID: matchedMeetingID).isEmpty)
+        #expect(try store.speakerAssignments(meetingID: matchedMeetingID).isEmpty)
         let taught = try store.personVoiceSamples(minimumSeconds: 0)
         #expect(taught.count == 1)
         #expect(taught.first?.samples.count == 2)

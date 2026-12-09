@@ -31,12 +31,11 @@ struct SpeakerIdentityPrivacyTests {
     private struct PrivacyFixture {
         let store: DictationStore
         let meetingID: Int64
-        let vector: [Float]
-        let vectorBytes: Data
+        let vectorBytes: [Data]
         let markers: [Marker]
 
         // A voice print is biometric data, so any marker in an outward text
-        // means the local vector escaped that surface.
+        // means a local vector escaped that surface.
         func assertNoVoiceData(_ text: String, _ surface: String) {
             for marker in markers {
                 #expect(!text.contains(marker.value), "\(surface) leaks \(marker.description)")
@@ -44,7 +43,9 @@ struct SpeakerIdentityPrivacyTests {
         }
 
         func assertNoVectorBytes(_ data: Data, _ surface: String) {
-            #expect(data.range(of: vectorBytes) == nil, "\(surface) carries the stored vector bytes")
+            for bytes in vectorBytes {
+                #expect(data.range(of: bytes) == nil, "\(surface) carries stored vector bytes")
+            }
         }
     }
 
@@ -84,20 +85,29 @@ struct SpeakerIdentityPrivacyTests {
 
     // Every textual shape a leaked vector could take: encoded bytes, a truncated
     // encoding, a hex dump, the first values as text, and the local field names.
-    private func markers(for vector: [Float]) -> [Marker] {
-        let bytes = vectorBytes(of: vector)
-        let base64 = bytes.base64EncodedString()
-        let hexPrefix = bytes.prefix(32).map { String(format: "%02x", Int($0)) }.joined()
-        var markers: [Marker] = [
-            Marker(value: base64, description: "the stored vector encoded as base64"),
-            Marker(value: String(base64.prefix(24)), description: "a truncated encoding of the stored vector"),
-            Marker(value: hexPrefix, description: "the stored vector as hex bytes"),
-        ]
-        for index in 0..<min(3, vector.count) {
-            markers.append(Marker(value: String(vector[index]), description: "a stored vector value"))
+    // Each stored print contributes its own markers, because a leak carries
+    // whichever vector the surface reached.
+    private func markers(for vectors: [[Float]]) -> [Marker] {
+        var markers: [Marker] = []
+        var seen = Set<String>()
+        func add(_ value: String, _ description: String) {
+            guard !value.isEmpty, seen.insert(value).inserted else { return }
+            markers.append(Marker(value: value, description: description))
+        }
+        for (index, vector) in vectors.enumerated() {
+            let label = "stored vector \(index + 1)"
+            let bytes = vectorBytes(of: vector)
+            let base64 = bytes.base64EncodedString()
+            let hexPrefix = bytes.prefix(32).map { String(format: "%02x", Int($0)) }.joined()
+            add(base64, "the \(label) encoded as base64")
+            add(String(base64.prefix(24)), "a truncated encoding of the \(label)")
+            add(hexPrefix, "the \(label) as hex bytes")
+            for valueIndex in 0..<min(3, vector.count) {
+                add(String(vector[valueIndex]), "a value of the \(label)")
+            }
         }
         for word in voiceFieldWords {
-            markers.append(Marker(value: word, description: "the field name \(word)"))
+            add(word, "the field name \(word)")
         }
         return markers
     }
@@ -116,6 +126,7 @@ struct SpeakerIdentityPrivacyTests {
             systemAudioPath: nil
         )
         let vector = syntheticVector()
+        let reversedVector = Array(vector.reversed())
         let personID = try makePerson(
             in: store,
             meetingID: meetingID,
@@ -137,7 +148,7 @@ struct SpeakerIdentityPrivacyTests {
                 route: .system,
                 speakerLabel: "Speaker 2",
                 speakerKey: "system:2",
-                embedding: Array(vector.reversed()),
+                embedding: reversedVector,
                 modelKey: SpeakerVoiceprintModel.currentKey,
                 speechSeconds: 12
             ),
@@ -161,18 +172,22 @@ struct SpeakerIdentityPrivacyTests {
             personID: personID
         )
 
-        // The absence checks only mean something while the vectors really exist.
+        // The absence checks only mean something while both stored prints exist
+        // and differ, so the markers cover two distinct byte patterns.
         let stored = try store.speakerVoiceprints(meetingID: meetingID)
         #expect(stored.count == 2)
         let first = try #require(stored.first { $0.speakerLabel == "Speaker 1" })
-        #expect(first.embedding == vector)
+        let second = try #require(stored.first { $0.speakerLabel == "Speaker 2" })
+        let storedVectors = [first.embedding, second.embedding]
+        #expect(storedVectors[0] == vector)
+        #expect(storedVectors[1] == reversedVector)
+        #expect(storedVectors[0] != storedVectors[1])
 
         return PrivacyFixture(
             store: store,
             meetingID: meetingID,
-            vector: vector,
-            vectorBytes: vectorBytes(of: vector),
-            markers: markers(for: vector)
+            vectorBytes: storedVectors.map { vectorBytes(of: $0) },
+            markers: markers(for: storedVectors)
         )
     }
 

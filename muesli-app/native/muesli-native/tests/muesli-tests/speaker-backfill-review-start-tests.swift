@@ -77,6 +77,8 @@ struct SpeakerBackfillReviewStartTests {
         while model.isWorking, Date() < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }
+        // A model still busy at the cap fails here instead of running the test on.
+        try #require(!model.isWorking, "The review was still working when its 30 second deadline ran out")
     }
 
     @Test("Start stays off after Cancel until the undo finishes")
@@ -108,11 +110,19 @@ struct SpeakerBackfillReviewStartTests {
         #expect(model.phase == .idle)
         #expect(model.isWorking)
 
+        // A refused Start leaves nothing running, so a pass that did start would
+        // file its report while the undo is still held.
+        try await Task.sleep(for: .milliseconds(500))
+        #expect(model.phase == .idle, "A refused Start must not begin a second pass")
+        #expect(model.report == nil, "A refused Start must not file a report")
+
         await gate.release()
         try await waitUntilIdle(model)
 
         #expect(model.canStart)
         #expect(model.errorMessage == nil)
+        #expect(model.phase == .idle, "The pass under the held undo reached the review")
+        #expect(model.report == nil, "The pass under the held undo filed a report")
     }
 
     @Test("Start comes back after an undo that fails")

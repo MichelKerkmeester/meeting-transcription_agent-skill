@@ -72,4 +72,37 @@ struct SpeakerIdentitySettingsTests {
             #expect(setting.read(controller.config) == "on")
         }
     }
+
+    @Test("Manual settings writes each speaker switch through to the saved config")
+    func manualUIWritesEachSpeakerSwitchToSavedConfig() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("speaker-settings-manual-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let database = DictationStore(databaseURL: root.appendingPathComponent("speaker-settings.db"))
+        try database.migrateIfNeeded()
+        let store = makeTestConfigStore(supportDirectory: root)
+        store.save(AppConfig())
+        let controller = MuesliController(
+            runtime: RuntimePaths(repoRoot: root, menuIcon: nil, appIcon: nil, bundlePath: nil),
+            dictationStore: database, configStore: store)
+        let switches: [(id: String, flag: WritableKeyPath<AppConfig, Bool>)] = [
+            ("speaker_voice_memory", \.speakerVoiceMemoryEnabled),
+            ("speaker_auto_naming", \.speakerAutoNamingEnabled),
+            ("speaker_live_names", \.speakerLiveNamesEnabled),
+        ]
+        let definitions = controller.settingsDefinitions()
+        for (id, flag) in switches {
+            let definition = try #require(definitions.first { $0.id == id })
+            // Both directions must reach the setter, so neither value can ride on the default.
+            for value in ["on", "off"] {
+                try await controller.applySetting(id, value: value)
+                let expected = value == "on"
+                #expect(controller.config[keyPath: flag] == expected)
+                #expect(definition.read(controller.config) == value)
+                let saved = store.load()
+                #expect(saved[keyPath: flag] == expected)
+                #expect(definition.read(saved) == value)
+            }
+        }
+    }
 }

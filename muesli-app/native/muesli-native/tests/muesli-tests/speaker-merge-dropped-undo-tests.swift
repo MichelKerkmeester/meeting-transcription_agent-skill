@@ -76,6 +76,23 @@ struct SpeakerMergeDroppedUndoTests {
         Set(try store.droppedSpeakerNames(meetingID: meetingID).map(\.personID))
     }
 
+    /// Counts the merge journal rows in the file itself, because the store keeps
+    /// them internal and offers no reader for a merge that is still undoable.
+    private func mergeJournalRowCount(in store: DictationStore) throws -> Int32 {
+        var db: OpaquePointer?
+        let openStatus = sqlite3_open_v2(store.resolvedDatabaseURL.path, &db, SQLITE_OPEN_READONLY, nil)
+        try #require(openStatus == SQLITE_OK)
+        defer { sqlite3_close(db) }
+        var statement: OpaquePointer?
+        let sql = "SELECT COUNT(*) FROM meeting_people_merge_dropped_names"
+        let prepareStatus = sqlite3_prepare_v2(db, sql, -1, &statement, nil)
+        try #require(prepareStatus == SQLITE_OK)
+        defer { sqlite3_finalize(statement) }
+        let stepStatus = sqlite3_step(statement)
+        try #require(stepStatus == SQLITE_ROW)
+        return sqlite3_column_int(statement, 0)
+    }
+
     @Test("Undoing a merge moves a dropped name back to the source person")
     func undoingAMergeMovesADroppedNameBack() throws {
         let store = try makeStore()
@@ -147,16 +164,13 @@ struct SpeakerMergeDroppedUndoTests {
         try store.mergeMeetingPeople(targetID: personB, sourceID: personA)
 
         try store.deleteMeeting(id: meetingID)
+        // The undo clears the journal itself, so only this count, taken while the
+        // merge is still undoable, shows that the delete removed the record.
+        #expect(try mergeJournalRowCount(in: store) == 0)
+
         try undoLastMerge(in: store)
 
-        var db: OpaquePointer?
-        #expect(sqlite3_open_v2(store.resolvedDatabaseURL.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK)
-        defer { sqlite3_close(db) }
-        var statement: OpaquePointer?
-        let sql = "SELECT COUNT(*) FROM meeting_people_merge_dropped_names"
-        #expect(sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK)
-        defer { sqlite3_finalize(statement) }
-        #expect(sqlite3_step(statement) == SQLITE_ROW)
-        #expect(sqlite3_column_int(statement, 0) == 0)
+        #expect(try mergeJournalRowCount(in: store) == 0)
+        #expect(try store.droppedSpeakerNames(meetingID: meetingID).isEmpty)
     }
 }

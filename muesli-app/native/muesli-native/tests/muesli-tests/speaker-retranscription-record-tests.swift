@@ -226,6 +226,9 @@ struct SpeakerRetranscriptionRecordTests {
         let meetingID = try makeMeeting(in: store, title: "Dropped")
         let otherMeetingID = try makeMeeting(in: store, title: "Other")
         let person = try makePerson(in: store, meetingID: meetingID, email: "person-a", name: "Person A")
+        let settled = try makePerson(in: store, meetingID: meetingID, email: "person-b", name: "Person B")
+        // The person sits in both meetings, so each one keeps its own entry to dismiss.
+        try makePerson(in: store, meetingID: otherMeetingID, email: "person-a", name: "Person A")
         try recordDroppedName(person, meetingID: meetingID, store: store)
 
         #expect(
@@ -234,10 +237,32 @@ struct SpeakerRetranscriptionRecordTests {
         )
         #expect(try store.droppedSpeakerNames(meetingID: otherMeetingID).isEmpty)
 
+        // A settled name beside the dropped one belongs to the same meeting, so a dismissal leaves it.
+        try store.confirmSpeaker(meetingID: meetingID, route: .mixed, label: "Speaker 2", personID: settled)
+        // The same person waits there, so a dismissal reaches one meeting only.
+        try recordDroppedName(person, meetingID: otherMeetingID, store: store)
+
         try store.dismissDroppedSpeakerName(meetingID: meetingID, personID: person)
 
         #expect(try store.droppedSpeakerNames(meetingID: meetingID).isEmpty)
-        #expect(try store.speakerAssignments(meetingID: meetingID).isEmpty)
+        #expect(
+            try store.speakerAssignments(meetingID: meetingID)
+                == [
+                    SpeakerAssignment(
+                        meetingID: meetingID,
+                        route: .mixed,
+                        speakerLabel: "Speaker 2",
+                        personID: settled,
+                        source: .user,
+                        state: .applied,
+                        locked: true
+                    )
+                ]
+        )
+        #expect(
+            try store.droppedSpeakerNames(meetingID: otherMeetingID)
+                == [DroppedSpeakerName(personID: person, displayName: "Person A")]
+        )
     }
 
     @Test("a later re-transcription keeps the entry until the person is named again")
@@ -383,9 +408,26 @@ struct SpeakerRetranscriptionRecordTests {
         #expect(far.keptConfirmed == 1)
         #expect(far.labelSuccessors.isEmpty)
 
-        let missing = makePlan(oldAssignments: confirmedOnSpeakerOne, oldPrints: [],
-                               newPrints: newPrints, people: [samples])
+        // The old label's print holds a voice the new pass never carries.
+        // Nothing follows that label, and the person it confirmed is dropped.
+        let absentPrint = voiceprint(
+            meetingID: meetingID,
+            route: .system,
+            label: "Speaker 1",
+            embedding: basisVector(at: 3),
+            personID: "person-a",
+            confirmed: true
+        )
+        let missing = makePlan(
+            oldAssignments: confirmedOnSpeakerOne,
+            oldPrints: [absentPrint],
+            newPrints: newPrints,
+            people: [personSamples("person-a", embedding: basisVector(at: 0))]
+        )
+        #expect(missing.keptConfirmed == 0)
         #expect(missing.labelSuccessors.isEmpty)
+        #expect(missing.droppedPersonIDs == ["person-a"])
+        #expect(missing.droppedConfirmed == 1)
     }
 
     @Test("a merge target already named in the meeting is not listed as unmatched")
@@ -421,6 +463,28 @@ struct SpeakerRetranscriptionRecordTests {
         await dropped.reassign(personID: person, label: "Speaker 1", using: otherNames)
 
         #expect(try store.speakerAssignments(meetingID: otherMeetingID).isEmpty)
+        #expect(try store.speakerAssignments(meetingID: meetingID).isEmpty)
         #expect(try store.droppedSpeakerNames(meetingID: meetingID).count == 1)
+
+        // The meeting's own names model is the one this list may hand a label through.
+        let names = MeetingSpeakerNamesModel(meetingID: meetingID, databaseURL: store.resolvedDatabaseURL)
+        await names.reload()
+        await dropped.reassign(personID: person, label: "Speaker 1", using: names)
+
+        #expect(
+            try store.speakerAssignments(meetingID: meetingID)
+                == [
+                    SpeakerAssignment(
+                        meetingID: meetingID,
+                        route: .system,
+                        speakerLabel: "Speaker 1",
+                        personID: person,
+                        source: .user,
+                        state: .applied,
+                        locked: true
+                    )
+                ]
+        )
+        #expect(dropped.entries.isEmpty)
     }
 }

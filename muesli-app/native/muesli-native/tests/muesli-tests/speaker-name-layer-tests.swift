@@ -88,6 +88,18 @@ struct SpeakerNameLayerTests {
         #expect(SpeakerNameLayer.resolve(transcript: input, names: names) == expected)
     }
 
+    @Test("A carriage-return transcript renames both lines and keeps every break")
+    func carriageReturnTranscriptRenamesBothLines() {
+        let names = ["Speaker 1": "Person A", "Speaker 2": "Person B"]
+        let input = "[10:00:11] Speaker 1: synthetic one\r\n[10:00:12] Speaker 2: synthetic two\r\n"
+        let expected = "[10:00:11] Person A: synthetic one\r\n[10:00:12] Person B: synthetic two\r\n"
+        let result = SpeakerNameLayer.resolve(transcript: input, names: names)
+        #expect(result == expected)
+        // A carriage return and its line feed are one character, so a lost return shows here.
+        #expect(result.filter { $0 == "\r\n" }.count == input.filter { $0 == "\r\n" }.count)
+        #expect(result.replacingOccurrences(of: "\r\n", with: "").filter { $0 == "\n" }.isEmpty)
+    }
+
     @Test("A name with a line break or padding is cleaned")
     func nameIsCleaned() {
         let names = ["Speaker 1": "  Person\nA  "]

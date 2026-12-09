@@ -69,12 +69,56 @@ struct SpeakerForgetMergeTests {
             email: "shared-contact-key"
         )
 
+        // A captured print is the voice evidence a confirmed name teaches from.
+        try store.insertSpeakerVoiceprints([
+            SpeakerVoiceprint(
+                meetingID: meetingID,
+                route: .system,
+                speakerLabel: "Speaker 1",
+                speakerKey: "system:1",
+                embedding: [0.5, 0.25, 0.75],
+                modelKey: SpeakerVoiceprintModel.currentKey,
+                speechSeconds: 12
+            ),
+        ])
         try store.confirmSpeaker(meetingID: meetingID, route: .system, label: "Speaker 1", personID: personA)
         try store.mergeMeetingPeople(targetID: personB, sourceID: personA)
         #expect(try store.speakerDisplayNames(meetingID: meetingID)["Speaker 1"] == "Person B")
 
+        try store.upsertSpeakerAssignment(
+            SpeakerAssignment(
+                meetingID: meetingID,
+                route: .system,
+                speakerLabel: "Speaker 2",
+                personID: personB,
+                score: 0.6,
+                source: .voice,
+                state: .applied
+            )
+        )
+        try store.addSpeakerRejection(
+            meetingID: meetingID,
+            route: .system,
+            label: "Speaker 3",
+            personID: personB
+        )
+
+        // The seeded voices exist before forgetting, so the absence checks mean something.
+        let seededPrints = try store.speakerVoiceprints(meetingID: meetingID)
+        #expect(seededPrints.count == 1)
+        let seededPrint = try #require(seededPrints.first)
+        #expect(seededPrint.speakerLabel == "Speaker 1")
+        #expect(seededPrint.personID == personB)
+        #expect(seededPrint.confirmed)
+        #expect(try store.speakerRejections(meetingID: meetingID) == ["Speaker 3": [personB]])
+        #expect(try store.speakerDisplayNames(meetingID: meetingID) == ["Speaker 1": "Person B", "Speaker 2": "Person B"])
+        #expect(try store.meetingPeopleMergeHistory().count == 1)
+
         try store.forgetAllVoices()
-        #expect(try store.speakerDisplayNames(meetingID: meetingID)["Speaker 1"] == "Person B")
+        #expect(try store.speakerVoiceprints(meetingID: meetingID).isEmpty)
+        #expect(try store.speakerRejections(meetingID: meetingID).isEmpty)
+        #expect(try store.speakerDisplayNames(meetingID: meetingID) == ["Speaker 1": "Person B"])
+        #expect(try store.meetingPeopleMergeHistory().count == 1)
 
         try store.undoMeetingPeopleMerge(id: try #require(store.meetingPeopleMergeHistory().first?.id))
         #expect(try store.speakerDisplayNames(meetingID: meetingID)["Speaker 1"] == "Person A")

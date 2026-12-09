@@ -5,7 +5,10 @@ import FluidAudio
 import Foundation
 import Testing
 import MuesliCore
+import SQLite3
 @testable import MuesliNativeApp
+
+private struct SpeakerDatabaseFailure: Error {}
 
 @Suite("Speaker stop naming")
 struct SpeakerStopNamingTests {
@@ -140,6 +143,43 @@ struct SpeakerStopNamingTests {
         return personID
     }
 
+    /// Speaker row counts of the whole database, so a read for any meeting shows
+    /// up and not only a read for a row that cannot exist.
+    private func speakerRowCounts(in store: DictationStore) throws -> (prints: Int, assignments: Int) {
+        var connection: OpaquePointer?
+        guard sqlite3_open(store.resolvedDatabaseURL.path, &connection) == SQLITE_OK else {
+            throw SpeakerDatabaseFailure()
+        }
+        defer { sqlite3_close(connection) }
+        return (
+            prints: try speakerRowCount(of: "meeting_speaker_voiceprints", on: connection),
+            assignments: try speakerRowCount(of: "meeting_speaker_assignments", on: connection)
+        )
+    }
+
+    private func speakerRowCount(of table: String, on connection: OpaquePointer?) throws -> Int {
+        var statement: OpaquePointer?
+        guard sqlite3_prepare_v2(connection, "SELECT COUNT(*) FROM \(table)", -1, &statement, nil) == SQLITE_OK else {
+            throw SpeakerDatabaseFailure()
+        }
+        defer { sqlite3_finalize(statement) }
+        guard sqlite3_step(statement) == SQLITE_ROW else { throw SpeakerDatabaseFailure() }
+        return Int(sqlite3_column_int64(statement, 0))
+    }
+
+    /// Removing a speaker table leaves a store whose speaker reads fail, which is
+    /// the state a naming pass has to survive.
+    private func dropSpeakerTable(_ table: String, in store: DictationStore) throws {
+        var connection: OpaquePointer?
+        guard sqlite3_open(store.resolvedDatabaseURL.path, &connection) == SQLITE_OK else {
+            throw SpeakerDatabaseFailure()
+        }
+        defer { sqlite3_close(connection) }
+        guard sqlite3_exec(connection, "DROP TABLE \(table)", nil, nil, nil) == SQLITE_OK else {
+            throw SpeakerDatabaseFailure()
+        }
+    }
+
     @Test("the summary input carries the name the save applies")
     func summaryInputCarriesNameTheSaveApplies() throws {
         let store = try makeStore()
@@ -234,15 +274,21 @@ struct SpeakerStopNamingTests {
     }
 
     @Test("a failing store keeps Speaker N")
-    func failingStoreKeepsSpeakerN() {
-        // A database that never migrated has no speaker tables, so naming falls
-        // back to the plain transcript.
-        let store = DictationStore(databaseURL: makeDatabaseURL())
+    func failingStoreKeepsSpeakerN() throws {
+        let store = try makeStore()
+        let personA = try teach(person: "person-a", embedding: basisVector(at: 0), in: store)
+        let meetingID = try makeMeeting(in: store)
+        let routes = systemRoutes(prints: ["7": print(embedding: basisVector(at: 0))])
+        // The taught voice outlives the name table, so the pass finds a name it would
+        // apply before its store read fails.
+        #expect(try store.personVoiceSamples(minimumSeconds: 0).map(\.personID) == [personA])
+        try dropSpeakerTable("meeting_speaker_assignments", in: store)
+        #expect(throws: (any Error).self) { _ = try store.speakerAssignments(meetingID: meetingID) }
 
         let outcome = SpeakerStopNaming.captureThenName(
-            meetingID: 1,
+            meetingID: meetingID,
             transcript: systemTranscript,
-            routes: systemRoutes(prints: ["7": print(embedding: basisVector(at: 0))]),
+            routes: routes,
             config: AppConfig(),
             store: store
         )
@@ -367,6 +413,10 @@ struct SpeakerStopNamingTests {
             )
         ]
 
+        // The whole database is counted, so a preview that wrote a speaker row for
+        // any meeting shows up.
+        let before = try speakerRowCounts(in: store)
+
         let preview = SpeakerStopNaming.previewTranscript(
             systemTranscript,
             routes: routes,
@@ -374,11 +424,10 @@ struct SpeakerStopNamingTests {
             store: store
         )
 
-        let stored = try store.speakerVoiceprints(meetingID: 0)
-        let assignments = try store.speakerAssignments(meetingID: 0)
+        let after = try speakerRowCounts(in: store)
         #expect(preview.contains("person-a: Synthetic one"))
-        #expect(stored.isEmpty)
-        #expect(assignments.isEmpty)
+        #expect(after.prints == before.prints)
+        #expect(after.assignments == before.assignments)
     }
 
     @Test("an import preview between the floors keeps Speaker N")

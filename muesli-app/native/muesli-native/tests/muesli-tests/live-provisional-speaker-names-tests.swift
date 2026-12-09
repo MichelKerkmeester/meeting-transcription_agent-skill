@@ -118,10 +118,11 @@ import MuesliCore
         let stored: [String: String] = names.namesByLine
         #expect(Set(stored.values) == ["Person A"])
 
-        for child in Mirror(reflecting: names).children {
-            #expect(!(child.value is [Float]))
-            #expect(!(child.value is [[Float]]))
-            #expect(!(child.value is [String: [Float]]))
-        }
+        // The observation macro keeps a registrar beside the map, so the check reads the property
+        // the type stores for itself.
+        let storedTypes: [ObjectIdentifier] = Mirror(reflecting: names).children
+            .filter { !($0.label ?? "").hasSuffix("observationRegistrar") }
+            .map { ObjectIdentifier(type(of: $0.value)) }
+        #expect(storedTypes == [ObjectIdentifier([String: String].self)])
     }
 }

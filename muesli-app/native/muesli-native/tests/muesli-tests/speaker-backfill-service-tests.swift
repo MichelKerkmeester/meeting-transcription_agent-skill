@@ -413,6 +413,9 @@ struct SpeakerBackfillServiceTests {
     @Test("cancellation undoes the batch")
     func cancellationUndoesTheBatch() async throws {
         let store = try makeStore()
+        // A taught voice gives the first meeting a suggestion, so the rows the
+        // cancel removes are not empty to begin with.
+        _ = try teach(identifier: "contact:a", name: "Person A", embedding: basisVector(at: 0), in: store)
         let firstPath = syntheticRecordingPath(1)
         let secondPath = syntheticRecordingPath(2)
         let firstMeetingID = try makeMeeting(
@@ -456,6 +459,7 @@ struct SpeakerBackfillServiceTests {
         )
 
         #expect(report.cancelled)
+        #expect(report.reviewedMeetingIDs == [firstMeetingID])
         #expect(report.suggestions.isEmpty)
 
         for meetingID in [firstMeetingID, secondMeetingID] {
@@ -481,6 +485,9 @@ struct SpeakerBackfillServiceTests {
         }.value
 
         #expect(report.cancelled)
+        // The cancel lands during the read and the meeting still counts as read,
+        // so only the undo can explain the empty tables below.
+        #expect(report.reviewedMeetingIDs == [fixture.meetingID])
         #expect(report.suggestions.isEmpty)
         let prints = try fixture.store.speakerVoiceprints(meetingID: fixture.meetingID)
         let assignments = try fixture.store.speakerAssignments(meetingID: fixture.meetingID)
@@ -538,6 +545,37 @@ struct SpeakerBackfillServiceTests {
         #expect(secondPrints.allSatisfy { $0.batchID == "batch-kept" })
     }
 
+    /// What a fake diarizer reads through its own connection, so the test body
+    /// can assert it without sharing the store across tasks.
+    private final class ObservedStoreState: @unchecked Sendable {
+        private let lock = NSLock()
+        private var prints = -1
+        private var drop: Int32 = -1
+
+        func record(prints: Int, drop: Int32) {
+            lock.withLock {
+                self.prints = prints
+                self.drop = drop
+            }
+        }
+
+        func snapshot() -> (prints: Int, drop: Int32) {
+            lock.withLock { (self.prints, self.drop) }
+        }
+    }
+
+    /// Prints a meeting holds, counted through a raw connection because a fake
+    /// diarizer holds no store.
+    private static func printCount(db: OpaquePointer?, meetingID: Int64) -> Int {
+        var statement: OpaquePointer?
+        defer { sqlite3_finalize(statement) }
+        let sql = "SELECT COUNT(*) FROM meeting_speaker_voiceprints WHERE meeting_id = ?"
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return -1 }
+        guard sqlite3_bind_int64(statement, 1, meetingID) == SQLITE_OK else { return -1 }
+        guard sqlite3_step(statement) == SQLITE_ROW else { return -1 }
+        return Int(sqlite3_column_int64(statement, 0))
+    }
+
     @Test("a store failure part way through removes the batch already written")
     func storeFailureUndoesTheBatch() async throws {
         let store = try makeStore()
@@ -559,6 +597,7 @@ struct SpeakerBackfillServiceTests {
 
         let fake = fakeDiarization()
         let databasePath = store.resolvedDatabaseURL.path
+        let observed = ObservedStoreState()
         let service = makeService(
             store: store,
             diarize: { url in
@@ -568,7 +607,11 @@ struct SpeakerBackfillServiceTests {
                     var db: OpaquePointer?
                     guard sqlite3_open(databasePath, &db) == SQLITE_OK else { return fake }
                     defer { sqlite3_close(db) }
-                    sqlite3_exec(db, "DROP TABLE meeting_speaker_rejections", nil, nil, nil)
+                    // The failure waits until the first meeting's prints are on disk,
+                    // so the undo has a batch to remove.
+                    let prints = Self.printCount(db: db, meetingID: firstMeetingID)
+                    let drop = sqlite3_exec(db, "DROP TABLE meeting_speaker_rejections", nil, nil, nil)
+                    observed.record(prints: prints, drop: drop)
                 }
                 return fake
             }
@@ -591,6 +634,12 @@ struct SpeakerBackfillServiceTests {
                 batchID: "batch-failed"
             )
         }
+
+        // The undo only proves itself if the batch already held rows when the
+        // store failed, so both facts are read from inside the fake diarizer.
+        let seen = observed.snapshot()
+        #expect(seen.drop == SQLITE_OK)
+        #expect(seen.prints == 2)
 
         for meetingID in [firstMeetingID, secondMeetingID] {
             #expect(try store.speakerVoiceprints(meetingID: meetingID).isEmpty)

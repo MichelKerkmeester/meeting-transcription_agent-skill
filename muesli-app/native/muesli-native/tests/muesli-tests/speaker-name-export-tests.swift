@@ -2,9 +2,40 @@
 // MODULE: Speaker Name Export Tests
 // ───────────────────────────────────────────────────────────────
 import Foundation
-import MuesliCore
+@testable import MuesliCore
 import Testing
 @testable import MuesliNativeApp
+
+// One textual shape a leaked voice vector would take in an exported file.
+private struct ExportVoiceMarker {
+    let value: String
+    let label: String
+}
+
+// Column and model names that belong to the local voice print tables alone.
+private let exportVoiceFieldWords: [String] = [
+    "embedding",
+    "voiceprint",
+    "Voiceprint",
+    "speaker_key",
+    SpeakerVoiceprintModel.currentKey,
+]
+
+// Encoded bytes, a truncated encoding, a hex dump and the first values as text.
+private func exportVoiceMarkers(for vector: [Float]) -> [ExportVoiceMarker] {
+    let bytes = vector.withUnsafeBufferPointer { Data(buffer: $0) }
+    let base64 = bytes.base64EncodedString()
+    let hexPrefix = bytes.prefix(32).map { String(format: "%02x", Int($0)) }.joined()
+    var markers = [
+        ExportVoiceMarker(value: base64, label: "the stored vector encoded as base64"),
+        ExportVoiceMarker(value: String(base64.prefix(24)), label: "a truncated encoding of the stored vector"),
+        ExportVoiceMarker(value: hexPrefix, label: "the stored vector as hex bytes"),
+    ]
+    for index in 0..<min(3, vector.count) {
+        markers.append(ExportVoiceMarker(value: String(vector[index]), label: "a stored vector value"))
+    }
+    return markers
+}
 
 @Suite("Speaker name export")
 struct SpeakerNameExportTests {
@@ -42,6 +73,12 @@ struct SpeakerNameExportTests {
             let withEmptyMap = MeetingExporter.buildMarkdown(meeting: meeting, content: content, speakerNames: [:])
             let withoutNames = MeetingExporter.buildMarkdown(meeting: meeting, content: content)
             #expect(withEmptyMap == withoutNames)
+            // Two calls made from the same defaults can never disagree, so the stored
+            // transcript is what shows an empty map left every label alone.
+            let body = MeetingExportBranding.removingFooter(from: withEmptyMap)
+            #expect(body.hasSuffix(meeting.rawTranscript))
+            #expect(body.contains("[00:00:10] Speaker 1: synthetic answer"))
+            #expect(!body.contains("Person A"))
         }
     }
 
@@ -67,16 +104,58 @@ struct SpeakerNameExportTests {
     }
 
     @Test("No voice vector or voice field text reaches an export")
-    func noVoiceDataInExport() {
-        let meeting = makeMeeting()
+    func noVoiceDataInExport() throws {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("speaker-name-export-\(UUID().uuidString).db")
+        let store = DictationStore(databaseURL: url)
+        try store.migrateIfNeeded()
+        let meetingID = try store.insertMeeting(
+            title: "Weekly Standup",
+            calendarEventID: nil,
+            startTime: Date(timeIntervalSince1970: 1_776_164_400),
+            endTime: Date(timeIntervalSince1970: 1_776_166_200),
+            rawTranscript: syntheticTranscript,
+            formattedNotes: "## Raw Transcript\nsynthetic summary text",
+            micAudioPath: nil,
+            systemAudioPath: nil
+        )
+        let vector = (0..<SpeakerVoiceprintModel.dimension).map { Float($0 % 7 + 1) * 0.0123457 }
+        try store.insertSpeakerVoiceprints([
+            SpeakerVoiceprint(
+                meetingID: meetingID,
+                route: .system,
+                speakerLabel: "Speaker 1",
+                speakerKey: "system:1",
+                embedding: vector,
+                modelKey: SpeakerVoiceprintModel.currentKey,
+                speechSeconds: 12
+            )
+        ])
+        // The markers describe the bytes the store holds, so a leak of this print is
+        // visible only while the print exists beside the meeting being exported.
+        let stored = try #require(
+            try store.speakerVoiceprints(meetingID: meetingID)
+                .first(where: { $0.speakerLabel == "Speaker 1" })
+        )
+        #expect(stored.embedding.count == SpeakerVoiceprintModel.dimension)
+        let record = try store.meeting(id: meetingID)
+        let meeting = try #require(record)
+        // Both the written vector and the bytes read back can appear in a leak.
+        let markers = exportVoiceMarkers(for: vector) + exportVoiceMarkers(for: stored.embedding)
 
         for content in MeetingExportContent.allCases {
             let markdown = MeetingExporter.buildMarkdown(meeting: meeting, content: content, speakerNames: speakerNames)
-            #expect(!markdown.contains("embedding"))
-            #expect(!markdown.contains("voiceprint"))
-            #expect(!markdown.contains("Voiceprint"))
-            // The branding footer carries the logo image, so the vector run is checked on the body alone.
-            #expect(!MeetingExportBranding.removingFooter(from: markdown).contains("AAAA"))
+            let body = MeetingExportBranding.removingFooter(from: markdown)
+            // The applied name proves the export carries the transcript, so the absent
+            // markers below are not the absence of everything.
+            #expect(body.contains("[00:00:10] Person A: synthetic answer"))
+            for marker in markers {
+                #expect(!body.contains(marker.value), "the export leaks \(marker.label)")
+            }
+            for word in exportVoiceFieldWords {
+                #expect(!markdown.contains(word), "the export leaks the field name \(word)")
+            }
+            #expect(!body.contains("AAAA"))
         }
     }
 

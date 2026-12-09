@@ -9,9 +9,8 @@ import Testing
 @Suite("Speaker assignment service")
 struct SpeakerAssignmentServiceTests {
     // The suite covers assignment state (none, suggested, applied) against source
-    // (user, voice), lock (yes, no) and rejection (yes, no).
-    // Twelve test rows walk those combinations through assign, accept, reject and
-    // the automatic rerun.
+    // (user, voice), lock (yes, no) and rejection (yes, no) through assign, accept,
+    // reject and the automatic rerun.
 
     private let meetingStart = Date(timeIntervalSince1970: 1_775_000_000)
 
@@ -371,14 +370,25 @@ struct SpeakerAssignmentServiceTests {
             embedding: basisVector(at: 0),
             in: store
         )
+        let personB = try teach(
+            identifier: "contact:b",
+            name: "Person B",
+            embedding: blend(similarity: 0.99),
+            in: store
+        )
         let meetingID = try makeMeeting(in: store)
-        try insertPrint(in: store, meetingID: meetingID, embedding: blend(similarity: 0.95))
+        try insertPrint(in: store, meetingID: meetingID, embedding: basisVector(at: 0))
         try service.reject(meetingID: meetingID, route: .system, label: "Speaker 1", personID: personA)
 
         try service.rerunMatcher(meetingID: meetingID)
 
+        // Person A fits the print better, so only the rejection leaves Person B the name.
         let assignments = try store.speakerAssignments(meetingID: meetingID)
+        #expect(assignments.count == 1)
         #expect(assignments.allSatisfy { !($0.speakerLabel == "Speaker 1" && $0.personID == personA) })
+        let named = try #require(assignments.first { $0.speakerLabel == "Speaker 1" })
+        #expect(named.personID == personB)
+        #expect(named.source == .voice)
     }
 
     @Test("rerun applies a strong match and only suggests when automatic naming is off")

@@ -90,6 +90,33 @@ struct SpeakerIdentityCaptureTests {
         ]
     }
 
+    // Two in-room voices with enough speech each to stay separate local speakers.
+    private var localMicDiarizationSegments: [TimedSpeakerSegment] {
+        [
+            TimedSpeakerSegment(
+                speakerId: "local-7",
+                embedding: [],
+                startTimeSeconds: 0,
+                endTimeSeconds: 6,
+                qualityScore: 1
+            ),
+            TimedSpeakerSegment(
+                speakerId: "local-3",
+                embedding: [],
+                startTimeSeconds: 6,
+                endTimeSeconds: 12,
+                qualityScore: 1
+            ),
+        ]
+    }
+
+    private var localMicSpeechSegments: [SpeechSegment] {
+        [
+            SpeechSegment(start: 0.5, end: 5.5, text: "Synthetic one"),
+            SpeechSegment(start: 6.5, end: 11.5, text: "Synthetic two"),
+        ]
+    }
+
     private var systemTranscript: String {
         TranscriptFormatter.merge(
             micSegments: [],
@@ -342,6 +369,28 @@ struct SpeakerIdentityCaptureTests {
         #expect(systemMap == ["7": "Speaker 1", "3": "Speaker 2"])
         #expect(mixedMap == systemMap)
         #expect(microphoneMap.isEmpty)
+    }
+
+    @Test("two local voices on the microphone route take the formatter's local labels")
+    func microphoneRouteLabelsTwoLocalVoices() {
+        let map = SpeakerIdentityCapture.labelMap(
+            for: SpeakerRoutePrints(
+                route: .microphone,
+                prints: [:],
+                segments: localMicDiarizationSegments
+            )
+        )
+        let formatted = TranscriptFormatter.merge(
+            micSegments: localMicSpeechSegments,
+            systemSegments: [],
+            diarizationSegments: nil,
+            micDiarizationSegments: localMicDiarizationSegments,
+            meetingStart: meetingStart
+        )
+        let shown = SpeakerIdentityCapture.transcriptLabels(in: formatted)
+
+        #expect(map == ["local-7": "Local speaker 1", "local-3": "Local speaker 2"])
+        #expect(Set(map.values) == shown)
     }
 
     @Test("an import capture stores its prints with route mixed")

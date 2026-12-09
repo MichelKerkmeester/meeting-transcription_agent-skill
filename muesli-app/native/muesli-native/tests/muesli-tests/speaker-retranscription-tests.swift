@@ -276,6 +276,8 @@ struct SpeakerRetranscriptionRemapTests {
         #expect(namedB?.locked == false)
 
         #expect(plan.keptConfirmed == 1)
+        #expect(plan.droppedConfirmed == 0)
+        #expect(plan.droppedPersonIDs.isEmpty)
 
         let keptVoice = plan.prints.first { $0.speakerLabel == "Speaker 2" }
         #expect(keptVoice?.personID == "person-a")
@@ -326,6 +328,8 @@ struct SpeakerRetranscriptionRemapTests {
         #expect(row?.source == .voice)
         #expect(row?.locked == false)
         #expect(plan.confirmedToSuggestion == 1)
+        #expect(plan.droppedConfirmed == 0)
+        #expect(plan.droppedPersonIDs.isEmpty)
     }
 
     @Test("an ambiguous voice drops the confirmed name")
@@ -403,6 +407,8 @@ struct SpeakerRetranscriptionRemapTests {
         let namedA = plan.assignments.first { $0.personID == "person-a" }
         #expect(namedA?.speakerLabel == "Speaker 2")
         #expect(namedA?.locked == true)
+        #expect(plan.droppedConfirmed == 0)
+        #expect(plan.droppedPersonIDs.isEmpty)
 
         let namedB = plan.assignments.first { $0.personID == "person-b" }
         #expect(namedB?.speakerLabel == "Speaker 1")
@@ -548,6 +554,8 @@ struct SpeakerRetranscriptionRemapTests {
         )
 
         #expect(plan.prints.isEmpty)
+        #expect(plan.droppedConfirmed == 0)
+        #expect(plan.droppedPersonIDs.isEmpty)
         #expect(plan.assignments.first { $0.personID == "person-a" }?.speakerLabel == "Speaker 2")
         #expect(plan.assignments.contains { $0.personID == "person-b" } == false)
     }
@@ -798,6 +806,7 @@ struct SpeakerRetranscriptionNamingTests {
             store: store
         )
         #expect(prepared.step == .keepRows)
+        #expect(prepared.summaryTranscript == systemTranscript)
 
         SpeakerRetranscriptionNaming.apply(prepared, meetingID: meetingID, store: store)
 
@@ -836,6 +845,7 @@ struct SpeakerRetranscriptionNamingTests {
             store: store
         )
         #expect(prepared.step == .keepRows)
+        #expect(prepared.summaryTranscript == systemTranscript)
 
         SpeakerRetranscriptionNaming.apply(prepared, meetingID: meetingID, store: store)
 

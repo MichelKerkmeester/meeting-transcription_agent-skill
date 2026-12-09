@@ -15,11 +15,12 @@ struct SpeakerThresholdCalibrationTests {
         return values
     }
 
-    // Unit vector whose cosine with axis 0 is the given similarity.
-    private func blend(similarity: Float) -> [Float] {
+    // Unit vector whose cosine with axis 0 is the given similarity; two blends
+    // on different spread axes score the product of their similarities.
+    private func blend(similarity: Float, spread: Int = 1) -> [Float] {
         var values = [Float](repeating: 0, count: SpeakerVoiceprintModel.dimension)
         values[0] = similarity
-        values[1] = (1 - similarity * similarity).squareRoot()
+        values[spread] = (1 - similarity * similarity).squareRoot()
         return values
     }
 
@@ -58,6 +59,42 @@ struct SpeakerThresholdCalibrationTests {
         #expect(abs(rows[0].threshold - 0.9) < 0.0001)
         #expect(abs(rows[1].threshold - 0.5) < 0.0001)
         #expect(abs(rows[2].threshold - 0.7) < 0.0001)
+    }
+
+    @Test("every step keeps the counts of its own samples")
+    func everyStepKeepsItsOwnCounts() throws {
+        let rows = SpeakerThresholdCalibration.leaveOneMeetingOut(
+            samples: [
+                sample(meeting: 1, person: "person-a", embedding: basisVector(at: 0)),
+                sample(meeting: 2, person: "person-a", embedding: basisVector(at: 0)),
+                sample(meeting: 3, person: "person-b", embedding: blend(similarity: 0.9, spread: 1)),
+                sample(meeting: 4, person: "person-c", embedding: blend(similarity: 0.7, spread: 2)),
+                sample(meeting: 5, person: "person-d", embedding: blend(similarity: 0.5, spread: 3)),
+                sample(meeting: 6, person: "person-a", embedding: blend(similarity: 0.85, spread: 4)),
+            ],
+            steps: [0.95, 0.8, 0.6],
+            margin: 0.05
+        )
+
+        try #require(rows.count == 3)
+
+        #expect(abs(rows[0].threshold - 0.95) < 0.0001)
+        #expect(rows[0].right == 2)
+        #expect(rows[0].wrong == 0)
+        #expect(rows[0].unnamed == 4)
+        #expect(rows[0].total == 6)
+
+        #expect(abs(rows[1].threshold - 0.8) < 0.0001)
+        #expect(rows[1].right == 3)
+        #expect(rows[1].wrong == 1)
+        #expect(rows[1].unnamed == 2)
+        #expect(rows[1].total == 6)
+
+        #expect(abs(rows[2].threshold - 0.6) < 0.0001)
+        #expect(rows[2].right == 3)
+        #expect(rows[2].wrong == 2)
+        #expect(rows[2].unnamed == 1)
+        #expect(rows[2].total == 6)
     }
 
     @Test("empty steps return no rows and empty samples return zero rows")

@@ -83,8 +83,11 @@ struct SpeakerStopSaveFailureTests {
         SpeakerPrint(embedding: embedding, speechSeconds: 12, longestStart: 0, longestEnd: 5)
     }
 
-    private func systemRoutes(prints: [String: SpeakerPrint]) -> [SpeakerRoutePrints] {
-        [SpeakerRoutePrints(route: .system, prints: prints, segments: diarizationSegments)]
+    private func systemRoutes(
+        prints: [String: SpeakerPrint],
+        relabels: [String: String] = [:]
+    ) -> [SpeakerRoutePrints] {
+        [SpeakerRoutePrints(route: .system, prints: prints, segments: diarizationSegments, relabels: relabels)]
     }
 
     private func makePerson(
@@ -372,12 +375,16 @@ struct SpeakerStopSaveFailureTests {
     func resumedSaveKeepsNewPrintsToSessionLabels() throws {
         let (controller, store) = try makeController()
         let meetingID = try seedResumedMeeting(in: store)
-        let routes = systemRoutes(prints: [
-            "7": print(embedding: basisVector(at: 3)),
-            "3": print(embedding: basisVector(at: 0)),
-        ])
-        // The new session heard one voice, so its own text shows Speaker 1 only.
-        let sessionTranscript = "[10:05:00] Speaker 1: Synthetic later"
+        let routes = systemRoutes(
+            prints: [
+                "7": print(embedding: basisVector(at: 3)),
+                "3": print(embedding: basisVector(at: 0)),
+            ],
+            relabels: ["Speaker 1": "Speaker 3"]
+        )
+        // A resumed session's labels start past the earlier ones, so the one voice
+        // this session heard takes a label that holds no confirmed sample.
+        let sessionTranscript = "[10:05:00] Speaker 3: Synthetic later"
         let combined = MeetingResumePolicy.combinedResumeTranscript(prior: systemTranscript, new: sessionTranscript)
 
         let merged = result(transcript: sessionTranscript, routes: routes)
@@ -394,8 +401,16 @@ struct SpeakerStopSaveFailureTests {
             preparedRecordingSave: PreparedMeetingRecordingSave(path: nil, error: nil)
         )
 
-        let speaker2 = try #require(try store.speakerVoiceprints(meetingID: meetingID).first { $0.speakerLabel == "Speaker 2" })
+        let savedPrints = try store.speakerVoiceprints(meetingID: meetingID)
+        let speaker1 = try #require(savedPrints.first { $0.speakerLabel == "Speaker 1" })
+        #expect(speaker1.embedding == basisVector(at: 5))
+        #expect(speaker1.confirmed)
+        let speaker2 = try #require(savedPrints.first { $0.speakerLabel == "Speaker 2" })
         #expect(speaker2.embedding == basisVector(at: 6))
         #expect(try store.speakerDisplayNames(meetingID: meetingID)["Speaker 2"] == "person-b")
+        let speaker3 = try #require(savedPrints.first { $0.speakerLabel == "Speaker 3" })
+        #expect(speaker3.embedding == basisVector(at: 3))
+        #expect(!speaker3.confirmed)
+        #expect(savedPrints.count == 3)
     }
 }
