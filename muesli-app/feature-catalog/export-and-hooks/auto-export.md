@@ -25,7 +25,7 @@ The user meets it in Settings, in the "Auto Export" section, with the "Auto-expo
 
 `MeetingMarkdownAutoExporter` returns from `exportIfConfigured` at once unless `autoExportMarkdownEnabled` is on. `performExport` trims `autoExportMarkdownFolderPath`, refuses an empty path and a path that is not absolute, creates the folder and builds the Markdown with `MeetingExporter.buildMarkdown`.
 
-`persistCompletedMeetingResultAndDispatchHook` reads the meeting's applied speaker names and hands them to the exporter. `performExport` passes them to `MeetingExporter.buildMarkdown`, so a "Transcript" or "Full Meeting" file shows an applied name on the label at the start of a line. A name that is empty or contains an "@" is left out.
+`persistCompletedMeetingResultAndDispatchHook` reads the meeting's applied speaker names and hands them to the exporter. `performExport` passes them to `MeetingExporter.buildMarkdown`, so a "Transcript" or "Full Meeting" file shows an applied name on the label at the start of a line. A name that is empty or is only an address or a phone number is left out.
 
 The exporter writes the formats that `resolvedAutoExportFileFormat` includes. The file name adds a date from the meeting `startTime` when the app can parse it, and continues with the title stem from `suggestedFilename`.
 

@@ -31,7 +31,7 @@ The label on a transcript line is the menu. Only a numbered label carries it, as
 
 ### A chosen name
 
-Picking a person writes an applied name for the label and locks it, so a later automatic pass leaves the name alone. The stored voice of the label on that route becomes a teaching sample for the person, so the voice is remembered. The name shows on the label at once, unless the stored name is empty or contains an "@". The saved transcript text does not change. A name that came from a stored voice carries a waveform mark with the text "Named from a stored voice". A name the user chose carries no mark. A name from a stored voice is not locked, so a later automatic pass can withdraw it.
+Picking a person writes an applied name for the label and locks it, so a later automatic pass leaves the name alone. The stored voice of the label on that route becomes a teaching sample for the person, so the voice is remembered. The name shows on the label at once, unless the stored name is empty or is only an address or a phone number. The saved transcript text does not change. A name that came from a stored voice carries a waveform mark with the text "Named from a stored voice". A name the user chose carries no mark. A name from a stored voice is not locked, so a later automatic pass can withdraw it.
 
 ### A name taken back or a save that fails
 
@@ -48,9 +48,9 @@ The item that reads "Not" and then the shown name says the person is not that sp
 | `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Handler | line 341: MeetingSpeakerLabelMenu draws the label as the menu and owns the popover it opens |
 | `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Shared | line 20: MeetingSpeakerNamesModel reads the names of one meeting and runs the three changes off the main actor |
 | `native/muesli-native/sources/muesli-native-app/speaker-assignment-service.swift` | Shared | line 29: assign refuses a reserved or unnumbered label and hands the chosen person to the store |
-| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 721: confirmSpeaker writes the applied and locked name, records the voice print as teaching evidence and drops the same label on other routes |
-| `native/muesli-native/sources/muesli-core/speaker-name-layer.swift` | Shared | line 77: isGenericSpeakerLabel decides which labels the layer can name |
-| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 2665: MeetingSpeakerLabelMenu sits on the speaker line of a transcript bubble beside the time of day |
+| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 761: confirmSpeaker writes the applied and locked name, records the voice print as teaching evidence and drops the same label on other routes |
+| `native/muesli-native/sources/muesli-core/speaker-name-layer.swift` | Shared | line 96: isGenericSpeakerLabel decides which labels the layer can name |
+| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 2670: MeetingSpeakerLabelMenu sits on the speaker line of a transcript bubble beside the time of day |
 
 ### Validation And Tests
 

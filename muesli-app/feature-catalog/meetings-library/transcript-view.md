@@ -35,8 +35,8 @@ The edit action reads "Edit Transcript" in transcript mode. It opens a `TextEdit
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 9: MeetingDocumentMode declares the notes and transcript modes |
-| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 2665: MeetingSpeakerLabelMenu names a numbered speaker label from the transcript menu |
+| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 10: MeetingDocumentMode declares the notes and transcript modes |
+| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 2670: MeetingSpeakerLabelMenu names a numbered speaker label from the transcript menu |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `updateMeetingTranscript` stores transcript edits |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | `updateMeetingTranscript` writes the raw transcript column |
 

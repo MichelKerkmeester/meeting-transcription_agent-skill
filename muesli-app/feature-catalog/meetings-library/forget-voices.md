@@ -33,11 +33,11 @@ The page of a person ends with "Forget this voice". The confirmation title start
 
 One person's forget removes the samples and the rejections of that person and the automatic names built from them. The meetings that carried such a name are read before the delete, and their labels are matched again when voice memory is on. A label takes another known voice only when automatic naming is on. "Forget all voices" removes every sample, every rejection and every automatic name on this Mac.
 
-Names you confirmed stay in both cases, with the meetings, the people and the transcripts. An undo of an earlier people merge still returns a confirmed name to the person it was confirmed for. It cannot bring back an automatic name that a forget removed.
+Names you confirmed stay in both cases, with the meetings, the people and the transcripts. An undo of an earlier people merge still returns a confirmed name to the person it was confirmed for, because a forget leaves that name alone. It cannot bring back a name that was removed after the merge.
 
 ### When a forget fails
 
-A failed forget leaves the samples and the names as they were. The People page then says "That voice could not be forgotten." and the page of the person stays open. A failed "Forget all voices" says "Voices could not be forgotten."
+A failed forget leaves the samples and the names as they were. The People page then says "That voice could not be forgotten." and the page of the person stays open. A failed "Forget all voices" says "Voices could not be forgotten." and leaves the selected person, the sample list and the calibration table as they were.
 
 ---
 
@@ -47,11 +47,11 @@ A failed forget leaves the samples and the names as they were. The People page t
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/person-voice-detail-view.swift` | Handler | line 212: ForgetAllVoicesButton draws the "Forget all voices" button and its confirmation, and the page of a person keeps its own "Forget this voice" button |
+| `native/muesli-native/sources/muesli-native-app/person-voice-detail-view.swift` | Handler | line 219: ForgetAllVoicesButton draws the "Forget all voices" button and its confirmation, and the page of a person keeps its own "Forget this voice" button |
 | `native/muesli-native/sources/muesli-native-app/people-view.swift` | Handler | Places "Forget all voices" under the sections of the People page while no person is open, and shows the failure note |
-| `native/muesli-native/sources/muesli-native-app/people-view-model.swift` | Handler | line 268: forgetVoices runs the forget of one person off the main actor, clears the detail on success and keeps it on failure |
+| `native/muesli-native/sources/muesli-native-app/people-view-model.swift` | Handler | line 279: forgetVoices runs the forget of one person off the main actor, clears the detail on success and keeps it on failure |
 | `native/muesli-native/sources/muesli-native-app/speaker-assignment-service.swift` | Shared | line 168: forgetVoices reads the meetings with automatic names, deletes the voice rows and matches those labels again in one transaction |
-| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 1196: forgetAllVoices deletes every voice print, every rejection and every automatic name on this Mac |
+| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 1263: forgetAllVoices deletes every voice print, every rejection and every automatic name on this Mac |
 
 ### Validation And Tests
 

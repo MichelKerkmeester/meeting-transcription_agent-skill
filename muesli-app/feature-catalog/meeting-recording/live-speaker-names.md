@@ -31,7 +31,7 @@ Live names run only when the switches "Show live speaker names" and "Remember vo
 
 ### The name on the line
 
-By default the embedding joins the closest group at or above 0.60, otherwise it opens a candidate. A candidate becomes a voice of the meeting at 3 chunks or 8 seconds of speech. The table holds at most 32 groups. A full table reuses the least recently touched candidate, and a chunk that would need a new group is dropped when all 32 are voices. Every confirmed voice is matched in one call with the same matcher the saved meeting uses, and a suggestion counts like an automatic match. The name comes from the people read at start and must be non-empty and free of "@".
+By default the embedding joins the closest group at or above 0.60, otherwise it opens a candidate. A candidate becomes a voice of the meeting at 3 chunks or 8 seconds of speech. The table holds at most 32 groups. A full table reuses the least recently touched candidate, and a chunk that would need a new group is dropped when all 32 are voices. Every confirmed voice is matched in one call with the same matcher the saved meeting uses, and a suggestion counts like an automatic match. The name comes from the people read at start and must be non-empty and must not be only an address or a phone number.
 
 ### Failures and what is kept
 

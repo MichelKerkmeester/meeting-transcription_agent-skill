@@ -1,6 +1,6 @@
 ---
 title: "MUE-237 -- Review older meetings for speaker names"
-description: "This scenario checks Review older meetings for speaker names for MUE-237: a meeting imported without a stored voice is diarized again and proposes a name taught by a second import, which the runner accepts and then undoes."
+description: "This scenario checks Review older meetings for speaker names for MUE-237: a meeting imported without a stored voice is diarized again and proposes a name taught by a second import, which the runner accepts and then undoes from the sheet, and a later pass the runner undoes from the People page after its sheet closed."
 version: 1.0.0.0
 ---
 
@@ -27,7 +27,7 @@ Preconditions:
 
 - Feature ID: MUE-237
 - Feature Name: Review older meetings for speaker names
-- Scenario Objective: The one older fixture meeting is offered to the review, a name from the stored voice is accepted and the undo of the review removes it.
+- Scenario Objective: The one older fixture meeting is offered to the review, a name from the stored voice is accepted and the undo of the review removes it, and a later pass stays undoable from the People page after its sheet closed.
 - Exact Prompt: `I want muesli to listen again to an older meeting and suggest which person each speaker was.`
 
 ### Exact Command Sequence
@@ -42,6 +42,9 @@ Preconditions:
 8. Click **Review…** in the **Older meetings** section and read the line under the description.
 9. Click **Start review** only when that line reads **1 meeting to review.** With any other number, record `SKIP` and go to the Undo line.
 10. Click **Accept** on the row that names `Captain Teasel`, then click **Undo this review** and **Done**.
+11. Click **Review…** in the **Older meetings** section, click **Start review** again, and when one row appears click **Accept** on it and click **Done**.
+12. Read the **Older meetings** section of the **People** page, read the row **Undo last review** and click **Undo**.
+13. Click **Review…**, read the line under the description and click **Done**.
 
 ### Expected Signals
 
@@ -55,6 +58,9 @@ Preconditions:
 - Step 8: a sheet opens with the heading **Review older meetings**, its description and the line **1 meeting to review.**. **Start review** is enabled.
 - Step 9: a progress bar and the line **Meeting 1 of 1** show with a **Cancel** button. When the run ends, one row appears whose first line is the title of the second imported meeting and whose second line reads **Speaker 1 may be Captain Teasel** or **Speaker 2 may be Captain Teasel**, beside **Accept** and **Not this person**. **Accept all**, **Undo this review** and the note **Undo also removes names you accepted in this review.** stand under the row.
 - Step 10: the row reads **Accepted**. **Undo this review** removes it and the line reads **1 meeting to review.** again, then **Done** closes the sheet.
+- Step 11: the sheet reopens on the line **1 meeting to review.**, the run ends with one row, **Accept** marks the row **Accepted** and **Done** closes the sheet.
+- Step 12: the row **Undo last review** is visible after the sheet closed and disappears after **Undo**.
+- Step 13: the line reads **1 meeting to review.** again.
 
 ### Evidence
 
@@ -62,8 +68,8 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the sheet offers the one older fixture meeting, the run proposes `Captain Teasel` for a label, **Accept** marks the row **Accepted** and **Undo this review** removes the row and returns the sheet to **1 meeting to review.**
-- FAIL when the sheet reads **No older meetings to review.** while the second import kept its recording or the run ends with **No stored voice matched these meetings.** after the label was named or **Accept** leaves the row undecided or **Undo this review** leaves the row on screen or the sheet shows **The review stopped: a meeting could not be read.**
+- PASS when the sheet offers the one older fixture meeting, the run proposes `Captain Teasel` for a label, **Accept** marks the row **Accepted**, **Undo this review** removes the row and returns the sheet to **1 meeting to review.**, and the second pass stays undoable from the **People** page after its sheet closed.
+- FAIL when the sheet reads **No older meetings to review.** while the second import kept its recording or the run ends with **No stored voice matched these meetings.** after the label was named or **Accept** leaves the row undecided or **Undo this review** leaves the row on screen or the sheet shows **The review stopped: a meeting could not be read.** or closing the sheet removes the **Undo last review** row or **Undo** leaves that row on screen or the count does not come back to **1 meeting to review.**
 
 ### Failure Triage
 
@@ -79,7 +85,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing, when the sheet shows another number than **1 meeting to review.** or when an import ends with an **Import Failed** alert. Name the blocker.
-- Undo: choose your value on the **Remember voices** row. On **People**, open `Captain Teasel` under **Voices**, click **Forget this voice** and confirm **Forget voice**, so the sample the naming kept is gone. Then open each imported meeting, click the button whose help text reads **More actions**, choose **Delete Meeting** and confirm **Delete**. **Undo this review** has already removed the names and the stored voices of that pass.
+- Undo: choose your value on the **Remember voices** row. On **People**, open `Captain Teasel` under **Voices**, click **Forget this voice** and confirm **Forget voice**, so the sample the naming kept is gone. Then open each imported meeting, click the button whose help text reads **More actions**, choose **Delete Meeting** and confirm **Delete**. **Undo this review** and the **Undo** row on the page have already removed the names and the stored voices of both passes.
 
 ---
 

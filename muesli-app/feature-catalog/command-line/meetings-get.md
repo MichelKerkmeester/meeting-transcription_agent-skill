@@ -25,7 +25,7 @@ A caller runs it with an id from `meetings list` to read the detail payload of t
 
 The command reads the meeting through `withMigration` and `meeting(id:)`, then prints a `MeetingDetailPayload` in the success envelope. The payload holds `rawTranscript`, `formattedNotes`, `wordCount`, `status`, `folderID`, `calendarEventID`, `micAudioPath`, `systemAudioPath`, `savedRecordingPath`, `visualContext` and the applied template fields, including `selectedTemplatePrompt`.
 
-`MeetingDetailPayload` fills `rawTranscript` through `SpeakerNameLayer.resolve` with the names the command reads through `speakerDisplayNames`. `data.rawTranscript` shows an applied name on the label at the start of a line. A name that is empty or contains an "@" is left out.
+`MeetingDetailPayload` fills `rawTranscript` through `SpeakerNameLayer.resolve` with the names the command reads through `speakerDisplayNames`. `data.rawTranscript` shows an applied name on the label at the start of a line. A name that is empty or is only an address or a phone number is left out.
 
 When no live meeting has that id the command fails with a not found error. The `fix` text points the caller at `muesli-cli meetings list`.
 

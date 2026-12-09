@@ -37,7 +37,7 @@ The transcript pane and the "Export" menu show the speaker names applied to the 
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 100: MeetingDetailView builds the header, the content modes and the actions |
+| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 101: MeetingDetailView builds the header, the content modes and the actions |
 | `native/muesli-native/sources/muesli-native-app/meeting-exporter.swift` | Handler | line 115: SpeakerNameLayer.resolve writes the applied speaker names into every exported transcript |
 | `native/muesli-native/sources/muesli-native-app/meeting-notes-view.swift` | Handler | Renders the notes document line by line |
 | `native/muesli-native/sources/muesli-native-app/markdown-rich-text-editor.swift` | Handler | Edits manual notes in place |

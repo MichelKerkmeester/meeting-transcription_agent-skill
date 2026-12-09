@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 The review listens again to meetings that kept their recording and proposes names that the user accepts or rejects.
 
-A user meets it on the "People" page, in the "Older meetings" section. The row "Review older meetings" carries the button "Review…", which opens a sheet with the same title.
+A user meets it on the "People" page, in the "Older meetings" section. The row "Review older meetings" carries the button "Review…", which opens a sheet with the same title. After a review finishes, the section also shows the row "Undo last review" with the button "Undo".
 
 ---
 
@@ -23,7 +23,7 @@ A user meets it on the "People" page, in the "Older meetings" section. The row "
 
 ### Opening the review
 
-The "People" page draws the review in its "Older meetings" section. `reviewSection` puts the row label "Review older meetings" beside the description "Listens again to meetings with a kept recording and suggests names from stored voices. Nothing is named until you accept it." and the button "Review…". The button opens a sheet that holds `SpeakerBackfillReviewView` under the title "Review older meetings". The button "Done" closes the sheet. Closing the sheet during a run cancels that run. A finished review keeps its rows until the user undoes them. The undo is offered only inside that sheet, so closing it ends the chance to undo the pass.
+The "People" page draws the review in its "Older meetings" section. `reviewSection` puts the row label "Review older meetings" beside the description "Listens again to meetings with a kept recording and suggests names from stored voices. Nothing is named until you accept it." and the button "Review…". The button opens a sheet that holds `SpeakerBackfillReviewView` under the title "Review older meetings". The button "Done" closes the sheet. Closing the sheet during a run cancels that run. A finished review keeps its rows until the user undoes them, and the page keeps offering its undo after the sheet closes.
 
 ### Candidates and skipped meetings
 
@@ -35,7 +35,11 @@ Idle reads "No older meetings to review." when the list is empty and "1 meeting 
 
 ### Finished, decisions and undo
 
-Finished shows one row per suggestion, or the line "No stored voice matched these meetings." when there is none. A row reads the meeting title, then the speaker label with "may be" and the name of the person. "Accept" writes that name and the row then reads "Accepted". "Not this person" records a rejection and the row reads "Rejected". The pass asks the matcher for suggestions only, so no meeting is named until the user accepts a row. "Accept all" decides every row that has no decision yet. "Undo this review" removes every row of the pass and the names accepted there go with them. It also drops the rejections the pass recorded. The note under the buttons reads "Undo also removes names you accepted in this review." With voice memory off the sheet shows "Voice memory is off. Turn it on to review older meetings." in place of the states.
+Finished shows one row per suggestion, or the line "No stored voice matched these meetings." when there is none. A row reads the meeting title, then the speaker label with "may be" and the name of the person. The row shows the stored name as it is saved, so a person whose only name is an address or a phone number still shows that address or number here, while transcript text keeps the speaker label instead. "Accept" writes that name and the row then reads "Accepted". "Not this person" records a rejection and the row reads "Rejected". The pass asks the matcher for suggestions only, so no meeting is named until the user accepts a row. "Accept all" decides every row that has no decision yet. "Undo this review" removes every row of the pass and the names accepted there go with them. It also drops the rejections the pass recorded. The note under the buttons reads "Undo also removes names you accepted in this review."
+
+A finished pass also leaves a row on the page. Once a review finishes, the "Older meetings" section draws a second row under "Review older meetings", labeled "Undo last review", with the description "Removes the names the last review wrote, including the ones you accepted, and drops the rejections it recorded." and the button "Undo". The row stands on the page rather than in the sheet, so closing the sheet keeps the chance to undo the pass. "Undo" removes the names and the stored voices the last review wrote, including the names the user accepted, and drops the rejections it recorded, then the row goes. An undo that fails keeps the row and shows the caption "The review could not be undone." Only the newest finished review is kept, so a later pass replaces the row of the one before. The page holds no review after the app quits.
+
+With voice memory off the sheet shows "Voice memory is off. Turn it on to review older meetings." in place of the states.
 
 ---
 
@@ -45,11 +49,13 @@ Finished shows one row per suggestion, or the line "No stored voice matched thes
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/people-view.swift` | Handler | line 137: reviewSection draws the "Older meetings" row with its description and the button that opens the sheet |
-| `native/muesli-native/sources/muesli-native-app/speaker-backfill-review-view.swift` | Handler | line 42: SpeakerBackfillReviewModel counts the candidates, runs the pass and records each choice |
+| `native/muesli-native/sources/muesli-native-app/people-view.swift` | Handler | line 138: reviewSection draws the "Older meetings" row with its description and the button that opens the sheet |
+| `native/muesli-native/sources/muesli-native-app/people-view.swift` | Handler | line 160: lastReviewRow draws "Undo last review" with the button "Undo", reads the entry of the last review for this database and shows the caption of a failed undo |
+| `native/muesli-native/sources/muesli-native-app/speaker-backfill-review-view.swift` | Handler | line 43: SpeakerBackfillLastReviews keeps the newest finished review and its decisions per database, so the page can undo it after the sheet closes |
+| `native/muesli-native/sources/muesli-native-app/speaker-backfill-review-view.swift` | Handler | line 109: SpeakerBackfillReviewModel counts the candidates, runs the pass and records each choice |
 | `native/muesli-native/sources/muesli-native-app/speaker-backfill-service.swift` | Shared | line 86: candidates lists the finished meetings that kept a recording and carry no voice print |
 | `native/muesli-native/sources/muesli-native-app/speaker-backfill-service.swift` | Shared | line 395: undo drops every row one pass wrote and the rejections named with it |
-| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 981: deleteSpeakerRows removes the prints and the names of one batch |
+| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 1037: deleteSpeakerRows removes the prints and the names of one batch |
 | `native/muesli-native/sources/muesli-core/speaker-backfill-alignment.swift` | Shared | line 15: SpeakerBackfillAlignment relates a fresh diarization to the labels a saved transcript shows |
 | `native/muesli-native/sources/muesli-native-app/speaker-assignment-service.swift` | Shared | line 44: accept keeps the batch of the suggestion, so an undo of the review also removes that name |
 
@@ -62,6 +68,7 @@ Finished shows one row per suggestion, or the line "No stored voice matched thes
 | `native/muesli-native/tests/muesli-tests/speaker-backfill-review-busy-tests.swift` | Automated test | Checks that "Cancel" keeps the review busy and "Start review" off until the undo of its run ends |
 | `native/muesli-native/tests/muesli-tests/speaker-backfill-review-start-tests.swift` | Automated test | Checks that "Start review" stays off after "Cancel", returns after a failed undo and stays off in a reopened review |
 | `native/muesli-native/tests/muesli-tests/speaker-backfill-write-tests.swift` | Automated test | Checks the transcript lines of a run, a failed write that leaves no prints, the removal of the review rejections and the running state the model takes the moment a review starts |
+| `native/muesli-native/tests/muesli-tests/speaker-backfill-last-review-tests.swift` | Automated test | Checks that a finished pass files its report, that closing the sheet keeps the entry, that the page reads the same registry, that "Undo" removes the rows of the review and its rejections, that a refused undo keeps the row askable, that a newer pass replaces the older one and that two databases never share an entry |
 
 ---
 

@@ -23,7 +23,7 @@ A user meets the names in the meeting view, in "Copy" and in the export menu. Th
 
 ### The label rule
 
-`SpeakerNameLayer` rewrites one line at a time and changes only the label at the start of the line. Only a numbered label can take a name. A line that opens with "Speaker 1" or "Local speaker 1" is a candidate, and the label may follow a bracketed time and one space. The same words later in the line are part of what was said and stay as they are. The reserved labels never change, and they are "You", "Others", "Local speaker", "Multiple speakers" and "Unknown speaker". A mapped name that contains an "@" is not shown, so a contact whose only name is its address reads as the speaker label. A name is folded onto one line and trimmed, and an empty name leaves the label.
+`SpeakerNameLayer` rewrites one line at a time and changes only the label at the start of the line. Only a numbered label can take a name. A line that opens with "Speaker 1" or "Local speaker 1" is a candidate, and the label may follow a bracketed time and one space. The same words later in the line are part of what was said and stay as they are. The reserved labels never change, and they are "You", "Others", "Local speaker", "Multiple speakers" and "Unknown speaker". A mapped name that is only an identifier is not shown, so a contact whose only name is an address or a phone number reads as the speaker label. A name that holds an at sign is an address. A phone number is a name with at least one digit, no letter, and only spaces and the characters "+", "-", "(", ")" and "." besides. A name is folded onto one line and trimmed, and an empty name leaves the label.
 
 ### Where the name appears
 
@@ -44,7 +44,7 @@ A name belongs to the speaker label, so an applied name from one audio route nam
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-core/speaker-name-layer.swift` | Shared | line 10: SpeakerNameLayer rewrites the speaker label at the start of a transcript line into its applied name |
-| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 1908: copyContent composes the text that "Copy" puts on the clipboard |
+| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 1913: copyContent composes the text that "Copy" puts on the clipboard |
 | `native/muesli-native/sources/muesli-native-app/meeting-exporter.swift` | Handler | line 111: buildMarkdown resolves the names into the transcript that the Markdown file and the PDF share |
 | `native/muesli-native/sources/muesli-native-app/meeting-markdown-auto-exporter.swift` | Handler | line 118: performExport writes the named text into the automatic export folder |
 | `native/muesli-native/sources/muesli-native-app/speaker-name-summary-input.swift` | Shared | line 12: SpeakerNameSummaryInput reads the names per call and returns the plain transcript when the read fails |
@@ -68,6 +68,7 @@ A name belongs to the speaker label, so an applied name from one audio route nam
 | `native/muesli-native/tests/muesli-tests/speaker-name-citation-tests.swift` | Automated test | Checks the shown citation text, the stored excerpt kept for lookup and the excerpt that left the transcript |
 | `native/muesli-native/tests/muesli-tests/speaker-name-history-sql-tests.swift` | Automated test | Checks a rename in the history query result and the refusal to read voice tables |
 | `native/muesli-native/tests/muesli-tests/speaker-name-surface-tests.swift` | Automated test | Reads the view label, both exports, the command line payload and the summary input together for a rename, an undo and an address name |
+| `native/muesli-native/tests/muesli-tests/speaker-identifier-name-tests.swift` | Automated test | Checks that an address and a phone number are no name, that a digit of any script counts, that a phone-named label keeps its line, that a live name of an identifier never shows and that the store still returns the stored number |
 
 ---
 
