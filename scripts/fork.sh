@@ -236,6 +236,7 @@ readonly TEST_FILTERS=(
   SpeakerMeetingViewTests
   SpeakerBackfillWriteTests
   SpeakerPlaybackExportTests
+  SpeakerJournalPruneTests
 )
 
 run_tests() {

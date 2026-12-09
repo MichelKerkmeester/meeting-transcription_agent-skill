@@ -474,9 +474,34 @@ extension DictationStore {
         )
     }
 
+    /// A merge undo returns every journaled key that now holds the merge target to
+    /// its original person, so a name that is removed must take its journal key with
+    /// it, or the undo would take a later name for the same label away again. Runs
+    /// before the rows it names are deleted.
+    fileprivate func pruneAssignmentJournal(
+        where condition: String,
+        _ values: [MeetingChatSQL.Value],
+        db: OpaquePointer?
+    ) throws {
+        try MeetingChatSQL.execute(
+            """
+            DELETE FROM meeting_people_merge_speaker_rows
+            WHERE kind = 'assignment'
+              AND row_key IN (
+                SELECT CAST(meeting_id AS TEXT) || '|' || route || '|' || speaker_label
+                FROM meeting_speaker_assignments WHERE \(condition))
+            """,
+            values,
+            db: db
+        )
+    }
+
     public func deleteSpeakerAssignment(meetingID: Int64, route: SpeakerAudioRoute, label: String) throws {
         try withChatDatabase { db in
-            try deleteSpeakerAssignment(meetingID: meetingID, route: route, label: label, db: db)
+            // The journal key and the name go together, or a failure between them would leave a name no undo can return.
+            try MeetingChatSQL.transaction(db: db) {
+                try deleteSpeakerAssignment(meetingID: meetingID, route: route, label: label, db: db)
+            }
         }
         SpeakerNameChanges.post()
     }
@@ -487,6 +512,11 @@ extension DictationStore {
         label: String,
         db: OpaquePointer?
     ) throws {
+        try pruneAssignmentJournal(
+            where: "meeting_id = ? AND route = ? AND speaker_label = ?",
+            [.integer(meetingID), .text(route.rawValue), .text(label)],
+            db: db
+        )
         try MeetingChatSQL.execute(
             """
             DELETE FROM meeting_speaker_assignments
@@ -661,6 +691,11 @@ extension DictationStore {
                     ],
                     db: db
                 )
+                try pruneAssignmentJournal(
+                    where: "meeting_id = ? AND speaker_label = ? AND person_id = ?",
+                    [.integer(meetingID), .text(label), .text(personID)],
+                    db: db
+                )
                 try MeetingChatSQL.execute(
                     """
                     DELETE FROM meeting_speaker_assignments
@@ -697,6 +732,11 @@ extension DictationStore {
                     WHERE meeting_id = ? AND speaker_label = ? AND confirmed = 1
                     """,
                     [.integer(meetingID), .text(label)],
+                    db: db
+                )
+                try pruneAssignmentJournal(
+                    where: "meeting_id = ? AND speaker_label = ? AND (route = ? OR state = 'applied')",
+                    [.integer(meetingID), .text(label), .text(route.rawValue)],
                     db: db
                 )
                 try MeetingChatSQL.execute(
@@ -737,6 +777,11 @@ extension DictationStore {
                     state: .applied,
                     locked: true,
                     batchID: batchID
+                )
+                try pruneAssignmentJournal(
+                    where: "meeting_id = ? AND speaker_label = ? AND route <> ?",
+                    [.integer(meetingID), .text(label), .text(route.rawValue)],
+                    db: db
                 )
                 try MeetingChatSQL.execute(
                     """
@@ -960,6 +1005,17 @@ extension DictationStore {
     /// Runs inside the caller's connection and transaction, so no begin or
     /// commit happens here.
     func deleteSpeakerRows(meetingID: Int64, db: OpaquePointer?) throws {
+        // The journal addresses prints by id, so it goes before the prints do.
+        let prefix = "\(meetingID)|"
+        try MeetingChatSQL.execute(
+            """
+            DELETE FROM meeting_people_merge_speaker_rows
+            WHERE (kind = 'voiceprint' AND row_key IN (SELECT CAST(id AS TEXT) FROM meeting_speaker_voiceprints WHERE meeting_id = ?))
+               OR (kind <> 'voiceprint' AND substr(row_key, 1, ?) = ?)
+            """,
+            [.integer(meetingID), .integer(Int64(prefix.count)), .text(prefix)],
+            db: db
+        )
         for table in SpeakerTables.meetingOwned {
             try MeetingChatSQL.execute(
                 "DELETE FROM \(table) WHERE meeting_id = ?",
@@ -993,6 +1049,16 @@ extension DictationStore {
                         db: db
                     )
                 }
+                try pruneAssignmentJournal(where: "batch_id = ?", [.text(batchID)], db: db)
+                try MeetingChatSQL.execute(
+                    """
+                    DELETE FROM meeting_people_merge_speaker_rows
+                    WHERE kind = 'voiceprint'
+                      AND row_key IN (SELECT CAST(id AS TEXT) FROM meeting_speaker_voiceprints WHERE batch_id = ?)
+                    """,
+                    [.text(batchID)],
+                    db: db
+                )
                 try MeetingChatSQL.execute(
                     "DELETE FROM meeting_speaker_voiceprints WHERE batch_id = ?",
                     [.text(batchID)],
@@ -1178,6 +1244,7 @@ extension DictationStore {
                     [.real(Date().timeIntervalSince1970), .integer(meetingID)],
                     db: db
                 )
+                try pruneAssignmentJournal(where: "meeting_id = ?", [.integer(meetingID)], db: db)
                 try MeetingChatSQL.execute(
                     "DELETE FROM meeting_speaker_assignments WHERE meeting_id = ?",
                     [.integer(meetingID)],
