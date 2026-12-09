@@ -35,6 +35,73 @@ enum SpeakerBackfillPendingUndo {
     }
 }
 
+/// The report and the decisions of the last finished review, kept after its sheet closes
+/// so the names that review wrote stay undoable. One entry per database: a newer finished
+/// review replaces the older one, and only the newest review stays undoable.
+@MainActor
+@Observable
+final class SpeakerBackfillLastReviews {
+    struct Entry: Equatable {
+        let report: SpeakerBackfillReport
+        let decisions: [String: Bool]
+    }
+
+    static let shared = SpeakerBackfillLastReviews()
+
+    private(set) var entries: [URL: Entry] = [:]
+
+    func entry(for databaseURL: URL) -> Entry? {
+        entries[databaseURL.standardizedFileURL]
+    }
+
+    func record(report: SpeakerBackfillReport, decisions: [String: Bool], for databaseURL: URL) {
+        entries[databaseURL.standardizedFileURL] = Entry(report: report, decisions: decisions)
+    }
+
+    func clear(for databaseURL: URL) {
+        entries[databaseURL.standardizedFileURL] = nil
+    }
+
+    /// The sheet and the page undo through this one write, so a review is removed the same
+    /// way wherever it is undone from.
+    nonisolated static func undoWrite(
+        batchID: String,
+        rejected: [(meetingID: Int64, rejection: SpeakerRejection)],
+        databaseURL: URL,
+        config: AppConfig
+    ) async throws {
+        try await Task.detached(priority: .userInitiated) {
+            let store = DictationStore(databaseURL: databaseURL)
+            try SpeakerBackfillService(
+                store: store,
+                config: { config },
+                diarize: inertDiarize
+            ).undo(batchID: batchID, removing: rejected)
+        }.value
+    }
+
+    /// False keeps the entry, so a store that refused the delete can be asked again.
+    func undo(for databaseURL: URL, config: AppConfig) async -> Bool {
+        guard let entry = entry(for: databaseURL) else { return false }
+        // A rejection row carries no batch id, so the ones the review recorded are named here.
+        let rejected = entry.report.suggestions.filter { entry.decisions[$0.id] == false }.map {
+            (meetingID: $0.meetingID, rejection: SpeakerRejection(route: $0.route, speakerLabel: $0.label, personID: $0.personID))
+        }
+        do {
+            try await Self.undoWrite(
+                batchID: entry.report.batchID,
+                rejected: rejected,
+                databaseURL: databaseURL,
+                config: config
+            )
+        } catch {
+            return false
+        }
+        clear(for: databaseURL)
+        return true
+    }
+}
+
 /// Owns one review pass: it counts what can be reviewed, runs the backfill on a store of
 /// its own, and records a decision only after the store took it.
 @MainActor
@@ -65,15 +132,19 @@ final class SpeakerBackfillReviewModel {
     private let cancelUndo: CancelUndo?
     /// Nil diarizes through the controller. Tests pass a closure that yields fixed prints.
     private let diarize: (@Sendable (URL) async throws -> SpeakerBackfillDiarization)?
+    /// Holds a finished review past its sheet, so the page can still undo what it wrote.
+    private let lastReviews: SpeakerBackfillLastReviews
 
     init(
         controller: MuesliController,
         cancelUndo: CancelUndo? = nil,
-        diarize: (@Sendable (URL) async throws -> SpeakerBackfillDiarization)? = nil
+        diarize: (@Sendable (URL) async throws -> SpeakerBackfillDiarization)? = nil,
+        lastReviews: SpeakerBackfillLastReviews = .shared
     ) {
         self.controller = controller
         self.cancelUndo = cancelUndo
         self.diarize = diarize
+        self.lastReviews = lastReviews
         // A sheet reopened while an earlier sheet's undo still runs waits for that undo.
         if let pending = SpeakerBackfillPendingUndo.task(for: controller.speakerIdentityStore.resolvedDatabaseURL) {
             isWorking = true
@@ -158,6 +229,10 @@ final class SpeakerBackfillReviewModel {
                 self.report = report
                 self.decisions = [:]
                 self.phase = .finished
+                // A cancelled pass removed its own rows, so it must not hide the review before it.
+                if !report.cancelled {
+                    self.lastReviews.record(report: report, decisions: [:], for: databaseURL)
+                }
                 self.runTask = nil
                 self.runBatchID = nil
             } catch {
@@ -257,17 +332,20 @@ final class SpeakerBackfillReviewModel {
         isWorking = true
         defer { isWorking = false }
         do {
-            try await Task.detached(priority: .userInitiated) {
-                let store = DictationStore(databaseURL: databaseURL)
-                try SpeakerBackfillService(
-                    store: store,
-                    config: { config },
-                    diarize: inertDiarize
-                ).undo(batchID: batchID, removing: rejected)
-            }.value
+            try await SpeakerBackfillLastReviews.undoWrite(
+                batchID: batchID,
+                rejected: rejected,
+                databaseURL: databaseURL,
+                config: config
+            )
         } catch {
             errorMessage = "The review could not be undone."
             return
+        }
+        // A review that is undone leaves no entry, so the page stops offering its undo. A pass
+        // that holds no entry of its own must leave the entry of an earlier review alone.
+        if lastReviews.entry(for: databaseURL)?.report.batchID == batchID {
+            lastReviews.clear(for: databaseURL)
         }
         self.report = nil
         decisions = [:]
@@ -297,6 +375,10 @@ final class SpeakerBackfillReviewModel {
                 try apply(service)
             }.value
             decisions[suggestion.id] = accepted
+            // The page reads this entry, so every decision the store took is filed with the report.
+            if let report {
+                lastReviews.record(report: report, decisions: decisions, for: databaseURL)
+            }
         } catch {
             errorMessage = "That choice could not be saved."
         }

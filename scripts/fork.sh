@@ -239,6 +239,7 @@ readonly TEST_FILTERS=(
   SpeakerJournalPruneTests
   SpeakerPeopleFailedReadTests
   SpeakerIdentifierNameTests
+  SpeakerBackfillLastReviewTests
 )
 
 run_tests() {

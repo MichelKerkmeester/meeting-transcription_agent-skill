@@ -12,6 +12,7 @@ struct PeopleView: View {
     @State private var model: PeopleViewModel
     @State private var presentationCatalog = SettingsPresentationCatalog()
     @State private var showBackfillReview = false
+    @State private var undoFailed = false
 
     init(appState: AppState, controller: MuesliController) {
         self.appState = appState
@@ -146,7 +147,43 @@ struct PeopleView: View {
                     Button("Review…") { showBackfillReview = true }
                         .buttonStyle(.muesli(.secondary))
                 }
+                if lastReview != nil {
+                    Divider().background(MuesliTheme.surfaceBorder)
+                    lastReviewRow
+                }
             }
+        }
+    }
+
+    /// A review outlives its sheet, so the page offers its undo where the review started.
+    @ViewBuilder
+    private var lastReviewRow: some View {
+        SettingsRow(
+            label: "Undo last review",
+            description: "Removes the names the last review wrote, including the ones you accepted, and drops the rejections it recorded.",
+            controlWidth: nil
+        ) {
+            Button("Undo") {
+                undoFailed = false
+                Task {
+                    let undone = await SpeakerBackfillLastReviews.shared.undo(
+                        for: lastReviewDatabaseURL,
+                        config: controller.config
+                    )
+                    if undone {
+                        await model.reload()
+                    } else {
+                        undoFailed = true
+                    }
+                }
+            }
+            .buttonStyle(.muesli(.destructiveTinted))
+        }
+        if undoFailed {
+            Text("The review could not be undone.")
+                .font(MuesliTheme.caption())
+                .foregroundStyle(MuesliTheme.destructiveText)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -186,6 +223,16 @@ struct PeopleView: View {
     }
 
     // MARK: - 4. HELPERS
+
+    // The undo a page offers belongs to the last review filed for this database, because a
+    // newer finished review replaces the entry the earlier one left.
+    private var lastReview: SpeakerBackfillLastReviews.Entry? {
+        SpeakerBackfillLastReviews.shared.entry(for: lastReviewDatabaseURL)
+    }
+
+    private var lastReviewDatabaseURL: URL {
+        controller.speakerIdentityStore.resolvedDatabaseURL
+    }
 
     private func card(@ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 0, content: content)
