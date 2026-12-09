@@ -28,6 +28,26 @@ enum SpeakerSamplePlayback: Equatable {
     case emptyRange
 }
 
+/// A sample opened off the main actor. The player is built and started in one task and handed
+/// to the main actor once, and nothing else holds it, so the transfer cannot race.
+private struct PreparedSpeakerSample: @unchecked Sendable {
+    let playback: SpeakerSamplePlayback
+    let player: AVAudioPlayer?
+}
+
+/// Counts play and stop requests, so the task that opens a sample can see that a newer choice
+/// replaced it and stay silent.
+private final class SpeakerSampleRequests: @unchecked Sendable {
+    private let lock = NSLock()
+    private var latest = 0
+
+    func advance() {
+        lock.withLock { latest += 1 }
+    }
+
+    var current: Int { lock.withLock { latest } }
+}
+
 /// Plays one stored voice sample at a time from the operator's own recording file.
 @MainActor
 @Observable
@@ -35,8 +55,12 @@ final class SpeakerSamplePlayer {
     private(set) var playingSampleID: Int64?
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var stopTask: Task<Void, Never>?
+    @ObservationIgnored private let requests = SpeakerSampleRequests()
+    private let makePlayer: @Sendable (URL) throws -> AVAudioPlayer
 
-    init() {}
+    init(makePlayer: @escaping @Sendable (URL) throws -> AVAudioPlayer = { try AVAudioPlayer(contentsOf: $0) }) {
+        self.makePlayer = makePlayer
+    }
 
     /// The file decides the duration, so a sample is only ready when the kept
     /// recording is present and still spans the stored range.
@@ -71,38 +95,60 @@ final class SpeakerSamplePlayer {
         return .ready(range)
     }
 
+    /// Opening a long recording and starting the audio output can each take longer than a
+    /// frame budget allows, so both happen off the main actor.
     @discardableResult
     func play(
         sampleID: Int64,
         recordingURL: URL?,
         start: Double?,
         end: Double?
-    ) -> SpeakerSamplePlayback {
+    ) async -> SpeakerSamplePlayback {
         stop()
-        let result = Self.playableRange(recordingURL: recordingURL, start: start, end: end)
-        guard case .ready(let range) = result, let url = recordingURL else { return result }
+        let request = requests.current
+        // The row shows its stop control while the file opens, so a second tap stops it.
+        playingSampleID = sampleID
+        let makePlayer = self.makePlayer
+        let requests = self.requests
+        let prepared = await Task.detached(priority: .userInitiated) { () -> PreparedSpeakerSample in
+            let result = Self.playableRange(recordingURL: recordingURL, start: start, end: end)
+            guard case .ready(let range) = result, let url = recordingURL else {
+                return PreparedSpeakerSample(playback: result, player: nil)
+            }
+            do {
+                let player = try makePlayer(url)
+                player.prepareToPlay()
+                player.currentTime = range.lowerBound
+                if requests.current == request {
+                    player.play()
+                }
+                return PreparedSpeakerSample(playback: result, player: player)
+            } catch {
+                return PreparedSpeakerSample(playback: .unreadableRecording, player: nil)
+            }
+        }.value
 
-        let audioPlayer: AVAudioPlayer
-        do {
-            audioPlayer = try AVAudioPlayer(contentsOf: url)
-        } catch {
-            return .unreadableRecording
+        guard request == requests.current else {
+            prepared.player?.stop()
+            return prepared.playback
+        }
+        guard case .ready(let range) = prepared.playback, let audioPlayer = prepared.player else {
+            playingSampleID = nil
+            return prepared.playback
         }
 
-        audioPlayer.currentTime = range.lowerBound
-        audioPlayer.play()
         player = audioPlayer
-        playingSampleID = sampleID
 
         stopTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(range.upperBound - range.lowerBound))
             guard !Task.isCancelled, let self, self.playingSampleID == sampleID else { return }
             self.stop()
         }
-        return result
+        return prepared.playback
     }
 
     func stop() {
+        requests.advance()
         stopTask?.cancel()
         stopTask = nil
         player?.stop()

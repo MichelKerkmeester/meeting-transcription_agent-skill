@@ -193,6 +193,7 @@ readonly TEST_FILTERS=(
   SpeakerChatExportThreadTests
   SpeakerReviewFixStoreTests
   SpeakerReviewFixViewTests
+  SpeakerPlaybackExportTests
 )
 
 run_tests() {

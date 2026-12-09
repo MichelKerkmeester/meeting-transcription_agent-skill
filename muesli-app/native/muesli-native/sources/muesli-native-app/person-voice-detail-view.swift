@@ -165,22 +165,24 @@ struct PersonVoiceDetailView: View {
     }
 
     private func play(_ sample: PersonVoiceSample) {
-        let result = player.play(
-            sampleID: sample.id,
-            recordingURL: sample.recordingURL,
-            start: sample.sampleStart,
-            end: sample.sampleEnd
-        )
-        // The player only says what the kept file allowed, so the row explains a refusal.
-        switch result {
-        case .ready:
-            playbackNotes[sample.id] = nil
-        case .missingRecording:
-            playbackNotes[sample.id] = "The recording of this meeting is not kept, so this sample cannot play."
-        case .unreadableRecording:
-            playbackNotes[sample.id] = "The recording of this meeting could not be read."
-        case .emptyRange:
-            playbackNotes[sample.id] = "This sample has no playable range in the recording."
+        Task { @MainActor in
+            let result = await player.play(
+                sampleID: sample.id,
+                recordingURL: sample.recordingURL,
+                start: sample.sampleStart,
+                end: sample.sampleEnd
+            )
+            // The player only says what the kept file allowed, so the row explains a refusal.
+            switch result {
+            case .ready:
+                playbackNotes[sample.id] = nil
+            case .missingRecording:
+                playbackNotes[sample.id] = "The recording of this meeting is not kept, so this sample cannot play."
+            case .unreadableRecording:
+                playbackNotes[sample.id] = "The recording of this meeting could not be read."
+            case .emptyRange:
+                playbackNotes[sample.id] = "This sample has no playable range in the recording."
+            }
         }
     }
 
