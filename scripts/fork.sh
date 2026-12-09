@@ -188,6 +188,7 @@ readonly TEST_FILTERS=(
   SpeakerCitationSurfaceTests
   SpeakerCaptureConfirmedSampleTests
   SpeakerSourcesRefreshTests
+  SpeakerResumeStopSummaryTests
 )
 
 run_tests() {

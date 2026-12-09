@@ -1005,7 +1005,7 @@ public final class MuesliController: NSObject {
     /// Prior transcript captured when resuming a finished meeting, keyed by meeting id.
     /// Present only while a resume is in flight; consumed at stop to merge old + new
     /// transcript, and cleared on success or restored-on-failure.
-    private var pendingResumePriorTranscript: [Int64: String] = [:]
+    var pendingResumePriorTranscript: [Int64: String] = [:]
     private var iCloudSyncTask: Task<Void, Never>?
     private var ckSyncEngine: MuesliCKSyncEngine?
     private var ckSyncEngineLifecycleID = UUID()
@@ -9052,15 +9052,7 @@ public final class MuesliController: NSObject {
                     guard let self else { return [] }
                     return await self.summaryParticipantNames(meetingID: meetingID)
                 }
-                meetingSession.speakerNamingProvider = { [weak self] transcript, routes in
-                    await MainActor.run {
-                        guard let self else {
-                            return SpeakerStopNaming.Outcome(summaryTranscript: transcript)
-                        }
-                        return SpeakerStopNaming.captureThenName(meetingID: meetingID, transcript: transcript, routes: routes,
-                                                                 config: self.config, store: self.dictationStore)
-                    }
-                }
+                attachStopSummaryHooks(to: meetingSession, meetingID: meetingID)
                 meetingSession.liveTitleProvider = { [weak self] in
                     await MainActor.run {
                         guard let self else { return nil }
@@ -10187,12 +10179,28 @@ public final class MuesliController: NSObject {
         return persistenceResult
     }
 
+    /// What a stop needs for its summary: the speaker names, and whether the resume join writes the summary instead.
+    func attachStopSummaryHooks(to meetingSession: MeetingSession, meetingID: Int64) {
+        meetingSession.speakerNamingProvider = { [weak self] transcript, routes in
+            await MainActor.run {
+                guard let self else {
+                    return SpeakerStopNaming.Outcome(summaryTranscript: transcript)
+                }
+                return SpeakerStopNaming.captureThenName(meetingID: meetingID, transcript: transcript, routes: routes,
+                                                         config: self.config, store: self.dictationStore)
+            }
+        }
+        meetingSession.summaryLeftToCaller = { [weak self] in
+            await MainActor.run { self?.pendingResumePriorTranscript[meetingID] != nil }
+        }
+    }
+
     /// For a resumed meeting, concatenates the prior transcript with the newly
     /// recorded one and regenerates the summary when new transcript content exists.
     /// Returns the stop result unchanged when this meeting is not a resume. Does not
     /// clear the pending-transcript marker — that happens on successful persist or
     /// failure restore.
-    private func mergedResumeResult(
+    func mergedResumeResult(
         for stopped: MeetingSessionResult,
         meetingID: Int64?
     ) async -> MeetingSessionResult {

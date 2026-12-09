@@ -283,6 +283,8 @@ final class MeetingSession {
     /// Names the speakers before the summary is written. It stores nothing, so the
     /// save step stores the prints once the meeting is saved.
     var speakerNamingProvider: ((String, [SpeakerRoutePrints]) async -> SpeakerStopNaming.Outcome)?
+    /// True when the caller writes this stop's summary, as the resume join does.
+    var summaryLeftToCaller: (() async -> Bool)?
     private var liveSpeakerNaming: Task<LiveSpeakerNaming, Never>?
     /// Display-only streaming partial for a source ("You"/"Others", tail text).
     /// Empty text clears the source's tail. Called on a background thread.
@@ -1099,35 +1101,44 @@ final class MeetingSession {
             SpeakerRoutePrints(route: .microphone, prints: micSpeakerPrints,
                                segments: protectedTranscriptInputs.micDiarizationSegments ?? []),
         ]
-        let speakerNaming = await speakerNamingProvider?(rawTranscript, speakerRoutePrints)
+        let callerWritesSummary = await summaryLeftToCaller?() ?? false
+        let speakerNaming: SpeakerStopNaming.Outcome? = callerWritesSummary
+            ? nil
+            : await speakerNamingProvider?(rawTranscript, speakerRoutePrints)
         let summaryTranscript = speakerNaming?.summaryTranscript ?? rawTranscript
         onProgress?(.summarizingNotes)
-        let participantNames = await participantNamesProvider?() ?? []
-        // Read notes last: edits made during title generation or screen-context drain
-        // must participate in this request, not the earlier title snapshot.
-        let manualNotes = await manualNotesProvider?()
         let formattedNotes: String
-        do {
+        if callerWritesSummary {
+            // The caller joins this transcript with the earlier one and writes the summary there.
             analytics.finish(transcriptHadFailures ? .partial : .success, model: analyticsModel)
-            formattedNotes = try await MeetingSummaryClient.summarize(
-                transcript: summaryTranscript,
-                meetingTitle: generatedTitle,
-                config: config,
-                template: templateSnapshot,
-                existingNotes: nil,
-                manualNotesToRetain: manualNotes,
-                participantNames: participantNames,
-                visualContext: visualContext.isEmpty ? nil : visualContext,
-                previousMeetingNotes: previousMeetingNotes
-            )
-        } catch {
-            fputs("[meeting] summary generation failed: \(MeetingSummaryLog.category(for: error))\n", stderr)
-            formattedNotes = MeetingSummaryClient.summaryFailureNotes(
-                transcript: rawTranscript,
-                meetingTitle: generatedTitle,
-                error: error,
-                manualNotes: manualNotes
-            )
+            formattedNotes = ""
+        } else {
+            let participantNames = await participantNamesProvider?() ?? []
+            // Read notes last: edits made during title generation or screen-context drain
+            // must participate in this request, not the earlier title snapshot.
+            let manualNotes = await manualNotesProvider?()
+            do {
+                analytics.finish(transcriptHadFailures ? .partial : .success, model: analyticsModel)
+                formattedNotes = try await MeetingSummaryClient.summarize(
+                    transcript: summaryTranscript,
+                    meetingTitle: generatedTitle,
+                    config: config,
+                    template: templateSnapshot,
+                    existingNotes: nil,
+                    manualNotesToRetain: manualNotes,
+                    participantNames: participantNames,
+                    visualContext: visualContext.isEmpty ? nil : visualContext,
+                    previousMeetingNotes: previousMeetingNotes
+                )
+            } catch {
+                fputs("[meeting] summary generation failed: \(MeetingSummaryLog.category(for: error))\n", stderr)
+                formattedNotes = MeetingSummaryClient.summaryFailureNotes(
+                    transcript: rawTranscript,
+                    meetingTitle: generatedTitle,
+                    error: error,
+                    manualNotes: manualNotes
+                )
+            }
         }
 
         diagnostics?.writeFinalReport(
