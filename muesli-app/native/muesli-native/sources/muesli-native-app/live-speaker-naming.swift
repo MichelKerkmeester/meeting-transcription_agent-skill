@@ -216,7 +216,7 @@ actor LiveSpeakerNaming {
         let name = stored.trimmingCharacters(in: .whitespacesAndNewlines)
         // A contact saved without a name carries its address as the name, and the live
         // transcript must never show an address.
-        guard !name.isEmpty, !name.contains("@") else { return nil }
+        guard !name.isEmpty, !SpeakerNameLayer.isIdentifierNotName(name) else { return nil }
 
         for segmentID in segmentIDs {
             namesBySegmentID[segmentID] = name

@@ -23,10 +23,29 @@ public enum SpeakerNameLayer {
         let cleaned = cleanedName(name)
         // A contact saved without a name carries its address as the name, and an
         // address must never reach transcript text.
-        guard !cleaned.contains("@") else {
+        guard !isIdentifierNotName(cleaned) else {
             return label
         }
         return cleaned.isEmpty ? label : cleaned
+    }
+
+    /// Whether a stored display name is only an identifier of a person, an address
+    /// or a phone number, and so must not stand in for a name in text. A phone
+    /// number holds digits and the usual separators and no letter.
+    public static func isIdentifierNotName(_ name: String) -> Bool {
+        if name.contains("@") {
+            return true
+        }
+        let separators = CharacterSet(charactersIn: "+-().").union(.whitespaces)
+        var hasDigit = false
+        for scalar in name.unicodeScalars {
+            if CharacterSet.decimalDigits.contains(scalar) {
+                hasDigit = true
+            } else if !separators.contains(scalar) {
+                return false
+            }
+        }
+        return hasDigit
     }
 
     /// The transcript with each mapped speaker-label line prefix replaced by its name.
