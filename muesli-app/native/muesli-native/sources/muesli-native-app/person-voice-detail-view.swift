@@ -71,7 +71,12 @@ struct PersonVoiceDetailView: View {
     }
 
     private var sampleSummary: String {
-        let count = model.samples.count
+        Self.sampleSummary(loaded: model.hasLoadedSamples, loadedCount: model.samples.count, personCount: person.sampleCount)
+    }
+
+    /// The count a list read proved, or the person's own count while no read has.
+    static func sampleSummary(loaded: Bool, loadedCount: Int, personCount: Int) -> String {
+        let count = loaded ? loadedCount : personCount
         return count == 1 ? "1 voice sample" : "\(count) voice samples"
     }
 

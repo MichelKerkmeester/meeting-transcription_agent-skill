@@ -237,6 +237,7 @@ readonly TEST_FILTERS=(
   SpeakerBackfillWriteTests
   SpeakerPlaybackExportTests
   SpeakerJournalPruneTests
+  SpeakerPeopleFailedReadTests
   SpeakerIdentifierNameTests
 )
 

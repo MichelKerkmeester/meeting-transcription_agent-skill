@@ -70,6 +70,12 @@ final class PeopleViewModel {
         PeopleSpeakerSwitch(id: "speaker_live_names", label: "Show live speaker names",
             description: "Shows a provisional name while the meeting runs.")
     ]
+    /// The line under an empty calibration card. A failed read must not claim the samples are too few.
+    nonisolated static func emptyCalibrationNote(failed: Bool) -> String {
+        failed
+            ? "Calibration could not be computed."
+            : "Calibration needs confirmed voice samples from at least two meetings."
+    }
     nonisolated static let calibrationSteps: [Float] = [0.40, 0.45, 0.50, 0.55, 0.60, 0.65, 0.70, 0.75]
     nonisolated static let unnamedVoiceLimit = 20
 
@@ -82,6 +88,7 @@ final class PeopleViewModel {
     private(set) var selectedPersonID: String?
     private(set) var samples: [PersonVoiceSample] = []
     private(set) var calibration: VoiceCalibrationSummary?
+    private(set) var calibrationFailed = false
     private(set) var hasLoaded = false
     private(set) var loadFailed = false
     private(set) var hasLoadedSamples = false
@@ -254,6 +261,10 @@ final class PeopleViewModel {
         } catch {
             failure = "That sample could not be deleted."
         }
+        // The sample is gone from the store, so a follow-up read that fails must not show it again.
+        if failure == nil {
+            samples.removeAll { $0.id == id }
+        }
         await reload()
         if let selectedPersonID {
             await loadSamples(personID: selectedPersonID)
@@ -292,6 +303,7 @@ final class PeopleViewModel {
             return false
         }
         calibration = nil
+        calibrationFailed = false
         calibrationRun += 1
         return true
     }
@@ -306,12 +318,16 @@ final class PeopleViewModel {
         } catch {
             failure = "Voices could not be forgotten."
         }
-        selectedPersonID = nil
-        samples = []
-        hasLoadedSamples = false
-        samplesFailed = false
-        calibration = nil
-        calibrationRun += 1
+        // A failed write removed nothing, so the selection, the samples and the summary still describe stored voices.
+        if failure == nil {
+            selectedPersonID = nil
+            samples = []
+            hasLoadedSamples = false
+            samplesFailed = false
+            calibration = nil
+            calibrationFailed = false
+            calibrationRun += 1
+        }
         await reload()
         if let failure {
             errorMessage = failure
@@ -360,9 +376,11 @@ final class PeopleViewModel {
             }.value
             guard run == calibrationRun else { return }
             calibration = summary
+            calibrationFailed = false
         } catch {
             guard run == calibrationRun else { return }
             calibration = nil
+            calibrationFailed = true
             errorMessage = "Calibration could not be computed."
         }
     }

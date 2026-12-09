@@ -161,7 +161,7 @@ struct PeopleView: View {
                         SettingsNote("The highlighted row is the current automatic naming threshold. Rates count samples, never names.")
                     }
                 } else {
-                    SettingsNote("Calibration needs confirmed voice samples from at least two meetings.")
+                    SettingsNote(PeopleViewModel.emptyCalibrationNote(failed: model.calibrationFailed))
                 }
             }
         }
