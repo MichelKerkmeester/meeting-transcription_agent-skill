@@ -40,7 +40,7 @@ Preconditions:
 
 ### Expected Signals
 
-- Step 1: the rows below read **Timeline**, **Time Turner**, **Dictations**, **Vidshots**, **Meetings**, **Chat** and **Dictionary**, with **Models**, **Shortcuts**, **Settings** and **About** at the bottom.
+- Step 1: the rows below read **Timeline**, **Time Turner**, **Dictations**, **Vidshots**, **Meetings**, **People**, **Chat** and **Dictionary**, with **Models**, **Shortcuts**, **Settings** and **About** at the bottom.
 - Step 2: the Dictations screen fills the right side and the row stays highlighted.
 - Step 3: the Meetings screen shows and the indented row **All Meetings** carries a count.
 - Step 4: the indented rows fold away and the chevron points right.

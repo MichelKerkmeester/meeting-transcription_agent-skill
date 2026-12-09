@@ -27,6 +27,8 @@ A segmented picker switches between "Notes" and "Transcript" through `MeetingDoc
 
 For a completed meeting, the read-only content has a "Copy" button. The header offers "Export" with "Export Full Meeting" and one more item, "Export Notes" or "Export Transcript" by the document mode, an edit action labelled "Edit Notes" or "Edit Transcript" and a "Delete Meeting" action behind a confirmation alert. Note-only, recording, processing and failed meetings use `MarkdownRichTextEditor` for manual notes.
 
+The transcript pane and the "Export" menu show the speaker names applied to the meeting, and "Copy" does the same while no edit is in progress. `SpeakerNameLayer` writes those names over the numbered labels as the transcript is read, so the stored transcript keeps its labels.
+
 ---
 
 ## 3. SOURCE FILES
@@ -36,6 +38,7 @@ For a completed meeting, the read-only content has a "Copy" button. The header o
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 100: MeetingDetailView builds the header, the content modes and the actions |
+| `native/muesli-native/sources/muesli-native-app/meeting-exporter.swift` | Handler | line 115: SpeakerNameLayer.resolve writes the applied speaker names into every exported transcript |
 | `native/muesli-native/sources/muesli-native-app/meeting-notes-view.swift` | Handler | Renders the notes document line by line |
 | `native/muesli-native/sources/muesli-native-app/markdown-rich-text-editor.swift` | Handler | Edits manual notes in place |
 
@@ -53,8 +56,9 @@ For a completed meeting, the read-only content has a "Copy" button. The header o
 - Group: Meetings library
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `meetings-library/meeting-detail.md`
-- Origin: upstream
+- Origin: fork-changed (speaker-identification)
 
 Related references:
 - [meeting-notes.md](meeting-notes.md) - Edits the notes stored with a meeting
 - [transcript-view.md](transcript-view.md) - Switches a meeting between notes and transcript
+- [speaker-names-in-outputs.md](speaker-names-in-outputs.md) - Carries the speaker names into the transcript, the copies and the exports

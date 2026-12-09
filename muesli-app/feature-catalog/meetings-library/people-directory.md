@@ -25,7 +25,7 @@ The "People" side of the picker shows a "Search people…" field and the people 
 
 Choosing a person shows the name, the email address when the person has one, and the meetings that person attended. "Show more meetings" appends the next page. Choosing a meeting opens it through `showMeetingDocument`.
 
-The same view lists "Possible duplicates" pairs with a "Review" button. A merge asks "Merge these people?" and keeps the name the user picks. A "Merged people" disclosure lists the earlier merges with an "Undo" button.
+The same view lists "Possible duplicates" pairs with a "Review" button. A merge asks "Merge these people?" and keeps the name the user picks. A "Merged people" disclosure lists the earlier merges with an "Undo" button. The merge moves the voice prints and the speaker names of the person it removes onto the person it keeps, so the name in a transcript follows the merge. The undo moves them back.
 
 ---
 
@@ -38,6 +38,7 @@ The same view lists "Possible duplicates" pairs with a "Review" button. A merge 
 | `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 1089: MeetingPeopleDirectory holds the search field, the person list and the merge review that the "Meetings view" picker switches to |
 | `native/muesli-native/sources/muesli-native-app/global-search-worker.swift` | Shared | `duplicatePeople`, `mergePeople` and `undoPeopleMerge` behind the directory |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | `searchMeetingPeople`, `duplicateMeetingPeople`, `mergeMeetingPeople` and `undoMeetingPeopleMerge` |
+| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 1226: moveSpeakerRows moves the voice prints and the speaker names onto the kept person, copies the rejections and journals the rows for the undo |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `showMeetingDocument` opens the meeting a person attended |
 
 ### Validation And Tests
@@ -53,8 +54,9 @@ The same view lists "Possible duplicates" pairs with a "Review" button. A merge 
 - Group: Meetings library
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `meetings-library/people-directory.md`
-- Origin: upstream
+- Origin: fork-changed (speaker-identification)
 
 Related references:
 - [meetings-screen.md](meetings-screen.md) - The meetings screen that carries the picker
 - [meeting-participants.md](meeting-participants.md) - Adds the people that the directory lists
+- [people-page.md](people-page.md) - The people page, its merges and the undo

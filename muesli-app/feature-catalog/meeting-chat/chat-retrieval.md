@@ -33,7 +33,7 @@ When the user sends a question, `retrieve` limits the index to the chat scope. T
 
 ### Evidence and coverage
 
-The evidence records each used meeting with its revision, and the store rejects an answer when a revision changes before completion. The coverage counts the eligible meetings and the meetings that supplied a passage. In a broad recap, or in a chat scope with specific meetings when the caller asks for scope context, it marks a partial recap when the candidate set or the packet limit cuts the source set.
+The evidence records each used meeting with its revision, and the store rejects an answer when a revision changes before completion. The packet also carries the speaker names each used meeting shows, read once for the request. The excerpts the model reads show those names in place of the stored speaker labels, and the stored passages keep their labels. The coverage counts the eligible meetings and the meetings that supplied a passage. In a broad recap, or in a chat scope with specific meetings when the caller asks for scope context, it marks a partial recap when the candidate set or the packet limit cuts the source set.
 
 ---
 
@@ -46,6 +46,7 @@ The evidence records each used meeting with its revision, and the store rejects 
 | `native/muesli-native/sources/muesli-core/meeting-chat-retrieval.swift` | Shared | line 11: MeetingChatRetrieval selects passages and builds the evidence packet |
 | `native/muesli-native/sources/muesli-core/insights-word-analyzer.swift` | Shared | line 49: queryStopWords exposes the stop word set for each detected language |
 | `native/muesli-native/sources/muesli-core/meeting-chat-passages.swift` | Shared | Splits transcript lines and note paragraphs into passages |
+| `native/muesli-native/sources/muesli-native-app/speaker-name-chat-input.swift` | Shared | line 14: attachingNames of `SpeakerNameChatInput` reads each meeting's speaker names into the evidence packet |
 | `native/muesli-native/sources/muesli-native-app/meeting-chat-coordinator.swift` | Handler | Runs `retrieve` for the sent question and for tool searches |
 
 ### Validation And Tests
@@ -66,3 +67,4 @@ The evidence records each used meeting with its revision, and the store rejects 
 Related references:
 - [chat-citations.md](chat-citations.md) - Chat citations
 - [chat-tools.md](chat-tools.md) - Chat library and document tools
+- [speaker-names-in-outputs.md](../meetings-library/speaker-names-in-outputs.md) - Where speaker names reach the passages a chat model reads

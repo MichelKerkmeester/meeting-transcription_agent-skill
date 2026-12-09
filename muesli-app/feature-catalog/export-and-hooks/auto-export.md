@@ -25,6 +25,8 @@ The user meets it in Settings, in the "Auto Export" section, with the "Auto-expo
 
 `MeetingMarkdownAutoExporter` returns from `exportIfConfigured` at once unless `autoExportMarkdownEnabled` is on. `performExport` trims `autoExportMarkdownFolderPath`, refuses an empty path and a path that is not absolute, creates the folder and builds the Markdown with `MeetingExporter.buildMarkdown`.
 
+`persistCompletedMeetingResultAndDispatchHook` reads the meeting's applied speaker names and hands them to the exporter. `performExport` passes them to `MeetingExporter.buildMarkdown`, so a "Transcript" or "Full Meeting" file shows an applied name on the label at the start of a line. A name that is empty or contains an "@" is left out.
+
 The exporter writes the formats that `resolvedAutoExportFileFormat` includes. The file name adds a date from the meeting `startTime` when the app can parse it, and continues with the title stem from `suggestedFilename`.
 
 ### Repeated exports
@@ -47,9 +49,9 @@ Each export attempt appends a line to `meeting-markdown-export.log`. `rotateLogI
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/meeting-markdown-auto-exporter.swift` | Shared | line 68: MeetingMarkdownAutoExporter writes each export, keeps the index and rotates the log |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 10145: persistCompletedMeetingResultAndDispatchHook starts the export after the meeting is stored |
-| `native/muesli-native/sources/muesli-native-app/meeting-exporter.swift` | Handler | line 111: buildMarkdown composes the text the exporter writes |
+| `native/muesli-native/sources/muesli-native-app/meeting-markdown-auto-exporter.swift` | Shared | line 68: MeetingMarkdownAutoExporter writes each export from the speaker names it is given, keeps the index and rotates the log |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 10145: persistCompletedMeetingResultAndDispatchHook starts the export after the meeting is stored and passes its applied speaker names |
+| `native/muesli-native/sources/muesli-native-app/meeting-exporter.swift` | Handler | line 111: buildMarkdown composes the text the exporter writes and resolves the transcript through the applied speaker names |
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 3767: autoExportFolderPicker chooses and clears the destination folder |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | Declares the auto-export switch and the content and format menus |
 
@@ -71,3 +73,4 @@ Each export attempt appends a line to `meeting-markdown-export.log`. `rotateLogI
 Related references:
 - [meeting-export.md](meeting-export.md) - Writes one meeting from its Export menu
 - [meeting-hook.md](meeting-hook.md) - Runs an executable after a meeting ends
+- [speaker-names-in-outputs.md](../meetings-library/speaker-names-in-outputs.md) - The full story of the applied names in exports and command output

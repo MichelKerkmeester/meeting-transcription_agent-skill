@@ -23,7 +23,7 @@ A user meets it from the "Re-transcribe" menu on a finished meeting that holds a
 
 The "Re-transcribe" menu lists the downloaded meeting transcription models. Choosing one opens the dialog "Re-transcribe saved recording?" with a "Re-transcribe" button and a "Cancel" button. The menu stays disabled while another summary or edit runs. `canRetranscribeMeeting` allows the run only for a completed or a failed meeting.
 
-The confirmed run moves the meeting to processing and transcribes the recording in bounded windows. Speaker identification follows, then the notes are generated again and the transcript and the notes are saved together. A status strip shows the phase message, a progress bar and the start of the new text. Its "Cancel" button stops the run and marks it cancelled.
+The confirmed run moves the meeting to processing and transcribes the recording in bounded windows. Speaker identification follows, then the notes are generated again and the transcript and the notes are saved together. The new labels are matched against the stored voices again before the summary runs, so the notes read the named transcript. A confirmed name follows its voice where it still leads and becomes a suggestion where it only matches loosely. A confirmed person the pass cannot place is listed under "Not matched after re-transcription". A status strip shows the phase message, a progress bar and the start of the new text. Its "Cancel" button stops the run and marks it cancelled.
 
 A missing recording, a model that is not downloaded and a transcript without speech each end the run with their own message. A second request while a job runs reports that the app is busy. When the notes cannot be regenerated the new transcript is still saved and the strip carries a warning.
 
@@ -38,6 +38,7 @@ A missing recording, a model that is not downloaded and a transcript without spe
 | `native/muesli-native/sources/muesli-native-app/meeting-recording-transcriber.swift` | Shared | line 244: MeetingRecordingTranscriber reads bounded windows and joins their overlapping words |
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | The "Re-transcribe" menu, the confirmation dialog and the status strip |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | Runs the job, gates it with `canRetranscribeMeeting` and publishes `MeetingRetranscriptionProgress` |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 7218: SpeakerRetranscriptionNaming.prepare re-matches the new speaker labels by voice before the summary |
 
 ### Validation And Tests
 
@@ -58,3 +59,4 @@ A missing recording, a model that is not downloaded and a transcript without spe
 Related references:
 - [transcript-view.md](transcript-view.md) - Shows the transcript that a re-transcription replaces
 - [recording-player.md](recording-player.md) - Plays the saved audio that a re-transcription reads
+- [re-transcription-speaker-names.md](re-transcription-speaker-names.md) - Keeps the speaker names across a re-transcription

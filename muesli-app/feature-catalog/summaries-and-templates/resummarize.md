@@ -21,7 +21,7 @@ In this fork, a re-summarize keeps a stored template prompt when the stored temp
 
 ## 2. HOW IT WORKS
 
-A user opens a saved meeting and chooses "Re-summarize". The app resolves the template snapshot stored with the meeting and sends the transcript and template prompt to the selected summary backend. On success the new notes replace the previous generated notes on the same meeting. A pending template change shows "Apply Template" and runs the same flow with the selected template. The "Re-summarize Notes?" alert offers the same action after a transcript edit when the backend is configured.
+A user opens a saved meeting and chooses "Re-summarize". The app resolves the template snapshot stored with the meeting and sends the transcript and template prompt to the selected summary backend. The transcript goes through `SpeakerNameSummaryInput.transcript`, so the notes read the speaker names the meeting shows now. The generated title reads the same named transcript. On success the new notes replace the previous generated notes on the same meeting. A pending template change shows "Apply Template" and runs the same flow with the selected template. The "Re-summarize Notes?" alert offers the same action after a transcript edit when the backend is configured.
 
 The snapshot keeps the stored template ID, name, kind and prompt. When the stored name is missing but the stored ID and prompt are present, the app keeps the stored prompt and fills the name from the template list or uses "Saved template". When the meeting has no stored snapshot, the app resolves the stored template ID against the current templates and falls back to the configured default template or Auto.
 
@@ -36,6 +36,7 @@ The app checks the backend before it starts. When the backend is not configured,
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 6971: resummarize resolves the template snapshot and regenerates the meeting notes |
+| `native/muesli-native/sources/muesli-native-app/speaker-name-summary-input.swift` | Shared | line 13: transcript of `SpeakerNameSummaryInput` reads a saved meeting's speaker names and names the transcript it sends |
 | `native/muesli-native/sources/muesli-native-app/meeting-summary-client.swift` | Shared | Builds the summary and title requests for the selected backend |
 | `native/muesli-native/sources/muesli-core/meeting-templates.swift` | Shared | `MeetingTemplates.snapshot` builds the snapshot from the stored meeting values |
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | Provides the "Re-summarize" action and the "Re-summarize Notes?" alert |
@@ -59,3 +60,4 @@ The app checks the backend before it starts. When the backend is not configured,
 Related references:
 - [meeting-templates.md](meeting-templates.md) - Meeting note templates
 - [meeting-summary.md](meeting-summary.md) - Meeting notes by a model
+- [speaker-names-in-outputs.md](../meetings-library/speaker-names-in-outputs.md) - Where speaker names reach the notes and other outputs

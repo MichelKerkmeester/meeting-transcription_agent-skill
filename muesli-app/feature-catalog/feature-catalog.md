@@ -6,7 +6,7 @@ trigger_phrases:
   - "muesli app features"
   - "fork features of the muesli app"
   - "feature catalog"
-last_updated: "2026-12-08"
+last_updated: "2026-12-09"
 version: 1.0.0.0
 ---
 
@@ -778,7 +778,7 @@ The meeting transcript puts a speaker label at the start of every line so a read
 
 #### Current Reality
 
-Upstream feature. It starts at `SpeakerAttribution` in `speaker-attribution.swift`.
+Upstream feature that the fork feature `speaker-identification` changed. It starts at `SpeakerAttribution` in `speaker-attribution.swift`.
 
 #### Source Files
 
@@ -794,7 +794,7 @@ With the option on, a meeting recording diarizes the microphone track so the tra
 
 #### Current Reality
 
-Upstream feature. It starts at `diarizeMicrophoneAudio` in `models.swift`.
+Upstream feature that the fork feature `speaker-identification` changed. It starts at `diarizeMicrophoneAudio` in `models.swift`.
 
 #### Source Files
 
@@ -906,7 +906,7 @@ A completed meeting can be reopened for more recording, and the new transcript i
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingResumePolicy` in `meeting-resume-policy.swift`.
+Upstream feature that the fork feature `speaker-identification` changed. It starts at `MeetingResumePolicy` in `meeting-resume-policy.swift`.
 
 #### Source Files
 
@@ -959,6 +959,54 @@ Upstream feature. It starts at `MeetingMicRecoveryTrigger` in `meeting-mic-recov
 #### Source Files
 
 See [`meeting-recording/microphone-recovery.md`](meeting-recording/microphone-recovery.md) for full implementation and test file listings.
+
+---
+
+### Voice memory
+
+#### Description
+
+The app keeps one voice sample per speaker of a finished meeting in local tables so it can recognize those voices later.
+
+#### Current Reality
+
+Added by the fork feature `speaker-identification`. It starts at `SpeakerIdentityCapture` in `speaker-identity-capture.swift`.
+
+#### Source Files
+
+See [`meeting-recording/voice-memory.md`](meeting-recording/voice-memory.md) for full implementation and test file listings.
+
+---
+
+### Automatic speaker naming
+
+#### Description
+
+A finished meeting or an imported audio file names a speaker label after the person whose confirmed voice the label matches.
+
+#### Current Reality
+
+Added by the fork feature `speaker-identification`. It starts at `SpeakerVoiceprintMatcher` in `speaker-voiceprint-matcher.swift`.
+
+#### Source Files
+
+See [`meeting-recording/automatic-speaker-naming.md`](meeting-recording/automatic-speaker-naming.md) for full implementation and test file listings.
+
+---
+
+### Live speaker names
+
+#### Description
+
+While a meeting records, a remote line of the live transcript can carry the name of a person as a provisional label.
+
+#### Current Reality
+
+Added by the fork feature `speaker-identification`. It starts at `LiveSpeakerNaming` in `live-speaker-naming.swift`.
+
+#### Source Files
+
+See [`meeting-recording/live-speaker-names.md`](meeting-recording/live-speaker-names.md) for full implementation and test file listings.
 
 ---
 
@@ -1342,7 +1390,7 @@ The meeting detail view shows one meeting with its title, metadata, folder, note
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingDetailView` in `meeting-detail-view.swift`.
+Upstream feature that the fork feature `speaker-identification` changed. It starts at `MeetingDetailView` in `meeting-detail-view.swift`.
 
 #### Source Files
 
@@ -1390,7 +1438,7 @@ The meeting transcript view shows a meeting's transcript as speaker bubbles and 
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingDocumentMode` in `meeting-detail-view.swift`.
+Upstream feature that the fork feature `speaker-identification` changed. It starts at `MeetingDocumentMode` in `meeting-detail-view.swift`.
 
 #### Source Files
 
@@ -1486,7 +1534,7 @@ The people view of the meetings screen lists the people of the meetings and open
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingPeopleDirectory` in `meetings-view.swift`.
+Upstream feature that the fork feature `speaker-identification` changed. It starts at `MeetingPeopleDirectory` in `meetings-view.swift`.
 
 #### Source Files
 
@@ -1523,6 +1571,150 @@ Upstream feature. It starts at `MeetingMediaView` in `meeting-media-view.swift`.
 #### Source Files
 
 See [`meetings-library/meeting-media.md`](meetings-library/meeting-media.md) for full implementation and test file listings.
+
+---
+
+### Name a speaker
+
+#### Description
+
+The speaker label of a meeting transcript works as a menu that names the person who spoke.
+
+#### Current Reality
+
+Added by the fork feature `speaker-identification`. It starts at `MeetingSpeakerLabelMenu` in `meeting-speaker-assignment-view.swift`.
+
+#### Source Files
+
+See [`meetings-library/name-a-speaker.md`](meetings-library/name-a-speaker.md) for full implementation and test file listings.
+
+---
+
+### Speaker name suggestions
+
+#### Description
+
+A name the voice matcher is not sure enough to apply waits as a chip above the transcript until the user accepts or rejects it.
+
+#### Current Reality
+
+Added by the fork feature `speaker-identification`. It starts at `MeetingSpeakerSuggestionChips` in `meeting-speaker-assignment-view.swift`.
+
+#### Source Files
+
+See [`meetings-library/speaker-name-suggestions.md`](meetings-library/speaker-name-suggestions.md) for full implementation and test file listings.
+
+---
+
+### Speaker names in exports, summaries and chat
+
+#### Description
+
+An applied speaker name stands in for its speaker label wherever the transcript is read, while the saved transcript keeps the label.
+
+#### Current Reality
+
+Added by the fork feature `speaker-identification`. It starts at `SpeakerNameLayer` in `speaker-name-layer.swift`.
+
+#### Source Files
+
+See [`meetings-library/speaker-names-in-outputs.md`](meetings-library/speaker-names-in-outputs.md) for full implementation and test file listings.
+
+---
+
+### Speaker names after a re-transcription
+
+#### Description
+
+Re-transcribing a meeting renumbers its speakers, so the app matches names to voices again instead of keeping the labels they had.
+
+#### Current Reality
+
+Added by the fork feature `speaker-identification`. It starts at `SpeakerRetranscriptionNaming` in `speaker-retranscription-naming.swift`.
+
+#### Source Files
+
+See [`meetings-library/re-transcription-speaker-names.md`](meetings-library/re-transcription-speaker-names.md) for full implementation and test file listings.
+
+---
+
+### Review older meetings for speaker names
+
+#### Description
+
+The review listens again to meetings that kept their recording and proposes names that the user accepts or rejects.
+
+#### Current Reality
+
+Added by the fork feature `speaker-identification`. It starts at `reviewSection` in `people-view.swift`.
+
+#### Source Files
+
+See [`meetings-library/older-meeting-speaker-review.md`](meetings-library/older-meeting-speaker-review.md) for full implementation and test file listings.
+
+---
+
+### People page
+
+#### Description
+
+The People page lists the voices this Mac remembers and holds the switches that name speakers in meetings.
+
+#### Current Reality
+
+Added by the fork feature `people-page`. It starts at `PeopleView` in `people-view.swift`.
+
+#### Source Files
+
+See [`meetings-library/people-page.md`](meetings-library/people-page.md) for full implementation and test file listings.
+
+---
+
+### Voice samples of a person
+
+#### Description
+
+Choosing a person on the People page shows the stored voice samples of that person, which can be played or deleted one by one.
+
+#### Current Reality
+
+Added by the fork feature `people-page`. It starts at `PersonVoiceDetailView` in `person-voice-detail-view.swift`.
+
+#### Source Files
+
+See [`meetings-library/voice-samples.md`](meetings-library/voice-samples.md) for full implementation and test file listings.
+
+---
+
+### Forget stored voices
+
+#### Description
+
+The People page forgets the voice of one person or every stored voice on this Mac.
+
+#### Current Reality
+
+Added by the fork feature `people-page`. It starts at `ForgetAllVoicesButton` in `person-voice-detail-view.swift`.
+
+#### Source Files
+
+See [`meetings-library/forget-voices.md`](meetings-library/forget-voices.md) for full implementation and test file listings.
+
+---
+
+### Voice match calibration
+
+#### Description
+
+The People page replays every automatic naming threshold over the confirmed voice samples and shows how often each one named them right, wrong or not at all.
+
+#### Current Reality
+
+Added by the fork feature `people-page`. It starts at `calibrationSection` in `people-view.swift`.
+
+#### Source Files
+
+See [`meetings-library/voice-match-calibration.md`](meetings-library/voice-match-calibration.md) for full implementation and test file listings.
 
 ---
 
@@ -1858,7 +2050,7 @@ Each chat answer keeps the meeting passages it used and the app shows the excerp
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingChatCitationView` in `meeting-chat-citation-view.swift`.
+Upstream feature that the fork feature `speaker-identification` changed. It starts at `MeetingChatCitationView` in `meeting-chat-citation-view.swift`.
 
 #### Source Files
 
@@ -1922,7 +2114,7 @@ The chat searches saved history and reads attached documents through registered 
 
 #### Current Reality
 
-Upstream feature. It starts at `ChatLibraryTools` in `chat-library-tools.swift`.
+Upstream feature that the fork feature `speaker-identification` changed. It starts at `ChatLibraryTools` in `chat-library-tools.swift`.
 
 #### Source Files
 
@@ -1938,7 +2130,7 @@ A finished chat answer can be copied or saved as Markdown or PDF with its number
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingChatExporter` in `meeting-chat-exporter.swift`.
+Upstream feature that the fork feature `speaker-identification` changed. It starts at `MeetingChatExporter` in `meeting-chat-exporter.swift`.
 
 #### Source Files
 
@@ -2864,7 +3056,7 @@ The Export menu on a meeting writes its notes, transcript or full record to a Ma
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingExporter` in `meeting-exporter.swift`.
+Upstream feature that the fork feature `speaker-identification` changed. It starts at `MeetingExporter` in `meeting-exporter.swift`.
 
 #### Source Files
 
@@ -3058,7 +3250,7 @@ The meetings get command returns one stored meeting as JSON, with the raw transc
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingsGetCommand` in `muesli-cli.swift`.
+Upstream feature that the fork feature `speaker-identification` changed. It starts at `MeetingsGetCommand` in `muesli-cli.swift`.
 
 #### Source Files
 
@@ -3090,7 +3282,7 @@ The meetings update-notes command replaces the stored notes of one meeting with 
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingsUpdateNotesCommand` in `muesli-cli.swift`.
+Upstream feature that the fork feature `speaker-identification` changed. It starts at `MeetingsUpdateNotesCommand` in `muesli-cli.swift`.
 
 #### Source Files
 
@@ -3364,7 +3556,7 @@ The sidebar lists the app screens and the meeting folders and changes the screen
 
 #### Current Reality
 
-Upstream feature. It starts at `SidebarView` in `sidebar-view.swift`.
+Upstream feature that the fork feature `people-page` changed. It starts at `SidebarView` in `sidebar-view.swift`.
 
 #### Source Files
 
@@ -3396,7 +3588,7 @@ The Settings screen groups the app settings into panes that a person chooses fro
 
 #### Current Reality
 
-Upstream feature. It starts at `SettingsView` in `settings-view.swift`.
+Upstream feature that the fork feature `speaker-identification` changed. It starts at `SettingsView` in `settings-view.swift`.
 
 #### Source Files
 
@@ -3716,7 +3908,7 @@ Clear history deletes every saved dictation or every saved meeting after a destr
 
 #### Current Reality
 
-Upstream feature. It starts at `pendingDataDestruction` in `settings-view.swift`.
+Upstream feature that the fork feature `speaker-identification` changed. It starts at `pendingDataDestruction` in `settings-view.swift`.
 
 #### Source Files
 
@@ -3768,3 +3960,30 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `dictionary-sort-filter-tags` | [Dictionary bulk actions](dictionary/dictionary-bulk-actions.md) | fork-added |
 | `local-build-settings` | [iCloud sync](export-and-hooks/icloud-sync.md) | fork-changed |
 | `local-build-settings` | [App updates](app-shell/updates.md) | fork-changed |
+| `speaker-identification` | [Voice memory](meeting-recording/voice-memory.md) | fork-added |
+| `speaker-identification` | [Automatic speaker naming](meeting-recording/automatic-speaker-naming.md) | fork-added |
+| `speaker-identification` | [Live speaker names](meeting-recording/live-speaker-names.md) | fork-added |
+| `speaker-identification` | [Name a speaker](meetings-library/name-a-speaker.md) | fork-added |
+| `speaker-identification` | [Speaker name suggestions](meetings-library/speaker-name-suggestions.md) | fork-added |
+| `speaker-identification` | [Speaker names in exports, summaries and chat](meetings-library/speaker-names-in-outputs.md) | fork-added |
+| `speaker-identification` | [Speaker names after a re-transcription](meetings-library/re-transcription-speaker-names.md) | fork-added |
+| `speaker-identification` | [Review older meetings for speaker names](meetings-library/older-meeting-speaker-review.md) | fork-added |
+| `people-page` | [People page](meetings-library/people-page.md) | fork-added |
+| `people-page` | [Voice samples of a person](meetings-library/voice-samples.md) | fork-added |
+| `people-page` | [Forget stored voices](meetings-library/forget-voices.md) | fork-added |
+| `people-page` | [Voice match calibration](meetings-library/voice-match-calibration.md) | fork-added |
+| `speaker-identification` | [Clear history](app-shell/clear-history.md) | fork-changed |
+| `speaker-identification` | [Settings window and panes](app-shell/settings-window.md) | fork-changed |
+| `people-page` | [Sidebar navigation](app-shell/sidebar.md) | fork-changed |
+| `speaker-identification` | [Get a meeting](command-line/meetings-get.md) | fork-changed |
+| `speaker-identification` | [Update meeting notes](command-line/meetings-update-notes.md) | fork-changed |
+| `speaker-identification` | [Export a meeting](export-and-hooks/meeting-export.md) | fork-changed |
+| `speaker-identification` | [Chat citations](meeting-chat/chat-citations.md) | fork-changed |
+| `speaker-identification` | [Export a chat answer](meeting-chat/chat-export.md) | fork-changed |
+| `speaker-identification` | [Chat library and document tools](meeting-chat/chat-tools.md) | fork-changed |
+| `speaker-identification` | [Identify in-room speakers](meeting-recording/diarize-microphone.md) | fork-changed |
+| `speaker-identification` | [Resume a finished meeting](meeting-recording/resume-meeting.md) | fork-changed |
+| `speaker-identification` | [Speaker labels](meeting-recording/speaker-labels.md) | fork-changed |
+| `speaker-identification` | [Meeting detail view](meetings-library/meeting-detail.md) | fork-changed |
+| `speaker-identification` | [People directory](meetings-library/people-directory.md) | fork-changed |
+| `speaker-identification` | [Meeting transcript view](meetings-library/transcript-view.md) | fork-changed |

@@ -27,7 +27,7 @@ A completed meeting shows a "Resume" button in its detail view when no other rec
 
 `resumeFinishedMeeting` requires a transcription model. It calls `prepareMeetingForResume`, which saves a resume snapshot, deletes the live transcript checkpoints and sets the row back to recording. muesli reuses the existing row and does not create a new meeting.
 
-At stop, `mergedResumeResult` joins the earlier transcript and the new one with `resumeSeparator`, adds the new duration to the stored duration and merges the visual context. When `hasNewTranscriptContent` is true, muesli regenerates the summary from the combined transcript. When nothing new was captured, the earlier notes stay unchanged.
+At stop, `mergedResumeResult` joins the earlier transcript and the new one with `resumeSeparator`, adds the new duration to the stored duration and merges the visual context. `SpeakerResumeLabels.setApart` renumbers the new session's labels before the join, so a new `Speaker 1` takes a number the earlier transcript does not use. A fresh label keeps an earlier label only when its voice print matches that label's stored print, and without voice memory no voices are compared. When `hasNewTranscriptContent` is true, muesli regenerates the summary from the combined transcript. When nothing new was captured, the earlier notes stay unchanged.
 
 ### Edge cases
 
@@ -43,6 +43,7 @@ At stop, `mergedResumeResult` joins the earlier transcript and the new one with 
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/meeting-resume-policy.swift` | Shared | line 12: MeetingResumePolicy declares the resume gate and the transcript merge |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | resumeFinishedMeeting reopens the meeting and merges the result |
+| `native/muesli-native/sources/muesli-native-app/speaker-resume-labels.swift` | Shared | line 23: setApart of `SpeakerResumeLabels` moves the new session's labels past the numbers the earlier transcript uses |
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | The "Resume" button calls resumeFinishedMeeting |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | prepareMeetingForResume snapshots the row and reopens it for recording |
 
@@ -59,8 +60,9 @@ At stop, `mergedResumeResult` joins the earlier transcript and the new one with 
 - Group: Meeting recording
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `meeting-recording/resume-meeting.md`
-- Origin: upstream
+- Origin: fork-changed (speaker-identification)
 
 Related references:
 - [follow-up-meeting.md](follow-up-meeting.md) - Follow-up meeting
 - [discard-recording.md](discard-recording.md) - Discard a recording
+- [voice-memory.md](voice-memory.md) - Remember a voice across meetings

@@ -123,7 +123,7 @@ A fixture recording is a meeting you record in Muesli while you read the fixture
 
 ### Fixture Audio File
 
-A fixture audio file is the fixture script recorded outside Muesli, for example with Voice Memos or QuickTime Player, and saved as an audio file in a folder you choose.
+A fixture audio file is the fixture script recorded outside Muesli, for example with Voice Memos or QuickTime Player, and saved as an audio file in a folder you choose. A scenario about recognising voices needs part A and part B read by two different people.
 
 ### Fixture Calendar Event
 
@@ -723,7 +723,7 @@ Desired user-visible outcome: The **Bodhan language** row lists no **Chhattisgar
 
 ---
 
-## 9. MEETING RECORDING (`MUE-037..MUE-058`)
+## 9. MEETING RECORDING (`MUE-037..MUE-058`, `MUE-230..MUE-232`)
 
 ### MUE-037 | Start and stop a meeting recording
 
@@ -1077,6 +1077,54 @@ Desired user-visible outcome: The silent microphone banner appears while your vo
 > **Feature File:** [MUE-058](meeting-recording/microphone-recovery.md)
 > **Catalog:** [meeting-recording/microphone-recovery.md](../feature-catalog/meeting-recording/microphone-recovery.md)
 
+### MUE-230 | Voice memory
+
+#### Description
+The first imported meeting keeps one voice sample for each named speaker and a second import of the same file with the switch off adds no sample.
+
+#### Scenario Contract
+Prompt: `I want muesli to remember the voices of my meetings so it can recognize the people who spoke later.`
+
+Needs: recording, model-download
+
+Desired user-visible outcome: The first import keeps one voice sample for each named speaker and the second import with the switch off adds no sample and no unnamed voice.
+
+#### Test Execution
+> **Feature File:** [MUE-230](meeting-recording/voice-memory.md)
+> **Catalog:** [meeting-recording/voice-memory.md](../feature-catalog/meeting-recording/voice-memory.md)
+
+### MUE-231 | Automatic speaker naming
+
+#### Description
+The second import of the same audio file carries `Captain Teasel` on the label of the voice that the first import taught.
+
+#### Scenario Contract
+Prompt: `I want muesli to put a person's name on the speaker label when it hears that voice again.`
+
+Needs: model-download
+
+Desired user-visible outcome: The second import puts `Captain Teasel` on the label of the taught voice, that label carries the waveform mark and the label of the other voice stays generic.
+
+#### Test Execution
+> **Feature File:** [MUE-231](meeting-recording/automatic-speaker-naming.md)
+> **Catalog:** [meeting-recording/automatic-speaker-naming.md](../feature-catalog/meeting-recording/automatic-speaker-naming.md)
+
+### MUE-232 | Live speaker names
+
+#### Description
+A remote caption in the **Live** tab shows `Doctor Bramble (provisional)` while the meeting records, and the saved transcript carries no provisional marking.
+
+#### Scenario Contract
+Prompt: `I want to see the name of a person I know on the live captions while my meeting records.`
+
+Needs: recording, model-download, permission
+
+Desired user-visible outcome: A remote caption in the **Live** tab shows `Doctor Bramble (provisional)` while the meeting records, every line you read stays **You**, and the saved transcript carries no `(provisional)` marking.
+
+#### Test Execution
+> **Feature File:** [MUE-232](meeting-recording/live-speaker-names.md)
+> **Catalog:** [meeting-recording/live-speaker-names.md](../feature-catalog/meeting-recording/live-speaker-names.md)
+
 ---
 
 ## 10. MEETING DETECTION (`MUE-059..MUE-078`)
@@ -1403,7 +1451,7 @@ Desired user-visible outcome: The event leaves **Coming Up** and the menu bar li
 
 ---
 
-## 11. MEETINGS LIBRARY (`MUE-079..MUE-093`)
+## 11. MEETINGS LIBRARY (`MUE-079..MUE-093`, `MUE-233..MUE-241`)
 
 ### MUE-079 | Meetings screen
 
@@ -1644,6 +1692,150 @@ Desired user-visible outcome: The capture starts only after the sheet, the label
 #### Test Execution
 > **Feature File:** [MUE-093](meetings-library/meeting-media.md)
 > **Catalog:** [meetings-library/meeting-media.md](../feature-catalog/meetings-library/meeting-media.md)
+
+### MUE-233 | Name a speaker
+
+#### Description
+A numbered transcript label takes the fixture person's name from the picker and returns to **Speaker 1** after **Clear name**.
+
+#### Scenario Contract
+Prompt: `I want to name the speaker on a transcript line so I can read who said it, then take the name back.`
+
+Needs: model-download
+
+Desired user-visible outcome: The label takes `Captain Teasel` from **Who is this…** and reads **Speaker 1** again after **Clear name**, with the words of the line unchanged.
+
+#### Test Execution
+> **Feature File:** [MUE-233](meetings-library/name-a-speaker.md)
+> **Catalog:** [meetings-library/name-a-speaker.md](../feature-catalog/meetings-library/name-a-speaker.md)
+
+### MUE-234 | Speaker name suggestions
+
+#### Description
+A second import of the same two voices shows one waiting name per voice, the accepted name replaces that label in the transcript and the rejected name leaves its label generic.
+
+#### Scenario Contract
+Prompt: `I want muesli to offer a name for a speaker it thinks it knows instead of naming them without asking.`
+
+Needs: model-download
+
+Desired user-visible outcome: The second meeting holds one waiting chip for each taught voice, the accepted name replaces the label of that reader's lines and the rejected name leaves its label generic.
+
+#### Test Execution
+> **Feature File:** [MUE-234](meetings-library/speaker-name-suggestions.md)
+> **Catalog:** [meetings-library/speaker-name-suggestions.md](../feature-catalog/meetings-library/speaker-name-suggestions.md)
+
+### MUE-235 | Speaker names in exports, summaries and chat
+
+#### Description
+A name applied to a speaker label stands in for that label in the copied text, the exported transcript, the summary and a chat source.
+
+#### Scenario Contract
+Prompt: `I want the people in this meeting to show by name in everything I read, not as Speaker 1 and Speaker 2.`
+
+Needs: recording, model-download, network-backend, api-key
+
+Desired user-visible outcome: Every reader shows `Captain Teasel` and `Doctor Bramble` where a spoken line carried a numbered label, so none of them left a number in place of a name.
+
+#### Test Execution
+> **Feature File:** [MUE-235](meetings-library/speaker-names-in-outputs.md)
+> **Catalog:** [meetings-library/speaker-names-in-outputs.md](../feature-catalog/meetings-library/speaker-names-in-outputs.md)
+
+### MUE-236 | Speaker names after a re-transcription
+
+#### Description
+A re-transcription keeps a confirmed name on the label that holds its voice and lists the confirmed person whose voice is gone so a reader can hand that person a free label.
+
+#### Scenario Contract
+Prompt: `I renamed the speakers of a meeting and I want to run the audio again without losing those names.`
+
+Needs: recording, model-download
+
+Desired user-visible outcome: The run ends with **Re-transcription complete**, one label still reads `Captain Teasel` and choosing a label for the `Doctor Bramble` row names that label and removes the row.
+
+#### Test Execution
+> **Feature File:** [MUE-236](meetings-library/re-transcription-speaker-names.md)
+> **Catalog:** [meetings-library/re-transcription-speaker-names.md](../feature-catalog/meetings-library/re-transcription-speaker-names.md)
+
+### MUE-237 | Review older meetings for speaker names
+
+#### Description
+The one older fixture meeting is offered to the review, a name from the stored voice is accepted and the undo of the review removes it.
+
+#### Scenario Contract
+Prompt: `I want muesli to listen again to an older meeting and suggest which person each speaker was.`
+
+Needs: recording, model-download
+
+Desired user-visible outcome: The sheet offers the one older fixture meeting, the run proposes `Captain Teasel` for a label, **Accept** marks the row **Accepted** and **Undo this review** removes the row and returns the sheet to **1 meeting to review.**.
+
+#### Test Execution
+> **Feature File:** [MUE-237](meetings-library/older-meeting-speaker-review.md)
+> **Catalog:** [meetings-library/older-meeting-speaker-review.md](../feature-catalog/meetings-library/older-meeting-speaker-review.md)
+
+### MUE-238 | People page
+
+#### Description
+The page lists the fixture person with one stored voice, its switch shows the same value as the switch in Settings and a cancelled forget dialog leaves the voices in place.
+
+#### Scenario Contract
+Prompt: `Show me the voices this Mac remembers and check that the speaker name switches here are the same ones as in Settings.`
+
+Needs: recording, model-download
+
+Desired user-visible outcome: The page lists `Captain Teasel` with one stored voice, **Cancel** on **Forget all voices?** leaves that row in place and the **Name speakers automatically** switch shows the same value here and in **Settings**.
+
+#### Test Execution
+> **Feature File:** [MUE-238](meetings-library/people-page.md)
+> **Catalog:** [meetings-library/people-page.md](../feature-catalog/meetings-library/people-page.md)
+
+### MUE-239 | Voice samples of a person
+
+#### Description
+A confirmed name stores one sample that opens with its meeting, plays its part of the kept recording and goes when **Delete sample** is confirmed.
+
+#### Scenario Contract
+Prompt: `I want to hear the voice my Mac kept for a person and remove that sample when I no longer need it.`
+
+Needs: recording, model-download
+
+Desired user-visible outcome: The sample row shows the meeting, the label, a length and a date, the play control plays that part of the recording and **Delete sample** removes the sample and returns to **Voices** without that person. The meeting keeps its transcript and `Captain Teasel` still stands on its `Speaker 1` line.
+
+#### Test Execution
+> **Feature File:** [MUE-239](meetings-library/voice-samples.md)
+> **Catalog:** [meetings-library/voice-samples.md](../feature-catalog/meetings-library/voice-samples.md)
+
+### MUE-240 | Forget stored voices
+
+#### Description
+Forgetting one fixture person's voice takes that person out of **Voices**, takes the name the app set by voice off its label and leaves the confirmed name in place, while the cancelled **Forget all voices** confirmation changes nothing.
+
+#### Scenario Contract
+Prompt: `I want muesli to forget the voice it keeps for one of the people in my meetings, and I want to read what clearing every voice would remove before I decide.`
+
+Needs: model-download
+
+Desired user-visible outcome: Both dialogs show the text above and the cancelled **Forget all voices?** dialog changes nothing. **Forget voice** then takes `Captain Teasel` out of **Voices** and the name the app set by voice off its label, while the confirmed name in the earlier import stays.
+
+#### Test Execution
+> **Feature File:** [MUE-240](meetings-library/forget-voices.md)
+> **Catalog:** [meetings-library/forget-voices.md](../feature-catalog/meetings-library/forget-voices.md)
+
+### MUE-241 | Voice match calibration
+
+#### Description
+The Calibration card counts the confirmed samples of two meetings, replays the eight thresholds over them and keeps every name out of the table.
+
+#### Scenario Contract
+Prompt: `I want to know how often each voice matching threshold would name my known people right, wrong or not at all.`
+
+Needs: model-download
+
+Desired user-visible outcome: The **Calibration** card shows the sample and meeting counts, the eight threshold rows with the three rate columns, the note under the grid and no name.
+
+#### Test Execution
+> **Feature File:** [MUE-241](meetings-library/voice-match-calibration.md)
+> **Catalog:** [meetings-library/voice-match-calibration.md](../feature-catalog/meetings-library/voice-match-calibration.md)
 
 ---
 
@@ -4106,3 +4298,15 @@ Each [feature catalog](../feature-catalog/feature-catalog.md) entry names the au
 | MUE-227 | Marauder's Map countdown | App shell | [MUE-227](app-shell/marauders-map.md) |
 | MUE-228 | Shortcuts app actions | App shell | [MUE-228](app-shell/app-intents.md) |
 | MUE-229 | Clear history | App shell | [MUE-229](app-shell/clear-history.md) |
+| MUE-230 | Voice memory | Meeting recording | [MUE-230](meeting-recording/voice-memory.md) |
+| MUE-231 | Automatic speaker naming | Meeting recording | [MUE-231](meeting-recording/automatic-speaker-naming.md) |
+| MUE-232 | Live speaker names | Meeting recording | [MUE-232](meeting-recording/live-speaker-names.md) |
+| MUE-233 | Name a speaker | Meetings library | [MUE-233](meetings-library/name-a-speaker.md) |
+| MUE-234 | Speaker name suggestions | Meetings library | [MUE-234](meetings-library/speaker-name-suggestions.md) |
+| MUE-235 | Speaker names in exports, summaries and chat | Meetings library | [MUE-235](meetings-library/speaker-names-in-outputs.md) |
+| MUE-236 | Speaker names after a re-transcription | Meetings library | [MUE-236](meetings-library/re-transcription-speaker-names.md) |
+| MUE-237 | Review older meetings for speaker names | Meetings library | [MUE-237](meetings-library/older-meeting-speaker-review.md) |
+| MUE-238 | People page | Meetings library | [MUE-238](meetings-library/people-page.md) |
+| MUE-239 | Voice samples of a person | Meetings library | [MUE-239](meetings-library/voice-samples.md) |
+| MUE-240 | Forget stored voices | Meetings library | [MUE-240](meetings-library/forget-voices.md) |
+| MUE-241 | Voice match calibration | Meetings library | [MUE-241](meetings-library/voice-match-calibration.md) |

@@ -27,6 +27,8 @@ Before the write, the command calls `ensureDatabaseAvailable` and reads the meet
 
 `--stdin` reads all of standard input and decodes it as UTF8. `--file` reads the path as UTF8. The command trims the body only to test it. A body of whitespace alone fails with "Meeting notes cannot be empty." Otherwise `updateMeetingNotes` stores the body as given, `postDataDidChange` posts the data-change notification and the success envelope carries a fresh `MeetingDetailPayload`.
 
+The command reads the meeting's applied speaker names and the fresh payload resolves `rawTranscript` through `SpeakerNameLayer.resolve`. The response reports the same names as `meetings get`.
+
 ---
 
 ## 3. SOURCE FILES
@@ -35,7 +37,7 @@ Before the write, the command calls `ensureDatabaseAvailable` and reads the meet
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 637: MeetingsUpdateNotesCommand declares the command, its ID argument and its notes source options |
+| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 637: MeetingsUpdateNotesCommand declares the command, its ID argument and its notes source options and emits a fresh payload with the meeting's applied speaker names |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 3924: updateMeetingNotes writes `formatted_notes` for the meeting row |
 | `native/muesli-native/sources/muesli-core/muesli-paths.swift` | Shared | line 21: postDataDidChange posts the local data-change notification after the write |
 
@@ -52,8 +54,9 @@ Before the write, the command calls `ensureDatabaseAvailable` and reads the meet
 - Group: Command line
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `command-line/meetings-update-notes.md`
-- Origin: upstream
+- Origin: fork-changed (speaker-identification)
 
 Related references:
 - [meetings-get.md](meetings-get.md) - Reads a full meeting record by ID
 - [meetings-search.md](meetings-search.md) - Searches meeting words from the command line
+- [speaker-names-in-outputs.md](../meetings-library/speaker-names-in-outputs.md) - The full story of the applied names in exports and command output

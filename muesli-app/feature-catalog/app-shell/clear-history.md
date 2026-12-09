@@ -32,7 +32,7 @@ Confirming calls `clearDictationHistory`. The call refuses with the alert "Dicta
 
 ### Clearing meetings
 
-Confirming calls `clearMeetingHistory`. It refuses with "Couldn't Clear Meeting History" while a meeting records, starts or still processes. It deletes the saved recordings and the waveform cache first and stops when the audio files cannot be removed, so the meeting rows stay in place. On success it clears the meeting rows, resets the selected meeting and reloads the history window. The "Clear meeting history" button stays disabled while a meeting records.
+Confirming calls `clearMeetingHistory`. It refuses with "Couldn't Clear Meeting History" while a meeting records, starts or still processes. It deletes the saved recordings and the waveform cache first and stops when the audio files cannot be removed, so the meeting rows stay in place. On success it clears the meeting rows, resets the selected meeting and reloads the history window. The clear also deletes the saved speaker rows. That removes the voice samples behind the People page and the speaker names assigned from them. The "Clear meeting history" button stays disabled while a meeting records.
 
 ---
 
@@ -45,6 +45,7 @@ Confirming calls `clearMeetingHistory`. It refuses with "Couldn't Clear Meeting 
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 155: pendingDataDestruction selects the alert and its confirm button |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `clearDictationHistory` and `clearMeetingHistory` delete the history and refuse while work runs |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | `clearDictations` and `clearMeetings` blank the saved rows and mark them deleted |
+| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 972: clearSpeakerRows deletes every speaker table, so the voice samples and the assigned names go with the history |
 
 ### Validation And Tests
 
@@ -60,8 +61,9 @@ Confirming calls `clearMeetingHistory`. It refuses with "Couldn't Clear Meeting 
 - Group: App shell
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `app-shell/clear-history.md`
-- Origin: upstream
+- Origin: fork-changed (speaker-identification)
 
 Related references:
 - [storage-usage.md](storage-usage.md) - Local storage usage
 - [settings-window.md](settings-window.md) - Settings window and panes
+- [voice-samples.md](../meetings-library/voice-samples.md) - The voice samples that clearing meeting history deletes

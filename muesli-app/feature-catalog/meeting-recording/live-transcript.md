@@ -21,7 +21,7 @@ A user opens the active meeting and selects "Live" next to "Notes". The view sho
 
 ## 2. HOW IT WORKS
 
-While a meeting records, the controller appends each transcribed chunk to `liveMeetingTranscript` and each streaming tail to `liveMeetingPartialYou` or `liveMeetingPartialOthers`. In this fork the dictionary is applied to each committed line before it is appended. `LiveTranscriptView` turns the committed lines into bubbles with the speaker and the time. It shows the partial tails in dashed bubbles above them.
+While a meeting records, the controller appends each transcribed chunk to `liveMeetingTranscript` and each streaming tail to `liveMeetingPartialYou` or `liveMeetingPartialOthers`. In this fork the dictionary is applied to each committed line before it is appended. `LiveTranscriptView` turns the committed lines into bubbles with the speaker and the time. It shows the partial tails in dashed bubbles above them. A remote caption whose voice matches a known person shows that name followed by "(provisional)" in place of "Others", while voice memory and the "Show live speaker names" setting are on. The name is display only, so copy, checkpoints and the saved meeting keep "Others".
 
 The list runs newest first and stays at the newest caption while the user remains near the top. When the user scrolls away to read history, new captions wait and a "New messages" button appears at the top of the view.
 
@@ -37,6 +37,7 @@ The "Copy" button copies the committed transcript plus both partial tails and sh
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/live-transcript-view.swift` | Handler | line 227: LiveTranscriptView renders the live caption list and its copy control |
 | `native/muesli-native/sources/muesli-native-app/live-transcript-view.swift` | Handler | line 125: LiveTranscriptPresentationModel appends new captions to the message rows |
+| `native/muesli-native/sources/muesli-native-app/live-transcript-view.swift` | Handler | line 427: LiveProvisionalSpeakerNames keeps a display-only name for each remote line a voice match recognized |
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 83: LiveTranscriptSection passes the saved transcript prefix and the live text to the view |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | Appends transcribed chunks and streaming tails to the app state |
 | `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | line 243: liveMeetingTranscript holds the committed live text |
@@ -61,3 +62,4 @@ The "Copy" button copies the committed transcript plus both partial tails and sh
 Related references:
 - [floating-transcript.md](floating-transcript.md) - Shows the transcript beside the recording indicator
 - [speaker-labels.md](speaker-labels.md) - Labels each caption with its speaker
+- [live-speaker-names.md](live-speaker-names.md) - Guess a live speaker name from the voice

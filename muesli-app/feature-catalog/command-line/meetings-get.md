@@ -25,6 +25,8 @@ A caller runs it with an id from `meetings list` to read the detail payload of t
 
 The command reads the meeting through `withMigration` and `meeting(id:)`, then prints a `MeetingDetailPayload` in the success envelope. The payload holds `rawTranscript`, `formattedNotes`, `wordCount`, `status`, `folderID`, `calendarEventID`, `micAudioPath`, `systemAudioPath`, `savedRecordingPath`, `visualContext` and the applied template fields, including `selectedTemplatePrompt`.
 
+`MeetingDetailPayload` fills `rawTranscript` through `SpeakerNameLayer.resolve` with the names the command reads through `speakerDisplayNames`. `data.rawTranscript` shows an applied name on the label at the start of a line. A name that is empty or contains an "@" is left out.
+
 When no live meeting has that id the command fails with a not found error. The `fix` text points the caller at `muesli-cli meetings list`.
 
 ---
@@ -35,8 +37,8 @@ When no live meeting has that id the command fails with a not found error. The `
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 527: MeetingsGetCommand reads the id and emits the detail payload |
-| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Shared | line 267: MeetingDetailPayload maps a MeetingRecord to the response fields |
+| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 527: MeetingsGetCommand takes the id, reads the applied speaker names and emits the detail payload |
+| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Shared | line 267: MeetingDetailPayload maps a MeetingRecord to the response fields and resolves the transcript through the applied speaker names |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 1681: meeting returns one meeting that is not deleted |
 
 ### Validation And Tests
@@ -52,8 +54,9 @@ When no live meeting has that id the command fails with a not found error. The `
 - Group: Command line
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `command-line/meetings-get.md`
-- Origin: upstream
+- Origin: fork-changed (speaker-identification)
 
 Related references:
 - [meetings-list.md](meetings-list.md) - Lists the ids this command accepts
 - [meetings-search.md](meetings-search.md) - Finds a meeting by word
+- [speaker-names-in-outputs.md](../meetings-library/speaker-names-in-outputs.md) - The full story of the applied names in exports and command output
