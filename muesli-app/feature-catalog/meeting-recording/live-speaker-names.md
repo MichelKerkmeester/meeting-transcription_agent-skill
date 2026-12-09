@@ -46,7 +46,7 @@ Live names also need the diarizer. Without a loaded diarizer no line gets a name
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/live-speaker-naming.swift` | Shared | line 80: LiveSpeakerNaming embeds each system chunk, groups it into a voice of the meeting and matches the confirmed voices against the people read at start |
-| `native/muesli-native/sources/muesli-core/live-speaker-grouper.swift` | Shared | line 12: LiveSpeakerGrouper decides when a candidate becomes a voice of the meeting |
+| `native/muesli-native/sources/muesli-core/live-speaker-grouper.swift` | Shared | line 13: LiveSpeakerGrouper decides when a candidate becomes a voice of the meeting |
 | `native/muesli-native/sources/muesli-core/system-chunk-purity.swift` | Shared | line 8: SystemChunkPurity counts the chunks that carry two diarized speakers |
 | `native/muesli-native/sources/muesli-native-app/live-transcript-view.swift` | Handler | line 427: LiveProvisionalSpeakerNames keys a name to the transcript line the live bubble reads |
 | `native/muesli-native/sources/muesli-native-app/transcription-runtime.swift` | Shared | line 1708: embedSpeakerAudio embeds one chunk as a single voice through the diarizer |

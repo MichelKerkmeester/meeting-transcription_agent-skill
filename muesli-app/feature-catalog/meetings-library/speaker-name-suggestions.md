@@ -31,7 +31,7 @@ The chip joins the speaker label, the words "may be" and the display name of the
 
 ### Accepting and rejecting
 
-Accepting writes the person as a stated name on that label of this meeting. The row keeps the batch of the suggestion, so an undo of the review also takes the accept back. The label's stored voice is marked as that person's, so it can teach later matches. The transcript then shows the name in place of the generic label. Accepting also removes the rows the same label held on other audio routes, so its other chips go. Rejecting records that the label is not that person, takes the waiting name away and stops the label's stored voice from teaching. The rejection is remembered, so every later pass skips that person for that label.
+Accepting writes the person as a stated name on that label of this meeting. The chip passes the person it shows, so a suggestion replaced since the chip was drawn is refused rather than applied for a person the user never saw, and a second press after the first one saved reports no failure. The row keeps the batch of the suggestion, so an undo of the review also takes the accept back. The label's stored voice is marked as that person's, so it can teach later matches. The transcript then shows the name in place of the generic label. Accepting also removes the rows the same label held on other audio routes, so its other chips go. Rejecting records that the label is not that person, takes the waiting name away and stops the label's stored voice from teaching. The rejection is remembered, so every later pass skips that person for that label.
 
 ### No text is changed
 
@@ -45,10 +45,10 @@ A suggestion never changes any text. The saved transcript keeps its generic spea
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Handler | line 402: MeetingSpeakerSuggestionChips draws one chip per waiting name and hands the checkmark and the xmark to the model |
+| `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Handler | line 422: MeetingSpeakerSuggestionChips draws one chip per waiting name and hands the checkmark and the xmark to the model |
 | `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Handler | line 122: suggestions keeps only the rows that still wait and orders them by speaker label |
-| `native/muesli-native/sources/muesli-native-app/speaker-assignment-service.swift` | Handler | line 44: accept turns the waiting row into a stated name and keeps its batch |
-| `native/muesli-native/sources/muesli-native-app/speaker-assignment-service.swift` | Handler | line 61: reject records the refusal and then lets the store drop the name |
+| `native/muesli-native/sources/muesli-native-app/speaker-assignment-service.swift` | Handler | line 46: accept turns the waiting row into a stated name and keeps its batch |
+| `native/muesli-native/sources/muesli-native-app/speaker-assignment-service.swift` | Handler | line 70: reject records the refusal and then lets the store drop the name |
 | `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 676: rejectSpeaker stores the rejection and takes the name and the teaching off that label and person |
 | `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 980: speakerDisplayNames resolves applied rows only, so a waiting name never reaches a line |
 | `native/muesli-native/sources/muesli-core/speaker-voiceprint-matcher.swift` | Shared | line 140: match proposes a name only above the floor, so a weak lead stays unnamed |

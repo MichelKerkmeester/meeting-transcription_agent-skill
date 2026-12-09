@@ -23,11 +23,11 @@ A user meets it in the transcript of a meeting, where every transcript line show
 
 ### The speaker label
 
-The label on a transcript line is the menu. Only a numbered label carries it, as in "Speaker 1" or "Local speaker 2". A label that reads "You", "Others", "Local speaker", "Multiple speakers" or "Unknown speaker" gets no menu. The label shows the name the meeting holds for that speaker, and the menu stays reachable on the named label. The menu holds "Who is this…". When the label holds an applied name, a separator follows. Below it sit two items. The first puts the word "Not" before the shown name. The second reads "Clear name".
+The label on a transcript line is the menu. Only a numbered label carries it, as in "Speaker 1" or "Local speaker 2". A label that reads "You", "Others", "Local speaker", "Multiple speakers" or "Unknown speaker" gets no menu. The label shows the name the meeting holds for that speaker, and the menu stays reachable on the named label. The menu holds "Who is this…". When the label holds an applied name, a separator follows. Below it sit two items. The first puts the word "Not" before the shown name. The second reads "Clear name". Right after a switch to another meeting, the labels show no names until that meeting's names are read, so a menu never writes to the meeting shown before.
 
 ### The picker
 
-"Who is this…" opens a popover headed "Who is Speaker 1?" for the label it sits on. The field "Search people" lists the people of the meetings. The search waits 200 milliseconds after the last keystroke and asks for up to 50 names. A checkmark sits beside the person the label already holds. "Cancel" closes the popover. An empty list reads "No people yet. Add people to a meeting first." or "No one matches that search.". A failed read of the list reads "People could not be loaded.".
+"Who is this…" opens a popover headed "Who is Speaker 1?" for the label it sits on. The field "Search people" lists the people of the meetings. The search waits 200 milliseconds after the last keystroke and asks for up to 50 names. A checkmark sits beside the person the label already holds. "Cancel" closes the popover. Until the first search lands, the list shows a small progress indicator. An empty list then reads "No people yet. Add people to a meeting first." or "No one matches that search.". A failed read of the list reads "People could not be loaded.".
 
 ### A chosen name
 
@@ -45,12 +45,12 @@ The item that reads "Not" and then the shown name says the person is not that sp
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Handler | line 341: MeetingSpeakerLabelMenu draws the label as the menu and owns the popover it opens |
+| `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Handler | line 361: MeetingSpeakerLabelMenu draws the label as the menu and owns the popover it opens |
 | `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Shared | line 20: MeetingSpeakerNamesModel reads the names of one meeting and runs the three changes off the main actor |
 | `native/muesli-native/sources/muesli-native-app/speaker-assignment-service.swift` | Shared | line 29: assign refuses a reserved or unnumbered label and hands the chosen person to the store |
 | `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 761: confirmSpeaker writes the applied and locked name, records the voice print as teaching evidence and drops the same label on other routes |
 | `native/muesli-native/sources/muesli-core/speaker-name-layer.swift` | Shared | line 96: isGenericSpeakerLabel decides which labels the layer can name |
-| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 2670: MeetingSpeakerLabelMenu sits on the speaker line of a transcript bubble beside the time of day |
+| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 2676: MeetingSpeakerLabelMenu sits on the speaker line of a transcript bubble beside the time of day |
 
 ### Validation And Tests
 

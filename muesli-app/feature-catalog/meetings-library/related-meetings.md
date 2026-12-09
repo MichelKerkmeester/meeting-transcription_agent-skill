@@ -34,7 +34,7 @@ Choosing a row calls `showRelatedMeeting`, which reads the meeting again and ope
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 2536: RelatedMeetingsSection renders the list, its "Show more" button and its navigation |
+| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 2542: RelatedMeetingsSection renders the list, its "Show more" button and its navigation |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `relatedMeetings` reads the rows and `showRelatedMeeting` opens the chosen one |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | The participant join, the suppression filter and the ordering |
 | `native/muesli-native/sources/muesli-core/storage-models.swift` | Shared | `RelatedMeeting` carries the identifier, the title, the start time and the shared names |

@@ -27,7 +27,7 @@ The page of a person ends with "Forget this voice". The confirmation title start
 
 ### Every stored voice
 
-"Forget all voices" sits at the bottom of the People page and is shown only while no person is open. It is disabled when the page lists no person with a stored voice and no unnamed voice. The confirmation asks "Forget all voices?", with the choices "Forget all voices" and "Cancel", and the message reads "Deletes every stored voice sample, automatic speaker name and rejection on this Mac. Names you confirmed, meetings, people and transcripts stay."
+"Forget all voices" sits at the bottom of the People page and is shown only while no person is open. It is disabled when the page lists no person with a stored voice and no unnamed voice, unless the People read failed, because the empty lists then prove nothing. The confirmation asks "Forget all voices?", with the choices "Forget all voices" and "Cancel", and the message reads "Deletes every stored voice sample, automatic speaker name and rejection on this Mac. Names you confirmed, meetings, people and transcripts stay."
 
 ### What stays after a forget
 
@@ -47,10 +47,10 @@ A failed forget leaves the samples and the names as they were. The People page t
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/person-voice-detail-view.swift` | Handler | line 219: ForgetAllVoicesButton draws the "Forget all voices" button and its confirmation, and the page of a person keeps its own "Forget this voice" button |
+| `native/muesli-native/sources/muesli-native-app/person-voice-detail-view.swift` | Handler | line 221: ForgetAllVoicesButton draws the "Forget all voices" button and its confirmation, and the page of a person keeps its own "Forget this voice" button |
 | `native/muesli-native/sources/muesli-native-app/people-view.swift` | Handler | Places "Forget all voices" under the sections of the People page while no person is open, and shows the failure note |
-| `native/muesli-native/sources/muesli-native-app/people-view-model.swift` | Handler | line 279: forgetVoices runs the forget of one person off the main actor, clears the detail on success and keeps it on failure |
-| `native/muesli-native/sources/muesli-native-app/speaker-assignment-service.swift` | Shared | line 168: forgetVoices reads the meetings with automatic names, deletes the voice rows and matches those labels again in one transaction |
+| `native/muesli-native/sources/muesli-native-app/people-view-model.swift` | Handler | line 357: forgetVoices runs the forget of one person off the main actor, clears the detail on success and keeps it on failure |
+| `native/muesli-native/sources/muesli-native-app/speaker-assignment-service.swift` | Shared | line 177: forgetVoices reads the meetings with automatic names, deletes the voice rows and matches those labels again in one transaction |
 | `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 1263: forgetAllVoices deletes every voice print, every rejection and every automatic name on this Mac |
 
 ### Validation And Tests
