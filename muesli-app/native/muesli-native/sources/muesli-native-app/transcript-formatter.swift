@@ -77,7 +77,7 @@ enum TranscriptFormatter {
     }
 
     /// Raw diarizer ID → "<prefix> 1", "<prefix> 2", … in first-appearance order.
-    private static func speakerLabelMap(
+    static func speakerLabelMap(
         for diarizationSegments: [TimedSpeakerSegment],
         prefix: String
     ) -> [String: String] {

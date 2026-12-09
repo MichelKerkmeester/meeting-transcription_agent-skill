@@ -103,8 +103,13 @@ struct MeetingDetailView: View {
     let appState: AppState
     let onBack: (() -> Void)?
     let backLabel: String
+    /// Stands in for the read of the shown meeting's speaker names.
+    var speakerNamesLoader: MeetingSpeakerNamesLoader? = nil
+    /// Receives the markdown the notes pane is given.
+    var notesPaneProbe: (@MainActor (String) -> Void)? = nil
     @Environment(\.usesCompactQuickNotes) private var usesCompactQuickNotes
     @State private var showRecordingDetails = false
+    @State private var speakerNameChanges = 0
     @State private var hasNotesSelection = false
     private var isInProgress: Bool { meeting?.status == .recording || meeting?.status == .processing }
     @State private var isSummarizing = false
@@ -141,6 +146,8 @@ struct MeetingDetailView: View {
     @State private var showNewFolderPrompt = false
     @State private var newFolderName = ""
     @State private var threadContext: MeetingThreadContext?
+    @State private var speakerNames: MeetingSpeakerNamesModel?
+    @State private var droppedSpeakerNames: MeetingDroppedSpeakerNamesModel?
 
     init(
         meeting: MeetingRecord?,
@@ -180,7 +187,11 @@ struct MeetingDetailView: View {
                     if let target = appState.meetingChatDocumentTarget, target.citation.meetingID == meeting.id {
                         VStack(alignment: .leading, spacing: 6) {
                             Text("Referenced passage · \(target.citation.kind.label)").font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
-                            Text(target.citation.excerpt).textSelection(.enabled)
+                            Text(SpeakerNameCitationText.excerpt(
+                                for: target.citation,
+                                currentTranscript: meeting.rawTranscript,
+                                names: speakerNames?.meetingID == meeting.id ? (speakerNames?.names ?? [:]) : [:]
+                            )).textSelection(.enabled)
                             if target.locate(in: citationText(meeting, kind: target.citation.kind)) == nil {
                                 Text("The exact passage has changed. This is the original excerpt from the answer.").font(MuesliTheme.font(.caption)).foregroundStyle(.orange)
                             }
@@ -212,6 +223,29 @@ struct MeetingDetailView: View {
                 }
                 .onChange(of: meeting.manualNotes) { _, _ in
                     syncManualNotesState(with: meeting)
+                }
+                .task(id: MeetingSpeakerNamesModel.LoadKey(meetingID: meeting.id, transcript: meeting.rawTranscript)) {
+                    // Switching meetings cancels this task, and a read that finishes late must not overwrite the new meeting's names.
+                    let changesBeforeRead = speakerNameChanges
+                    guard let names = await MeetingSpeakerNamesModel.loadedUnlessCancelled(meetingID: meeting.id, controller: controller, load: speakerNamesLoader) else { return }
+                    speakerNames = names
+                    let droppedNames = await MeetingDroppedSpeakerNamesModel.loaded(meetingID: meeting.id, transcript: meeting.rawTranscript, controller: controller)
+                    if !Task.isCancelled {
+                        droppedSpeakerNames = droppedNames
+                        // A change that arrived during the read found no model to reload.
+                        if speakerNameChanges != changesBeforeRead {
+                            await reloadSpeakerNames(for: meeting.id)
+                        }
+                    }
+                }
+                // A rename elsewhere, a merge on the People page or an edit in another window changes the shown names.
+                .onReceive(NotificationCenter.default.publisher(for: SpeakerNameChanges.didChange)) { _ in
+                    speakerNameChanges += 1
+                    Task { await reloadSpeakerNames(for: meeting.id) }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .meetingParticipantsDidChange)) { _ in
+                    speakerNameChanges += 1
+                    Task { await reloadSpeakerNames(for: meeting.id) }
                 }
                 .onChange(of: appState.config.customMeetingTemplates) { _, _ in
                     syncPendingTemplateSelectionIfNeeded(for: meeting)
@@ -774,15 +808,23 @@ struct MeetingDetailView: View {
                         .foregroundStyle(MuesliTheme.textSecondary)
                 }
 
+                if documentMode == .transcript, let speakerNames {
+                    MeetingSpeakerSuggestionChips(model: speakerNames)
+                    if let droppedSpeakerNames {
+                        MeetingDroppedSpeakerNamesList(model: droppedSpeakerNames, speakerNames: speakerNames)
+                    }
+                }
+                let notesMarkdown = Self.notesDisplayContent(for: meeting, citation: sourceTarget?.citation, speakerNames: speakerNames?.meetingID == meeting.id ? (speakerNames?.names ?? [:]) : [:])
+                let _ = notesPaneProbe?(notesMarkdown)
                 ZStack(alignment: .topLeading) {
-                    MeetingNotesView(markdown: Self.notesContent(for: meeting, citation: sourceTarget?.citation),
+                    MeetingNotesView(markdown: notesMarkdown,
                         highlightedRange: sourceTarget.flatMap { $0.showsTranscript || $0.citation.kind == .title ? nil : $0.locate(in: citationText(meeting, kind: $0.citation.kind)) },
                         footer: AnyView(RelatedMeetingsSection(meetingID: meeting.id, controller: controller)))
                         .opacity(documentMode == .notes ? 1 : 0)
                         .allowsHitTesting(documentMode == .notes)
                         .accessibilityHidden(documentMode != .notes)
 
-                    MeetingTranscriptView(transcript: meeting.rawTranscript, highlightedRange: sourceTarget.flatMap { $0.showsTranscript ? $0.locate(in: meeting.rawTranscript) : nil })
+                    MeetingTranscriptView(transcript: meeting.rawTranscript, highlightedRange: sourceTarget.flatMap { $0.showsTranscript ? $0.locate(in: meeting.rawTranscript) : nil }, speakerNames: speakerNames)
                         .opacity(documentMode == .transcript ? 1 : 0)
                         .allowsHitTesting(documentMode == .transcript)
                         .accessibilityHidden(documentMode != .transcript)
@@ -1328,12 +1370,14 @@ struct MeetingDetailView: View {
         Menu {
             Button {
                 MeetingExporter.export(meeting: meeting, content: currentContent,
-                    notesOverride: Self.notesExportOverride(for: meeting, citation: citationTarget(for: meeting)?.citation))
+                    notesOverride: Self.notesExportOverride(for: meeting, citation: citationTarget(for: meeting)?.citation),
+                    speakerNames: controller.speakerDisplayNames(meetingID: meeting.id))
             } label: {
                 Label(currentLabel, systemImage: documentMode == .transcript ? "text.quote" : "doc.text")
             }
             Button {
-                MeetingExporter.export(meeting: meeting, content: .fullMeeting)
+                MeetingExporter.export(meeting: meeting, content: .fullMeeting,
+                    speakerNames: controller.speakerDisplayNames(meetingID: meeting.id))
             } label: {
                 Label("Export Full Meeting", systemImage: "doc.on.doc")
             }
@@ -1851,10 +1895,12 @@ struct MeetingDetailView: View {
         case .notes:
             return Self.copyContent(for: meeting, content: .notes,
                                     editedText: isEditingNotes ? editableNotes : nil,
-                                    citation: isEditingNotes ? editingNotesCitation : citationTarget(for: meeting)?.citation)
+                                    citation: isEditingNotes ? editingNotesCitation : citationTarget(for: meeting)?.citation,
+                                    speakerNames: controller.speakerDisplayNames(meetingID: meeting.id))
         case .transcript:
             return Self.copyContent(for: meeting, content: .transcript,
-                                    editedText: isEditingTranscript ? editableTranscript : nil)
+                                    editedText: isEditingTranscript ? editableTranscript : nil,
+                                    speakerNames: controller.speakerDisplayNames(meetingID: meeting.id))
         }
     }
 
@@ -1863,12 +1909,13 @@ struct MeetingDetailView: View {
         for meeting: MeetingRecord,
         content: MeetingDocumentMode,
         editedText: String? = nil,
-        citation: MeetingChatCitation? = nil
+        citation: MeetingChatCitation? = nil,
+        speakerNames: [String: String] = [:]
     ) -> String {
         var body: String
         switch content {
         case .notes:
-            body = editedText ?? notesCopyContent(for: meeting, citation: citation)
+            body = editedText ?? notesCopyContent(for: meeting, citation: citation, speakerNames: speakerNames)
             // The raw-notes editor includes a display-only title. Remove only
             // that exact leading heading before adding the metadata title.
             if editedText != nil, !usesManualNotes(for: meeting, citation: citation),
@@ -1887,7 +1934,7 @@ struct MeetingDetailView: View {
                 }
             }
         case .transcript:
-            body = editedText ?? meeting.rawTranscript
+            body = editedText ?? SpeakerNameLayer.resolve(transcript: meeting.rawTranscript, names: speakerNames)
         }
         let wordCount = body.split(whereSeparator: { $0.isWhitespace }).count
         return MeetingExporter.metadataHeader(for: meeting, wordCount: wordCount) + "\n" + body
@@ -1928,12 +1975,30 @@ struct MeetingDetailView: View {
     }
 
     static func notesContent(for meeting: MeetingRecord, citation: MeetingChatCitation? = nil) -> String {
+        notesContent(for: meeting, citation: citation, transcript: meeting.rawTranscript)
+    }
+
+    /// The Notes pane and Copy show applied names in the raw transcript fallback. The editor keeps the stored text,
+    /// so a saved edit never writes a name into storage.
+    static func notesDisplayContent(
+        for meeting: MeetingRecord,
+        citation: MeetingChatCitation? = nil,
+        speakerNames: [String: String]
+    ) -> String {
+        notesContent(
+            for: meeting,
+            citation: citation,
+            transcript: SpeakerNameLayer.resolve(transcript: meeting.rawTranscript, names: speakerNames)
+        )
+    }
+
+    private static func notesContent(for meeting: MeetingRecord, citation: MeetingChatCitation?, transcript: String) -> String {
         if usesManualNotes(for: meeting, citation: citation) {
             return meeting.manualNotes
         }
         if meeting.source == .granolaImport { return meeting.formattedNotes }
         if meeting.notesState != .structuredNotes {
-            return "# \(meeting.title)\n\n## Raw Transcript\n\n\(meeting.rawTranscript)"
+            return "# \(meeting.title)\n\n## Raw Transcript\n\n\(transcript)"
         }
         return meeting.formattedNotes
     }
@@ -1969,13 +2034,17 @@ struct MeetingDetailView: View {
         return meeting.source == .granolaImport ? meeting.formattedNotes : nil
     }
 
-    static func notesCopyContent(for meeting: MeetingRecord, citation: MeetingChatCitation? = nil) -> String {
+    static func notesCopyContent(
+        for meeting: MeetingRecord,
+        citation: MeetingChatCitation? = nil,
+        speakerNames: [String: String] = [:]
+    ) -> String {
         if usesManualNotes(for: meeting, citation: citation) {
             return meeting.manualNotes
         }
         if meeting.source == .granolaImport { return meeting.formattedNotes }
         if meeting.notesState != .structuredNotes {
-            return "## Raw Transcript\n\n\(meeting.rawTranscript)"
+            return "## Raw Transcript\n\n\(SpeakerNameLayer.resolve(transcript: meeting.rawTranscript, names: speakerNames))"
         }
         return meeting.formattedNotes
     }
@@ -2130,6 +2199,16 @@ struct MeetingDetailView: View {
             return
         }
         pendingTemplateID = controller.meetingTemplateSnapshot(for: meeting).id
+    }
+
+    // Reads both speaker name models again after a name or a person changes. Nothing here writes.
+    private func reloadSpeakerNames(for meetingID: Int64) async {
+        if let speakerNames, speakerNames.meetingID == meetingID {
+            await speakerNames.reload()
+        }
+        if let droppedSpeakerNames, droppedSpeakerNames.meetingID == meetingID {
+            await droppedSpeakerNames.reload()
+        }
     }
 
     private func syncLocalState(with meeting: MeetingRecord?) {
@@ -2522,11 +2601,13 @@ private struct RelatedMeetingsSection: View {
 private struct MeetingTranscriptView: View {
     let transcript: String
     var highlightedRange: NSRange? = nil
+    var speakerNames: MeetingSpeakerNamesModel?
     @State private var messages: [TranscriptChatMessage]
 
-    init(transcript: String, highlightedRange: NSRange? = nil) {
+    init(transcript: String, highlightedRange: NSRange? = nil, speakerNames: MeetingSpeakerNamesModel? = nil) {
         self.transcript = transcript
         self.highlightedRange = highlightedRange
+        self.speakerNames = speakerNames
         _messages = State(initialValue: TranscriptChatMessage.messages(from: transcript))
     }
 
@@ -2542,7 +2623,7 @@ private struct MeetingTranscriptView: View {
                         .padding(MuesliTheme.spacing24)
                 } else {
                     ForEach(messages) { message in
-                        TranscriptChatBubble(message: message)
+                        TranscriptChatBubble(message: message, speakerNames: speakerNames)
                             .background(message.id == highlightedMessageID ? MuesliTheme.surfaceSelected : Color.clear)
                             .id(message.id)
                     }
@@ -2569,6 +2650,7 @@ private struct MeetingTranscriptView: View {
 // MARK: - 18. TRANSCRIPT CHAT BUBBLE
 struct TranscriptChatBubble: View {
     let message: TranscriptChatMessage
+    var speakerNames: MeetingSpeakerNamesModel? = nil
 
     var body: some View {
         HStack(alignment: .bottom, spacing: MuesliTheme.spacing8) {
@@ -2577,7 +2659,18 @@ struct TranscriptChatBubble: View {
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                if let metadata = metadata {
+                if let speakerNames, let speaker = message.speaker,
+                   SpeakerNameLayer.isGenericSpeakerLabel(speaker) {
+                    HStack(spacing: 4) {
+                        MeetingSpeakerLabelMenu(label: speaker, model: speakerNames)
+                        if let timestamp = message.timestamp {
+                            Text(timestamp)
+                                .font(MuesliTheme.font(size: 10, weight: .medium))
+                                .foregroundStyle(MuesliTheme.textTertiary)
+                                .textSelection(.enabled)
+                        }
+                    }
+                } else if let metadata = metadata {
                     Text(metadata)
                         .font(MuesliTheme.font(size: 10, weight: .medium))
                         .foregroundStyle(MuesliTheme.textTertiary)

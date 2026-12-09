@@ -35,7 +35,7 @@ A user meets it in the "Meeting Summaries" section after choosing Custom LLM as 
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 1816: customLLMSettingsRows adds the endpoint rows to the "Meeting Summaries" section |
+| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 1837: customLLMSettingsRows adds the endpoint rows to the "Meeting Summaries" section |
 | `native/muesli-native/sources/muesli-native-app/meeting-summary-client.swift` | Shared | Resolves the endpoint URL and sends notes through it |
 | `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | Declares `customLLMURL`, `customLLMModel` and `CustomLLMFormat` |
 

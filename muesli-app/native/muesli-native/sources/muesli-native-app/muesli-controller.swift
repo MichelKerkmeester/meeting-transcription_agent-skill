@@ -772,7 +772,7 @@ public final class MuesliController: NSObject {
     }
 
     lazy var visualMemory = VisualMemoryController(databaseURL: dictationStore.resolvedDatabaseURL, supportDirectory: configStore.supportDirectory())
-    private var meetingCapture: (id: Int64, session: MeetingSession)?
+    private(set) var meetingCapture: (id: Int64, session: MeetingSession)?
     private var activeMeetingSession: MeetingSession? {
         guard let capture = meetingCapture, capture.session.capturePhase.isRecording else { return nil }
         return capture.session
@@ -1005,7 +1005,7 @@ public final class MuesliController: NSObject {
     /// Prior transcript captured when resuming a finished meeting, keyed by meeting id.
     /// Present only while a resume is in flight; consumed at stop to merge old + new
     /// transcript, and cleared on success or restored-on-failure.
-    private var pendingResumePriorTranscript: [Int64: String] = [:]
+    var pendingResumePriorTranscript: [Int64: String] = [:]
     private var iCloudSyncTask: Task<Void, Never>?
     private var ckSyncEngine: MuesliCKSyncEngine?
     private var ckSyncEngineLifecycleID = UUID()
@@ -2471,6 +2471,7 @@ public final class MuesliController: NSObject {
         if let ownerID, appState.liveMeetingTranscriptOwnerID != ownerID { return }
         if let generation, liveMeetingTranscriptGeneration != generation { return }
         appState.liveMeetingTranscript = ""
+        LiveProvisionalSpeakerNames.shared.clear()
         appState.liveMeetingPartialYou = ""
         appState.liveMeetingPartialOthers = ""
         appState.liveMeetingTranscriptOwnerID = nil
@@ -7018,8 +7019,10 @@ public final class MuesliController: NSObject {
         runMeetingResummary(operation: { [self] in
             let plan = MeetingResummarizationPolicy.plan(for: meeting)
             let participantNames = await summaryParticipantNames(meetingID: meeting.id)
+            // The notes and the title read the same named transcript, so both agree on who spoke.
+            let namedTranscript = SpeakerNameSummaryInput.transcript(meeting.rawTranscript, meetingID: meeting.id, store: dictationStore)
             let notes = try await MeetingSummaryClient.summarize(
-                transcript: meeting.rawTranscript,
+                transcript: namedTranscript,
                 meetingTitle: plan.promptTitle,
                 config: summaryConfig,
                 template: templateSnapshot,
@@ -7031,7 +7034,7 @@ public final class MuesliController: NSObject {
             let generatedTitle: String?
             if MeetingResummarizationPolicy.shouldGenerateTitle(for: meeting) {
                 generatedTitle = await MeetingSummaryClient.generateTitle(
-                    transcript: meeting.rawTranscript,
+                    transcript: namedTranscript,
                     manualNotes: meeting.manualNotes,
                     config: summaryConfig,
                     openRouterAPIKeyOverride: openRouterKey
@@ -7197,9 +7200,9 @@ public final class MuesliController: NSObject {
                 self.appState.meetingRetranscriptions[meeting.id]?.fraction = 0
                 self.appState.meetingRetranscriptions[meeting.id]?.message = "Loading speaker identification…"
                 let coordinator = self.transcriptionCoordinator
-                let diarization = try await RecordedTranscriptDiarization.apply(to: transcription) { [weak self] in
+                let diarization = try await RecordedTranscriptDiarization.applyCapturingPrints(to: transcription) { [weak self] in
                     await coordinator.preloadDiarizer(trigger: .retranscription)
-                    return try await coordinator.diarizeRecordedAudio(
+                    return try await coordinator.diarizeRecordedAudioWithPrints(
                         at: recordingURL,
                         progress: { [weak self] fraction in
                             await MainActor.run {
@@ -7210,8 +7213,9 @@ public final class MuesliController: NSObject {
                     )
                 }
                 try Task.checkCancellation()
-                rawTranscript = await MeetingVocabulary.applyOffMain(to: diarization.transcript, customWords: snapshot.customWords).text
-                self.appState.meetingRetranscriptions[meeting.id]?.warning = diarization.warning
+                rawTranscript = await MeetingVocabulary.applyOffMain(to: diarization.outcome.transcript, customWords: snapshot.customWords).text
+                self.appState.meetingRetranscriptions[meeting.id]?.warning = diarization.outcome.warning
+                let speakerNaming = SpeakerRetranscriptionNaming.prepare(meetingID: meeting.id, transcript: rawTranscript, routePrints: diarization.routePrints, config: snapshot, store: self.dictationStore)
 
                 let templateSnapshot = self.meetingTemplateSnapshot(for: meeting)
                 let participantNames = await self.summaryParticipantNames(meetingID: meeting.id)
@@ -7222,7 +7226,7 @@ public final class MuesliController: NSObject {
                 self.setMeetingProcessingStage(.summarizingNotes, processingID: processingID)
                 do {
                     formattedNotes = try await MeetingSummaryClient.summarize(
-                        transcript: rawTranscript,
+                        transcript: speakerNaming.summaryTranscript,
                         meetingTitle: meeting.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Meeting" : meeting.title,
                         config: snapshot,
                         template: templateSnapshot,
@@ -7259,6 +7263,7 @@ public final class MuesliController: NSObject {
                     if error is CancellationError { throw error }
                     throw MeetingRetranscriptionError.failedToSave(underlying: error)
                 }
+                SpeakerRetranscriptionNaming.refreshAndApply(meetingID: meeting.id, transcript: rawTranscript, routePrints: diarization.routePrints, config: snapshot, store: self.dictationStore)
 
                 if let summaryFailureWarning {
                     let previousWarning = self.appState.meetingRetranscriptions[meeting.id]?.warning
@@ -8863,8 +8868,8 @@ public final class MuesliController: NSObject {
         meetingRecordingHotkeyMonitor.cancelToggleMode()
     }
 
-    private func installMeetingCapture(id: Int64, title: String, calendarEventID: String?,
-                                       backend: BackendOption, templateSnapshot: MeetingTemplateSnapshot) {
+    func installMeetingCapture(id: Int64, title: String, calendarEventID: String?,
+                               backend: BackendOption, templateSnapshot: MeetingTemplateSnapshot) {
         let routingController = dictationAudioRoutingController
         let route = routingController.meetingInputRouteSnapshot()
         let microphone = RouteAwareMeetingMicRecorder(
@@ -8890,6 +8895,7 @@ public final class MuesliController: NSObject {
                         : "The audio device is not responding. muesli is saving the audio already captured. New recording is paused until the device finishes stopping.")
             }
         }
+        attachStopSummaryHooks(to: session, meetingID: id)
         meetingCapture = (id, session)
         installMeetingSystemStopObservers(owner: owner)
     }
@@ -9099,6 +9105,27 @@ public final class MuesliController: NSObject {
                         )
                     }
                 }
+                meetingSession.onProvisionalSpeaker = { [weak self, weak meetingSession] segments, name in
+                    Task { @MainActor [weak self, weak meetingSession] in
+                        guard let self, self.isCurrentLiveMeetingTranscriptSession(
+                            ownerID: meetingID,
+                            generation: transcriptGeneration
+                        ) else { return }
+                        LiveProvisionalSpeakerNames.shared.record(
+                            segments: segments,
+                            meetingStart: meetingSession?.startTime ?? Date(),
+                            customWords: self.config.customWords,
+                            name: name
+                        )
+                    }
+                }
+                let liveSpeakerDatabaseURL = dictationStore.resolvedDatabaseURL
+                let liveSpeakerTeachSeconds = config.speakerMinimumTeachSeconds
+                meetingSession.liveSpeakerPeopleProvider = {
+                    await Task.detached(priority: .utility) {
+                        LiveSpeakerPeople.load(databaseURL: liveSpeakerDatabaseURL, minimumTeachSeconds: liveSpeakerTeachSeconds)
+                    }.value
+                }
                 meetingSession.onPartialTranscript = { [weak self] speaker, tail in
                     Task { @MainActor [weak self] in
                         guard let self else { return }
@@ -9126,6 +9153,7 @@ public final class MuesliController: NSObject {
                 appState.liveMeetingTranscriptOwnerID = meetingID
                 liveMeetingTranscriptGeneration = transcriptGeneration
                 appState.liveMeetingTranscript = ""
+                LiveProvisionalSpeakerNames.shared.clear()
                 appState.liveMeetingPartialYou = ""
                 appState.liveMeetingPartialOthers = ""
                 indicator.updateMeetingTranscript(
@@ -10037,8 +10065,56 @@ public final class MuesliController: NSObject {
                 visualContext: result.visualContext
             )
         }
+        captureSpeakerIdentity(meetingID: meetingID, transcript: result.rawTranscript, routes: result.speakerRoutePrints)
         scheduleICloudSyncAfterLocalChange()
         return CompletedMeetingPersistenceResult(meetingID: meetingID, recordingSaveError: recordingSaveError)
+    }
+
+    /// Stores a saved meeting's voice prints and name proposals once its row exists.
+    func captureSpeakerIdentity(meetingID: Int64, transcript: String, routes: [SpeakerRoutePrints]) {
+        SpeakerIdentityCapture.capture(meetingID: meetingID, transcript: transcript, routes: routes,
+                                       config: config, store: dictationStore)
+    }
+
+    /// The store behind speaker identity, for the services of the People page and the meeting view.
+    var speakerIdentityStore: DictationStore { dictationStore }
+
+    /// Applied names of one meeting's speaker labels. Read on every call so a rename or an undo shows at
+    /// once, and an unreadable store leaves the transcript on its generic labels.
+    func speakerDisplayNames(meetingID: Int64) -> [String: String] {
+        (try? dictationStore.speakerDisplayNames(meetingID: meetingID)) ?? [:]
+    }
+
+    var speakerMatchThresholds: SpeakerVoiceprintMatcher.Thresholds {
+        SpeakerIdentityCapture.thresholds(from: config)
+    }
+
+    /// The People page header writes the same fields as the Settings controls.
+    func setSpeakerVoiceMemoryEnabled(_ enabled: Bool) {
+        updateConfig { $0.speakerVoiceMemoryEnabled = enabled }
+    }
+
+    func setSpeakerAutoNamingEnabled(_ enabled: Bool) {
+        updateConfig { $0.speakerAutoNamingEnabled = enabled }
+    }
+
+    func setSpeakerLiveNamesEnabled(_ enabled: Bool) {
+        updateConfig { $0.speakerLiveNamesEnabled = enabled }
+    }
+
+    /// Diarizes a kept recording for a review of an older meeting, returning plain time ranges so the
+    /// caller needs no diarizer types, and one voice print per raw speaker.
+    func diarizeRecordingWithSpeakerPrints(
+        at url: URL,
+        progress: @escaping @Sendable (Double) async -> Void = { _ in }
+    ) async throws -> (segments: [(speakerID: String, start: Double, end: Double)], prints: [String: SpeakerPrint]) {
+        let coordinator = transcriptionCoordinator
+        await coordinator.preloadDiarizer(trigger: .retranscription)
+        let result = try await coordinator.diarizeRecordedAudioWithPrints(at: url, progress: progress)
+        let segments = result.segments.map { segment in
+            (speakerID: segment.speakerId, start: Double(segment.startTimeSeconds), end: Double(segment.endTimeSeconds))
+        }
+        return (segments, result.prints)
     }
 
     private func liveMeetingTitle(id: Int64) -> String? {
@@ -10086,7 +10162,7 @@ public final class MuesliController: NSObject {
         if config.autoExportMarkdownEnabled {
             do {
                 if let record = try dictationStore.meeting(id: persistenceResult.meetingID) {
-                    meetingMarkdownAutoExporter.exportIfConfigured(meeting: record, config: config)
+                    meetingMarkdownAutoExporter.exportIfConfigured(meeting: record, config: config, speakerNames: speakerDisplayNames(meetingID: record.id))
                 } else {
                     meetingMarkdownAutoExporter.recordMeetingLookupFailure(
                         meetingID: persistenceResult.meetingID,
@@ -10103,25 +10179,44 @@ public final class MuesliController: NSObject {
         return persistenceResult
     }
 
+    /// What a stop needs for its summary: the speaker names, and whether the resume join writes the summary instead.
+    func attachStopSummaryHooks(to meetingSession: MeetingSession, meetingID: Int64) {
+        meetingSession.speakerNamingProvider = { [weak self] transcript, routes in
+            await MainActor.run {
+                guard let self else {
+                    return SpeakerStopNaming.Outcome(summaryTranscript: transcript)
+                }
+                return SpeakerStopNaming.captureThenName(meetingID: meetingID, transcript: transcript, routes: routes,
+                                                         config: self.config, store: self.dictationStore)
+            }
+        }
+        meetingSession.summaryLeftToCaller = { [weak self] in
+            await MainActor.run { self?.pendingResumePriorTranscript[meetingID] != nil }
+        }
+    }
+
     /// For a resumed meeting, concatenates the prior transcript with the newly
     /// recorded one and regenerates the summary when new transcript content exists.
     /// Returns the stop result unchanged when this meeting is not a resume. Does not
     /// clear the pending-transcript marker — that happens on successful persist or
-    /// failure restore.
-    private func mergedResumeResult(
-        for result: MeetingSessionResult,
-        meetingID: Int64?
+    /// failure restore. The `readMeeting` parameter stands in for the meeting read.
+    func mergedResumeResult(
+        for stopped: MeetingSessionResult,
+        meetingID: Int64?,
+        readMeeting: ((Int64) -> MeetingRecord?)? = nil
     ) async -> MeetingSessionResult {
         guard let meetingID,
               let prior = pendingResumePriorTranscript[meetingID] else {
-            return result
+            return stopped
         }
+        // Each session numbers its speakers from 1, so the new labels are set apart before the join.
+        let result = SpeakerResumeLabels.setApart(stopped, meetingID: meetingID, prior: prior, config: config, store: dictationStore)
         let manualNotes = manualNotesForLiveMeeting(id: meetingID)
         let combined = MeetingResumePolicy.combinedResumeTranscript(
             prior: prior,
             new: result.rawTranscript
         )
-        let originalMeeting = meeting(id: meetingID)
+        let originalMeeting = readMeeting.map { $0(meetingID) } ?? meeting(id: meetingID)
         let originalStart = originalMeeting
             .flatMap { ISO8601DateFormatter().date(from: $0.startTime) }
         let accumulatedDuration = (originalMeeting?.durationSeconds ?? 0) + result.durationSeconds
@@ -10146,7 +10241,7 @@ public final class MuesliController: NSObject {
         let regeneratedNotes: String
         do {
             regeneratedNotes = try await MeetingSummaryClient.summarize(
-                transcript: combined,
+                transcript: SpeakerStopNaming.captureThenName(meetingID: meetingID, transcript: combined, routes: SpeakerIdentityCapture.shownRoutes(result.speakerRoutePrints, in: result.rawTranscript), config: config, store: dictationStore).summaryTranscript,
                 meetingTitle: result.title,
                 config: config,
                 template: result.templateSnapshot,

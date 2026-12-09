@@ -50,7 +50,7 @@ The "Enable Vidshot" toggle turns the feature on. "Draw modifier" chooses the mo
 | `native/muesli-native/sources/muesli-native-app/feedback-capture-pill-state.swift` | Shared | line 7: FeedbackCapturePillState holds the recording status labels |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 677: toggleFeedbackCapture gates the start and finish actions |
 | `native/muesli-native/sources/muesli-core/feedback-capture-store.swift` | Shared | line 12: FeedbackCaptureStore keeps each capture bundle and its media |
-| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 2339: experimentalSettingsPane shows the Vidshot section |
+| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 2360: experimentalSettingsPane shows the Vidshot section |
 | `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2307: enableFeedbackCapture stores the on or off flag |
 
 ### Validation And Tests

@@ -179,6 +179,7 @@ final class RecordedAudioDiarizationSession {
     static let maximumSpeakers = 128
     private let manager: DiarizerManager
     private var speakers: SpeakerManager
+    private var printAccumulator = SpeakerPrintAccumulator()
 
     init(manager: DiarizerManager) {
         self.manager = manager
@@ -192,8 +193,14 @@ final class RecordedAudioDiarizationSession {
             let result = try withSpeakerState { model in
                 try model.performCompleteDiarization(window.samples, sampleRate: 16_000, atTime: window.start)
             }
+            printAccumulator.add(result.segments, windowStart: window.start, windowEnd: window.end)
             return Self.clippedSegments(result.segments, start: window.start, end: window.end)
         }
+    }
+
+    /// One normalized voice centroid per raw speaker id across every processed window.
+    func speakerPrints() -> [String: SpeakerPrint] {
+        printAccumulator.prints()
     }
 
     func withSpeakerState<T>(_ infer: (DiarizerManager) throws -> T) throws -> T {
@@ -322,7 +329,7 @@ enum RecordedTranscriptDiarization {
         } catch {
             // Backends may report cancellation as an ordinary model/network error.
             try Task.checkCancellation()
-            fputs("[retranscription] speaker identification unavailable; keeping ASR transcript: \(error)\n", stderr)
+            fputs("[retranscription] speaker identification unavailable; keeping ASR transcript: \(ContentPrivacy.shared.logDescription(error))\n", stderr)
             return Outcome(
                 transcript: transcription.text.trimmingCharacters(in: .whitespacesAndNewlines),
                 warning: "Speaker identification failed. Transcription continued without speaker labels."

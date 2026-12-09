@@ -1662,6 +1662,14 @@ actor TranscriptionCoordinator {
         at url: URL,
         progress: @escaping @Sendable (Double) async -> Void = { _ in }
     ) async throws -> [TimedSpeakerSegment] {
+        try await diarizeRecordedAudioWithPrints(at: url, progress: progress).segments
+    }
+
+    /// Diarizes like `diarizeRecordedAudio` and also returns one voice print per raw speaker id.
+    func diarizeRecordedAudioWithPrints(
+        at url: URL,
+        progress: @escaping @Sendable (Double) async -> Void = { _ in }
+    ) async throws -> (segments: [TimedSpeakerSegment], prints: [String: SpeakerPrint]) {
         try Task.checkCancellation()
         guard let diarizerManager, diarizerManager.isAvailable else { throw DiarizerError.notInitialized }
         let session = RecordedAudioDiarizationSession(manager: diarizerManager)
@@ -1672,19 +1680,40 @@ actor TranscriptionCoordinator {
             await progress(window.fraction)
         }
         try Task.checkCancellation()
-        return segments
+        return (segments, session.speakerPrints())
     }
 
     func diarizeSystemAudio(at url: URL) async throws -> [TimedSpeakerSegment]? {
+        try await diarizeSystemAudioWithPrints(at: url)?.segments
+    }
+
+    /// System-audio diarization that also returns one voice print per raw speaker id.
+    func diarizeSystemAudioWithPrints(
+        at url: URL
+    ) async throws -> (segments: [TimedSpeakerSegment], prints: [String: SpeakerPrint])? {
         guard let diarizerManager, diarizerManager.isAvailable else {
             fputs("[muesli-native] diarization not available, skipping\n", stderr)
             return nil
         }
         fputs("[muesli-native] running speaker diarization on system audio...\n", stderr)
-        let result = try await diarizeRecordedAudio(at: url)
-        let speakerCount = Set(result.map(\.speakerId)).count
-        fputs("[muesli-native] diarization complete: \(result.count) segments, \(speakerCount) speakers\n", stderr)
+        let result = try await diarizeRecordedAudioWithPrints(at: url)
+        let speakerCount = Set(result.segments.map(\.speakerId)).count
+        fputs("[muesli-native] diarization complete: \(result.segments.count) segments, \(speakerCount) speakers\n", stderr)
         return result
+    }
+
+    /// Embeds one short audio file as a single voice, for live speaker naming. Runs on the
+    /// coordinator like the other diarizer work, and returns nil when the diarizer is not loaded
+    /// so a meeting without it simply shows no live names.
+    func embedSpeakerAudio(at url: URL) async throws -> [Float]? {
+        try Task.checkCancellation()
+        guard let diarizerManager, diarizerManager.isAvailable else { return nil }
+        let samples = try AudioConverter().resampleAudioFile(url)
+        guard !samples.isEmpty else { return nil }
+        // The embedding model reads at most ten seconds of 16 kHz audio.
+        let window = Array(samples.prefix(160_000))
+        let embedding = try diarizerManager.extractSpeakerEmbedding(from: window)
+        return embedding.isEmpty ? nil : embedding
     }
 
     func getVadManager() -> VadManager? {

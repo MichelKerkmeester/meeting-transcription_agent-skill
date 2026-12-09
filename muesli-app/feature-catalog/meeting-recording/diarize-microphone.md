@@ -37,7 +37,7 @@ A failed diarization run keeps the single microphone speaker and writes the reas
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2354: diarizeMicrophoneAudio holds the setting and is decoded from `diarize_microphone_audio` |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Handler | line 188: settingsDefinitions declares the "Identify in-room speakers" toggle |
-| `native/muesli-native/sources/muesli-native-app/meeting-session.swift` | Handler | line 1347: setupMicDiarizationRecorderIfNeeded opens the whole-meeting microphone track |
+| `native/muesli-native/sources/muesli-native-app/meeting-session.swift` | Handler | line 1410: setupMicDiarizationRecorderIfNeeded opens the whole-meeting microphone track |
 | `native/muesli-native/sources/muesli-native-app/transcription-runtime.swift` | Shared | line 1661: diarizeRecordedAudio runs the diarizer over a recorded file and returns the speaker segments |
 | `native/muesli-native/sources/muesli-native-app/meeting-recording-transcriber.swift` | Shared | line 177: RecordedAudioDiarizationSession feeds the diarizer one audio window at a time |
 | `native/muesli-native/sources/muesli-native-app/pcm-chunk-recorder.swift` | Shared | line 7: PCMChunkRecorder writes the whole-meeting microphone track to disk |

@@ -110,6 +110,7 @@ struct MeetingSessionResult {
     let systemRecordingURL: URL?
     let templateSnapshot: MeetingTemplateSnapshot
     var visualContext: String? = nil
+    var speakerRoutePrints: [SpeakerRoutePrints] = []
 }
 
 // MARK: - 4. MEETING SESSION RESULT EXTENSION
@@ -117,6 +118,7 @@ extension MeetingSessionResult {
     /// Returns a copy with transcript, notes, and optional timing overrides.
     /// Used by the resume-recording flow to persist the merged transcript while
     /// keeping the original meeting date and accumulating only recorded duration.
+    /// Prints keep only the labels this session's own transcript shows, so they never land on an earlier session's label.
     func overriding(
         startTime newStartTime: Date? = nil,
         durationSeconds newDurationSeconds: Double? = nil,
@@ -139,7 +141,8 @@ extension MeetingSessionResult {
             retainedRecordingError: retainedRecordingError,
             systemRecordingURL: systemRecordingURL,
             templateSnapshot: templateSnapshot,
-            visualContext: newVisualContext ?? visualContext
+            visualContext: newVisualContext ?? visualContext,
+            speakerRoutePrints: SpeakerIdentityCapture.shownRoutes(speakerRoutePrints, in: self.rawTranscript)
         )
     }
 }
@@ -272,6 +275,17 @@ final class MeetingSession {
     /// follow-up; injected into the summary prompt for action-item carry-forward.
     var previousMeetingNotes: String?
     var onChunkTranscribed: (([SpeechSegment], String) -> Void)?
+    /// Display-only provisional name for the segments of one system chunk. Checkpoints and the
+    /// saved transcript never receive it.
+    var onProvisionalSpeaker: (([SpeechSegment], String) -> Void)?
+    /// People known by voice, read once at start when live names are on.
+    var liveSpeakerPeopleProvider: (@Sendable () async -> LiveSpeakerPeople)?
+    /// Names the speakers before the summary is written. It stores nothing, so the
+    /// save step stores the prints once the meeting is saved.
+    var speakerNamingProvider: ((String, [SpeakerRoutePrints]) async -> SpeakerStopNaming.Outcome)?
+    /// True when the caller writes this stop's summary, as the resume join does.
+    var summaryLeftToCaller: (() async -> Bool)?
+    private var liveSpeakerNaming: Task<LiveSpeakerNaming, Never>?
     /// Display-only streaming partial for a source ("You"/"Others", tail text).
     /// Empty text clears the source's tail. Called on a background thread.
     var onPartialTranscript: ((String, String) -> Void)?
@@ -444,6 +458,7 @@ final class MeetingSession {
         let vadManager = await transcriptionCoordinator.getVadManager()
         let now = Date()
         diagnostics = MeetingSessionDiagnostics(title: title, startedAt: now)
+        liveSpeakerNaming = LiveSpeakerNaming.begin(config: config, people: liveSpeakerPeopleProvider)
 
         // AEC must be loaded before audio pipeline starts (streaming mode)
         await neuralAec.preload()
@@ -941,24 +956,35 @@ final class MeetingSession {
         }
 
         var diarizationSegments: [TimedSpeakerSegment]?
+        var systemSpeakerPrints: [String: SpeakerPrint] = [:]
         if let systemAudioURL {
             // Run speaker diarization on system audio (batch post-processing)
             do {
-                diarizationSegments = try await transcriptionCoordinator.diarizeSystemAudio(at: systemAudioURL)
+                let systemDiarization = try await transcriptionCoordinator.diarizeSystemAudioWithPrints(at: systemAudioURL)
+                diarizationSegments = systemDiarization?.segments
+                systemSpeakerPrints = systemDiarization?.prints ?? [:]
             } catch {
                 fputs("[meeting] system diarization failed: \(ContentPrivacy.shared.logDescription(error))\n", stderr)
                 MeetingSessionDiagnostics.recordSystemDiarizationFailure(error)
             }
         }
 
+        // The purity count is logged against the final diarization, then every live name is dropped.
+        await liveSpeakerNaming?.value.finish(segments: diarizationSegments?.map {
+            (speakerID: $0.speakerId, start: Double($0.startTimeSeconds), end: Double($0.endTimeSeconds))
+        })
+
         var micDiarizationSegments: [TimedSpeakerSegment]?
         var micDiarizationError = micDiarizationSetupError
+        var micSpeakerPrints: [String: SpeakerPrint] = [:]
         if let micDiarizationURL {
             // In-person meetings: split the room mic into local speakers. Best-effort;
             // on failure the mic channel keeps its single "You" label.
             onProgress?(.diarizingSpeakers)
             do {
-                let segments = try await transcriptionCoordinator.diarizeRecordedAudio(at: micDiarizationURL)
+                let micDiarization = try await transcriptionCoordinator.diarizeRecordedAudioWithPrints(at: micDiarizationURL)
+                let segments = micDiarization.segments
+                micSpeakerPrints = micDiarization.prints
                 let speakerCount = Set(segments.map(\.speakerId)).count
                 fputs("[meeting] mic diarization complete: \(segments.count) segments, \(speakerCount) speakers\n", stderr)
                 micDiarizationSegments = segments
@@ -1069,33 +1095,50 @@ final class MeetingSession {
         let visualContext = await screenContextCollector.stopAndDrain()
         Self.logger.info("visual context drained chars=\(visualContext.count) includedInPrompt=\(!visualContext.isEmpty) useOCR=\(self.config.useCoreAudioTap)")
         fputs("[meeting] visual context drained chars=\(visualContext.count) includedInPrompt=\(!visualContext.isEmpty) useOCR=\(config.useCoreAudioTap)\n", stderr)
+        let speakerRoutePrints = [
+            SpeakerRoutePrints(route: .system, prints: systemSpeakerPrints,
+                               segments: protectedTranscriptInputs.diarizationSegments ?? []),
+            SpeakerRoutePrints(route: .microphone, prints: micSpeakerPrints,
+                               segments: protectedTranscriptInputs.micDiarizationSegments ?? []),
+        ]
+        let callerWritesSummary = await summaryLeftToCaller?() ?? false
+        let speakerNaming: SpeakerStopNaming.Outcome? = callerWritesSummary
+            ? nil
+            : await speakerNamingProvider?(rawTranscript, speakerRoutePrints)
+        let summaryTranscript = speakerNaming?.summaryTranscript ?? rawTranscript
         onProgress?(.summarizingNotes)
-        let participantNames = await participantNamesProvider?() ?? []
-        // Read notes last: edits made during title generation or screen-context drain
-        // must participate in this request, not the earlier title snapshot.
-        let manualNotes = await manualNotesProvider?()
         let formattedNotes: String
-        do {
+        if callerWritesSummary {
+            // The caller joins this transcript with the earlier one and writes the summary there.
             analytics.finish(transcriptHadFailures ? .partial : .success, model: analyticsModel)
-            formattedNotes = try await MeetingSummaryClient.summarize(
-                transcript: rawTranscript,
-                meetingTitle: generatedTitle,
-                config: config,
-                template: templateSnapshot,
-                existingNotes: nil,
-                manualNotesToRetain: manualNotes,
-                participantNames: participantNames,
-                visualContext: visualContext.isEmpty ? nil : visualContext,
-                previousMeetingNotes: previousMeetingNotes
-            )
-        } catch {
-            fputs("[meeting] summary generation failed: \(MeetingSummaryLog.category(for: error))\n", stderr)
-            formattedNotes = MeetingSummaryClient.summaryFailureNotes(
-                transcript: rawTranscript,
-                meetingTitle: generatedTitle,
-                error: error,
-                manualNotes: manualNotes
-            )
+            formattedNotes = ""
+        } else {
+            let participantNames = await participantNamesProvider?() ?? []
+            // Read notes last: edits made during title generation or screen-context drain
+            // must participate in this request, not the earlier title snapshot.
+            let manualNotes = await manualNotesProvider?()
+            do {
+                analytics.finish(transcriptHadFailures ? .partial : .success, model: analyticsModel)
+                formattedNotes = try await MeetingSummaryClient.summarize(
+                    transcript: summaryTranscript,
+                    meetingTitle: generatedTitle,
+                    config: config,
+                    template: templateSnapshot,
+                    existingNotes: nil,
+                    manualNotesToRetain: manualNotes,
+                    participantNames: participantNames,
+                    visualContext: visualContext.isEmpty ? nil : visualContext,
+                    previousMeetingNotes: previousMeetingNotes
+                )
+            } catch {
+                fputs("[meeting] summary generation failed: \(MeetingSummaryLog.category(for: error))\n", stderr)
+                formattedNotes = MeetingSummaryClient.summaryFailureNotes(
+                    transcript: rawTranscript,
+                    meetingTitle: generatedTitle,
+                    error: error,
+                    manualNotes: manualNotes
+                )
+            }
         }
 
         diagnostics?.writeFinalReport(
@@ -1135,7 +1178,8 @@ final class MeetingSession {
             retainedRecordingError: retainedRecordingWriterError,
             systemRecordingURL: systemAudioURL,
             templateSnapshot: templateSnapshot,
-            visualContext: visualContext.isEmpty ? nil : visualContext
+            visualContext: visualContext.isEmpty ? nil : visualContext,
+            speakerRoutePrints: speakerRoutePrints
         )
     }
 
@@ -1265,9 +1309,11 @@ final class MeetingSession {
         let segmentID = UUID()
         let partialSession = systemPartialSession()
         partialSession?.markSegmentBoundary(id: segmentID)
+        // With live names on, the naming task deletes the chunk file once it has embedded it.
+        let liveNaming = liveSpeakerNaming
         let task = Task { [weak self] () -> [SpeechSegment] in
             defer {
-                try? FileManager.default.removeItem(at: chunkURL)
+                if liveNaming == nil { try? FileManager.default.removeItem(at: chunkURL) }
             }
             guard let self else { return [] }
             return await Self.resolveChunkTranscript(timing: chunkTiming, finalizedText: {
@@ -1308,6 +1354,18 @@ final class MeetingSession {
                 return []
             })
         }
+        let liveName = liveNaming.map { naming in
+            Task { [weak self] () -> String? in
+                defer { try? FileManager.default.removeItem(at: chunkURL) }
+                // Transcription goes first, so naming never delays a chunk.
+                guard !(await task.value).isEmpty, let coordinator = self?.transcriptionCoordinator else { return nil }
+                return await naming.value.nameChunk(
+                    segmentIDs: [segmentID],
+                    range: chunkOffset...(chunkOffset + max(chunkDuration, 0)),
+                    embed: { try await coordinator.embedSpeakerAudio(at: chunkURL) }
+                )
+            }
+        }
         let (registered, retireID) = systemChunkCollector.add(task, id: segmentID)
         if registered {
             Task { [weak self] in
@@ -1323,7 +1381,12 @@ final class MeetingSession {
                 guard self.systemChunkCollector.retire(id: retireID, segments: resolvedSegments) else { return }
                 self.commitSystemPartialSegment(id: retireID)
                 guard !resolvedSegments.isEmpty else { return }
-                self.onChunkTranscribed?(resolvedSegments, "Others")
+                await LiveSpeakerChunkRouting.deliver(
+                    segments: resolvedSegments,
+                    name: liveName,
+                    onTranscribed: { self.onChunkTranscribed?($0, $1) },
+                    onProvisional: { self.onProvisionalSpeaker?($0, $1) }
+                )
             }
         } else {
             task.cancel()

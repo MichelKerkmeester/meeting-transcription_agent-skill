@@ -36,7 +36,7 @@ When the user stops, `finishStandardDictationStop` closes the delivery and `deli
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/buffered-dictation-preview-delivery.swift` | Handler | line 10: BufferedDictationPreviewDelivery keeps one pending preview per revision and delivers committed text one write at a time |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 13624: beginBufferedDictationIfNeeded captures the target app and connects the buffered session and delivery |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 13719: beginBufferedDictationIfNeeded captures the target app and connects the buffered session and delivery |
 | `native/muesli-native/sources/muesli-native-app/live-dictation-text-target.swift` | Shared | Writes and rewrites the owned text range in the focused editor |
 | `native/muesli-native/sources/muesli-native-app/buffered-dictation-finalizer.swift` | Shared | BufferedDictationFinalizer.deliver writes the final transcript through the live target |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Handler | Defines the `buffered_live_dictation` switch and its model requirements |

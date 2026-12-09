@@ -35,8 +35,8 @@ Before the write, the command calls `ensureDatabaseAvailable` and reads the meet
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 636: MeetingsUpdateNotesCommand declares the command, its ID argument and its notes source options |
-| `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 3915: updateMeetingNotes writes `formatted_notes` for the meeting row |
+| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 637: MeetingsUpdateNotesCommand declares the command, its ID argument and its notes source options |
+| `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 3924: updateMeetingNotes writes `formatted_notes` for the meeting row |
 | `native/muesli-native/sources/muesli-core/muesli-paths.swift` | Shared | line 21: postDataDidChange posts the local data-change notification after the write |
 
 ### Validation And Tests

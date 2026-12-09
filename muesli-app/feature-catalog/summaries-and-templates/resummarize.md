@@ -35,7 +35,7 @@ The app checks the backend before it starts. When the backend is not configured,
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 6970: resummarize resolves the template snapshot and regenerates the meeting notes |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 6971: resummarize resolves the template snapshot and regenerates the meeting notes |
 | `native/muesli-native/sources/muesli-native-app/meeting-summary-client.swift` | Shared | Builds the summary and title requests for the selected backend |
 | `native/muesli-native/sources/muesli-core/meeting-templates.swift` | Shared | `MeetingTemplates.snapshot` builds the snapshot from the stored meeting values |
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | Provides the "Re-summarize" action and the "Re-summarize Notes?" alert |

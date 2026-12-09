@@ -37,7 +37,7 @@ The "Storage & retention" subsection holds "Keep screenshots for", "Keep searcha
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/time-turner-settings-view.swift` | Handler | line 13: TimeTurnerSettingsView draws the capture, exclusion and storage sections |
 | `native/muesli-native/sources/muesli-native-app/time-turner-settings-view.swift` | Handler | line 179: TimeTurnerSetupView runs the introduction, permission and storage steps |
-| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 2339: experimentalSettingsPane embeds the Time Turner section in Settings |
+| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 2360: experimentalSettingsPane embeds the Time Turner section in Settings |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | Declares the `time_turner_enabled`, `time_turner_pause_on_inactivity`, `time_turner_interval`, `time_turner_budget`, `time_turner_screenshot_retention` and `time_turner_history_retention` definitions |
 | `native/muesli-native/sources/muesli-native-app/visual-memory-controller.swift` | Shared | line 210: updateSpace refreshes the free byte count |
 

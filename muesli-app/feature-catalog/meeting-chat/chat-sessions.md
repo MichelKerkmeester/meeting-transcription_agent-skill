@@ -36,7 +36,7 @@ The "Chat" screen shows saved sessions with their titles and dates, and the "Rec
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-core/meeting-chat-store.swift` | Shared | line 11: MeetingChatStore creates, lists, updates and deletes chat sessions |
-| `native/muesli-native/sources/muesli-native-app/meeting-chat-coordinator.swift` | Handler | line 583: selectChat switches to a session and reloads its turns |
+| `native/muesli-native/sources/muesli-native-app/meeting-chat-coordinator.swift` | Handler | line 585: selectChat switches to a session and reloads its turns |
 | `native/muesli-native/sources/muesli-native-app/meeting-chat-view.swift` | Handler | Draws the "Conversations" list and its "Rename" and "Delete" actions |
 
 ### Validation And Tests

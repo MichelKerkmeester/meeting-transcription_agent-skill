@@ -37,7 +37,7 @@ When no live meeting has that id the command fails with a not found error. The `
 |---|---|---|
 | `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 527: MeetingsGetCommand reads the id and emits the detail payload |
 | `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Shared | line 267: MeetingDetailPayload maps a MeetingRecord to the response fields |
-| `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 1680: meeting returns one meeting that is not deleted |
+| `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 1681: meeting returns one meeting that is not deleted |
 
 ### Validation And Tests
 

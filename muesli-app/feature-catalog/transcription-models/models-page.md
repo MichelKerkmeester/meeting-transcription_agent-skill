@@ -37,7 +37,7 @@ The "Parakeet Family" and "Whisper" cards use a "Variant" menu in place of separ
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/models-view.swift` | Handler | line 29: ModelsView declares the Models screen, its category content and its model cards |
-| `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | line 60: ModelsCategory declares the category titles and their order |
+| `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | line 61: ModelsCategory declares the category titles and their order |
 | `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | BackendOption holds the label, the size label, the description, the installed check and the compatibility check for each model |
 | `native/muesli-native/sources/muesli-native-app/dashboard-root-view.swift` | Handler | Shows ModelsView for the models tab |
 

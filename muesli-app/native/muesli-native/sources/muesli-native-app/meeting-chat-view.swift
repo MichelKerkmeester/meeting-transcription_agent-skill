@@ -809,7 +809,7 @@ struct MeetingChatView: View {
                                     citation = source; return .handled
                                 })
                             if !turn.citations.isEmpty {
-                                MeetingChatSourcesView(citations: turn.citations) {
+                                MeetingChatSourcesView(citations: turn.citations, databaseURL: coordinator.store.databaseURL) {
                                     ProductAnalytics.event(.chat, .result_action, fields: [.action: .citation_open])
                                     citation = $0
                                 }
@@ -870,13 +870,13 @@ struct MeetingChatView: View {
             HStack(spacing: 14) {
                 MeetingChatCopyButton(text: MeetingChatExporter.clipboardText(turn: turn))
                 Menu {
-                    Button("Export answer…") { MeetingChatExporter.export(turn: turn, session: session, useEditedDraft: false) }
+                    Button("Export answer…") { MeetingChatExporter.export(turn: turn, session: session, useEditedDraft: false, databaseURL: coordinator.store.databaseURL) }
                     if turn.editableDraft != nil {
                         Button("Copy edited draft") {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(MeetingChatExporter.clipboardText(turn: turn, useEditedDraft: true), forType: .string)
                         }
-                        Button("Export edited draft…") { MeetingChatExporter.export(turn: turn, session: session, useEditedDraft: true) }
+                        Button("Export edited draft…") { MeetingChatExporter.export(turn: turn, session: session, useEditedDraft: true, databaseURL: coordinator.store.databaseURL) }
                     }
                 } label: { Label { Text("Export") } icon: { AIIcon(.download) } }.menuStyle(.borderlessButton).fixedSize()
                 if turn.editableDraft != nil { AIIcon(.check).help("Edited draft saved").accessibilityLabel("Edited draft saved") }

@@ -27,8 +27,8 @@ struct WindowAppearanceTests {
     func timeTurnerSidebarRestoration() {
         let legacy = "meetingChat,timeline,dictations,meetings,insights,dictionary"
         let restored = SidebarOrder.tabs(from: legacy)
-        #expect(Array(restored.suffix(2)) == [.timeTurner, .vidshots])
-        #expect(SidebarOrder.encode(Array(restored.dropLast(2))) == "meetingChat,timeline,dictations,meetings,dictionary")
+        #expect(Array(restored.suffix(3)) == [.timeTurner, .vidshots, .people])
+        #expect(SidebarOrder.encode(Array(restored.dropLast(3))) == "meetingChat,timeline,dictations,meetings,dictionary")
         #expect(!restored.contains(.insights))
         let moved = SidebarOrder.inserting(.timeTurner, relativeTo: .timeline, after: true, in: legacy)
         #expect(Array(SidebarOrder.tabs(from: moved).prefix(3)) == [.meetingChat, .timeline, .timeTurner])
@@ -526,7 +526,7 @@ struct WindowAppearanceTests {
     }
 
     @Test("dashboard wires the production sidebar toggle and compact meeting header")
-    func dashboardWiresProductionSidebarAndCompactMeetingComposition() {
+    func dashboardWiresProductionSidebarAndCompactMeetingComposition() async {
         let supportDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("muesli-window-test-\(UUID().uuidString)", isDirectory: true)
         let databaseURL = supportDirectory.appendingPathComponent("muesli.db")
@@ -572,21 +572,60 @@ struct WindowAppearanceTests {
         #expect(sidebarPresentation.isCollapsed)
         #expect(rootView.sidebarView.isCollapsed)
 
-        let renderer = ImageRenderer(
-            content: rootView.frame(
-                width: DashboardWindowLayout.minimumContentWidth,
-                height: DashboardWindowLayout.minimumContentHeight
-            )
-        )
-        renderer.proposedSize = ProposedViewSize(
+        // The dashboard nests hosted platform views, so an ImageRenderer tears their graphs down
+        // outside a SwiftUI update when it is released. A real window owns that teardown.
+        let size = NSSize(
             width: DashboardWindowLayout.minimumContentWidth,
             height: DashboardWindowLayout.minimumContentHeight
         )
-
-        let image = renderer.nsImage
+        let image = await renderInWindow(rootView, size: size)
         #expect(image != nil)
         #expect(image?.size.width == DashboardWindowLayout.minimumContentWidth)
         #expect(image?.size.height == DashboardWindowLayout.minimumContentHeight)
+    }
+
+    @Test("dashboard renders the People page in a window")
+    func dashboardRendersPeoplePage() async throws {
+        let supportDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("muesli-window-test-\(UUID().uuidString)", isDirectory: true)
+        let store = DictationStore(databaseURL: supportDirectory.appendingPathComponent("muesli.db"))
+        try store.migrateIfNeeded()
+        let controller = MuesliController(
+            runtime: RuntimePaths(
+                repoRoot: FileManager.default.temporaryDirectory,
+                menuIcon: nil,
+                appIcon: nil,
+                bundlePath: nil
+            ),
+            dictationStore: store,
+            configStore: makeTestConfigStore(supportDirectory: supportDirectory)
+        )
+        controller.appState.selectedTab = .people
+        let rootView = DashboardRootView(appState: controller.appState, controller: controller)
+
+        let image = await renderInWindow(rootView, size: NSSize(width: 1100, height: 790))
+
+        #expect(image?.size.width == 1100)
+        #expect(image?.size.height == 790)
+    }
+
+    /// Hosts a view in a borderless window, lets SwiftUI settle, and returns a bitmap of it.
+    /// The window is emptied before it returns, so the hosted graph is torn down by AppKit.
+    private func renderInWindow<Content: View>(_ content: Content, size: NSSize) async -> NSBitmapImageRep? {
+        _ = NSApplication.shared
+        let host = NSHostingView(rootView: content)
+        host.frame = NSRect(origin: .zero, size: size)
+        let window = NSWindow(contentRect: host.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = host
+        defer { window.contentView = nil }
+        for _ in 0..<5 {
+            host.layoutSubtreeIfNeeded()
+            await Task.yield()
+            try? await Task.sleep(for: .milliseconds(20))
+        }
+        guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        return bitmap
     }
 
 }

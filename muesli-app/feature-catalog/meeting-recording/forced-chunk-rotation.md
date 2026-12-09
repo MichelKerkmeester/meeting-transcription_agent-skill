@@ -36,7 +36,7 @@ A speech end while `rotationPending` is set rotates the chunk and clears the fla
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/streaming-vad-controller.swift` | Shared | line 16: StreamingVadController holds the speech state and defers the forced cut until speech ends |
-| `native/muesli-native/sources/muesli-native-app/meeting-session.swift` | Handler | line 1178: rotateChunkOnQueue closes the microphone chunk when the controller reports a boundary |
+| `native/muesli-native/sources/muesli-native-app/meeting-session.swift` | Handler | line 1222: rotateChunkOnQueue closes the microphone chunk when the controller reports a boundary |
 
 ### Validation And Tests
 

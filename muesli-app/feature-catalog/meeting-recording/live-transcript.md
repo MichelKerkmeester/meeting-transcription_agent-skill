@@ -35,11 +35,11 @@ The "Copy" button copies the committed transcript plus both partial tails and sh
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/live-transcript-view.swift` | Handler | line 223: LiveTranscriptView renders the live caption list and its copy control |
-| `native/muesli-native/sources/muesli-native-app/live-transcript-view.swift` | Handler | line 122: LiveTranscriptPresentationModel appends new captions to the message rows |
+| `native/muesli-native/sources/muesli-native-app/live-transcript-view.swift` | Handler | line 227: LiveTranscriptView renders the live caption list and its copy control |
+| `native/muesli-native/sources/muesli-native-app/live-transcript-view.swift` | Handler | line 125: LiveTranscriptPresentationModel appends new captions to the message rows |
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 83: LiveTranscriptSection passes the saved transcript prefix and the live text to the view |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | Appends transcribed chunks and streaming tails to the app state |
-| `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | line 242: liveMeetingTranscript holds the committed live text |
+| `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | line 243: liveMeetingTranscript holds the committed live text |
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | Shows the "Live transcript model" row in the Meetings settings pane |
 
 ### Validation And Tests

@@ -1,0 +1,435 @@
+// ───────────────────────────────────────────────────────────────
+// MODULE: Speaker Backfill Service
+// ───────────────────────────────────────────────────────────────
+// MARK: - 1. IMPORTS
+import Foundation
+import MuesliCore
+
+// MARK: - 2. CANDIDATE
+/// One saved meeting whose kept recording the review can diarize again.
+struct SpeakerBackfillCandidate: Sendable, Equatable, Identifiable {
+    let meetingID: Int64
+    let title: String
+    let recordingURL: URL
+
+    var id: Int64 { meetingID }
+}
+
+// MARK: - 3. SUGGESTION
+/// One name the review proposes for one transcript label.
+struct SpeakerBackfillSuggestion: Sendable, Equatable, Identifiable {
+    let meetingID: Int64
+    let meetingTitle: String
+    let route: SpeakerAudioRoute
+    let label: String
+    let personID: String
+    let displayName: String
+    let score: Float
+
+    var id: String { "\(meetingID)|\(label)" }
+}
+
+// MARK: - 4. REPORT
+/// What one run wrote, which meetings it could not read, and whether it stopped
+/// early. Every row it wrote shares the batch id, so the run is undone as a whole.
+struct SpeakerBackfillReport: Sendable, Equatable {
+    let batchID: String
+    var suggestions: [SpeakerBackfillSuggestion]
+    var reviewedMeetingIDs: [Int64]
+    var skippedMeetingIDs: [Int64]
+    var cancelled: Bool
+}
+
+// MARK: - 5. DIARIZATION
+/// The result of diarizing one kept recording: its speaker segments and one voice
+/// print per raw speaker id.
+typealias SpeakerBackfillDiarization = (
+    segments: [(speakerID: String, start: Double, end: Double)],
+    prints: [String: SpeakerPrint]
+)
+
+// MARK: - 6. SERVICE
+/// Re-diarizes the kept recording of finished meetings, stores the voice print
+/// that run yields for each transcript label and proposes a name for the labels
+/// no one has named yet.
+///
+/// The pass exists because a meeting saved before voice memory was on has no
+/// print, and its labels therefore can never be named. It only proposes: nothing
+/// it writes renames a transcript until the operator accepts it.
+final class SpeakerBackfillService {
+    static let minimumShare = 0.6
+    static let minimumSeconds = 3.0
+
+    private let store: DictationStore
+    private let config: () -> AppConfig
+    private let diarize: @Sendable (URL) async throws -> SpeakerBackfillDiarization
+    private let fileExists: (URL) -> Bool
+
+    init(
+        store: DictationStore,
+        config: @escaping () -> AppConfig,
+        diarize: @escaping @Sendable (URL) async throws -> SpeakerBackfillDiarization,
+        fileExists: @escaping (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) }
+    ) {
+        self.store = store
+        self.config = config
+        self.diarize = diarize
+        self.fileExists = fileExists
+    }
+
+    // MARK: - 7. CANDIDATES
+
+    /// Meetings the review can offer: finished, saved with a recording and a
+    /// transcript, and never diarized before, so a second pass cannot duplicate
+    /// the evidence of a first one. Whether the recording still exists is checked
+    /// only when it is read.
+    func candidates() throws -> [SpeakerBackfillCandidate] {
+        var result: [SpeakerBackfillCandidate] = []
+        for meeting in try store.recentMeetings() {
+            guard meeting.status == .completed else { continue }
+            guard let path = meeting.savedRecordingPath?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !path.isEmpty else { continue }
+            guard !meeting.rawTranscript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                continue
+            }
+            guard try store.speakerVoiceprints(meetingID: meeting.id).isEmpty else { continue }
+            result.append(
+                SpeakerBackfillCandidate(
+                    meetingID: meeting.id,
+                    title: meeting.title,
+                    recordingURL: URL(fileURLWithPath: path)
+                )
+            )
+        }
+        return result
+    }
+
+    // MARK: - 8. TRANSCRIPT LINES
+
+    /// Label and start time of every transcript line that carries a time stamp,
+    /// in transcript order. Reserved labels stay, because the alignment uses them
+    /// to close the span of the line before them.
+    static func labelLines(
+        transcript: String,
+        timelineStart: Date,
+        timeZone: TimeZone = .current
+    ) -> [(label: String, start: Double)] {
+        let offset = secondsOfDay(timelineStart, in: timeZone)
+        var lines: [(label: String, start: Double)] = []
+        // Swift reads "\r\n" as one character, so a character split would read such a
+        // transcript as one line.
+        for rawLine in transcript.components(separatedBy: "\n") {
+            let line = rawLine.trimmingCharacters(in: CharacterSet(charactersIn: "\r "))
+            guard let stamped = stampedLine(line), let colon = stamped.rest.firstIndex(of: ":") else {
+                continue
+            }
+            // A stamp counts from the timeline start, and a stamp earlier than
+            // that start belongs to the day before, so the difference wraps.
+            let start = Double((stamped.seconds - offset + 86_400) % 86_400)
+            let label = stamped.rest[stamped.rest.startIndex..<colon].trimmingCharacters(in: .whitespaces)
+            lines.append((label: label, start: start))
+        }
+        return lines
+    }
+
+    /// The seconds of day of a "[HH:mm:ss] " prefix, with the text after it.
+    private static func stampedLine(_ line: String) -> (seconds: Int, rest: Substring)? {
+        guard line.hasPrefix("["), line.count >= 9 else { return nil }
+        let clockStart = line.index(after: line.startIndex)
+        let clockEnd = line.index(clockStart, offsetBy: 8)
+        guard line[clockEnd...].hasPrefix("] ") else { return nil }
+        guard let seconds = clockSeconds(line[clockStart..<clockEnd]) else { return nil }
+        return (seconds, line[line.index(clockEnd, offsetBy: 2)...])
+    }
+
+    /// Seconds since midnight of a fixed "HH:mm:ss" text; nil when a position
+    /// holds anything other than a digit or a colon.
+    private static func clockSeconds(_ clock: Substring) -> Int? {
+        let characters = Array(clock)
+        guard characters.count == 8, characters[2] == ":", characters[5] == ":" else { return nil }
+        var digits: [Int] = []
+        for character in characters where character != ":" {
+            guard character.isASCII, let digit = character.wholeNumberValue else { return nil }
+            digits.append(digit)
+        }
+        guard digits.count == 6 else { return nil }
+        let value = digits.reduce(0) { $0 * 10 + $1 }
+        return (value / 10_000) * 3_600 + (value / 100 % 100) * 60 + value % 100
+    }
+
+    // MARK: - 9. RUN
+
+    /// Diarizes each candidate again and reports the names it could propose.
+    /// A meeting whose recording, start or transcript cannot be read is skipped
+    /// and the run goes on, so one unreadable file never costs the whole review.
+    func run(
+        _ candidates: [SpeakerBackfillCandidate],
+        batchID: String = UUID().uuidString,
+        progress: (Int, Int) -> Void = { _, _ in }
+    ) async throws -> SpeakerBackfillReport {
+        do {
+            let report = try await runBatch(candidates, batchID: batchID, progress: progress)
+            // A cancel that lands after the last meeting was written still undoes the run,
+            // because its report has not reached anyone yet.
+            if Task.isCancelled, !report.cancelled {
+                return try abandon(report, batchID: batchID)
+            }
+            return report
+        } catch {
+            // A failed run never returns its batch id, so its rows go now or
+            // they could never be undone as one review.
+            try? undo(batchID: batchID)
+            throw error
+        }
+    }
+
+    private func runBatch(
+        _ candidates: [SpeakerBackfillCandidate],
+        batchID: String,
+        progress: (Int, Int) -> Void
+    ) async throws -> SpeakerBackfillReport {
+        let config = self.config()
+        var report = SpeakerBackfillReport(
+            batchID: batchID,
+            suggestions: [],
+            reviewedMeetingIDs: [],
+            skippedMeetingIDs: [],
+            cancelled: false
+        )
+        guard config.speakerVoiceMemoryEnabled else { return report }
+
+        let thresholds = SpeakerIdentityCapture.thresholds(from: config)
+        var namesByPersonID: [String: String] = [:]
+        for person in try store.peopleWithVoices() where namesByPersonID[person.personID] == nil {
+            namesByPersonID[person.personID] = person.displayName
+        }
+
+        for (index, candidate) in candidates.enumerated() {
+            // A cancelled review leaves nothing behind, so its rows go before the
+            // report returns.
+            if Task.isCancelled { return try abandon(report, batchID: batchID) }
+            progress(index, candidates.count)
+
+            guard fileExists(candidate.recordingURL) else {
+                report.skippedMeetingIDs.append(candidate.meetingID)
+                continue
+            }
+            guard let meeting = try store.meeting(id: candidate.meetingID),
+                  let start = Self.startDate(from: meeting.startTime) else {
+                report.skippedMeetingIDs.append(candidate.meetingID)
+                continue
+            }
+
+            let lines = Self.labelLines(
+                transcript: meeting.rawTranscript,
+                timelineStart: Self.timelineStart(of: meeting, start: start)
+            )
+            guard !lines.isEmpty else {
+                report.skippedMeetingIDs.append(candidate.meetingID)
+                continue
+            }
+
+            let diarization: SpeakerBackfillDiarization
+            do {
+                diarization = try await diarize(candidate.recordingURL)
+            } catch is CancellationError {
+                return try abandon(report, batchID: batchID)
+            } catch {
+                report.skippedMeetingIDs.append(candidate.meetingID)
+                continue
+            }
+
+            // The recording ends at the latest of the saved duration, the last
+            // segment and the last line, so the final label still gets a span.
+            let transcriptEnd = max(
+                meeting.durationSeconds,
+                diarization.segments.map { $0.end }.max() ?? 0,
+                lines.map { $0.start }.max() ?? 0
+            )
+            let aligned = SpeakerBackfillAlignment.align(
+                rawSegments: diarization.segments,
+                labelLines: lines,
+                transcriptEnd: transcriptEnd,
+                minimumShare: Self.minimumShare,
+                minimumSeconds: Self.minimumSeconds
+            )
+
+            let assignments = try store.speakerAssignments(meetingID: candidate.meetingID)
+            let lockedRows = assignments.filter { $0.locked }
+            let lockedLabels = Set(lockedRows.map(\.speakerLabel))
+            let confirmedLabels = try SpeakerIdentityCapture.confirmedLabels(
+                meetingID: candidate.meetingID,
+                store: store
+            )
+            // A person already fixed to one label of this meeting is not proposed
+            // for a second one.
+            let lockedPeople = Set(lockedRows.map(\.personID))
+            // Any row, suggested or applied, keeps its label, so a review never
+            // overwrites a name that is already on screen.
+            let takenLabels = Set(assignments.map(\.speakerLabel))
+
+            var prints: [SpeakerVoiceprint] = []
+            for rawID in aligned.keys.sorted() {
+                guard let label = aligned[rawID] else { continue }
+                guard !SpeakerVoiceprintMatcher.reservedLabels.contains(label) else { continue }
+                guard !lockedLabels.contains(label) else { continue }
+                // A confirmed print is the user's teaching sample and undo would not restore it.
+                guard !confirmedLabels.contains(label) else { continue }
+                guard let voiceprint = diarization.prints[rawID] else { continue }
+                // The kept recording mixes both channels, so a print from it can
+                // only ever describe the mixed route.
+                prints.append(
+                    SpeakerVoiceprint(
+                        meetingID: candidate.meetingID,
+                        route: .mixed,
+                        speakerLabel: label,
+                        speakerKey: "mixed:\(rawID)",
+                        embedding: voiceprint.embedding,
+                        modelKey: SpeakerVoiceprintModel.currentKey,
+                        speechSeconds: voiceprint.speechSeconds,
+                        sampleStart: voiceprint.longestStart,
+                        sampleEnd: voiceprint.longestEnd,
+                        batchID: batchID
+                    )
+                )
+            }
+            // A print never teaches, so every outcome of this meeting is known
+            // before its prints are stored.
+            var newAssignments: [SpeakerAssignment] = []
+            var newSuggestions: [SpeakerBackfillSuggestion] = []
+            let fresh = prints
+                .filter { !takenLabels.contains($0.speakerLabel) }
+                .map { stored in
+                    SpeakerVoiceprintMatcher.Candidate(
+                        label: stored.speakerLabel,
+                        route: stored.route,
+                        embedding: stored.embedding,
+                        modelKey: stored.modelKey,
+                        speechSeconds: stored.speechSeconds
+                    )
+                }
+            if !fresh.isEmpty {
+                let outcomes = SpeakerVoiceprintMatcher.match(
+                    candidates: fresh,
+                    people: try store.personVoiceSamples(minimumSeconds: thresholds.minimumTeachSeconds)
+                        .filter { !lockedPeople.contains($0.personID) },
+                    rejectedPersonIDsByLabel: try store.speakerRejections(meetingID: candidate.meetingID),
+                    lockedLabels: lockedLabels,
+                    thresholds: thresholds,
+                    // A review proposes only; the operator decides what is applied.
+                    autoNamingEnabled: false
+                )
+
+                for stored in prints {
+                    guard let outcome = outcomes[stored.speakerLabel] else { continue }
+                    let personID: String
+                    let score: Float
+                    switch outcome {
+                    case .none:
+                        continue
+                    case .suggest(let matched, let matchedScore), .auto(let matched, let matchedScore):
+                        personID = matched
+                        score = matchedScore
+                    }
+                    newAssignments.append(
+                        SpeakerAssignment(
+                            meetingID: candidate.meetingID,
+                            route: .mixed,
+                            speakerLabel: stored.speakerLabel,
+                            personID: personID,
+                            score: score,
+                            source: .voice,
+                            state: .suggested,
+                            locked: false,
+                            batchID: batchID
+                        )
+                    )
+                    newSuggestions.append(
+                        SpeakerBackfillSuggestion(
+                            meetingID: candidate.meetingID,
+                            meetingTitle: meeting.title,
+                            route: .mixed,
+                            label: stored.speakerLabel,
+                            personID: personID,
+                            displayName: namesByPersonID[personID] ?? "A known voice",
+                            score: score
+                        )
+                    )
+                }
+            }
+
+            // One write stores the prints with the names they produced, so a
+            // failure cannot leave prints that no later pass offers again.
+            if !prints.isEmpty {
+                try store.insertSpeakerCapture(prints: prints, assignments: newAssignments)
+            }
+            report.suggestions.append(contentsOf: newSuggestions)
+            report.reviewedMeetingIDs.append(candidate.meetingID)
+        }
+
+        progress(candidates.count, candidates.count)
+        report.suggestions.sort { left, right in
+            if left.meetingID != right.meetingID { return left.meetingID < right.meetingID }
+            return left.label < right.label
+        }
+        return report
+    }
+
+    /// Drops the batch of a run that stopped early. Its suggestions are gone with
+    /// the rows, so the report carries none.
+    private func abandon(
+        _ report: SpeakerBackfillReport,
+        batchID: String
+    ) throws -> SpeakerBackfillReport {
+        try undo(batchID: batchID)
+        var cancelled = report
+        cancelled.suggestions = []
+        cancelled.cancelled = true
+        return cancelled
+    }
+
+    // MARK: - 10. UNDO
+
+    /// Every row a review writes keeps its batch id, including a name the operator
+    /// accepted during the review, so one delete removes the whole review.
+    func undo(batchID: String, removing rejections: [(meetingID: Int64, rejection: SpeakerRejection)] = []) throws {
+        try store.deleteSpeakerRows(batchID: batchID, removing: rejections)
+    }
+
+    /// Cancels a run and removes its batch whatever state it is in. A run still going drops
+    /// its own rows. A run that already returned keeps its rows until this undo, because its
+    /// report never reached the operator.
+    func cancel(run: Task<SpeakerBackfillReport, Error>, batchID: String) async throws {
+        run.cancel()
+        _ = try? await run.value
+        try undo(batchID: batchID)
+    }
+
+    // MARK: - 11. HELPERS
+
+    /// Older imports saved the start without fractional seconds, so both forms of
+    /// the stamp are read.
+    private static func startDate(from startTime: String) -> Date? {
+        let formatter = ISO8601DateFormatter()
+        if let date = formatter.date(from: startTime) { return date }
+        formatter.formatOptions.insert(.withFractionalSeconds)
+        return formatter.date(from: startTime)
+    }
+
+    /// An imported file has no wall clock start, so its transcript counts from
+    /// midnight; every other meeting counts from its own start.
+    private static func timelineStart(of meeting: MeetingRecord, start: Date) -> Date {
+        guard meeting.source == .audioImport else { return start }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar.startOfDay(for: start)
+    }
+
+    /// Seconds since midnight, counted in the zone the transcript was written in.
+    private static func secondsOfDay(_ date: Date, in timeZone: TimeZone) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let parts = calendar.dateComponents([.hour, .minute, .second], from: date)
+        return (parts.hour ?? 0) * 3_600 + (parts.minute ?? 0) * 60 + (parts.second ?? 0)
+    }
+}

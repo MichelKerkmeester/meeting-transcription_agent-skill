@@ -39,8 +39,8 @@ The buttons are "Not Now" and "Open GitHub Issue". "Open GitHub Issue" calls `op
 | `native/muesli-native/sources/muesli-native-app/diagnostic-incident-reporter.swift` | Shared | line 8: DiagnosticIncidentReporter records incidents and queues prompts |
 | `native/muesli-native/sources/muesli-native-app/diagnostic-incident.swift` | Shared | line 128: DiagnosticIncident builds the issue body and URL |
 | `native/muesli-native/sources/muesli-native-app/dashboard-root-view.swift` | Handler | Presents the report view as a sheet |
-| `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | line 318: pendingDiagnosticIncident holds the incident shown in the sheet |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 9670: openDiagnosticIncidentIssue opens the prefilled issue |
+| `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | line 319: pendingDiagnosticIncident holds the incident shown in the sheet |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 9698: openDiagnosticIncidentIssue opens the prefilled issue |
 | `native/muesli-native/sources/muesli-native-app/about-view.swift` | Handler | Offers the manual report action and the automatic prompt toggle |
 
 ### Validation And Tests

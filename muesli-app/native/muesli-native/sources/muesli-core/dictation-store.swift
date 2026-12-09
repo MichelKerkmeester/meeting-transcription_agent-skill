@@ -444,6 +444,7 @@ public final class DictationStore {
         try MeetingChatSQL.migrate(db: db)
         try MeetingVideoStore.migrate(db: db)
         try FeedbackCaptureStore.migrate(db: db)
+        try migrateSpeakerIdentity(db: db)
         try migrateWordsBeforeCodeSwitchCache(db: db)
         try migrateCotypist(db: db)
         try migrateQuillHistory(db: db)
@@ -2115,6 +2116,7 @@ public final class DictationStore {
             try MeetingChatSQL.execute("INSERT INTO meeting_people_merges(id,target_id,source_id,target_name,source_name,created_at) VALUES(?,?,?,?,?,?)", [.text(id),.text(targetID),.text(sourceID),.text(targetName),.text(sourceName),.real(Date().timeIntervalSince1970)], db: db)
             try MeetingChatSQL.execute("INSERT INTO meeting_people_merge_identifiers SELECT ?,identifier FROM meeting_person_identifiers WHERE person_id=?", [.text(id),.text(sourceID)], db: db)
             try MeetingChatSQL.execute("INSERT INTO meeting_people_merge_participants SELECT ?,meeting_id,participant_identifier FROM meeting_participants WHERE person_id=?", [.text(id),.text(sourceID)], db: db)
+            try moveSpeakerRows(mergeID: id, sourceID: sourceID, targetID: targetID, db: db)
             try MeetingChatSQL.execute("""
               INSERT INTO meeting_people_merge_emails SELECT ?,s.email,s.source_identifier,
                 EXISTS(SELECT 1 FROM meeting_person_emails t WHERE t.person_id=? AND t.email=s.email COLLATE NOCASE AND t.source_identifier=s.source_identifier)
@@ -2125,6 +2127,8 @@ public final class DictationStore {
             try MeetingChatSQL.execute("INSERT OR IGNORE INTO meeting_person_emails SELECT ?,email,source_identifier FROM meeting_person_emails WHERE person_id=?", [.text(targetID),.text(sourceID)], db: db)
             try MeetingChatSQL.execute("DELETE FROM meeting_person_emails WHERE person_id=?", [.text(sourceID)], db: db)
         }
+        // Observers read the merged rows after commit, never mid-transaction.
+        SpeakerNameChanges.post()
     }
 
     public func meetingPeopleMergeHistory(limit: Int = 100) throws -> [MeetingPeopleMerge] {
@@ -2167,8 +2171,11 @@ public final class DictationStore {
                 AND NOT EXISTS (SELECT 1 FROM meeting_people_merge_emails e WHERE e.merge_id=? AND e.target_had=1
                   AND e.email=meeting_person_emails.email COLLATE NOCASE AND e.source_identifier=meeting_person_emails.source_identifier)
               """, [.text(target),.text(id),.text(id)], db: db)
+            try restoreSpeakerRows(mergeID: id, db: db)
             try MeetingChatSQL.execute("UPDATE meeting_people_merges SET undone=1 WHERE id=?", [.text(id)], db: db)
         }
+        // Observers read the restored rows after commit, never mid-transaction.
+        SpeakerNameChanges.post()
     }
 
     public func relatedMeetings(meetingID: Int64, limit: Int = 20, offset: Int = 0) throws -> [RelatedMeeting] {
@@ -3698,6 +3705,7 @@ public final class DictationStore {
             try deleteResumeSnapshot(meetingID: id, db: db)
             try deleteLiveTranscriptCheckpoints(meetingID: id, db: db)
             try deleteMeetingParticipants(meetingID: id, db: db)
+            try deleteSpeakerRows(meetingID: id, db: db)
             let sql = """
             UPDATE meetings
             SET title = 'Deleted Meeting',
@@ -3868,6 +3876,7 @@ public final class DictationStore {
         try exec("DELETE FROM meeting_people_merge_emails", db: db)
         try exec("DELETE FROM meeting_people_merge_identifiers", db: db)
         try exec("DELETE FROM meeting_people_merges", db: db)
+        try clearSpeakerRows(db: db)
         try exec("DELETE FROM meeting_person_emails", db: db)
         try exec("DELETE FROM meeting_person_identifiers", db: db)
         try exec("DELETE FROM meeting_people", db: db)
@@ -4203,9 +4212,10 @@ public final class DictationStore {
     ) throws {
         let db = try openDatabase()
         defer { sqlite3_close(db) }
+        // A stop that has no notes to write, such as a resume with no new speech, keeps the stored ones.
         let sql = """
         UPDATE meetings
-        SET title = ?, calendar_event_id = ?, start_time = ?, end_time = ?, duration_seconds = ?, raw_transcript = ?, formatted_notes = ?, mic_audio_path = ?, system_audio_path = ?, saved_recording_path = ?, meeting_status = ?, word_count = ?, selected_template_id = ?, selected_template_name = ?, selected_template_kind = ?, selected_template_prompt = ?, visual_context = ?, updated_at = ?, sync_dirty = 1
+        SET title = ?, calendar_event_id = ?, start_time = ?, end_time = ?, duration_seconds = ?, raw_transcript = ?, formatted_notes = COALESCE(NULLIF(?, ''), formatted_notes), mic_audio_path = ?, system_audio_path = ?, saved_recording_path = ?, meeting_status = ?, word_count = ?, selected_template_id = ?, selected_template_name = ?, selected_template_kind = ?, selected_template_prompt = ?, visual_context = ?, updated_at = ?, sync_dirty = 1
         WHERE id = ?
         """
         var statement: OpaquePointer?

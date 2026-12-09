@@ -34,9 +34,11 @@ struct MeetingChatCitationView: View {
     let citation: MeetingChatCitation
     let coordinator: MeetingChatCoordinator
     let onOpen: () -> Void
+    var follow: SpeakerSourcesFollow = { await SpeakerNameCitationText.followShownExcerpts(for: $0, databaseURL: $1, apply: $2) }
     @State private var checked = false
     @State private var available = false
     @State private var changed = false
+    @State private var shownExcerpt: String?
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label { Text(citation.kind.label) } icon: { AIIcon(.fileText, size: 14) }
@@ -45,7 +47,7 @@ struct MeetingChatCitationView: View {
             Text("\(citation.startDate.formatted(date: .abbreviated, time: .shortened)) · \(citation.kind.label)\(citation.timestamp.map { " · \($0)" } ?? "")")
                 .font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textSecondary)
             ScrollView {
-                Text(citation.excerpt).font(MuesliTheme.reading()).lineSpacing(5).textSelection(.enabled)
+                Text(shownExcerpt ?? citation.excerpt).font(MuesliTheme.reading()).lineSpacing(5).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(14)
             }.frame(maxHeight: 300).background(MuesliTheme.backgroundDeep, in: RoundedRectangle(cornerRadius: 10))
             if changed { Text("This source changed since the answer was written.").font(MuesliTheme.font(.caption)).foregroundStyle(.orange) }
@@ -55,9 +57,10 @@ struct MeetingChatCitationView: View {
             }.buttonStyle(.borderedProminent).disabled(!available).accessibilityIdentifier("meeting-chat-open-source")
         }
         .padding(20).frame(width: 440)
-        .task(id: coordinator.sourceMutationVersion) {
+        .task(id: "\(citation.id)|\(coordinator.sourceMutationVersion)") {
             let source = await coordinator.source(citation.meetingID)
             available = source != nil; changed = source?.revision != citation.revision; checked = true
+            await follow([citation], coordinator.store.databaseURL) { shownExcerpt = $0[citation.sourceKey] }
         }
     }
 }
@@ -68,8 +71,10 @@ struct MeetingChatSourceGroup: Identifiable {
         let number: Int
         let citation: MeetingChatCitation
         var id: String { citation.sourceKey }
-        var preview: String {
-            citation.excerpt.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        var preview: String { preview(showing: nil) }
+        /// One line of the shown excerpt, or of the stored one.
+        func preview(showing shown: String?) -> String {
+            (shown ?? citation.excerpt).split(whereSeparator: \.isWhitespace).joined(separator: " ")
         }
     }
     let id: Int64
@@ -97,12 +102,19 @@ struct MeetingChatSourceGroup: Identifiable {
     }
 }
 
+/// Keeps the shown excerpts of an open sources list current until its task ends.
+typealias SpeakerSourcesFollow = @MainActor ([MeetingChatCitation], URL, @MainActor ([String: String]) -> Void) async -> Void
+
 struct MeetingChatSourcesView: View {
     let citations: [MeetingChatCitation]
+    var databaseURL: URL? = nil
     let onSelect: (MeetingChatCitation) -> Void
+    var initiallyExpanded = false
+    var follow: SpeakerSourcesFollow = { await SpeakerNameCitationText.followShownExcerpts(for: $0, databaseURL: $1, apply: $2) }
+    @State private var shownExcerpts: [String: String] = [:]
 
     var body: some View {
-        AIDisclosure(title: MeetingChatSourceGroup.label(for: citations), icon: .bookOpen) {
+        AIDisclosure(title: MeetingChatSourceGroup.label(for: citations), icon: .bookOpen, initiallyExpanded: initiallyExpanded) {
             VStack(alignment: .leading, spacing: 12) {
                 ForEach(MeetingChatSourceGroup.grouped(citations)) { group in
                     VStack(alignment: .leading, spacing: 7) {
@@ -114,17 +126,22 @@ struct MeetingChatSourcesView: View {
                                 .font(MuesliTheme.font(.caption2)).foregroundStyle(.secondary).fixedSize()
                         }
                         ForEach(group.passages) { passage in
+                            let preview = passage.preview(showing: shownExcerpts[passage.citation.sourceKey])
                             AISourcePassage(number: passage.number,
                                 metadata: passage.citation.kind.label + (passage.citation.timestamp.map { " · \($0)" } ?? ""),
-                                preview: passage.preview,
+                                preview: preview,
                                 action: { onSelect(passage.citation) })
                                 .help("Read passage \(passage.number) from \(group.title)")
-                                .accessibilityLabel("Passage \(passage.number), \(passage.citation.kind.label)\(passage.citation.timestamp.map { ", \($0)" } ?? ""): \(passage.preview)")
+                                .accessibilityLabel("Passage \(passage.number), \(passage.citation.kind.label)\(passage.citation.timestamp.map { ", \($0)" } ?? ""): \(preview)")
                                 .accessibilityIdentifier("meeting-chat-passage-\(passage.citation.sourceKey)")
                         }
                     }
                 }
             }.padding(.top, 8)
+                .task(id: citations.map(\.sourceKey).joined(separator: "|")) {
+                    guard let databaseURL else { return }
+                    await follow(citations, databaseURL) { shownExcerpts = $0 }
+                }
         }
     }
 }

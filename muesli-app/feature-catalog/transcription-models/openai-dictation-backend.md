@@ -39,7 +39,7 @@ The "Model" row appears once a key is set and offers the presets from `modelPres
 | `native/muesli-native/sources/muesli-native-app/openai-transcription-client.swift` | Shared | line 376: OpenAITranscriptionClient holds the model presets, the default model and the connection test |
 | `native/muesli-native/sources/muesli-native-app/hosted-dictation-session.swift` | Shared | line 20: OpenAIHostedDictationSession forwards live audio and reports the backend as `openai-realtime` |
 | `native/muesli-native/sources/muesli-native-app/dictation-provider.swift` | Shared | line 10: DictationProvider declares the provider choice labeled "OpenAI" |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 13594: makeSelectedHostedDictationSession builds the OpenAI session for a dictation run |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 13689: makeSelectedHostedDictationSession builds the OpenAI session for a dictation run |
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 1041: openAIDictationSettingsRows lays out the "API Key", "Model" and "Connection" rows |
 
 ### Validation And Tests

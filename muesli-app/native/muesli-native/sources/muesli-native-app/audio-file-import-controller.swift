@@ -197,13 +197,16 @@ enum AudioFileImportController {
 
         // Run speaker diarization if available
         var diarizedTranscript = rawTranscript
+        var speakerRoutePrints: [SpeakerRoutePrints] = []
         if let diarizerManager = await transcriptionCoordinator.getDiarizerManager(),
            diarizerManager.isAvailable {
             progress("Identifying speakers...")
             do {
-                let speakerSegments = try await transcriptionCoordinator.diarizeRecordedAudio(at: wavURL) { fraction in
+                let diarization = try await transcriptionCoordinator.diarizeRecordedAudioWithPrints(at: wavURL) { fraction in
                     progress("Identifying speakers · \(Int(fraction * 100))%")
                 }
+                let speakerSegments = diarization.segments
+                speakerRoutePrints = [SpeakerRoutePrints(route: .mixed, prints: diarization.prints, segments: speakerSegments)]
                 if !speakerSegments.isEmpty {
                     diarizedTranscript = formatTranscriptWithSpeakers(
                         transcription: transcription,
@@ -214,7 +217,7 @@ enum AudioFileImportController {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                fputs("[import] diarization failed, using raw transcript: \(error)\n", stderr)
+                fputs("[import] diarization failed, using raw transcript: \(ContentPrivacy.shared.logDescription(error))\n", stderr)
             }
         }
 
@@ -236,10 +239,17 @@ enum AudioFileImportController {
 
         progress("Generating summary...")
         let templateSnapshot = context.templateSnapshot
+        // The summary reads the names a match would apply. The saved transcript keeps generic labels.
+        let namingTranscript = diarizedTranscript
+        let namingRoutes = speakerRoutePrints
+        let summaryTranscript = await MainActor.run {
+            SpeakerStopNaming.previewTranscript(namingTranscript, routes: namingRoutes, config: config,
+                                                store: controller.speakerIdentityStore)
+        }
         let formattedNotes: String
         do {
             formattedNotes = try await MeetingSummaryClient.summarize(
-                transcript: diarizedTranscript,
+                transcript: summaryTranscript,
                 meetingTitle: generatedTitle,
                 config: config,
                 template: templateSnapshot,
@@ -279,6 +289,10 @@ enum AudioFileImportController {
             selectedTemplateKind: templateSnapshot.kind,
             selectedTemplatePrompt: templateSnapshot.prompt,
             folderID: folderID
+        )
+
+        await controller.captureSpeakerIdentity(
+            meetingID: meetingID, transcript: diarizedTranscript, routes: speakerRoutePrints
         )
 
         return ImportResult(

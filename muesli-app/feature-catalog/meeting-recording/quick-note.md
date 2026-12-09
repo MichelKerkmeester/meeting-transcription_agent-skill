@@ -33,7 +33,7 @@ The person clicks the "Quick Note" button at the bottom right of the "Meetings" 
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 8467: startQuickNoteMeeting starts a meeting titled Meeting |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 8472: startQuickNoteMeeting starts a meeting titled Meeting |
 | `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | The "Quick Note" button passes the selected folder to startQuickNoteMeeting |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | createLiveMeeting inserts the live meeting row |
 

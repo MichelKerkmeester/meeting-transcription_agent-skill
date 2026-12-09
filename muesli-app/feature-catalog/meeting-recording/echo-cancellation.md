@@ -36,7 +36,7 @@ The delay comes from `MeetingAecDelayEstimator`, which compares loudness envelop
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/meeting-neural-aec.swift` | Shared | line 106: MeetingNeuralAec aligns microphone frames with the system reference and returns the cleaned samples |
-| `native/muesli-native/sources/muesli-native-app/meeting-session.swift` | Handler | line 1407: enqueueRealtimeMicSamples passes the microphone audio through the cleaner before the recorders see it |
+| `native/muesli-native/sources/muesli-native-app/meeting-session.swift` | Handler | line 1470: enqueueRealtimeMicSamples passes the microphone audio through the cleaner before the recorders see it |
 | `native/muesli-native/sources/muesli-native-app/local-vqe-processor.swift` | Shared | line 156: LocalVQEAudioProcessor runs the local VQE model as the preferred processor |
 
 ### Validation And Tests

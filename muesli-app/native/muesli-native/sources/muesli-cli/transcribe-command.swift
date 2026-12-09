@@ -370,7 +370,7 @@ struct MuesliAudioTranscriptionPipeline {
         let summary: String?
         if request.summarize {
             do {
-                summary = try await summarizer.summarize(transcript: transcript, title: title, supportDirectory: context.supportDirectory)
+                summary = try await summarizer.summarize(transcript: Self.summaryTranscript(transcript, meetingID: nil, store: context.store), title: title, supportDirectory: context.supportDirectory)
             } catch {
                 let message = "Summary failed: \(error.localizedDescription)"
                 warnings.append(message)
@@ -430,6 +430,13 @@ struct MuesliAudioTranscriptionPipeline {
 
     private static func hasMeaningfulSpeech(_ transcript: String) -> Bool {
         transcript.rangeOfCharacter(from: .alphanumerics) != nil
+    }
+
+    /// The summary reads the transcript through the speaker name layer. A fresh
+    /// transcription has no saved meeting yet, so it passes through unchanged.
+    static func summaryTranscript(_ transcript: String, meetingID: Int64?, store: DictationStore) -> String {
+        guard let meetingID else { return transcript }
+        return SpeakerNameSummaryInput.transcript(transcript, meetingID: meetingID, store: store)
     }
 
     static func rawTranscriptNotes(transcript: String, title: String, summaryRequested: Bool, warnings: [String]) -> String {

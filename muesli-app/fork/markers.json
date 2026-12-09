@@ -9,5 +9,7 @@
   "defer-forced-chunk-rotation-to-speech-end": "waiting for speech end",
   "meeting-chat-excerpt-cap-and-stop-words": "aan als bij dan dat de die dit",
   "meeting-custom-words": "custom words changed",
-  "dictionary-sort-filter-tags": "Search words and replacements"
+  "dictionary-sort-filter-tags": "Search words and replacements",
+  "speaker-identification": "Voice memory can only be changed manually in Settings.",
+  "people-page": "Name a voice from its speaker label in the meeting."
 }
