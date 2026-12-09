@@ -10,7 +10,7 @@ import Testing
 // capacity (under, at maximumVoices), embedding scale (unit, scaled by five), seconds (positive,
 // negative, non-finite), accessor index (known, unknown).
 // Adversarial rows: zero vector, empty vector, nan component, negative seconds, non-finite
-// seconds, wrong dimension after the first accepted embedding, a full group table. 10 tests.
+// seconds, wrong dimension after the first accepted embedding, a full group table.
 
 @Suite("Live speaker grouper")
 struct LiveSpeakerGrouperTests {
@@ -139,6 +139,21 @@ struct LiveSpeakerGrouperTests {
         #expect(weak == nil)
         #expect(grouper.voiceCount == 1)
         #expect(grouper.seconds(of: 0) == secondsBefore)
+
+        // The chunk opened a candidate, so two more in its direction confirm it where a fresh
+        // direction still needs three.
+        let joined = grouper.add(embedding: vector(cosine: 0.3, axis: 0, rest: 1), seconds: 2)
+        #expect(joined == nil)
+        let confirmed = grouper.add(embedding: vector(cosine: 0.3, axis: 0, rest: 1), seconds: 2)
+        #expect(confirmed == 1)
+        #expect(grouper.voiceCount == 2)
+        #expect(isClose(grouper.seconds(of: 1), 6))
+
+        let freshFirst = grouper.add(embedding: axis(2), seconds: 2)
+        let freshSecond = grouper.add(embedding: axis(2), seconds: 2)
+        #expect(freshFirst == nil)
+        #expect(freshSecond == nil)
+        #expect(grouper.voiceCount == 2)
     }
 
     @Test("degenerate embeddings and invalid seconds change nothing")

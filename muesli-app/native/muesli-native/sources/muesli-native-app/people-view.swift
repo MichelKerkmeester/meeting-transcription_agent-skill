@@ -48,7 +48,6 @@ struct PeopleView: View {
         .environment(\.muesliSettingDefinitions, presentationCatalog.definitions(for: controller))
         .task {
             await model.reload()
-            await model.loadCalibration(margin: appState.config.speakerMatchMargin)
         }
         .onChange(of: model.people) { _, _ in
             Task { await model.loadCalibration(margin: appState.config.speakerMatchMargin) }
@@ -92,7 +91,11 @@ struct PeopleView: View {
     private var peopleSection: some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
             SettingsSectionHeading(title: "Voices")
-            if !model.hasLoaded {
+            // A read that failed has no people to show, so the error note below carries that state
+            // instead of an empty-state text that would read as a real answer.
+            if !model.hasLoaded && model.loadFailed {
+                EmptyView()
+            } else if !model.hasLoaded {
                 ProgressView()
                     .controlSize(.small)
             } else if model.people.isEmpty {
@@ -116,7 +119,7 @@ struct PeopleView: View {
             VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
                 SettingsSectionHeading(title: "Unnamed voices")
                 SettingsNote("Name a voice from its speaker label in the meeting.")
-                if model.unnamedVoices.count >= PeopleViewModel.unnamedVoiceLimit {
+                if model.unnamedTruncated {
                     SettingsNote("Showing the \(PeopleViewModel.unnamedVoiceLimit) most recent.")
                 }
                 card {

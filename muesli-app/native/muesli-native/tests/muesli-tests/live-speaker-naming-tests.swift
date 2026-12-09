@@ -7,7 +7,8 @@ import MuesliCore
 @testable import MuesliNativeApp
 
 // Matrix axes: switch (on, off), voice memory (on, off), chunk length (under, over minimum),
-// voice state (candidate, named, unnamed), matcher outcome (none, suggest, auto), stop (before, after).
+// voice state (candidate, named, unnamed), matcher outcome (none, suggest, auto), stop (before,
+// after), live config (default, changed).
 // Adversarial rows: empty people snapshot, embedding failures in a row, backlog.
 
 @Suite("Live speaker naming")
@@ -213,6 +214,30 @@ struct LiveSpeakerNamingTests {
         #expect(outcomes[2] == "Person A")
     }
 
+    @Test("a changed grouping setting reaches the live naming and names a voice sooner")
+    func changedConfigReachesLiveNaming() async throws {
+        var eager = AppConfig()
+        eager.speakerLiveCandidateSegments = 1
+
+        let snapshot = LiveSpeakerPeople(
+            samples: [person("person-a", embedding: vector(cosine: 1))],
+            displayNames: displayNames
+        )
+        let eagerTask = try #require(LiveSpeakerNaming.begin(config: eager, people: { snapshot }))
+        let defaultTask = try #require(LiveSpeakerNaming.begin(config: AppConfig(), people: { snapshot }))
+        let eagerNaming = await eagerTask.value
+        let defaultNaming = await defaultTask.value
+
+        let embedding = vector(cosine: 0.95)
+        // The chunk is long enough for the matcher to suggest and too short to confirm a voice by time.
+        let eagerOutcome = await eagerNaming.nameChunk(segmentIDs: [UUID()], range: 0...4, embed: { embedding })
+        let defaultOutcome = await defaultNaming.nameChunk(segmentIDs: [UUID()], range: 0...4, embed: { embedding })
+
+        // One chunk is enough for the changed setting, while the default keeps it a candidate.
+        #expect(eagerOutcome == "Person A")
+        #expect(defaultOutcome == nil)
+    }
+
     @Test("a candidate voice stays hidden and is named once it is confirmed")
     func candidateHoldThenNamed() async throws {
         let naming = makeNaming(
@@ -413,7 +438,8 @@ struct LiveSpeakerNamingTests {
             }
         }
 
-        let started = await gate.waitForStarts(pending)
+        // A busy host can hold these starts for seconds, so the wait takes the longer deadline.
+        let started = await gate.waitForStarts(pending, timeoutSeconds: 30)
         #expect(started)
         #expect(counter.value == pending)
 

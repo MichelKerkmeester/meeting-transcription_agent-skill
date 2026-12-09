@@ -193,6 +193,16 @@ readonly TEST_FILTERS=(
   SpeakerChatExportThreadTests
   SpeakerReviewFixStoreTests
   SpeakerReviewFixViewTests
+  SpeakerMergeConfirmUndoTests
+  SpeakerSampleRemovalAtomicTests
+  SpeakerResumeEmptyNotesTests
+  SpeakerViewWiringTests
+  SpeakerDetailWiringTests
+  SpeakerStoreRuleTests
+  SpeakerNamingRuleTests
+  SpeakerPeoplePageTests
+  SpeakerMeetingViewTests
+  SpeakerBackfillWriteTests
   SpeakerPlaybackExportTests
 )
 

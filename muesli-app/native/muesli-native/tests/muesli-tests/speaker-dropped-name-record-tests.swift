@@ -230,6 +230,12 @@ struct SpeakerDroppedNameRecordTests {
     func retranscriptionRecordsDroppedName() throws {
         let meeting = try makeDroppedNameMeeting()
 
+        // Only a pass that rebuilt the rows from the new prints reaches this record,
+        // so the saved rows show the old system print is gone rather than kept.
+        let stored = try meeting.store.speakerVoiceprints(meetingID: meeting.meetingID)
+        #expect(stored.map(\.speakerLabel).sorted() == ["Speaker 1", "Speaker 2"])
+        #expect(stored.allSatisfy { $0.route == .mixed })
+
         let dropped = try #require(
             droppedPersonIDs(in: meeting.store, meetingID: meeting.meetingID)
         )

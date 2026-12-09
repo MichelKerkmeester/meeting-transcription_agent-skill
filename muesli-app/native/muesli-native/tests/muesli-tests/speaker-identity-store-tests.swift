@@ -390,21 +390,29 @@ struct SpeakerIdentityStoreTests {
             name: "Person B",
             email: "shared-contact-key"
         )
-        try store.addSpeakerRejection(meetingID: firstID, route: .system, label: "Speaker 1", personID: target)
+        // The merge journals only the rejections it copies, so the undo takes those
+        // back and keeps both the target's own label and the one both people reject.
         try store.addSpeakerRejection(meetingID: firstID, route: .system, label: "Speaker 1", personID: source)
         try store.addSpeakerRejection(meetingID: firstID, route: .system, label: "Speaker 2", personID: source)
+        try store.addSpeakerRejection(meetingID: firstID, route: .system, label: "Speaker 3", personID: target)
+        try store.addSpeakerRejection(meetingID: firstID, route: .system, label: "Speaker 4", personID: source)
+        try store.addSpeakerRejection(meetingID: firstID, route: .system, label: "Speaker 4", personID: target)
 
         try store.mergeMeetingPeople(targetID: target, sourceID: source)
 
         let merged = try store.speakerRejections(meetingID: firstID)
         #expect(merged["Speaker 1"] == Set([target, source]))
         #expect(merged["Speaker 2"] == Set([target, source]))
+        #expect(merged["Speaker 3"] == Set([target]))
+        #expect(merged["Speaker 4"] == Set([target, source]))
 
         try store.undoMeetingPeopleMerge(id: try #require(store.meetingPeopleMergeHistory().first?.id))
 
         let restored = try store.speakerRejections(meetingID: firstID)
-        #expect(restored["Speaker 1"] == Set([target, source]))
+        #expect(restored["Speaker 1"] == Set([source]))
         #expect(restored["Speaker 2"] == Set([source]))
+        #expect(restored["Speaker 3"] == Set([target]))
+        #expect(restored["Speaker 4"] == Set([source, target]))
     }
 
     @Test("Opening the store again keeps one copy of each speaker table")

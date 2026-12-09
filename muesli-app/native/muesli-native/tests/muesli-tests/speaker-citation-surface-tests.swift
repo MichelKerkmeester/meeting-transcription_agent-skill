@@ -179,6 +179,27 @@ struct SpeakerCitationSurfaceTests {
         return passage.citation
     }
 
+    // A rename must never rewrite the excerpt saved with the citation, so the
+    // citation is saved once and read back from the chat store after the rename.
+    private func saveCitation(_ citation: MeetingChatCitation, in fixture: Fixture) throws {
+        let saved = try MeetingChatStore(databaseURL: fixture.url).finishTurn(
+            turnID: fixture.turn.id,
+            answer: "Synthetic answer [[\(citation.sourceKey)]]",
+            citations: [citation],
+            dependencies: []
+        )
+        try #require(saved)
+    }
+
+    private func storedCitation(_ sourceKey: String, in fixture: Fixture) throws -> MeetingChatCitation {
+        let stored = try #require(
+            try MeetingChatStore(databaseURL: fixture.url)
+                .turns(sessionID: fixture.session.id)
+                .first { $0.id == fixture.turn.id }
+        )
+        return try #require(stored.citations.first { $0.sourceKey == sourceKey })
+    }
+
     private func turnCiting(_ citation: MeetingChatCitation, in fixture: Fixture) -> MeetingChatTurn {
         var turn = fixture.turn
         turn.citations = [citation]
@@ -214,6 +235,7 @@ struct SpeakerCitationSurfaceTests {
         let fixture = try makeFixture()
         let citation = try await makeCitation(in: fixture)
         let storedExcerpt = citation.excerpt
+        try saveCitation(citation, in: fixture)
 
         let preview = sourcesPreview(for: citation, in: fixture)
         #expect(preview.contains("person-a: synthetic line one"))
@@ -225,7 +247,11 @@ struct SpeakerCitationSurfaceTests {
         #expect(renamed.contains("person-b: synthetic line one"))
         #expect(!renamed.contains("person-a"))
         #expect(storedExcerpt.contains("Speaker 1: synthetic line one"))
-        #expect(citation.excerpt == storedExcerpt)
+        // The excerpt kept beside the citation is what opening it searches for, so
+        // it is read back from the chat store after the rename.
+        let reloaded = try storedCitation(citation.sourceKey, in: fixture)
+        #expect(reloaded.excerpt == storedExcerpt)
+        #expect(reloaded.excerpt.contains("Speaker 1: synthetic line one"))
     }
 
     @Test("The sources list shows the stored label when the passage left the transcript")
@@ -246,6 +272,7 @@ struct SpeakerCitationSurfaceTests {
         let citation = try await makeCitation(in: fixture)
         let transcript = try currentTranscript(in: fixture)
         let storedExcerpt = citation.excerpt
+        try saveCitation(citation, in: fixture)
 
         let banner = SpeakerNameCitationText.excerpt(
             for: citation,
@@ -264,7 +291,11 @@ struct SpeakerCitationSurfaceTests {
         )
         #expect(renamed.contains("person-b: synthetic line one"))
         #expect(!renamed.contains("person-a"))
-        #expect(citation.excerpt == storedExcerpt)
+        // The excerpt kept beside the citation is what opening it searches for, so
+        // it is read back from the chat store after the rename.
+        let reloaded = try storedCitation(citation.sourceKey, in: fixture)
+        #expect(reloaded.excerpt == storedExcerpt)
+        #expect(reloaded.excerpt.contains("Speaker 1: synthetic line one"))
     }
 
     @Test("The banner shows the stored label when the passage left the transcript")
@@ -288,6 +319,7 @@ struct SpeakerCitationSurfaceTests {
         let fixture = try makeFixture()
         let citation = try await makeCitation(in: fixture)
         let storedExcerpt = citation.excerpt
+        try saveCitation(citation, in: fixture)
 
         let markdown = export(for: citation, in: fixture)
         #expect(markdown.contains("person-a: synthetic line one"))
@@ -298,7 +330,11 @@ struct SpeakerCitationSurfaceTests {
         let renamed = export(for: citation, in: fixture)
         #expect(renamed.contains("person-b: synthetic line one"))
         #expect(!renamed.contains("person-a"))
-        #expect(citation.excerpt == storedExcerpt)
+        // The excerpt kept beside the citation is what opening it searches for, so
+        // it is read back from the chat store after the rename.
+        let reloaded = try storedCitation(citation.sourceKey, in: fixture)
+        #expect(reloaded.excerpt == storedExcerpt)
+        #expect(reloaded.excerpt.contains("Speaker 1: synthetic line one"))
     }
 
     @Test("The export shows the stored label when the passage left the transcript")
@@ -342,7 +378,10 @@ struct SpeakerCitationSurfaceTests {
             ),
             export(for: citation, in: fixture),
         ]
+        // A blank surface would pass the scan below without showing anything cited,
+        // so every surface must carry the cited line under its applied name.
         for surface in surfaces {
+            #expect(surface.contains("person-a: synthetic line one"), "a citation surface lost the cited line")
             for marker in citationVoiceMarkers(of: stored) {
                 #expect(!surface.contains(marker.value), "a citation surface shows \(marker.label)")
             }

@@ -139,7 +139,8 @@ struct SpeakerResumeStopSummaryTests {
             removeRecordings(of: result)
 
             #expect(SpeakerResumeSummaryURLProtocol.recorded.count == 1)
-            #expect(!result.formattedNotes.isEmpty)
+            // Failure notes also carry the written notes, so only the summary text proves the request landed.
+            #expect(result.formattedNotes == "Synthetic notes")
         }
     }
 

@@ -217,7 +217,7 @@ enum AudioFileImportController {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                fputs("[import] diarization failed, using raw transcript: \(error)\n", stderr)
+                fputs("[import] diarization failed, using raw transcript: \(ContentPrivacy.shared.logDescription(error))\n", stderr)
             }
         }
 

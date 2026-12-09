@@ -52,7 +52,7 @@ struct PeopleSidebarOrderTests {
         #expect(DashboardTab(rawValue: "people") == .people)
         #expect(DashboardTab.allCases.contains(.people))
         #expect(DashboardTab.people.sidebarLabel == "People")
-        #expect(DashboardTab.people.sidebarIcon == "person.wave.2")
+        #expect(DashboardTab.people.sidebarIcon == "person.text.rectangle")
         #expect(NewFeature.sidebar(.people) == nil)
         #expect(DashboardTab.people.sidebarFeatureTourTarget == nil)
 

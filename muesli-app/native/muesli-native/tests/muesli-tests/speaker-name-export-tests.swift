@@ -72,7 +72,13 @@ struct SpeakerNameExportTests {
         for content in MeetingExportContent.allCases {
             let withEmptyMap = MeetingExporter.buildMarkdown(meeting: meeting, content: content, speakerNames: [:])
             let withoutNames = MeetingExporter.buildMarkdown(meeting: meeting, content: content)
+            // The same call with one name gives a different document, so the two
+            // empty forms above are compared against something that can differ.
+            let withNames = MeetingExporter.buildMarkdown(meeting: meeting, content: content, speakerNames: speakerNames)
             #expect(withEmptyMap == withoutNames)
+            #expect(withNames != withEmptyMap)
+            #expect(withNames != withoutNames)
+            #expect(withNames.contains("[00:00:10] Person A: synthetic answer"))
             // Two calls made from the same defaults can never disagree, so the stored
             // transcript is what shows an empty map left every label alone.
             let body = MeetingExportBranding.removingFooter(from: withEmptyMap)

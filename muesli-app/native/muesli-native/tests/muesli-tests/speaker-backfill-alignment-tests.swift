@@ -74,13 +74,16 @@ struct SpeakerBackfillAlignmentTests {
 
     @Test("an even split between two labels maps nothing")
     func evenSplitMapsNothing() {
+        // The share floor stays under the half this speaker holds, so only the
+        // even split itself can keep the label off.
         let result = aligned(
             segments: [(speakerID: "a", start: 5, end: 15)],
             lines: [
                 (label: "Speaker 1", start: 0),
                 (label: "Speaker 2", start: 10),
             ],
-            endingAt: 20
+            endingAt: 20,
+            minimumShare: 0.4
         )
         #expect(result == [:])
     }
@@ -97,6 +100,22 @@ struct SpeakerBackfillAlignmentTests {
             minimumShare: 0.6
         )
         #expect(result == [:])
+    }
+
+    @Test("a share exactly at the minimum maps")
+    func shareAtMinimumMaps() {
+        // The leading label covers exactly half of the speech, the floor itself.
+        let result = aligned(
+            segments: [(speakerID: "a", start: 0, end: 8)],
+            lines: [
+                (label: "Speaker 1", start: 0),
+                (label: "Speaker 2", start: 4),
+                (label: "Speaker 3", start: 6),
+            ],
+            endingAt: 8,
+            minimumShare: 0.5
+        )
+        #expect(result == ["a": "Speaker 1"])
     }
 
     @Test("a reserved label never maps and still counts in the share")
@@ -129,6 +148,32 @@ struct SpeakerBackfillAlignmentTests {
             segments: [(speakerID: "a", start: 0, end: 1.5)],
             lines: [(label: "Speaker 1", start: 0)],
             endingAt: 10
+        )
+        #expect(result == [:])
+    }
+
+    @Test("speech exactly at the minimum duration maps")
+    func speechAtMinimumSecondsMaps() {
+        // Three seconds of speech is the floor the review aligns at, and the
+        // single label covers all of it.
+        let result = aligned(
+            segments: [(speakerID: "a", start: 0, end: 3)],
+            lines: [(label: "Speaker 1", start: 0)],
+            endingAt: 5,
+            minimumSeconds: 3
+        )
+        #expect(result == ["a": "Speaker 1"])
+    }
+
+    @Test("speech under the production floor maps nothing")
+    func speechUnderProductionFloorMapsNothing() {
+        // The review aligns at a three second floor, so this stretch of speech
+        // stays unassigned.
+        let result = aligned(
+            segments: [(speakerID: "a", start: 0, end: 2.5)],
+            lines: [(label: "Speaker 1", start: 0)],
+            endingAt: 5,
+            minimumSeconds: 3
         )
         #expect(result == [:])
     }

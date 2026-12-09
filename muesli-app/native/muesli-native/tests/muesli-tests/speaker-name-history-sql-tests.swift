@@ -30,14 +30,9 @@ struct SpeakerNameHistorySQLTests {
     [10:00:09] Others: synthetic reply
     """
 
-    // Reading a voice table through the history SQL tool would expose stored vectors.
-    private let voiceQueries = [
-        "SELECT * FROM meeting_speaker_voiceprints",
-        "SELECT embedding FROM meeting_speaker_voiceprints",
-        "SELECT * FROM source.meeting_speaker_voiceprints",
-        "SELECT * FROM meeting_speaker_assignments",
-        "SELECT * FROM meeting_people",
-    ]
+    // The history SQL tool only creates the tables it lists, so a voice table has
+    // no table to be read from.
+    private let voiceTables = ["meeting_speaker_voiceprints", "meeting_speaker_assignments", "meeting_people"]
 
     private func makeFixture() throws -> Fixture {
         let url = FileManager.default.temporaryDirectory
@@ -169,16 +164,42 @@ struct SpeakerNameHistorySQLTests {
             )
         ])
 
-        for query in voiceQueries {
-            let rejected = try await fixture.tools.execute(.sql(query), evidence: fixture.evidence)
-            let output = rejected.documentOutput ?? ""
-            #expect(output.contains("query_error"), "\(query) must be rejected")
-            #expect(!output.contains("\"rows\""), "\(query) must return no rows")
+        for table in voiceTables {
+            #expect(!ChatHistorySQL.tables.contains(table), "\(table) is readable through history SQL")
+        }
+
+        // The tool builds only the tables it lists and refuses every other read, so
+        // a bare table name and a source-qualified name must both be turned away.
+        for table in voiceTables {
+            for query in ["SELECT * FROM \(table)", "SELECT * FROM source.\(table)"] {
+                let refusal = try await fixture.tools.execute(.sql(query), evidence: fixture.evidence)
+                let output = refusal.documentOutput ?? ""
+                let payload = try #require(
+                    try JSONSerialization.jsonObject(with: Data(output.utf8)) as? [String: Any]
+                )
+                let error = payload["query_error"] as? String
+                #expect(error?.isEmpty == false, "\(query) must be refused")
+                #expect(payload["rows"] == nil, "\(query) returned rows")
+            }
+        }
+
+        // Every projection the tool creates holds the same seven text columns, so
+        // no query has a voice column to select.
+        let textColumns = ["id", "parent_id", "date", "app", "title", "text", "duration_seconds"]
+        for table in ChatHistorySQL.tables {
+            let probe = try await fixture.tools.execute(.sql("SELECT * FROM \(table) LIMIT 0"), evidence: fixture.evidence)
+            let output = probe.documentOutput ?? ""
+            #expect(!output.contains("query_error"), "\(table) must be readable")
+            let payload = try #require(
+                try JSONSerialization.jsonObject(with: Data(output.utf8)) as? [String: Any]
+            )
+            let columns = try #require(payload["columns"] as? [String])
+            #expect(columns == textColumns, "\(table) carries a column beyond the text projection")
         }
 
         let meetings = try await fixture.tools.execute(.sql("SELECT * FROM meetings"), evidence: fixture.evidence)
         let output = meetings.documentOutput ?? ""
-        // Check markers on this output only: a rejected query may echo its table name.
+        // Check markers on this output only: it is the query that returns row text.
         #expect(!output.contains("query_error"))
         #expect(output.contains("Person A: synthetic line one"))
         for marker in markers(for: vector) {

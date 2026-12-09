@@ -113,6 +113,8 @@ final class MeetingDroppedSpeakerNamesModel {
     /// Hands one dropped person a label of the current transcript, through the same write the
     /// speaker rows use, so one assignment covers both lists. A names model of another meeting
     /// is never written through, so a switch between meetings cannot name a label elsewhere.
+    /// A person another list named while this one was stale is gone after the reload, so one
+    /// person never collects a second label.
     func reassign(
         personID: String,
         label: String,
@@ -120,6 +122,7 @@ final class MeetingDroppedSpeakerNamesModel {
     ) async {
         guard speakerNames.meetingID == meetingID else { return }
         await reload()
+        guard entries.contains(where: { $0.personID == personID }) else { return }
         guard offeredLabels(using: speakerNames).contains(label) else { return }
         await speakerNames.assign(label: label, personID: personID)
         await reload()

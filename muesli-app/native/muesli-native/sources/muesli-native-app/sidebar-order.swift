@@ -245,7 +245,7 @@ extension DashboardTab {
         case .vidshots: "viewfinder"
         case .meetings: "person.2"
         case .meetingChat: "bubble.left.and.bubble.right"
-        case .people: "person.wave.2"
+        case .people: "person.text.rectangle"
         case .insights: "chart.bar.xaxis"
         case .dictionary: "character.book.closed"
         case .models: "cpu"

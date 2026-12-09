@@ -61,6 +61,15 @@ struct PeopleViewModelTests {
         return values
     }
 
+    /// A print whose cosine with one basis direction equals `similarity`, so a person's
+    /// second meeting is close to the first without being a copy of it.
+    private func leaningVector(on index: Int, similarity: Float, spreadTo other: Int) -> [Float] {
+        var values = [Float](repeating: 0, count: SpeakerVoiceprintModel.dimension)
+        values[index] = similarity
+        values[other] = (1 - similarity * similarity).squareRoot()
+        return values
+    }
+
     private func voiceprint(
         meetingID: Int64,
         label: String,
@@ -359,26 +368,41 @@ struct PeopleViewModelTests {
     func calibrationReportsCountsWithoutNames() async throws {
         let store = try makeStore()
         let model = PeopleViewModel(databaseURL: store.resolvedDatabaseURL)
-        for title in ["Synthetic meeting 1", "Synthetic meeting 2"] {
-            try seedVoice(
-                person: "Person A",
-                identifier: "contact:a",
-                in: store,
-                meetingTitle: title,
-                labels: ["Speaker 1"],
-                embedding: basisVector(at: 0)
-            )
-        }
-        for title in ["Synthetic meeting 3", "Synthetic meeting 4"] {
-            try seedVoice(
-                person: "Person B",
-                identifier: "contact:b",
-                in: store,
-                meetingTitle: title,
-                labels: ["Speaker 1"],
-                embedding: basisVector(at: 9)
-            )
-        }
+        // A person's second meeting leans toward the first without repeating it, so the
+        // counts follow from how each held-out meeting scores against the other meetings.
+        let secondMeetingSimilarity: Float = 0.56
+        try seedVoice(
+            person: "Person A",
+            identifier: "contact:a",
+            in: store,
+            meetingTitle: "Synthetic meeting 1",
+            labels: ["Speaker 1"],
+            embedding: basisVector(at: 0)
+        )
+        try seedVoice(
+            person: "Person A",
+            identifier: "contact:a",
+            in: store,
+            meetingTitle: "Synthetic meeting 2",
+            labels: ["Speaker 1"],
+            embedding: leaningVector(on: 0, similarity: secondMeetingSimilarity, spreadTo: 1)
+        )
+        try seedVoice(
+            person: "Person B",
+            identifier: "contact:b",
+            in: store,
+            meetingTitle: "Synthetic meeting 3",
+            labels: ["Speaker 1"],
+            embedding: basisVector(at: 9)
+        )
+        try seedVoice(
+            person: "Person B",
+            identifier: "contact:b",
+            in: store,
+            meetingTitle: "Synthetic meeting 4",
+            labels: ["Speaker 1"],
+            embedding: leaningVector(on: 9, similarity: secondMeetingSimilarity, spreadTo: 10)
+        )
 
         await model.loadCalibration(margin: 0.05)
 
@@ -387,7 +411,19 @@ struct PeopleViewModelTests {
         #expect(summary.meetingCount == 4)
         #expect(summary.rows.count == PeopleViewModel.calibrationSteps.count)
         #expect(summary.rows.allSatisfy { $0.total == 4 })
-        #expect(summary.rows.allSatisfy { $0.right == 4 })
+        #expect(summary.rows.allSatisfy { $0.wrong == 0 })
+        let looseRows = summary.rows.filter { $0.threshold <= secondMeetingSimilarity }
+        let strictRows = summary.rows.filter { $0.threshold >= 0.60 }
+        #expect(looseRows.count == 4)
+        #expect(strictRows.count == 4)
+        for row in looseRows {
+            #expect(row.right == 4)
+            #expect(row.unnamed == 0)
+        }
+        for row in strictRows {
+            #expect(row.right == 0)
+            #expect(row.unnamed == 4)
+        }
         let described = String(describing: model.calibration)
         #expect(!described.contains("Person A"))
         #expect(!described.contains("Person B"))

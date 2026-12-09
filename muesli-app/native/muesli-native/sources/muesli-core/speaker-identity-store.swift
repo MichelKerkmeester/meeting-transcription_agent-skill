@@ -138,7 +138,64 @@ public enum SpeakerNameChanges {
     public static func post() { NotificationCenter.default.post(name: didChange, object: nil) }
 }
 
-// MARK: - 4. SCHEMA
+// MARK: - 4. SPEAKER NAME TRANSACTION
+/// One connection and one transaction for a caller that removes a voice sample
+/// and then renames a label. The removal of the sample and the rename that
+/// follows must land together or not at all, so they cannot be two separate
+/// writes that a failure can tear apart.
+public struct SpeakerNameTransaction {
+    private let store: DictationStore
+    private let db: OpaquePointer?
+
+    fileprivate init(store: DictationStore, db: OpaquePointer?) {
+        self.store = store
+        self.db = db
+    }
+
+    public func deleteVoiceSample(id: Int64) throws {
+        try store.deleteVoiceSample(id: id, db: db)
+    }
+
+    public func forgetVoices(personID: String) throws {
+        try store.deleteVoiceRows(personID: personID, db: db)
+    }
+
+    public func meetingIDsWithAutomaticNames(personID: String) throws -> [Int64] {
+        try store.meetingIDsWithAutomaticNames(personID: personID, db: db)
+    }
+
+    public func speakerVoiceprints(meetingID: Int64) throws -> [SpeakerVoiceprint] {
+        try store.speakerVoiceprints(meetingID: meetingID, db: db)
+    }
+
+    public func speakerAssignments(meetingID: Int64) throws -> [SpeakerAssignment] {
+        try store.speakerAssignments(meetingID: meetingID, db: db)
+    }
+
+    public func speakerRejections(meetingID: Int64) throws -> [String: Set<String>] {
+        try store.speakerRejections(meetingID: meetingID, db: db)
+    }
+
+    public func personVoiceSamples(
+        minimumSeconds: Double
+    ) throws -> [SpeakerVoiceprintMatcher.PersonSamples] {
+        try store.personVoiceSamples(minimumSeconds: minimumSeconds, db: db)
+    }
+
+    public func upsertSpeakerAssignment(_ assignment: SpeakerAssignment) throws {
+        try store.writeSpeakerAssignment(assignment, db: db)
+    }
+
+    public func deleteSpeakerAssignment(
+        meetingID: Int64,
+        route: SpeakerAudioRoute,
+        label: String
+    ) throws {
+        try store.deleteSpeakerAssignment(meetingID: meetingID, route: route, label: label, db: db)
+    }
+}
+
+// MARK: - 5. SCHEMA
 /// Voice prints, per-label assignments, per-label rejections and the journal
 /// that lets a people merge be undone. A print is a vector blob so it can never
 /// be read back through the text-only SQL helpers.
@@ -235,11 +292,13 @@ extension DictationStore {
         }
     }
 
-    // MARK: - 5. VOICE PRINTS
+    // MARK: - 6. VOICE PRINTS
 
     /// A print captured again for the same label replaces the previous one,
-    /// because the fresh capture is the newer evidence for that voice. The row
-    /// keeps its id, so a merge journal and a sample id still find it.
+    /// because the fresh capture is the newer evidence for that voice. A print a
+    /// user confirmed is the teaching sample its name rests on, so only another
+    /// confirmed write may replace it. The row keeps its id, so a merge journal
+    /// and a sample id still find it.
     @discardableResult
     public func insertSpeakerVoiceprints(_ prints: [SpeakerVoiceprint]) throws -> Int {
         try withChatDatabase { db in
@@ -268,56 +327,70 @@ extension DictationStore {
 
     public func speakerVoiceprints(meetingID: Int64) throws -> [SpeakerVoiceprint] {
         try withChatDatabase { db in
-            try MeetingChatSQL.rows(
-                """
-                SELECT \(SpeakerColumns.voiceprints)
-                FROM meeting_speaker_voiceprints
-                WHERE meeting_id = ?
-                ORDER BY route, speaker_label
-                """,
-                [.integer(meetingID)],
-                db: db,
-                map: { speakerVoiceprintRow($0) }
-            )
+            try speakerVoiceprints(meetingID: meetingID, db: db)
         }
+    }
+
+    fileprivate func speakerVoiceprints(
+        meetingID: Int64,
+        db: OpaquePointer?
+    ) throws -> [SpeakerVoiceprint] {
+        try MeetingChatSQL.rows(
+            """
+            SELECT \(SpeakerColumns.voiceprints)
+            FROM meeting_speaker_voiceprints
+            WHERE meeting_id = ?
+            ORDER BY route, speaker_label
+            """,
+            [.integer(meetingID)],
+            db: db,
+            map: { speakerVoiceprintRow($0) }
+        )
     }
 
     /// Teaching samples only: a print counts once a user confirmed it for a
     /// person who still exists.
     public func personVoiceSamples(minimumSeconds: Double) throws -> [SpeakerVoiceprintMatcher.PersonSamples] {
         try withChatDatabase { db in
-            let rows = try MeetingChatSQL.rows(
-                """
-                SELECT v.person_id, v.embedding, v.model_key, v.speech_seconds
-                FROM meeting_speaker_voiceprints v
-                WHERE v.confirmed = 1
-                  AND v.person_id IS NOT NULL
-                  AND v.speech_seconds >= ?
-                  AND v.person_id IN (SELECT id FROM meeting_people)
-                ORDER BY v.person_id, v.id
-                """,
-                [.real(minimumSeconds)],
-                db: db
-            ) { statement -> (String, SpeakerVoiceprintMatcher.PersonSamples.Sample) in
-                (
-                    MeetingChatSQL.text(statement, 0),
-                    SpeakerVoiceprintMatcher.PersonSamples.Sample(
-                        embedding: speakerVector(statement, column: 1),
-                        modelKey: MeetingChatSQL.text(statement, 2),
-                        speechSeconds: sqlite3_column_double(statement, 3)
-                    )
+            try personVoiceSamples(minimumSeconds: minimumSeconds, db: db)
+        }
+    }
+
+    fileprivate func personVoiceSamples(
+        minimumSeconds: Double,
+        db: OpaquePointer?
+    ) throws -> [SpeakerVoiceprintMatcher.PersonSamples] {
+        let rows = try MeetingChatSQL.rows(
+            """
+            SELECT v.person_id, v.embedding, v.model_key, v.speech_seconds
+            FROM meeting_speaker_voiceprints v
+            WHERE v.confirmed = 1
+              AND v.person_id IS NOT NULL
+              AND v.speech_seconds >= ?
+              AND v.person_id IN (SELECT id FROM meeting_people)
+            ORDER BY v.person_id, v.id
+            """,
+            [.real(minimumSeconds)],
+            db: db
+        ) { statement -> (String, SpeakerVoiceprintMatcher.PersonSamples.Sample) in
+            (
+                MeetingChatSQL.text(statement, 0),
+                SpeakerVoiceprintMatcher.PersonSamples.Sample(
+                    embedding: speakerVector(statement, column: 1),
+                    modelKey: MeetingChatSQL.text(statement, 2),
+                    speechSeconds: sqlite3_column_double(statement, 3)
                 )
-            }
-            var order: [String] = []
-            var grouped: [String: [SpeakerVoiceprintMatcher.PersonSamples.Sample]] = [:]
-            for (personID, sample) in rows {
-                guard speakerHasUsableVector(sample.embedding) else { continue }
-                if grouped[personID] == nil { order.append(personID) }
-                grouped[personID, default: []].append(sample)
-            }
-            return order.map {
-                SpeakerVoiceprintMatcher.PersonSamples(personID: $0, samples: grouped[$0] ?? [])
-            }
+            )
+        }
+        var order: [String] = []
+        var grouped: [String: [SpeakerVoiceprintMatcher.PersonSamples.Sample]] = [:]
+        for (personID, sample) in rows {
+            guard speakerHasUsableVector(sample.embedding) else { continue }
+            if grouped[personID] == nil { order.append(personID) }
+            grouped[personID, default: []].append(sample)
+        }
+        return order.map {
+            SpeakerVoiceprintMatcher.PersonSamples(personID: $0, samples: grouped[$0] ?? [])
         }
     }
 
@@ -355,15 +428,19 @@ extension DictationStore {
 
     public func deleteVoiceSample(id: Int64) throws {
         try withChatDatabase { db in
-            try MeetingChatSQL.execute(
-                "DELETE FROM meeting_speaker_voiceprints WHERE id = ?",
-                [.integer(id)],
-                db: db
-            )
+            try deleteVoiceSample(id: id, db: db)
         }
     }
 
-    // MARK: - 6. ASSIGNMENTS AND REJECTIONS
+    fileprivate func deleteVoiceSample(id: Int64, db: OpaquePointer?) throws {
+        try MeetingChatSQL.execute(
+            "DELETE FROM meeting_speaker_voiceprints WHERE id = ?",
+            [.integer(id)],
+            db: db
+        )
+    }
+
+    // MARK: - 7. ASSIGNMENTS AND REJECTIONS
 
     /// An automatic write never changes a locked row, so a confirmed name stays
     /// until a user changes it.
@@ -376,50 +453,87 @@ extension DictationStore {
 
     public func speakerAssignments(meetingID: Int64) throws -> [SpeakerAssignment] {
         try withChatDatabase { db in
-            try MeetingChatSQL.rows(
-                """
-                SELECT \(SpeakerColumns.assignments)
-                FROM meeting_speaker_assignments
-                WHERE meeting_id = ?
-                ORDER BY route, speaker_label
-                """,
-                [.integer(meetingID)],
-                db: db,
-                map: { speakerAssignmentRow($0) }
-            )
+            try speakerAssignments(meetingID: meetingID, db: db)
         }
+    }
+
+    fileprivate func speakerAssignments(
+        meetingID: Int64,
+        db: OpaquePointer?
+    ) throws -> [SpeakerAssignment] {
+        try MeetingChatSQL.rows(
+            """
+            SELECT \(SpeakerColumns.assignments)
+            FROM meeting_speaker_assignments
+            WHERE meeting_id = ?
+            ORDER BY route, speaker_label
+            """,
+            [.integer(meetingID)],
+            db: db,
+            map: { speakerAssignmentRow($0) }
+        )
     }
 
     public func deleteSpeakerAssignment(meetingID: Int64, route: SpeakerAudioRoute, label: String) throws {
         try withChatDatabase { db in
-            try MeetingChatSQL.execute(
-                """
-                DELETE FROM meeting_speaker_assignments
-                WHERE meeting_id = ? AND route = ? AND speaker_label = ?
-                """,
-                [.integer(meetingID), .text(route.rawValue), .text(label)],
-                db: db
-            )
+            try deleteSpeakerAssignment(meetingID: meetingID, route: route, label: label, db: db)
         }
         SpeakerNameChanges.post()
+    }
+
+    fileprivate func deleteSpeakerAssignment(
+        meetingID: Int64,
+        route: SpeakerAudioRoute,
+        label: String,
+        db: OpaquePointer?
+    ) throws {
+        try MeetingChatSQL.execute(
+            """
+            DELETE FROM meeting_speaker_assignments
+            WHERE meeting_id = ? AND route = ? AND speaker_label = ?
+            """,
+            [.integer(meetingID), .text(route.rawValue), .text(label)],
+            db: db
+        )
+    }
+
+    /// One transaction turns several name changes into one commit, so a caller
+    /// that removes a voice sample and then renames a label leaves no half-done
+    /// state behind. The change notification arrives only once the commit has
+    /// succeeded.
+    public func speakerNameTransaction<T>(_ body: (SpeakerNameTransaction) throws -> T) throws -> T {
+        let result = try withChatDatabase { db in
+            try MeetingChatSQL.transaction(db: db) {
+                try body(SpeakerNameTransaction(store: self, db: db))
+            }
+        }
+        SpeakerNameChanges.post()
+        return result
     }
 
     /// Meetings where the voice matcher, not a user, named this person. Only these
     /// can lose or change a name when one of the person's samples goes away.
     public func meetingIDsWithAutomaticNames(personID: String) throws -> [Int64] {
         try withChatDatabase { db in
-            try MeetingChatSQL.rows(
-                """
-                SELECT DISTINCT meeting_id
-                FROM meeting_speaker_assignments
-                WHERE person_id = ? AND locked = 0 AND source = 'voice'
-                ORDER BY meeting_id
-                """,
-                [.text(personID)],
-                db: db,
-                map: { sqlite3_column_int64($0, 0) }
-            )
+            try meetingIDsWithAutomaticNames(personID: personID, db: db)
         }
+    }
+
+    fileprivate func meetingIDsWithAutomaticNames(
+        personID: String,
+        db: OpaquePointer?
+    ) throws -> [Int64] {
+        try MeetingChatSQL.rows(
+            """
+            SELECT DISTINCT meeting_id
+            FROM meeting_speaker_assignments
+            WHERE person_id = ? AND locked = 0 AND source = 'voice'
+            ORDER BY meeting_id
+            """,
+            [.text(personID)],
+            db: db,
+            map: { sqlite3_column_int64($0, 0) }
+        )
     }
 
     public func addSpeakerRejection(
@@ -447,30 +561,88 @@ extension DictationStore {
         }
     }
 
-    public func speakerRejections(meetingID: Int64) throws -> [String: Set<String>] {
+    /// A rejection holds the matcher back only while it stands, so removing one
+    /// deletes just that row and leaves prints and names alone.
+    public func removeSpeakerRejection(
+        meetingID: Int64,
+        route: SpeakerAudioRoute,
+        label: String,
+        personID: String
+    ) throws {
         try withChatDatabase { db in
-            let rows = try MeetingChatSQL.rows(
-                """
-                SELECT speaker_label, person_id
-                FROM meeting_speaker_rejections
-                WHERE meeting_id = ?
-                ORDER BY speaker_label, person_id
-                """,
-                [.integer(meetingID)],
-                db: db
-            ) { statement in
-                (MeetingChatSQL.text(statement, 0), MeetingChatSQL.text(statement, 1))
+            try MeetingChatSQL.transaction(db: db) {
+                try deleteSpeakerRejection(
+                    meetingID: meetingID,
+                    route: route,
+                    label: label,
+                    personID: personID,
+                    db: db
+                )
             }
-            var rejections: [String: Set<String>] = [:]
-            for (label, personID) in rows {
-                rejections[label, default: []].insert(personID)
-            }
-            return rejections
         }
     }
 
-    /// "Not this person" retracts the name, records the rejection and stops the
-    /// print teaching, all or nothing.
+    /// A merge journals the rejections it copied to the target so its undo can take them
+    /// back. Once the user removes such a copy, a later rejection of the same label is a
+    /// new decision, so the journal entry goes with the copy.
+    fileprivate func deleteSpeakerRejection(
+        meetingID: Int64,
+        route: SpeakerAudioRoute,
+        label: String,
+        personID: String,
+        db: OpaquePointer?
+    ) throws {
+        try MeetingChatSQL.execute(
+            """
+            DELETE FROM meeting_speaker_rejections
+            WHERE meeting_id = ? AND route = ? AND speaker_label = ? AND person_id = ?
+            """,
+            [.integer(meetingID), .text(route.rawValue), .text(label), .text(personID)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            """
+            DELETE FROM meeting_people_merge_speaker_rows
+            WHERE kind = 'rejection' AND row_key = ?
+              AND merge_id IN (SELECT id FROM meeting_people_merges WHERE target_id = ?)
+            """,
+            [.text("\(meetingID)|\(route.rawValue)|\(label)"), .text(personID)],
+            db: db
+        )
+    }
+
+    public func speakerRejections(meetingID: Int64) throws -> [String: Set<String>] {
+        try withChatDatabase { db in
+            try speakerRejections(meetingID: meetingID, db: db)
+        }
+    }
+
+    fileprivate func speakerRejections(
+        meetingID: Int64,
+        db: OpaquePointer?
+    ) throws -> [String: Set<String>] {
+        let rows = try MeetingChatSQL.rows(
+            """
+            SELECT speaker_label, person_id
+            FROM meeting_speaker_rejections
+            WHERE meeting_id = ?
+            ORDER BY speaker_label, person_id
+            """,
+            [.integer(meetingID)],
+            db: db
+        ) { statement in
+            (MeetingChatSQL.text(statement, 0), MeetingChatSQL.text(statement, 1))
+        }
+        var rejections: [String: Set<String>] = [:]
+        for (label, personID) in rows {
+            rejections[label, default: []].insert(personID)
+        }
+        return rejections
+    }
+
+    /// "Not this person" retracts that person's name on every route, records the
+    /// rejection against the route the user gave, and stops the print teaching,
+    /// all or nothing.
     public func rejectSpeaker(meetingID: Int64, route: SpeakerAudioRoute, label: String, personID: String) throws {
         try withChatDatabase { db in
             try MeetingChatSQL.transaction(db: db) {
@@ -492,19 +664,19 @@ extension DictationStore {
                 try MeetingChatSQL.execute(
                     """
                     DELETE FROM meeting_speaker_assignments
-                    WHERE meeting_id = ? AND route = ? AND speaker_label = ? AND person_id = ?
+                    WHERE meeting_id = ? AND speaker_label = ? AND person_id = ?
                     """,
-                    [.integer(meetingID), .text(route.rawValue), .text(label), .text(personID)],
+                    [.integer(meetingID), .text(label), .text(personID)],
                     db: db
                 )
                 try MeetingChatSQL.execute(
                     """
                     UPDATE meeting_speaker_voiceprints
                     SET person_id = NULL, confirmed = 0
-                    WHERE meeting_id = ? AND route = ? AND speaker_label = ?
+                    WHERE meeting_id = ? AND speaker_label = ?
                       AND person_id = ? AND confirmed = 1
                     """,
-                    [.integer(meetingID), .text(route.rawValue), .text(label), .text(personID)],
+                    [.integer(meetingID), .text(label), .text(personID)],
                     db: db
                 )
             }
@@ -512,8 +684,9 @@ extension DictationStore {
         SpeakerNameChanges.post()
     }
 
-    /// Clearing a name also stops this label's own print teaching, so the next
-    /// match cannot put the name back from it.
+    /// A reader resolves a name by label rather than by route, so clearing covers
+    /// the whole label: its names go on every route and the label's own print
+    /// stops teaching, so the next match cannot put the name back from it.
     public func clearSpeakerName(meetingID: Int64, route: SpeakerAudioRoute, label: String) throws {
         try withChatDatabase { db in
             try MeetingChatSQL.transaction(db: db) {
@@ -521,23 +694,23 @@ extension DictationStore {
                     """
                     UPDATE meeting_speaker_voiceprints
                     SET person_id = NULL, confirmed = 0
-                    WHERE meeting_id = ? AND route = ? AND speaker_label = ? AND confirmed = 1
+                    WHERE meeting_id = ? AND speaker_label = ? AND confirmed = 1
                     """,
-                    [.integer(meetingID), .text(route.rawValue), .text(label)],
+                    [.integer(meetingID), .text(label)],
                     db: db
                 )
                 try MeetingChatSQL.execute(
                     """
                     DELETE FROM meeting_speaker_assignments
-                    WHERE meeting_id = ? AND route = ? AND speaker_label = ?
+                    WHERE meeting_id = ? AND speaker_label = ? AND (route = ? OR state = 'applied')
                     """,
-                    [.integer(meetingID), .text(route.rawValue), .text(label)],
+                    [.integer(meetingID), .text(label), .text(route.rawValue)],
                     db: db
                 )
             }
         }
         SpeakerNameChanges.post()
-}
+    }
 
     /// A confirmed name is a user decision, so it locks the label and becomes
     /// teaching evidence. Confirming a person also clears the rejection the
@@ -583,17 +756,37 @@ extension DictationStore {
                     [.text(personID), .integer(meetingID), .text(route.rawValue), .text(label)],
                     db: db
                 )
-                try MeetingChatSQL.execute(
-                    """
-                    DELETE FROM meeting_speaker_rejections
-                    WHERE meeting_id = ? AND route = ? AND speaker_label = ? AND person_id = ?
-                    """,
-                    [.integer(meetingID), .text(route.rawValue), .text(label), .text(personID)],
+                try deleteSpeakerRejection(
+                    meetingID: meetingID,
+                    route: route,
+                    label: label,
+                    personID: personID,
                     db: db
                 )
                 try MeetingChatSQL.execute(
                     "DELETE FROM meeting_speaker_dropped_names WHERE meeting_id = ? AND person_id = ?",
                     [.integer(meetingID), .text(personID)],
+                    db: db
+                )
+                // The user's latest word on a label outranks an earlier merge, so
+                // undoing that merge cannot take this name away again.
+                try MeetingChatSQL.execute(
+                    """
+                    DELETE FROM meeting_people_merge_speaker_rows
+                    WHERE kind = 'assignment' AND row_key = ?
+                    """,
+                    [.text("\(meetingID)|\(route.rawValue)|\(label)")],
+                    db: db
+                )
+                try MeetingChatSQL.execute(
+                    """
+                    DELETE FROM meeting_people_merge_speaker_rows
+                    WHERE kind = 'voiceprint'
+                      AND row_key IN (
+                        SELECT CAST(id AS TEXT) FROM meeting_speaker_voiceprints
+                        WHERE meeting_id = ? AND route = ? AND speaker_label = ?)
+                    """,
+                    [.integer(meetingID), .text(route.rawValue), .text(label)],
                     db: db
                 )
             }
@@ -638,32 +831,72 @@ extension DictationStore {
         }
     }
 
-    // MARK: - 7. PEOPLE AND NAMES
+    // MARK: - 8. PEOPLE AND NAMES
 
     /// Voices are personal data, so deleting a person removes every print and
     /// rejection collected for them. A name a user confirmed or locked stays,
-    /// because it is the user's choice and holds no voice data.
+    /// because it is the user's choice and holds no voice data. The merge journal
+    /// rows that point at a removed row go too, so an undo cannot address rows
+    /// that are gone.
     public func forgetVoices(personID: String) throws {
         try withChatDatabase { db in
             try MeetingChatSQL.transaction(db: db) {
-                for table in ["meeting_speaker_voiceprints", "meeting_speaker_rejections"] {
-                    try MeetingChatSQL.execute(
-                        "DELETE FROM \(table) WHERE person_id = ?",
-                        [.text(personID)],
-                        db: db
-                    )
-                }
-                try MeetingChatSQL.execute(
-                    """
-                    DELETE FROM meeting_speaker_assignments
-                    WHERE person_id = ? AND locked = 0 AND source = 'voice'
-                    """,
-                    [.text(personID)],
-                    db: db
-                )
+                try deleteVoiceRows(personID: personID, db: db)
             }
         }
         SpeakerNameChanges.post()
+    }
+
+    /// Runs inside the caller's transaction, so the deletes land with the rest.
+    /// The journal rows that point at a row removed here are taken first, so an
+    /// undo cannot address a print or a name that is gone.
+    fileprivate func deleteVoiceRows(personID: String, db: OpaquePointer?) throws {
+        try MeetingChatSQL.execute(
+            """
+            DELETE FROM meeting_people_merge_speaker_rows
+            WHERE kind = 'voiceprint'
+              AND row_key IN (
+                  SELECT CAST(id AS TEXT) FROM meeting_speaker_voiceprints WHERE person_id = ?)
+            """,
+            [.text(personID)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            """
+            DELETE FROM meeting_people_merge_speaker_rows
+            WHERE kind = 'assignment'
+              AND row_key IN (
+                  SELECT CAST(meeting_id AS TEXT) || '|' || route || '|' || speaker_label
+                  FROM meeting_speaker_assignments
+                  WHERE person_id = ? AND locked = 0 AND source = 'voice')
+            """,
+            [.text(personID)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            """
+            DELETE FROM meeting_people_merge_speaker_rows
+            WHERE kind = 'rejection'
+              AND merge_id IN (SELECT id FROM meeting_people_merges WHERE target_id = ?)
+            """,
+            [.text(personID)],
+            db: db
+        )
+        for table in ["meeting_speaker_voiceprints", "meeting_speaker_rejections"] {
+            try MeetingChatSQL.execute(
+                "DELETE FROM \(table) WHERE person_id = ?",
+                [.text(personID)],
+                db: db
+            )
+        }
+        try MeetingChatSQL.execute(
+            """
+            DELETE FROM meeting_speaker_assignments
+            WHERE person_id = ? AND locked = 0 AND source = 'voice'
+            """,
+            [.text(personID)],
+            db: db
+        )
     }
 
     public func peopleWithVoices() throws -> [(
@@ -722,7 +955,7 @@ extension DictationStore {
         }
     }
 
-    // MARK: - 8. MEETING LIFECYCLE AND MERGES
+    // MARK: - 9. MEETING LIFECYCLE AND MERGES
 
     /// Runs inside the caller's connection and transaction, so no begin or
     /// commit happens here.
@@ -744,9 +977,22 @@ extension DictationStore {
 
     /// One capture pass owns one batch, so discarding that pass discards its
     /// prints and the names it assigned.
-    public func deleteSpeakerRows(batchID: String) throws {
+    /// The rows of one batch and the rejections named with it go together or not at all.
+    public func deleteSpeakerRows(
+        batchID: String,
+        removing rejections: [(meetingID: Int64, rejection: SpeakerRejection)] = []
+    ) throws {
         try withChatDatabase { db in
             try MeetingChatSQL.transaction(db: db) {
+                for (meetingID, rejection) in rejections {
+                    try deleteSpeakerRejection(
+                        meetingID: meetingID,
+                        route: rejection.route,
+                        label: rejection.speakerLabel,
+                        personID: rejection.personID,
+                        db: db
+                    )
+                }
                 try MeetingChatSQL.execute(
                     "DELETE FROM meeting_speaker_voiceprints WHERE batch_id = ?",
                     [.text(batchID)],
@@ -914,9 +1160,10 @@ extension DictationStore {
         }
     }
 
-    /// Removes the names and rejections of one meeting and keeps its prints. A name
-    /// the user confirmed is not lost silently: it is listed as not matched, so the
-    /// reader can place it again.
+    /// Removes the names of one meeting and keeps its prints and its rejections,
+    /// because each rejection is about a print that stays and a later match must
+    /// still respect it. A name the user confirmed is not lost silently: it is
+    /// listed as not matched, so the reader can place it again.
     public func clearSpeakerNames(meetingID: Int64) throws {
         try withChatDatabase { db in
             try MeetingChatSQL.transaction(db: db) {
@@ -933,11 +1180,6 @@ extension DictationStore {
                 )
                 try MeetingChatSQL.execute(
                     "DELETE FROM meeting_speaker_assignments WHERE meeting_id = ?",
-                    [.integer(meetingID)],
-                    db: db
-                )
-                try MeetingChatSQL.execute(
-                    "DELETE FROM meeting_speaker_rejections WHERE meeting_id = ?",
                     [.integer(meetingID)],
                     db: db
                 )
@@ -1146,13 +1388,17 @@ extension DictationStore {
             [.text(mergeID), .text(targetID)],
             db: db
         )
+        // Only the row the merge itself moved is removed, so an entry the target
+        // gained after the merge, with a later timestamp, survives the undo.
         try MeetingChatSQL.execute(
             """
             DELETE FROM meeting_speaker_dropped_names
             WHERE person_id = ?
-              AND meeting_id IN (
-                SELECT meeting_id FROM meeting_people_merge_dropped_names
-                WHERE merge_id = ? AND target_had_entry = 0)
+              AND EXISTS (
+                SELECT 1 FROM meeting_people_merge_dropped_names j
+                WHERE j.merge_id = ? AND j.target_had_entry = 0
+                  AND j.meeting_id = meeting_speaker_dropped_names.meeting_id
+                  AND j.created_at = meeting_speaker_dropped_names.created_at)
             """,
             [.text(targetID), .text(mergeID)],
             db: db
@@ -1169,7 +1415,7 @@ extension DictationStore {
         )
     }
 
-    // MARK: - 9. SQL HELPERS
+    // MARK: - 10. SQL HELPERS
 
     private func speakerVoiceprintRow(_ statement: OpaquePointer?) -> SpeakerVoiceprint {
         SpeakerVoiceprint(
@@ -1208,10 +1454,13 @@ extension DictationStore {
     private func writeSpeakerVoiceprints(_ prints: [SpeakerVoiceprint], db: OpaquePointer?) throws -> Int {
         let usable = prints.filter { speakerHasUsableVector($0.embedding) }
         guard !usable.isEmpty else { return 0 }
+        var written = 0
         for voiceprint in usable {
             try writeSpeakerVoiceprint(voiceprint, db: db)
+            // A refused overwrite of a confirmed print changes no row.
+            written += Int(sqlite3_changes(db))
         }
-        return usable.count
+        return written
     }
 
     private func writeSpeakerVoiceprint(_ voiceprint: SpeakerVoiceprint, db: OpaquePointer?) throws {
@@ -1233,6 +1482,7 @@ extension DictationStore {
               sample_end = excluded.sample_end,
               batch_id = excluded.batch_id,
               created_at = excluded.created_at
+            WHERE meeting_speaker_voiceprints.confirmed = 0 OR excluded.confirmed = 1
             """,
             [
                 .integer(voiceprint.meetingID),
@@ -1254,7 +1504,7 @@ extension DictationStore {
         )
     }
 
-    private func writeSpeakerAssignment(_ assignment: SpeakerAssignment, db: OpaquePointer?) throws {
+    fileprivate func writeSpeakerAssignment(_ assignment: SpeakerAssignment, db: OpaquePointer?) throws {
         let now = Date().timeIntervalSince1970
         try writeSpeakerRow(
             """

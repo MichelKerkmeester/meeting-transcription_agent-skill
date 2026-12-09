@@ -116,7 +116,9 @@ final class SpeakerBackfillService {
     ) -> [(label: String, start: Double)] {
         let offset = secondsOfDay(timelineStart, in: timeZone)
         var lines: [(label: String, start: Double)] = []
-        for rawLine in transcript.split(separator: "\n", omittingEmptySubsequences: false) {
+        // Swift reads "\r\n" as one character, so a character split would read such a
+        // transcript as one line.
+        for rawLine in transcript.components(separatedBy: "\n") {
             let line = rawLine.trimmingCharacters(in: CharacterSet(charactersIn: "\r "))
             guard let stamped = stampedLine(line), let colon = stamped.rest.firstIndex(of: ":") else {
                 continue
@@ -291,8 +293,10 @@ final class SpeakerBackfillService {
                     )
                 )
             }
-            _ = try store.insertSpeakerVoiceprints(prints)
-
+            // A print never teaches, so every outcome of this meeting is known
+            // before its prints are stored.
+            var newAssignments: [SpeakerAssignment] = []
+            var newSuggestions: [SpeakerBackfillSuggestion] = []
             let fresh = prints
                 .filter { !takenLabels.contains($0.speakerLabel) }
                 .map { stored in
@@ -327,7 +331,7 @@ final class SpeakerBackfillService {
                         personID = matched
                         score = matchedScore
                     }
-                    try store.upsertSpeakerAssignment(
+                    newAssignments.append(
                         SpeakerAssignment(
                             meetingID: candidate.meetingID,
                             route: .mixed,
@@ -340,7 +344,7 @@ final class SpeakerBackfillService {
                             batchID: batchID
                         )
                     )
-                    report.suggestions.append(
+                    newSuggestions.append(
                         SpeakerBackfillSuggestion(
                             meetingID: candidate.meetingID,
                             meetingTitle: meeting.title,
@@ -354,6 +358,12 @@ final class SpeakerBackfillService {
                 }
             }
 
+            // One write stores the prints with the names they produced, so a
+            // failure cannot leave prints that no later pass offers again.
+            if !prints.isEmpty {
+                try store.insertSpeakerCapture(prints: prints, assignments: newAssignments)
+            }
+            report.suggestions.append(contentsOf: newSuggestions)
             report.reviewedMeetingIDs.append(candidate.meetingID)
         }
 
@@ -382,8 +392,8 @@ final class SpeakerBackfillService {
 
     /// Every row a review writes keeps its batch id, including a name the operator
     /// accepted during the review, so one delete removes the whole review.
-    func undo(batchID: String) throws {
-        try store.deleteSpeakerRows(batchID: batchID)
+    func undo(batchID: String, removing rejections: [(meetingID: Int64, rejection: SpeakerRejection)] = []) throws {
+        try store.deleteSpeakerRows(batchID: batchID, removing: rejections)
     }
 
     /// Cancels a run and removes its batch whatever state it is in. A run still going drops

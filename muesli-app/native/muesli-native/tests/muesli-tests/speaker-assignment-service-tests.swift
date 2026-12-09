@@ -333,7 +333,7 @@ struct SpeakerAssignmentServiceTests {
         let config = AppConfig()
         let service = SpeakerAssignmentService(store: store, config: { config })
         // Person A is taught the same vector as the label's print, so only the lock keeps Person B.
-        _ = try teach(
+        let personA = try teach(
             identifier: "contact:a",
             name: "Person A",
             embedding: basisVector(at: 0),
@@ -347,6 +347,14 @@ struct SpeakerAssignmentServiceTests {
             name: "Person B"
         )
         try insertPrint(in: store, meetingID: meetingID, embedding: basisVector(at: 0))
+        // A second label matches Person A too, so the pass has work to do beside the locked row.
+        try insertPrint(
+            in: store,
+            meetingID: meetingID,
+            label: "Speaker 2",
+            key: 2,
+            embedding: basisVector(at: 0)
+        )
         try service.assign(meetingID: meetingID, route: .system, label: "Speaker 1", personID: personB)
 
         try service.rerunMatcher(meetingID: meetingID)
@@ -357,6 +365,11 @@ struct SpeakerAssignmentServiceTests {
         #expect(assignment.source == .user)
         #expect(assignment.state == .applied)
         #expect(assignment.locked)
+        let named = try #require(assignments.first { $0.speakerLabel == "Speaker 2" })
+        #expect(named.personID == personA)
+        #expect(named.source == .voice)
+        #expect(named.state == .applied)
+        #expect(named.locked == false)
     }
 
     @Test("rerun never suggests a rejected person")
@@ -421,6 +434,10 @@ struct SpeakerAssignmentServiceTests {
         let suggested = try #require(suggestedRows.first { $0.speakerLabel == "Speaker 1" })
         #expect(suggested.state == .suggested)
         #expect(suggested.source == .voice)
+
+        // A suggested name stays out of the transcript, so the meeting resolves no display name.
+        let suggestedNames = try store.speakerDisplayNames(meetingID: suggestedMeetingID)
+        #expect(suggestedNames.isEmpty)
     }
 
     @Test("rerun removes a voice name whose sample was deleted")

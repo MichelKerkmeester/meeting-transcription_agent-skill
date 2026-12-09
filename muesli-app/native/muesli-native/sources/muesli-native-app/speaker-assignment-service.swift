@@ -72,12 +72,19 @@ final class SpeakerAssignmentService {
 
     /// Rebuilds the voice names of one meeting from the evidence that is current, keeping user names intact.
     func rerunMatcher(meetingID: Int64) throws {
-        let config = self.config()
-        guard config.speakerVoiceMemoryEnabled else { return }
+        guard config().speakerVoiceMemoryEnabled else { return }
+        try store.speakerNameTransaction { transaction in
+            try rerunMatcher(meetingID: meetingID, in: transaction)
+        }
+    }
 
-        let prints = try store.speakerVoiceprints(meetingID: meetingID)
-        let assignments = try store.speakerAssignments(meetingID: meetingID)
-        let rejections = try store.speakerRejections(meetingID: meetingID)
+    /// The caller already holds the name transaction, so every read and every write here belongs to it.
+    private func rerunMatcher(meetingID: Int64, in transaction: SpeakerNameTransaction) throws {
+        let config = self.config()
+
+        let prints = try transaction.speakerVoiceprints(meetingID: meetingID)
+        let assignments = try transaction.speakerAssignments(meetingID: meetingID)
+        let rejections = try transaction.speakerRejections(meetingID: meetingID)
 
         let lockedRows = assignments.filter { $0.locked }
         let lockedLabels = Set(lockedRows.map { $0.speakerLabel })
@@ -99,7 +106,7 @@ final class SpeakerAssignmentService {
         guard !candidates.isEmpty else { return }
 
         let thresholds = SpeakerIdentityCapture.thresholds(from: config)
-        let people = try store.personVoiceSamples(minimumSeconds: thresholds.minimumTeachSeconds)
+        let people = try transaction.personVoiceSamples(minimumSeconds: thresholds.minimumTeachSeconds)
             .filter { !lockedPeople.contains($0.personID) }
         let outcomes = SpeakerVoiceprintMatcher.match(
             candidates: candidates,
@@ -119,7 +126,8 @@ final class SpeakerAssignmentService {
                     candidate: candidate,
                     personID: personID,
                     score: score,
-                    state: .applied
+                    state: .applied,
+                    in: transaction
                 )
             case .suggest(let personID, let score):
                 try write(
@@ -127,30 +135,45 @@ final class SpeakerAssignmentService {
                     candidate: candidate,
                     personID: personID,
                     score: score,
-                    state: .suggested
+                    state: .suggested,
+                    in: transaction
                 )
             case .none:
-                try retract(meetingID: meetingID, candidate: candidate, assignments: assignments)
+                try retract(
+                    meetingID: meetingID,
+                    candidate: candidate,
+                    assignments: assignments,
+                    in: transaction
+                )
             }
         }
     }
 
     /// Deleting a sample removes the evidence behind the person's automatic names,
-    /// so those names are rebuilt from what is left. Names a user set stay.
+    /// so those names are rebuilt from what is left. Names a user set stay. The
+    /// delete, the reruns and the cleanup share one transaction, so a failure
+    /// leaves the samples and the names as they were.
     func removeVoiceSample(id: Int64, personID: String) throws {
-        try store.deleteVoiceSample(id: id)
-        let meetingIDs = try store.meetingIDsWithAutomaticNames(personID: personID)
-        try refreshAutomaticNames(meetingIDs: meetingIDs, personID: personID)
+        try store.speakerNameTransaction { transaction in
+            try transaction.deleteVoiceSample(id: id)
+            let meetingIDs = try transaction.meetingIDsWithAutomaticNames(personID: personID)
+            try refreshAutomaticNames(meetingIDs: meetingIDs, personID: personID, in: transaction)
+        }
     }
 
     /// The affected meetings are read first, because forgetting deletes the very
     /// rows that name the person. Their labels may then match another known voice.
+    /// The read, the forget and the reruns share one transaction, so a failure
+    /// leaves the samples and the names as they were.
     func forgetVoices(personID: String) throws {
-        let meetingIDs = try store.meetingIDsWithAutomaticNames(personID: personID)
-        try store.forgetVoices(personID: personID)
-        guard config().speakerVoiceMemoryEnabled else { return }
-        for meetingID in meetingIDs {
-            try rerunMatcher(meetingID: meetingID)
+        let memoryOn = config().speakerVoiceMemoryEnabled
+        try store.speakerNameTransaction { transaction in
+            let meetingIDs = try transaction.meetingIDsWithAutomaticNames(personID: personID)
+            try transaction.forgetVoices(personID: personID)
+            guard memoryOn else { return }
+            for meetingID in meetingIDs {
+                try rerunMatcher(meetingID: meetingID, in: transaction)
+            }
         }
     }
 
@@ -160,9 +183,10 @@ final class SpeakerAssignmentService {
         candidate: SpeakerVoiceprintMatcher.Candidate,
         personID: String,
         score: Float,
-        state: SpeakerAssignment.State
+        state: SpeakerAssignment.State,
+        in transaction: SpeakerNameTransaction
     ) throws {
-        try store.upsertSpeakerAssignment(
+        try transaction.upsertSpeakerAssignment(
             SpeakerAssignment(
                 meetingID: meetingID,
                 route: candidate.route,
@@ -181,7 +205,8 @@ final class SpeakerAssignmentService {
     private func retract(
         meetingID: Int64,
         candidate: SpeakerVoiceprintMatcher.Candidate,
-        assignments: [SpeakerAssignment]
+        assignments: [SpeakerAssignment],
+        in transaction: SpeakerNameTransaction
     ) throws {
         guard let existing = assignments.first(where: {
             $0.route == candidate.route && $0.speakerLabel == candidate.label
@@ -189,25 +214,37 @@ final class SpeakerAssignmentService {
             return
         }
         guard !existing.locked, existing.source == .voice else { return }
-        try store.deleteSpeakerAssignment(meetingID: meetingID, route: candidate.route, label: candidate.label)
+        try transaction.deleteSpeakerAssignment(
+            meetingID: meetingID,
+            route: candidate.route,
+            label: candidate.label
+        )
     }
 
     /// With voice memory off the matcher may not run, so the service cannot tell
     /// whether the remaining samples still carry a name and removes it.
-    private func refreshAutomaticNames(meetingIDs: [Int64], personID: String) throws {
+    private func refreshAutomaticNames(
+        meetingIDs: [Int64],
+        personID: String,
+        in transaction: SpeakerNameTransaction
+    ) throws {
         let memoryOn = config().speakerVoiceMemoryEnabled
         for meetingID in meetingIDs {
             if memoryOn {
-                try rerunMatcher(meetingID: meetingID)
+                try rerunMatcher(meetingID: meetingID, in: transaction)
             }
-            let printed = Set(try store.speakerVoiceprints(meetingID: meetingID).map {
+            let printed = Set(try transaction.speakerVoiceprints(meetingID: meetingID).map {
                 "\($0.route.rawValue)|\($0.speakerLabel)"
             })
-            for row in try store.speakerAssignments(meetingID: meetingID)
+            for row in try transaction.speakerAssignments(meetingID: meetingID)
             where !row.locked && row.source == .voice && row.personID == personID {
                 let hasPrint = printed.contains("\(row.route.rawValue)|\(row.speakerLabel)")
                 if !memoryOn || !hasPrint {
-                    try store.deleteSpeakerAssignment(meetingID: meetingID, route: row.route, label: row.speakerLabel)
+                    try transaction.deleteSpeakerAssignment(
+                        meetingID: meetingID,
+                        route: row.route,
+                        label: row.speakerLabel
+                    )
                 }
             }
         }

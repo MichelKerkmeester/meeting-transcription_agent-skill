@@ -105,6 +105,7 @@ public enum SpeakerVoiceprintMatcher {
     public static let reservedLabels: Set<String> = [
         "You",
         "Others",
+        "Local speaker",
         "Multiple speakers",
         "Unknown speaker",
     ]

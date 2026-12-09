@@ -162,10 +162,11 @@ struct SpeakerMergeDroppedUndoTests {
         let personB = try makePerson(in: store, meetingID: meetingID, name: "person-b")
         try recordDroppedNames([personA], meetingID: meetingID, store: store)
         try store.mergeMeetingPeople(targetID: personB, sourceID: personA)
+        // The merge journals the entry it moves, so this count is what the delete
+        // below has to take to zero.
+        #expect(try mergeJournalRowCount(in: store) == 1)
 
         try store.deleteMeeting(id: meetingID)
-        // The undo clears the journal itself, so only this count, taken while the
-        // merge is still undoable, shows that the delete removed the record.
         #expect(try mergeJournalRowCount(in: store) == 0)
 
         try undoLastMerge(in: store)

@@ -103,8 +103,13 @@ struct MeetingDetailView: View {
     let appState: AppState
     let onBack: (() -> Void)?
     let backLabel: String
+    /// Stands in for the read of the shown meeting's speaker names.
+    var speakerNamesLoader: MeetingSpeakerNamesLoader? = nil
+    /// Receives the markdown the notes pane is given.
+    var notesPaneProbe: (@MainActor (String) -> Void)? = nil
     @Environment(\.usesCompactQuickNotes) private var usesCompactQuickNotes
     @State private var showRecordingDetails = false
+    @State private var speakerNameChanges = 0
     @State private var hasNotesSelection = false
     private var isInProgress: Bool { meeting?.status == .recording || meeting?.status == .processing }
     @State private var isSummarizing = false
@@ -221,12 +226,26 @@ struct MeetingDetailView: View {
                 }
                 .task(id: MeetingSpeakerNamesModel.LoadKey(meetingID: meeting.id, transcript: meeting.rawTranscript)) {
                     // Switching meetings cancels this task, and a read that finishes late must not overwrite the new meeting's names.
-                    guard let names = await MeetingSpeakerNamesModel.loadedUnlessCancelled(meetingID: meeting.id, controller: controller) else { return }
+                    let changesBeforeRead = speakerNameChanges
+                    guard let names = await MeetingSpeakerNamesModel.loadedUnlessCancelled(meetingID: meeting.id, controller: controller, load: speakerNamesLoader) else { return }
                     speakerNames = names
                     let droppedNames = await MeetingDroppedSpeakerNamesModel.loaded(meetingID: meeting.id, transcript: meeting.rawTranscript, controller: controller)
                     if !Task.isCancelled {
                         droppedSpeakerNames = droppedNames
+                        // A change that arrived during the read found no model to reload.
+                        if speakerNameChanges != changesBeforeRead {
+                            await reloadSpeakerNames(for: meeting.id)
+                        }
                     }
+                }
+                // A rename elsewhere, a merge on the People page or an edit in another window changes the shown names.
+                .onReceive(NotificationCenter.default.publisher(for: SpeakerNameChanges.didChange)) { _ in
+                    speakerNameChanges += 1
+                    Task { await reloadSpeakerNames(for: meeting.id) }
+                }
+                .onReceive(NotificationCenter.default.publisher(for: .meetingParticipantsDidChange)) { _ in
+                    speakerNameChanges += 1
+                    Task { await reloadSpeakerNames(for: meeting.id) }
                 }
                 .onChange(of: appState.config.customMeetingTemplates) { _, _ in
                     syncPendingTemplateSelectionIfNeeded(for: meeting)
@@ -795,8 +814,10 @@ struct MeetingDetailView: View {
                         MeetingDroppedSpeakerNamesList(model: droppedSpeakerNames, speakerNames: speakerNames)
                     }
                 }
+                let notesMarkdown = Self.notesDisplayContent(for: meeting, citation: sourceTarget?.citation, speakerNames: speakerNames?.meetingID == meeting.id ? (speakerNames?.names ?? [:]) : [:])
+                let _ = notesPaneProbe?(notesMarkdown)
                 ZStack(alignment: .topLeading) {
-                    MeetingNotesView(markdown: Self.notesDisplayContent(for: meeting, citation: sourceTarget?.citation, speakerNames: speakerNames?.meetingID == meeting.id ? (speakerNames?.names ?? [:]) : [:]),
+                    MeetingNotesView(markdown: notesMarkdown,
                         highlightedRange: sourceTarget.flatMap { $0.showsTranscript || $0.citation.kind == .title ? nil : $0.locate(in: citationText(meeting, kind: $0.citation.kind)) },
                         footer: AnyView(RelatedMeetingsSection(meetingID: meeting.id, controller: controller)))
                         .opacity(documentMode == .notes ? 1 : 0)
@@ -2178,6 +2199,16 @@ struct MeetingDetailView: View {
             return
         }
         pendingTemplateID = controller.meetingTemplateSnapshot(for: meeting).id
+    }
+
+    // Reads both speaker name models again after a name or a person changes. Nothing here writes.
+    private func reloadSpeakerNames(for meetingID: Int64) async {
+        if let speakerNames, speakerNames.meetingID == meetingID {
+            await speakerNames.reload()
+        }
+        if let droppedSpeakerNames, droppedSpeakerNames.meetingID == meetingID {
+            await droppedSpeakerNames.reload()
+        }
     }
 
     private func syncLocalState(with meeting: MeetingRecord?) {

@@ -243,10 +243,20 @@ struct SpeakerIdentityPrivacyTests {
         let fixture = try makeFixture()
         let record = try #require(try fixture.store.meeting(id: fixture.meetingID))
 
+        // The summary reads its transcript through the naming input, so the prompt
+        // is checked with the names a real request carries.
+        let transcript = SpeakerNameSummaryInput.transcript(
+            record.rawTranscript,
+            meetingID: fixture.meetingID,
+            store: fixture.store
+        )
         let prompt = MeetingSummaryClient.summaryUserPrompt(
-            transcript: record.rawTranscript,
+            transcript: transcript,
             meetingTitle: record.title
         )
+        // Without the transcript line the absence checks below prove nothing.
+        #expect(prompt.contains("Synthetic line one"))
+        #expect(prompt.contains("person-a"))
         fixture.assertNoVoiceData(prompt, "summary prompt")
     }
 
@@ -268,5 +278,42 @@ struct SpeakerIdentityPrivacyTests {
 
         fixture.assertNoVoiceData(record.rawTranscript, "meeting transcript")
         #expect(record.rawTranscript.contains("Speaker 1"))
+
+        // A second name for the same label is a rename, so the save that follows
+        // it must still store the label and leave the name to the reader.
+        let renamedID = try makePerson(
+            in: fixture.store,
+            meetingID: fixture.meetingID,
+            identifier: "person-b",
+            name: "person-b"
+        )
+        try fixture.store.confirmSpeaker(
+            meetingID: fixture.meetingID,
+            route: .system,
+            label: "Speaker 1",
+            personID: renamedID
+        )
+        let names = try fixture.store.speakerDisplayNames(meetingID: fixture.meetingID)
+        #expect(names["Speaker 1"] == "person-b")
+
+        try fixture.store.updateMeetingTranscript(id: fixture.meetingID, rawTranscript: record.rawTranscript)
+        let resaved = try #require(try fixture.store.meeting(id: fixture.meetingID))
+        #expect(resaved.rawTranscript.contains("Speaker 1"))
+        #expect(!resaved.rawTranscript.contains("person-b"))
+        fixture.assertNoVoiceData(resaved.rawTranscript, "resaved meeting transcript")
+
+        try fixture.store.updateMeetingTranscriptAndSummary(
+            id: fixture.meetingID,
+            rawTranscript: record.rawTranscript,
+            formattedNotes: record.formattedNotes,
+            selectedTemplateID: "synthetic-template",
+            selectedTemplateName: "Synthetic Template",
+            selectedTemplateKind: .auto,
+            selectedTemplatePrompt: "Synthetic prompt"
+        )
+        let completed = try #require(try fixture.store.meeting(id: fixture.meetingID))
+        #expect(completed.rawTranscript.contains("Speaker 1"))
+        #expect(!completed.rawTranscript.contains("person-b"))
+        fixture.assertNoVoiceData(completed.rawTranscript, "completed meeting transcript")
     }
 }

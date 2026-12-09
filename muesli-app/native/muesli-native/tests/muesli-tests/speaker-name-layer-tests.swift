@@ -4,6 +4,7 @@
 import Foundation
 import MuesliCore
 import Testing
+@testable import MuesliNativeApp
 
 @Suite("Speaker name layer")
 struct SpeakerNameLayerTests {
@@ -11,6 +12,28 @@ struct SpeakerNameLayerTests {
     // Newline count stands in for line count, so a name that adds a break shows up.
     private func newlineCount(_ text: String) -> Int {
         text.filter { $0 == "\n" }.count
+    }
+
+    private func makeStore() throws -> DictationStore {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("muesli-speaker-name-layer-\(UUID().uuidString).db")
+        let store = DictationStore(databaseURL: url)
+        try store.migrateIfNeeded()
+        return store
+    }
+
+    private func makeMeeting(in store: DictationStore) throws -> Int64 {
+        let start = Date(timeIntervalSince1970: 1_775_000_000)
+        return try store.insertMeeting(
+            title: "Synthetic",
+            calendarEventID: nil,
+            startTime: start,
+            endTime: start.addingTimeInterval(120),
+            rawTranscript: "[10:00:01] Speaker 1: synthetic line",
+            formattedNotes: "",
+            micAudioPath: nil,
+            systemAudioPath: nil
+        )
     }
 
     @Test("A numbered speaker prefix resolves to the mapped name")
@@ -47,13 +70,29 @@ struct SpeakerNameLayerTests {
     }
 
     @Test("A reserved label stays even when the map names it")
-    func reservedLabelStays() {
+    func reservedLabelStays() throws {
         for label in ["You", "Others", "Multiple speakers", "Unknown speaker"] {
+            // A reserved label is no numbered speaker, so only the reserved set
+            // keeps a name off it.
+            #expect(SpeakerVoiceprintMatcher.reservedLabels.contains(label))
             let names = [label: "Person A"]
             let line = "[10:00:09] \(label): synthetic line"
             #expect(SpeakerNameLayer.resolve(transcript: line, names: names) == line)
             #expect(SpeakerNameLayer.displayName(for: label, names: names) == label)
         }
+
+        // The assignment path refuses a reserved label while it accepts a
+        // numbered one, so a reserved label can never carry a person.
+        let store = try makeStore()
+        let meetingID = try makeMeeting(in: store)
+        let service = SpeakerAssignmentService(store: store, config: { AppConfig() })
+        #expect(throws: SpeakerAssignmentError.reservedLabel) {
+            try service.assign(meetingID: meetingID, route: .system, label: "Others", personID: "person-a")
+        }
+        try service.assign(meetingID: meetingID, route: .system, label: "Speaker 1", personID: "person-a")
+        let saved = try store.speakerAssignments(meetingID: meetingID)
+        #expect(saved.contains { $0.speakerLabel == "Speaker 1" && $0.state == .applied })
+        #expect(!saved.contains { $0.speakerLabel == "Others" })
     }
 
     @Test("An unknown label stays")

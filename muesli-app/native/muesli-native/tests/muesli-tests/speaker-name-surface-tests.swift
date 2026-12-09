@@ -50,17 +50,19 @@ struct SpeakerNameSurfaceTests {
         in store: DictationStore,
         meetingID: Int64,
         identifier: String,
-        name: String
+        name: String,
+        email: String? = nil,
+        searchFor: String? = nil
     ) throws -> String {
         try store.attachMeetingParticipant(
             meetingID: meetingID,
             participant: MeetingParticipantDraft(
                 participantIdentifier: identifier,
                 displayName: name,
-                emailAddress: nil
+                emailAddress: email
             )
         )
-        let matches = try store.searchMeetingPeople(query: name)
+        let matches = try store.searchMeetingPeople(query: searchFor ?? name)
         return try #require(matches.first { $0.displayName == name }?.personID)
     }
 
@@ -216,6 +218,17 @@ struct SpeakerNameSurfaceTests {
         let store = try makeStore()
         let meetingID = try makeMeeting(in: store)
         let personA = try makePerson(in: store, meetingID: meetingID, identifier: "contact:a", name: "Person A")
+        // A contact saved without a name carries its address instead, so an
+        // address-shaped name is what a surface would show if the rule broke.
+        let address = "speakercontact" + String(UnicodeScalar(UInt8(64))) + "example.test"
+        let addressPerson = try makePerson(
+            in: store,
+            meetingID: meetingID,
+            identifier: "contact:b",
+            name: address,
+            email: address,
+            searchFor: "speakercontact"
+        )
 
         var vector = [Float](repeating: 0, count: SpeakerVoiceprintModel.dimension)
         vector[0] = 0.123456
@@ -245,6 +258,11 @@ struct SpeakerNameSurfaceTests {
         #expect(try store.speakerVoiceprints(meetingID: meetingID).count == 1)
 
         try store.confirmSpeaker(meetingID: meetingID, route: .system, label: "Speaker 1", personID: personA)
+        try store.confirmSpeaker(meetingID: meetingID, route: .system, label: "Speaker 2", personID: addressPerson)
+        // The absence check below only proves something once the address is the
+        // name the store really holds for that label.
+        let storedNames = try store.speakerDisplayNames(meetingID: meetingID)
+        #expect(storedNames["Speaker 2"] == address)
         let surfaces = try readSurfaces(store: store, meetingID: meetingID)
 
         let voiceTokens = [
@@ -258,6 +276,13 @@ struct SpeakerNameSurfaceTests {
             vectorBase64Prefix,
         ]
         for surface in textSurfaces(surfaces) {
+            // The absence checks below only mean something over text that
+            // carries the named transcript line in the first place.
+            #expect(
+                surface.text.contains("Person A: synthetic line one"),
+                "\(surface.surface) carries no named transcript line"
+            )
+            #expect(!surface.text.contains(address), "\(surface.surface) exposes an address")
             for token in voiceTokens {
                 #expect(!surface.text.contains(token), "\(surface.surface) exposes voice data")
             }

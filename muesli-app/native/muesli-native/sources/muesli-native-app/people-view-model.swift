@@ -78,11 +78,19 @@ final class PeopleViewModel {
 
     private(set) var people: [PersonWithVoice] = []
     private(set) var unnamedVoices: [UnnamedVoiceRow] = []
+    private(set) var unnamedTruncated = false
     private(set) var selectedPersonID: String?
     private(set) var samples: [PersonVoiceSample] = []
     private(set) var calibration: VoiceCalibrationSummary?
     private(set) var hasLoaded = false
+    private(set) var loadFailed = false
+    private(set) var hasLoadedSamples = false
+    private(set) var samplesFailed = false
     private(set) var errorMessage: String?
+
+    // Only the newest calibration run may assign its summary, so a slow earlier run cannot
+    // overwrite a fresher one and a forgotten voice is never described after it is gone.
+    private var calibrationRun = 0
 
     init(databaseURL: URL, config: @escaping @MainActor () -> AppConfig = { AppConfig() }) {
         self.databaseURL = databaseURL
@@ -103,7 +111,9 @@ final class PeopleViewModel {
     /// Re-reads the people and the voices nobody has named yet. A failed read keeps what is shown.
     func reload() async {
         let url = databaseURL
-        let limit = Self.unnamedVoiceLimit
+        // One row beyond the shown limit proves more voices follow, so the note appears only
+        // when rows are actually held back.
+        let fetchLimit = Self.unnamedVoiceLimit + 1
         // A voice print carries an embedding vector, so every read stays inside the detached
         // task: only these plain rows cross back, and no vector is kept on the model.
         do {
@@ -132,7 +142,7 @@ final class PeopleViewModel {
                 }
                 let unnamed = try store.unnamedVoiceprints()
                     .filter { $0.id != nil }
-                    .prefix(limit)
+                    .prefix(fetchLimit)
                     .compactMap { voiceprint -> UnnamedVoiceRow? in
                         guard let id = voiceprint.id else { return nil }
                         let entry = meetingEntry(voiceprint.meetingID)
@@ -147,28 +157,37 @@ final class PeopleViewModel {
                 return (people, unnamed)
             }.value
             people = loaded.0
-            unnamedVoices = loaded.1
+            unnamedVoices = Array(loaded.1.prefix(Self.unnamedVoiceLimit))
+            unnamedTruncated = loaded.1.count > Self.unnamedVoiceLimit
             errorMessage = nil
+            hasLoaded = true
+            loadFailed = false
             if let selectedPersonID, !people.contains(where: { $0.personID == selectedPersonID }) {
                 self.selectedPersonID = nil
                 samples = []
+                hasLoadedSamples = false
+                samplesFailed = false
             }
         } catch {
+            loadFailed = true
             errorMessage = "Voices could not be loaded."
         }
-        hasLoaded = true
     }
 
     /// Picks the person whose samples the page shows. A nil choice clears the detail list.
     func select(personID: String?) async {
         selectedPersonID = personID
         samples = []
+        hasLoadedSamples = false
+        samplesFailed = false
+        errorMessage = nil
         guard let personID else { return }
         await loadSamples(personID: personID)
     }
 
     private func loadSamples(personID: String) async {
         let url = databaseURL
+        errorMessage = nil
         do {
             let loaded = try await Task.detached(priority: .userInitiated) { () -> [PersonVoiceSample] in
                 let store = DictationStore(databaseURL: url)
@@ -204,7 +223,12 @@ final class PeopleViewModel {
             // A person picked while this read ran owns the list now, so the late answer is dropped.
             guard selectedPersonID == personID else { return }
             samples = loaded
+            hasLoadedSamples = true
+            samplesFailed = false
         } catch {
+            // A failure belongs to the person that was read, so a later choice keeps its own state.
+            guard selectedPersonID == personID else { return }
+            samplesFailed = true
             errorMessage = "Voice samples could not be loaded."
         }
     }
@@ -239,7 +263,9 @@ final class PeopleViewModel {
         }
     }
 
-    func forgetVoices(personID: String) async {
+    /// Forgets every stored sample of one person. The detail page stays open when the write fails.
+    @discardableResult
+    func forgetVoices(personID: String) async -> Bool {
         let url = databaseURL
         let config = self.config()
         var failure: String?
@@ -253,15 +279,21 @@ final class PeopleViewModel {
         } catch {
             failure = "That voice could not be forgotten."
         }
-        if selectedPersonID == personID {
+        if failure == nil, selectedPersonID == personID {
             selectedPersonID = nil
             samples = []
+            hasLoadedSamples = false
+            samplesFailed = false
         }
         await reload()
-        calibration = nil
         if let failure {
+            // Nothing was removed, so the summary still describes the stored samples.
             errorMessage = failure
+            return false
         }
+        calibration = nil
+        calibrationRun += 1
+        return true
     }
 
     func forgetAllVoices() async {
@@ -276,7 +308,10 @@ final class PeopleViewModel {
         }
         selectedPersonID = nil
         samples = []
+        hasLoadedSamples = false
+        samplesFailed = false
         calibration = nil
+        calibrationRun += 1
         await reload()
         if let failure {
             errorMessage = failure
@@ -285,36 +320,48 @@ final class PeopleViewModel {
 
     /// Replays the naming thresholds over every confirmed sample and keeps only the summary.
     func loadCalibration(margin: Double) async {
+        calibrationRun += 1
+        let run = calibrationRun
         let url = databaseURL
         let steps = Self.calibrationSteps
         let stepMargin = Float(margin)
+        // The replay must use the speech floors the live matcher uses, or a rate would describe
+        // a threshold that no meeting is ever named by.
+        let config = self.config()
         do {
             let summary = try await Task.detached(priority: .userInitiated) { () -> VoiceCalibrationSummary in
                 let store = DictationStore(databaseURL: url)
-                var tuples: [(meetingID: Int64, personID: String, embedding: [Float], modelKey: String)] = []
+                var samples: [SpeakerThresholdCalibration.Sample] = []
                 for person in try store.peopleWithVoices() {
                     for sample in try store.voiceSamples(personID: person.personID) {
-                        tuples.append((
-                            meetingID: sample.meetingID,
-                            personID: person.personID,
-                            embedding: sample.embedding,
-                            modelKey: sample.modelKey
-                        ))
+                        samples.append(
+                            SpeakerThresholdCalibration.Sample(
+                                meetingID: sample.meetingID,
+                                personID: person.personID,
+                                embedding: sample.embedding,
+                                modelKey: sample.modelKey,
+                                speechSeconds: sample.speechSeconds
+                            )
+                        )
                     }
                 }
                 let rows = SpeakerThresholdCalibration.leaveOneMeetingOut(
-                    samples: tuples,
+                    samples: samples,
                     steps: steps,
-                    margin: stepMargin
+                    margin: stepMargin,
+                    minimumSuggestSeconds: config.speakerMinimumSuggestSeconds,
+                    minimumTeachSeconds: config.speakerMinimumTeachSeconds
                 )
                 return VoiceCalibrationSummary(
-                    sampleCount: tuples.count,
-                    meetingCount: Set(tuples.map { $0.meetingID }).count,
+                    sampleCount: samples.count,
+                    meetingCount: Set(samples.map(\.meetingID)).count,
                     rows: rows
                 )
             }.value
+            guard run == calibrationRun else { return }
             calibration = summary
         } catch {
+            guard run == calibrationRun else { return }
             calibration = nil
             errorMessage = "Calibration could not be computed."
         }

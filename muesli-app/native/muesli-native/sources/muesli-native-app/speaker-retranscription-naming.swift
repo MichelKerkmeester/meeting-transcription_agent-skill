@@ -62,6 +62,15 @@ enum SpeakerRetranscriptionNaming {
                 batchID: batchID,
                 now: now
             )
+
+            // A pass with no usable voice, such as every line reading "Multiple
+            // speakers", has nothing to remap. Replacing the rows would delete every
+            // stored print, including the samples the user confirmed, so the names go
+            // and the prints stay. With voice memory off the plan removes the prints.
+            guard !newPrints.isEmpty || !config.speakerVoiceMemoryEnabled else {
+                return Prepared(summaryTranscript: transcript, step: .clearNames)
+            }
+
             let plan = SpeakerRetranscriptionRemap.plan(
                 meetingID: meetingID,
                 newPrints: newPrints,

@@ -74,7 +74,14 @@ enum SpeakerIdentityCapture {
 
     static func transcriptLabels(in transcript: String) -> Set<String> {
         var labels: Set<String> = []
-        for line in transcript.split(separator: "\n") {
+        // The separator is a string, as in SpeakerNameLayer.resolve: a carriage
+        // return and a newline read as one character, so a character split would
+        // treat a CRLF transcript as a single line.
+        for rawLine in transcript.components(separatedBy: "\n") {
+            var line = Substring(rawLine)
+            if line.last == "\r" {
+                line = line.dropLast()
+            }
             guard line.first == "[" else { continue }
             guard let bracket = line.firstIndex(of: "]") else { continue }
             let afterBracket = line[line.index(after: bracket)...]

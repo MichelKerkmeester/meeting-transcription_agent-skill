@@ -53,7 +53,8 @@ struct SpeakerSourcesRefreshTests {
             in: store,
             meetingID: teachingMeetingID,
             identifier: "contact:a",
-            name: "Person A"
+            name: "Person A",
+            emailAddress: "synthetic-key-a"
         )
         let meetingID = try store.insertMeeting(
             title: "Synthetic review",
@@ -88,32 +89,38 @@ struct SpeakerSourcesRefreshTests {
         )
     }
 
-    /// A merge needs two people who share one contact key.
+    /// A merge needs two people who share one contact key, so the caller picks the key.
     private func makePerson(
         in store: DictationStore,
         meetingID: Int64,
         identifier: String,
-        name: String
+        name: String,
+        emailAddress: String
     ) throws -> String {
         try store.attachMeetingParticipant(
             meetingID: meetingID,
             participant: MeetingParticipantDraft(
                 participantIdentifier: identifier,
                 displayName: name,
-                emailAddress: "shared-contact-key"
+                emailAddress: emailAddress
             )
         )
         let matches = try store.searchMeetingPeople(query: name)
         return try #require(matches.first { $0.displayName == name }?.personID)
     }
 
-    private func renamePerson(_ name: String, in fixture: Fixture) throws {
-        try fixture.store.attachMeetingParticipant(
+    /// The controller writes the new name and posts the change an open list listens for.
+    private func renamePerson(
+        _ name: String,
+        in fixture: Fixture,
+        via controller: MuesliController
+    ) async throws {
+        try await controller.attachMeetingParticipant(
             meetingID: fixture.teachingMeetingID,
             participant: MeetingParticipantDraft(
                 participantIdentifier: "contact:a",
                 displayName: name,
-                emailAddress: "shared-contact-key"
+                emailAddress: "synthetic-key-a"
             )
         )
     }
@@ -154,7 +161,8 @@ struct SpeakerSourcesRefreshTests {
             in: fixture.store,
             meetingID: fixture.teachingMeetingID,
             identifier: "contact:b",
-            name: "Person B"
+            name: "Person B",
+            emailAddress: "synthetic-key-b"
         )
         try fixture.store.confirmSpeaker(
             meetingID: fixture.meetingID,
@@ -186,7 +194,8 @@ struct SpeakerSourcesRefreshTests {
             in: fixture.store,
             meetingID: fixture.teachingMeetingID,
             identifier: "contact:b",
-            name: "Person B"
+            name: "Person B",
+            emailAddress: "synthetic-key-a"
         )
         try fixture.store.mergeMeetingPeople(targetID: personB, sourceID: fixture.personA)
 
@@ -209,9 +218,18 @@ struct SpeakerSourcesRefreshTests {
         }
         #expect(await waitForShownName("Person A", in: shown, sourceKey: citation.sourceKey))
 
-        // A contact rename reaches the app as a participant change for the meeting.
-        try renamePerson("Person B", in: fixture)
-        NotificationCenter.default.post(name: .meetingParticipantsDidChange, object: fixture.meetingID)
+        // A contact rename reaches the app as a participant change the controller posts.
+        let controller = MuesliController(
+            runtime: RuntimePaths(
+                repoRoot: databaseURL.deletingLastPathComponent(),
+                menuIcon: nil,
+                appIcon: nil,
+                bundlePath: nil
+            ),
+            dictationStore: fixture.store,
+            configStore: makeTestConfigStore(supportDirectory: databaseURL.deletingPathExtension())
+        )
+        try await renamePerson("Person B", in: fixture, via: controller)
 
         #expect(await waitForShownName("Person B", in: shown, sourceKey: citation.sourceKey))
 

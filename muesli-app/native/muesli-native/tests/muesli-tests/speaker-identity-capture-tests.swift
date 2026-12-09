@@ -187,6 +187,9 @@ struct SpeakerIdentityCaptureTests {
         #expect(saved.allSatisfy { $0.speakerLabel.hasPrefix("Speaker ") })
         let shown = SpeakerIdentityCapture.transcriptLabels(in: transcript)
         #expect(saved.allSatisfy { shown.contains($0.speakerLabel) })
+        // The label has to open a line of the transcript as written, so the check
+        // does not read the transcript back through the parser that produced it.
+        #expect(saved.allSatisfy { transcript.contains("\($0.speakerLabel): ") })
         let first = try #require(saved.first { $0.speakerLabel == "Speaker 1" })
         #expect(first.speakerKey == "system:7")
         let map = SpeakerIdentityCapture.labelMap(

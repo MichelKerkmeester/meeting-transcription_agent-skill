@@ -772,7 +772,7 @@ public final class MuesliController: NSObject {
     }
 
     lazy var visualMemory = VisualMemoryController(databaseURL: dictationStore.resolvedDatabaseURL, supportDirectory: configStore.supportDirectory())
-    private var meetingCapture: (id: Int64, session: MeetingSession)?
+    private(set) var meetingCapture: (id: Int64, session: MeetingSession)?
     private var activeMeetingSession: MeetingSession? {
         guard let capture = meetingCapture, capture.session.capturePhase.isRecording else { return nil }
         return capture.session
@@ -8868,8 +8868,8 @@ public final class MuesliController: NSObject {
         meetingRecordingHotkeyMonitor.cancelToggleMode()
     }
 
-    private func installMeetingCapture(id: Int64, title: String, calendarEventID: String?,
-                                       backend: BackendOption, templateSnapshot: MeetingTemplateSnapshot) {
+    func installMeetingCapture(id: Int64, title: String, calendarEventID: String?,
+                               backend: BackendOption, templateSnapshot: MeetingTemplateSnapshot) {
         let routingController = dictationAudioRoutingController
         let route = routingController.meetingInputRouteSnapshot()
         let microphone = RouteAwareMeetingMicRecorder(
@@ -8895,6 +8895,7 @@ public final class MuesliController: NSObject {
                         : "The audio device is not responding. muesli is saving the audio already captured. New recording is paused until the device finishes stopping.")
             }
         }
+        attachStopSummaryHooks(to: session, meetingID: id)
         meetingCapture = (id, session)
         installMeetingSystemStopObservers(owner: owner)
     }
@@ -9052,7 +9053,6 @@ public final class MuesliController: NSObject {
                     guard let self else { return [] }
                     return await self.summaryParticipantNames(meetingID: meetingID)
                 }
-                attachStopSummaryHooks(to: meetingSession, meetingID: meetingID)
                 meetingSession.liveTitleProvider = { [weak self] in
                     await MainActor.run {
                         guard let self else { return nil }
@@ -10199,10 +10199,11 @@ public final class MuesliController: NSObject {
     /// recorded one and regenerates the summary when new transcript content exists.
     /// Returns the stop result unchanged when this meeting is not a resume. Does not
     /// clear the pending-transcript marker — that happens on successful persist or
-    /// failure restore.
+    /// failure restore. The `readMeeting` parameter stands in for the meeting read.
     func mergedResumeResult(
         for stopped: MeetingSessionResult,
-        meetingID: Int64?
+        meetingID: Int64?,
+        readMeeting: ((Int64) -> MeetingRecord?)? = nil
     ) async -> MeetingSessionResult {
         guard let meetingID,
               let prior = pendingResumePriorTranscript[meetingID] else {
@@ -10215,7 +10216,7 @@ public final class MuesliController: NSObject {
             prior: prior,
             new: result.rawTranscript
         )
-        let originalMeeting = meeting(id: meetingID)
+        let originalMeeting = readMeeting.map { $0(meetingID) } ?? meeting(id: meetingID)
         let originalStart = originalMeeting
             .flatMap { ISO8601DateFormatter().date(from: $0.startTime) }
         let accumulatedDuration = (originalMeeting?.durationSeconds ?? 0) + result.durationSeconds

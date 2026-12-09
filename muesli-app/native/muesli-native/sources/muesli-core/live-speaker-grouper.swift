@@ -7,7 +7,8 @@ import Foundation
 ///
 /// A chunk joins the most similar group at or above the grouping floor, otherwise it opens a
 /// candidate. A candidate becomes a voice once it holds enough chunks or enough speech seconds.
-/// The number of groups is capped so a long meeting keeps bounded memory.
+/// The number of groups is capped so a long meeting keeps bounded memory, and a full table reuses
+/// the slot of its least recently touched candidate so a late voice still gets one.
 public struct LiveSpeakerGrouper: Sendable {
 
     private struct Group: Sendable {
@@ -15,6 +16,7 @@ public struct LiveSpeakerGrouper: Sendable {
         var count: Int
         var seconds: Double
         var voice: Int?
+        var lastTouched: Int
     }
 
     private let groupingSimilarity: Float
@@ -24,6 +26,7 @@ public struct LiveSpeakerGrouper: Sendable {
     private var dimension: Int?
     private var groups: [Group]
     private var voiceGroups: [Int]
+    private var touchCount: Int
 
     public init(
         groupingSimilarity: Float,
@@ -38,6 +41,7 @@ public struct LiveSpeakerGrouper: Sendable {
         self.dimension = nil
         self.groups = []
         self.voiceGroups = []
+        self.touchCount = 0
     }
 
     /// Number of confirmed voices.
@@ -69,12 +73,19 @@ public struct LiveSpeakerGrouper: Sendable {
             }
             groups[touched].count += 1
             groups[touched].seconds += seconds
-        } else {
-            guard groups.count < maximumVoices else { return nil }
-            groups.append(Group(sum: unit, count: 1, seconds: seconds, voice: nil))
+        } else if groups.count < maximumVoices {
+            groups.append(Group(sum: unit, count: 1, seconds: seconds, voice: nil, lastTouched: 0))
             touched = groups.count - 1
+        } else if let recyclable = Self.leastRecentlyTouchedCandidate(in: groups) {
+            // Reusing the slot in place keeps every voice index pointing at its own group.
+            touched = recyclable
+            groups[touched] = Group(sum: unit, count: 1, seconds: seconds, voice: nil, lastTouched: 0)
+        } else {
+            return nil
         }
 
+        touchCount += 1
+        groups[touched].lastTouched = touchCount
         dimension = unit.count
 
         if groups[touched].voice == nil,
@@ -100,6 +111,20 @@ public struct LiveSpeakerGrouper: Sendable {
     private func groupPosition(of voice: Int) -> Int? {
         guard voiceGroups.indices.contains(voice) else { return nil }
         return voiceGroups[voice]
+    }
+
+    /// Returns the position of the candidate touched longest ago, or nil when every group is a voice.
+    private static func leastRecentlyTouchedCandidate(in groups: [Group]) -> Int? {
+        var candidate: Int?
+        var oldest = Int.max
+        for (position, group) in groups.enumerated() where group.voice == nil {
+            // A strict comparison keeps the lowest position when several candidates tie.
+            if group.lastTouched < oldest {
+                oldest = group.lastTouched
+                candidate = position
+            }
+        }
+        return candidate
     }
 
     /// Returns the embedding scaled to unit length, or nil when it cannot be scaled.

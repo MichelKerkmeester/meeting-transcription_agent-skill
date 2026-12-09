@@ -259,6 +259,10 @@ struct SpeakerNameCitationTests {
         )
         let shown = await SpeakerNameCitationText.displayedExcerpt(for: citation, databaseURL: fixture.url)
 
+        // An empty excerpt would pass the scan below without showing anything cited,
+        // so the stored and the shown text must both carry the synthetic line.
+        #expect(citation.excerpt.contains("Speaker 1: synthetic line one"))
+        #expect(shown.contains("Person A: synthetic line one"), "the citation shows the cited line")
         for marker in citationVoiceMarkers(for: vector) {
             #expect(!shown.contains(marker.value), "citation text leaks \(marker.label)")
             #expect(!citation.excerpt.contains(marker.value), "citation excerpt leaks \(marker.label)")

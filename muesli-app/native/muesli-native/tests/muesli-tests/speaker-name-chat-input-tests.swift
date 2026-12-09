@@ -261,6 +261,13 @@ struct SpeakerNameChatInputTests {
         )
         let prompt = try MeetingChatClient.makePrompt(question: "Who spoke?", evidence: result, history: [])
         let text = prompt.system + prompt.user
+        // A scan over an empty packet proves nothing, so the packet must hold the
+        // cited line and the prompt must show that line under its applied name.
+        let citedLine = try #require(
+            result.passages.first { $0.kind == .transcript && $0.excerpt.contains("Speaker 1: synthetic line one") }
+        )
+        #expect(citedLine.excerpt.contains("synthetic line one"))
+        #expect(text.contains("Person A: synthetic line one"), "the chat input carries the cited line")
         for marker in markers(for: vector) {
             #expect(!text.contains(marker.value), "chat input leaks \(marker.description)")
         }

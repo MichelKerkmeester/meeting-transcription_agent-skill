@@ -95,10 +95,22 @@ struct SpeakerNameCLITests {
             )
         )
 
+        // The row must be stored and still waiting for review, so an unchanged
+        // transcript is the suggestion held back and not a row that never landed.
+        let suggestion = try #require(
+            try store.speakerAssignments(meetingID: meetingID)
+                .first { $0.speakerLabel == "Speaker 2" }
+        )
+        #expect(suggestion.state == .suggested)
+        #expect(suggestion.personID == personB)
+        let names = try store.speakerDisplayNames(meetingID: meetingID)
+        #expect(names.isEmpty)
+
         let meeting = try #require(try store.meeting(id: meetingID))
-        let payload = MeetingDetailPayload(meeting, speakerNames: try store.speakerDisplayNames(meetingID: meetingID))
+        let payload = MeetingDetailPayload(meeting, speakerNames: names)
 
         #expect(payload.rawTranscript == meeting.rawTranscript)
+        #expect(!payload.rawTranscript.contains("Person B"))
     }
 
     @Test("the default payload keeps the stored transcript")

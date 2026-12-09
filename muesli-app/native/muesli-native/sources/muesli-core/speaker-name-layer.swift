@@ -21,6 +21,11 @@ public enum SpeakerNameLayer {
             return label
         }
         let cleaned = cleanedName(name)
+        // A contact saved without a name carries its address as the name, and an
+        // address must never reach transcript text.
+        guard !cleaned.contains("@") else {
+            return label
+        }
         return cleaned.isEmpty ? label : cleaned
     }
 
@@ -88,9 +93,7 @@ public enum SpeakerNameLayer {
 
     private static func cleanedName(_ name: String) -> String {
         // A name must never be able to start a new transcript line.
-        let singleLine = name
-            .replacingOccurrences(of: "\r", with: " ")
-            .replacingOccurrences(of: "\n", with: " ")
+        let singleLine = name.components(separatedBy: .newlines).joined(separator: " ")
         return singleLine.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }

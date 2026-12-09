@@ -91,13 +91,32 @@ struct SpeakerNameSummaryInputTests {
             )
         )
 
+        // The row must be waiting for review, so the plain text below is the
+        // suggestion being held back rather than a suggestion never stored.
+        let suggestion = try #require(
+            try store.speakerAssignments(meetingID: meetingID)
+                .first { $0.speakerLabel == "Speaker 2" && $0.state == .suggested }
+        )
+        #expect(suggestion.personID == personB)
+
         let result = SpeakerNameSummaryInput.transcript(rawTranscript, meetingID: meetingID, store: store)
 
         #expect(result == rawTranscript)
+        #expect(!result.contains("Person B"))
     }
 
     @Test("A store error returns the plain transcript")
-    func storeErrorReturnsPlainTranscript() {
+    func storeErrorReturnsPlainTranscript() throws {
+        // A store that reads shows the name this transcript would carry, so the
+        // plain text below is a failed read and not an empty name map.
+        let readable = try makeStore()
+        let meetingID = try makeMeeting(in: readable)
+        let personA = try makePerson(in: readable, meetingID: meetingID, identifier: "contact:a", name: "Person A")
+        try readable.confirmSpeaker(meetingID: meetingID, route: .system, label: "Speaker 1", personID: personA)
+        #expect(try readable.speakerDisplayNames(meetingID: meetingID) == ["Speaker 1": "Person A"])
+        #expect(SpeakerNameSummaryInput.transcript(rawTranscript, meetingID: meetingID, store: readable)
+            == appliedTranscript)
+
         // A database that never migrated has no speaker tables, so the name
         // read throws and the summary still receives its transcript.
         let store = DictationStore(databaseURL: makeDatabaseURL())
@@ -105,6 +124,7 @@ struct SpeakerNameSummaryInputTests {
         let result = SpeakerNameSummaryInput.transcript(rawTranscript, meetingID: 1, store: store)
 
         #expect(result == rawTranscript)
+        #expect(result != appliedTranscript)
     }
 
     @Test("No assignments leaves the input byte for byte")

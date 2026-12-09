@@ -115,6 +115,18 @@ struct SpeakerChatExportThreadTests {
         )
         #expect(exported == direct)
         #expect(exported.contains("Person A"))
+        // The two calls share the sources code, so the block is spelled out here.
+        let source = try #require(fixture.turn.citations.first)
+        let sourceLine = "[1] **Synthetic review** — \(source.startDate.formatted(date: .abbreviated, time: .shortened)) · Transcript · 00:00:01"
+        let sourcesBlock = [
+            "## Sources",
+            "",
+            sourceLine,
+            "",
+            "    Person A: synthetic line one",
+            "",
+        ].joined(separator: "\n")
+        #expect(exported.hasSuffix(sourcesBlock))
     }
 
     @Test("the export reads names off the main thread")

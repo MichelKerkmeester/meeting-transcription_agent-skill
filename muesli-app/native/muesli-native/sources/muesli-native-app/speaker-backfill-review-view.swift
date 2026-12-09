@@ -63,10 +63,17 @@ final class SpeakerBackfillReviewModel {
     typealias CancelUndo = @Sendable (Task<SpeakerBackfillReport, Error>, String) async throws -> Void
     /// Nil runs the service's own cancel. Tests pass a closure that can hold the undo.
     private let cancelUndo: CancelUndo?
+    /// Nil diarizes through the controller. Tests pass a closure that yields fixed prints.
+    private let diarize: (@Sendable (URL) async throws -> SpeakerBackfillDiarization)?
 
-    init(controller: MuesliController, cancelUndo: CancelUndo? = nil) {
+    init(
+        controller: MuesliController,
+        cancelUndo: CancelUndo? = nil,
+        diarize: (@Sendable (URL) async throws -> SpeakerBackfillDiarization)? = nil
+    ) {
         self.controller = controller
         self.cancelUndo = cancelUndo
+        self.diarize = diarize
         // A sheet reopened while an earlier sheet's undo still runs waits for that undo.
         if let pending = SpeakerBackfillPendingUndo.task(for: controller.speakerIdentityStore.resolvedDatabaseURL) {
             isWorking = true
@@ -114,14 +121,21 @@ final class SpeakerBackfillReviewModel {
         guard phase == .idle, runTask == nil, !isWorking, voiceMemoryEnabled else { return }
         let config = controller.config
         let databaseURL = controller.speakerIdentityStore.resolvedDatabaseURL
-        let diarize: @Sendable (URL) async throws -> SpeakerBackfillDiarization = { [controller] url in
-            try await controller.diarizeRecordingWithSpeakerPrints(at: url)
+        let diarize: @Sendable (URL) async throws -> SpeakerBackfillDiarization
+        if let injected = self.diarize {
+            diarize = injected
+        } else {
+            diarize = { [controller] url in
+                try await controller.diarizeRecordingWithSpeakerPrints(at: url)
+            }
         }
         let token = UUID()
         let batchID = UUID().uuidString
         runID = token
         runBatchID = batchID
         errorMessage = nil
+        // Cancel shows before the run reports any progress.
+        phase = .running(done: 0, total: candidateCount ?? 0)
         let run = Task.detached(priority: .utility) {
             let service = SpeakerBackfillService(
                 store: DictationStore(databaseURL: databaseURL),
@@ -229,21 +243,27 @@ final class SpeakerBackfillReviewModel {
         }
     }
 
-    /// One delete removes every row this pass wrote, including the names accepted here.
+    /// One delete removes every row this pass wrote, including the names accepted here, and
+    /// drops the rejections this pass recorded.
     func undo() async {
         guard let report else { return }
         let batchID = report.batchID
+        // A rejection row carries no batch id, so the ones this pass recorded are named here.
+        let rejected = report.suggestions.filter { decisions[$0.id] == false }.map {
+            (meetingID: $0.meetingID, rejection: SpeakerRejection(route: $0.route, speakerLabel: $0.label, personID: $0.personID))
+        }
         let config = controller.config
         let databaseURL = controller.speakerIdentityStore.resolvedDatabaseURL
         isWorking = true
         defer { isWorking = false }
         do {
             try await Task.detached(priority: .userInitiated) {
+                let store = DictationStore(databaseURL: databaseURL)
                 try SpeakerBackfillService(
-                    store: DictationStore(databaseURL: databaseURL),
+                    store: store,
                     config: { config },
                     diarize: inertDiarize
-                ).undo(batchID: batchID)
+                ).undo(batchID: batchID, removing: rejected)
             }.value
         } catch {
             errorMessage = "The review could not be undone."
@@ -292,6 +312,11 @@ struct SpeakerBackfillReviewView: View {
 
     init(controller: MuesliController) {
         _model = State(initialValue: SpeakerBackfillReviewModel(controller: controller))
+    }
+
+    /// Tests supply a model built with fixed diarization and undo closures.
+    init(model: SpeakerBackfillReviewModel) {
+        _model = State(initialValue: model)
     }
 
     var body: some View {

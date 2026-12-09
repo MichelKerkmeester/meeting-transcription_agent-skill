@@ -304,7 +304,7 @@ struct SpeakerVoiceprintMatcherTests {
 
     @Test("reserved labels are never named")
     func reservedLabels() {
-        let labels = ["You", "Others", "Multiple speakers", "Unknown speaker"]
+        let labels = ["You", "Others", "Multiple speakers", "Unknown speaker", "Local speaker"]
         let outcomes = match(
             candidates: labels.map { candidate($0, vector(cosine: 1)) },
             people: [person("person-a", embedding: vector(cosine: 1))]

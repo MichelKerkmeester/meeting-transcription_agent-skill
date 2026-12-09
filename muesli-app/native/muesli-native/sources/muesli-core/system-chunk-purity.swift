@@ -10,7 +10,7 @@ public enum SystemChunkPurity {
     /// - Parameters:
     ///   - chunks: Time range of each live system-audio chunk of one meeting.
     ///   - segments: Speaker id and time range of each diarizer segment.
-    ///   - minimumOverlapSeconds: Least summed speech a speaker needs in a chunk.
+    ///   - minimumOverlapSeconds: A speaker needs more than this much summed speech in a chunk.
     /// - Returns: Every chunk counted, and how many of them held two speakers.
     public static func mixedChunkCount(
         chunks: [ClosedRange<Double>],

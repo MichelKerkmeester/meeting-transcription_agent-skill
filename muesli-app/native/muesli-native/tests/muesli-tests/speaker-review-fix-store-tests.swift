@@ -134,6 +134,12 @@ struct SpeakerReviewFixStoreTests {
         try #require(sqlite3_exec(db, trigger, nil, nil, nil) == SQLITE_OK)
     }
 
+    /// A missing table fails the one read that needs it while every other read still
+    /// answers, which is the state a damaged database leaves behind.
+    private func failReads(of table: String, in store: DictationStore) throws {
+        try failWrites(with: "DROP TABLE \(table)", in: store)
+    }
+
     @Test("a rejection that fails part way changes nothing")
     func rejectionFailureChangesNothing() throws {
         let store = try makeStore()
@@ -228,8 +234,20 @@ struct SpeakerReviewFixStoreTests {
             label: "Speaker 1",
             personID: personA
         )
+        try failReads(of: "meeting_speaker_rejections", in: store)
 
-        let prepared = SpeakerRetranscriptionNaming.Prepared(summaryTranscript: "", step: .clearNames)
+        let prepared = SpeakerRetranscriptionNaming.prepare(
+            meetingID: meetingID,
+            transcript: "[00:00] Speaker 1: Synthetic one",
+            routePrints: SpeakerRoutePrints(
+                route: .system,
+                prints: ["7": speakerPrint(embedding: basisVector(at: 0))],
+                segments: diarizationSegments
+            ),
+            config: AppConfig(),
+            store: store
+        )
+        #expect(prepared.step == .clearNames, "A plan that could not read the rows kept them")
         SpeakerRetranscriptionNaming.apply(prepared, meetingID: meetingID, store: store)
 
         #expect(try store.speakerAssignments(meetingID: meetingID).isEmpty)

@@ -298,6 +298,11 @@ struct SpeakerBackfillServiceTests {
         #expect(accepted.state == .applied)
         #expect(accepted.locked)
 
+        // The undo only proves itself over rows that were there, so the prints
+        // the run stored are read before it lands.
+        let storedPrints = try fixture.store.speakerVoiceprints(meetingID: fixture.meetingID)
+        #expect(storedPrints.isEmpty == false)
+
         try fixture.service.undo(batchID: "batch-one")
 
         let prints = try fixture.store.speakerVoiceprints(meetingID: fixture.meetingID)
@@ -432,10 +437,22 @@ struct SpeakerBackfillServiceTests {
         )
 
         let fake = fakeDiarization()
+        let databasePath = store.resolvedDatabaseURL.path
+        let observed = ObservedStoreState()
         let service = makeService(
             store: store,
             diarize: { url in
                 if url.path == secondPath {
+                    // The cancel proves nothing unless the first meeting's rows are
+                    // already on disk, so both counts are read before it lands.
+                    var db: OpaquePointer?
+                    if sqlite3_open(databasePath, &db) == SQLITE_OK {
+                        observed.record(
+                            prints: Self.printCount(db: db, meetingID: firstMeetingID),
+                            assignments: Self.assignmentCount(db: db, meetingID: firstMeetingID)
+                        )
+                        sqlite3_close(db)
+                    }
                     throw CancellationError()
                 }
                 return fake
@@ -462,6 +479,12 @@ struct SpeakerBackfillServiceTests {
         #expect(report.reviewedMeetingIDs == [firstMeetingID])
         #expect(report.suggestions.isEmpty)
 
+        // Both kinds of row were on disk before the cancel, so only the undo can
+        // explain the empty tables below.
+        let seen = observed.snapshot()
+        #expect(seen.prints > 0)
+        #expect(seen.assignments > 0)
+
         for meetingID in [firstMeetingID, secondMeetingID] {
             let prints = try store.speakerVoiceprints(meetingID: meetingID)
             let assignments = try store.speakerAssignments(meetingID: meetingID)
@@ -473,26 +496,58 @@ struct SpeakerBackfillServiceTests {
     @Test("a cancel that lands after the last meeting was read undoes the run")
     func lateCancelInsideTheRunUndoesIt() async throws {
         let fixture = try makeBackfillFixture()
+        let firstMeetingID = fixture.meetingID
+        let secondPath = syntheticRecordingPath(2)
+        let secondMeetingID = try makeMeeting(
+            in: fixture.store,
+            title: "Second recording",
+            transcript: syntheticTranscript(),
+            recordingPath: secondPath
+        )
         let fake = fakeDiarization()
+        let databasePath = fixture.store.resolvedDatabaseURL.path
+        let observed = ObservedStoreState()
         // The operator cancels while the last meeting is read, after the run's last check.
-        let service = makeService(store: fixture.store, diarize: { _ in
-            withUnsafeCurrentTask { $0?.cancel() }
+        let service = makeService(store: fixture.store, diarize: { url in
+            if url.path == secondPath {
+                // The cancel proves nothing unless the first meeting's rows are
+                // already on disk, so both counts are read before it lands.
+                var db: OpaquePointer?
+                if sqlite3_open(databasePath, &db) == SQLITE_OK {
+                    observed.record(
+                        prints: Self.printCount(db: db, meetingID: firstMeetingID),
+                        assignments: Self.assignmentCount(db: db, meetingID: firstMeetingID)
+                    )
+                    sqlite3_close(db)
+                }
+                withUnsafeCurrentTask { $0?.cancel() }
+            }
             return fake
         })
         let candidate = fixture.candidate
+        let secondCandidate = SpeakerBackfillCandidate(
+            meetingID: secondMeetingID,
+            title: "Second recording",
+            recordingURL: URL(fileURLWithPath: secondPath)
+        )
         let report = try await Task {
-            try await service.run([candidate], batchID: "batch-late")
+            try await service.run([candidate, secondCandidate], batchID: "batch-late")
         }.value
 
         #expect(report.cancelled)
-        // The cancel lands during the read and the meeting still counts as read,
-        // so only the undo can explain the empty tables below.
-        #expect(report.reviewedMeetingIDs == [fixture.meetingID])
+        // The cancel lands during the last read and both meetings still count as
+        // read, so only the undo can explain the empty tables below.
+        #expect(report.reviewedMeetingIDs == [firstMeetingID, secondMeetingID])
         #expect(report.suggestions.isEmpty)
-        let prints = try fixture.store.speakerVoiceprints(meetingID: fixture.meetingID)
-        let assignments = try fixture.store.speakerAssignments(meetingID: fixture.meetingID)
-        #expect(prints.isEmpty)
-        #expect(assignments.isEmpty)
+        let seen = observed.snapshot()
+        #expect(seen.prints > 0)
+        #expect(seen.assignments > 0)
+        for meetingID in [firstMeetingID, secondMeetingID] {
+            let prints = try fixture.store.speakerVoiceprints(meetingID: meetingID)
+            let assignments = try fixture.store.speakerAssignments(meetingID: meetingID)
+            #expect(prints.isEmpty)
+            #expect(assignments.isEmpty)
+        }
     }
 
     @Test("a cancel after the run finished but before its report was read undoes the run")
@@ -536,6 +591,8 @@ struct SpeakerBackfillServiceTests {
         let candidate = fixture.candidate
         let run = Task { try await service.run([candidate], batchID: "batch-unread") }
         _ = try await run.value
+        // Only an undo over rows the run already wrote can explain the empty tables below.
+        #expect(try fixture.store.speakerAssignments(meetingID: fixture.meetingID).isEmpty == false)
         try await fixture.service.cancel(run: run, batchID: "batch-unread")
 
         let firstPrints = try fixture.store.speakerVoiceprints(meetingID: fixture.meetingID)
@@ -550,17 +607,19 @@ struct SpeakerBackfillServiceTests {
     private final class ObservedStoreState: @unchecked Sendable {
         private let lock = NSLock()
         private var prints = -1
+        private var assignments = -1
         private var drop: Int32 = -1
 
-        func record(prints: Int, drop: Int32) {
+        func record(prints: Int, assignments: Int = -1, drop: Int32 = -1) {
             lock.withLock {
                 self.prints = prints
+                self.assignments = assignments
                 self.drop = drop
             }
         }
 
-        func snapshot() -> (prints: Int, drop: Int32) {
-            lock.withLock { (self.prints, self.drop) }
+        func snapshot() -> (prints: Int, assignments: Int, drop: Int32) {
+            lock.withLock { (self.prints, self.assignments, self.drop) }
         }
     }
 
@@ -570,6 +629,18 @@ struct SpeakerBackfillServiceTests {
         var statement: OpaquePointer?
         defer { sqlite3_finalize(statement) }
         let sql = "SELECT COUNT(*) FROM meeting_speaker_voiceprints WHERE meeting_id = ?"
+        guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return -1 }
+        guard sqlite3_bind_int64(statement, 1, meetingID) == SQLITE_OK else { return -1 }
+        guard sqlite3_step(statement) == SQLITE_ROW else { return -1 }
+        return Int(sqlite3_column_int64(statement, 0))
+    }
+
+    /// Suggestions a meeting holds, counted the same raw way, so a test can show
+    /// the batch carried names and not only prints.
+    private static func assignmentCount(db: OpaquePointer?, meetingID: Int64) -> Int {
+        var statement: OpaquePointer?
+        defer { sqlite3_finalize(statement) }
+        let sql = "SELECT COUNT(*) FROM meeting_speaker_assignments WHERE meeting_id = ?"
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return -1 }
         guard sqlite3_bind_int64(statement, 1, meetingID) == SQLITE_OK else { return -1 }
         guard sqlite3_step(statement) == SQLITE_ROW else { return -1 }
@@ -610,8 +681,9 @@ struct SpeakerBackfillServiceTests {
                     // The failure waits until the first meeting's prints are on disk,
                     // so the undo has a batch to remove.
                     let prints = Self.printCount(db: db, meetingID: firstMeetingID)
+                    let assignments = Self.assignmentCount(db: db, meetingID: firstMeetingID)
                     let drop = sqlite3_exec(db, "DROP TABLE meeting_speaker_rejections", nil, nil, nil)
-                    observed.record(prints: prints, drop: drop)
+                    observed.record(prints: prints, assignments: assignments, drop: drop)
                 }
                 return fake
             }
@@ -640,6 +712,7 @@ struct SpeakerBackfillServiceTests {
         let seen = observed.snapshot()
         #expect(seen.drop == SQLITE_OK)
         #expect(seen.prints == 2)
+        #expect(seen.assignments > 0)
 
         for meetingID in [firstMeetingID, secondMeetingID] {
             #expect(try store.speakerVoiceprints(meetingID: meetingID).isEmpty)

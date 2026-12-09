@@ -329,7 +329,7 @@ enum RecordedTranscriptDiarization {
         } catch {
             // Backends may report cancellation as an ordinary model/network error.
             try Task.checkCancellation()
-            fputs("[retranscription] speaker identification unavailable; keeping ASR transcript: \(error)\n", stderr)
+            fputs("[retranscription] speaker identification unavailable; keeping ASR transcript: \(ContentPrivacy.shared.logDescription(error))\n", stderr)
             return Outcome(
                 transcript: transcription.text.trimmingCharacters(in: .whitespacesAndNewlines),
                 warning: "Speaker identification failed. Transcription continued without speaker labels."

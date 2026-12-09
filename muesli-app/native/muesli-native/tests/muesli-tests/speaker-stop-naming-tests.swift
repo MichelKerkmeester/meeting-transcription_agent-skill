@@ -167,15 +167,15 @@ struct SpeakerStopNamingTests {
         return Int(sqlite3_column_int64(statement, 0))
     }
 
-    /// Removing a speaker table leaves a store whose speaker reads fail, which is
-    /// the state a naming pass has to survive.
-    private func dropSpeakerTable(_ table: String, in store: DictationStore) throws {
+    /// A schema change that makes a speaker read fail leaves the state a naming pass
+    /// has to survive.
+    private func breakSpeakerSchema(_ statement: String, in store: DictationStore) throws {
         var connection: OpaquePointer?
         guard sqlite3_open(store.resolvedDatabaseURL.path, &connection) == SQLITE_OK else {
             throw SpeakerDatabaseFailure()
         }
         defer { sqlite3_close(connection) }
-        guard sqlite3_exec(connection, "DROP TABLE \(table)", nil, nil, nil) == SQLITE_OK else {
+        guard sqlite3_exec(connection, statement, nil, nil, nil) == SQLITE_OK else {
             throw SpeakerDatabaseFailure()
         }
     }
@@ -279,12 +279,18 @@ struct SpeakerStopNamingTests {
         let personA = try teach(person: "person-a", embedding: basisVector(at: 0), in: store)
         let meetingID = try makeMeeting(in: store)
         let routes = systemRoutes(prints: ["7": print(embedding: basisVector(at: 0))])
-        // The taught voice outlives the name table, so the pass finds a name it would
-        // apply before its store read fails.
+        // Only the person names go missing, so the pass reads the taught voice, matches a
+        // name it would apply, and then fails on the read that follows.
+        try breakSpeakerSchema(
+            "ALTER TABLE meeting_people RENAME COLUMN display_name TO person_name_missing",
+            in: store
+        )
+        #expect(try store.speakerAssignments(meetingID: meetingID).isEmpty)
         #expect(try store.personVoiceSamples(minimumSeconds: 0).map(\.personID) == [personA])
-        try dropSpeakerTable("meeting_speaker_assignments", in: store)
-        #expect(throws: (any Error).self) { _ = try store.speakerAssignments(meetingID: meetingID) }
+        #expect(throws: (any Error).self) { _ = try store.peopleWithVoices() }
+        #expect(throws: (any Error).self) { _ = try store.speakerDisplayNames(meetingID: meetingID) }
 
+        let before = try speakerRowCounts(in: store)
         let outcome = SpeakerStopNaming.captureThenName(
             meetingID: meetingID,
             transcript: systemTranscript,
@@ -292,14 +298,17 @@ struct SpeakerStopNamingTests {
             config: AppConfig(),
             store: store
         )
+        let after = try speakerRowCounts(in: store)
 
         #expect(outcome.summaryTranscript == systemTranscript)
+        #expect(after.prints == before.prints)
+        #expect(after.assignments == before.assignments)
     }
 
     @Test("the save step does not store prints twice")
     func saveStepStoresPrintsOnce() throws {
         let store = try makeStore()
-        _ = try teach(person: "person-a", embedding: basisVector(at: 0), in: store)
+        let personA = try teach(person: "person-a", embedding: basisVector(at: 0), in: store)
         let meetingID = try makeMeeting(in: store)
         let routes = systemRoutes(prints: ["7": print(embedding: basisVector(at: 0))])
 
@@ -331,6 +340,39 @@ struct SpeakerStopNamingTests {
         )
 
         #expect(try store.speakerVoiceprints(meetingID: meetingID).count == 1)
+
+        // A confirmed sample on the label is a teaching sample for its person, so a
+        // capture over it must leave that sample and its person alone.
+        try store.insertSpeakerVoiceprints([
+            SpeakerVoiceprint(
+                meetingID: meetingID,
+                route: .system,
+                speakerLabel: "Speaker 1",
+                speakerKey: "system:7",
+                personID: personA,
+                confirmed: true,
+                embedding: basisVector(at: 2),
+                modelKey: SpeakerVoiceprintModel.currentKey,
+                speechSeconds: 12
+            )
+        ])
+        let overConfirmed = SpeakerIdentityCapture.capture(
+            meetingID: meetingID,
+            transcript: systemTranscript,
+            routes: systemRoutes(prints: ["7": print(embedding: basisVector(at: 3))]),
+            config: AppConfig(),
+            store: store
+        )
+
+        #expect(overConfirmed.storedPrints == 0)
+        #expect(overConfirmed.applied == 0)
+        #expect(overConfirmed.suggested == 0)
+        let kept = try #require(
+            try store.speakerVoiceprints(meetingID: meetingID).first { $0.speakerLabel == "Speaker 1" }
+        )
+        #expect(kept.confirmed)
+        #expect(kept.personID == personA)
+        #expect(kept.embedding == basisVector(at: 2))
     }
 
     @Test("the stop step writes no speaker rows")
@@ -399,6 +441,61 @@ struct SpeakerStopNamingTests {
             SpeakerNameSummaryInput.transcript(systemTranscript, meetingID: meetingID, store: store)
                 == outcome.summaryTranscript
         )
+    }
+
+    @Test("a suggestion on one route keeps the other route's applied name")
+    func suggestionOnOneRouteKeepsOtherRoutesAppliedName() throws {
+        let store = try makeStore()
+        _ = try teach(person: "person-a", embedding: basisVector(at: 0), in: store)
+        let meetingID = try makeMeeting(in: store)
+        let systemPerson = try makePerson(
+            in: store,
+            meetingID: meetingID,
+            identifier: "contact:person-c",
+            name: "person-c"
+        )
+        let mixedPerson = try makePerson(
+            in: store,
+            meetingID: meetingID,
+            identifier: "contact:person-b",
+            name: "person-b"
+        )
+        try store.upsertSpeakerAssignment(
+            SpeakerAssignment(
+                meetingID: meetingID,
+                route: .system,
+                speakerLabel: "Speaker 1",
+                personID: systemPerson,
+                score: 0.9,
+                source: .voice,
+                state: .applied
+            )
+        )
+        // The mixed row is the most recent applied decision, so it is the name the label
+        // already holds when the pass proposes another one.
+        try store.upsertSpeakerAssignment(
+            SpeakerAssignment(
+                meetingID: meetingID,
+                route: .mixed,
+                speakerLabel: "Speaker 1",
+                personID: mixedPerson,
+                score: 0.9,
+                source: .voice,
+                state: .applied
+            )
+        )
+
+        let outcome = SpeakerStopNaming.captureThenName(
+            meetingID: meetingID,
+            transcript: systemTranscript,
+            routes: systemRoutes(prints: ["7": print(embedding: blend(similarity: 0.55))]),
+            config: AppConfig(),
+            store: store
+        )
+
+        #expect(outcome.summaryTranscript.contains("person-b: Synthetic one"))
+        #expect(!outcome.summaryTranscript.contains("person-c: Synthetic one"))
+        #expect(!outcome.summaryTranscript.contains("Speaker 1: Synthetic one"))
     }
 
     @Test("an import preview names a known voice")

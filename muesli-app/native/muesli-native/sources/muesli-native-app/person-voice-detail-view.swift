@@ -35,28 +35,7 @@ struct PersonVoiceDetailView: View {
                 .font(MuesliTheme.callout())
                 .foregroundStyle(MuesliTheme.textSecondary)
 
-            if model.samples.isEmpty {
-                Text("No voice samples are stored for this person.")
-                    .font(MuesliTheme.callout())
-                    .foregroundStyle(MuesliTheme.textSecondary)
-            } else {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(model.samples) { sample in
-                        // Rules separate rows only, so no rule closes the card.
-                        if sample.id != model.samples.first?.id {
-                            Divider().background(MuesliTheme.surfaceBorder)
-                        }
-                        sampleRow(sample)
-                    }
-                }
-                .padding(MuesliTheme.spacing16)
-                .background(MuesliTheme.backgroundRaised)
-                .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
-                .overlay {
-                    RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
-                        .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
-                }
-            }
+            sampleList
 
             Button("Forget this voice") { confirmForget = true }
                 .buttonStyle(.muesli(.destructive))
@@ -81,8 +60,8 @@ struct PersonVoiceDetailView: View {
             Button("Forget voice", role: .destructive) {
                 player.stop()
                 Task {
-                    await model.forgetVoices(personID: person.personID)
-                    onBack()
+                    let forgotten = await model.forgetVoices(personID: person.personID)
+                    if forgotten { onBack() }
                 }
             }
             Button("Cancel", role: .cancel) {}
@@ -103,6 +82,39 @@ struct PersonVoiceDetailView: View {
                 if !presented { sampleToDelete = nil }
             }
         )
+    }
+
+    // A failed read leaves the message to the parent page, and an unfinished read keeps the
+    // spinner, so neither state claims the person has no samples.
+    @ViewBuilder
+    private var sampleList: some View {
+        if !model.samples.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(model.samples) { sample in
+                    // Rules separate rows only, so no rule closes the card.
+                    if sample.id != model.samples.first?.id {
+                        Divider().background(MuesliTheme.surfaceBorder)
+                    }
+                    sampleRow(sample)
+                }
+            }
+            .padding(MuesliTheme.spacing16)
+            .background(MuesliTheme.backgroundRaised)
+            .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
+            .overlay {
+                RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
+                    .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
+            }
+        } else if model.samplesFailed {
+            EmptyView()
+        } else if model.hasLoadedSamples {
+            Text("No voice samples are stored for this person.")
+                .font(MuesliTheme.callout())
+                .foregroundStyle(MuesliTheme.textSecondary)
+        } else {
+            ProgressView()
+                .controlSize(.small)
+        }
     }
 
     private func sampleRow(_ sample: PersonVoiceSample) -> some View {

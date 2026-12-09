@@ -49,6 +49,14 @@ struct SpeakerForgetMergeTests {
         return try #require(matches.first { $0.displayName == name }?.personID)
     }
 
+    /// A one-hot vector at the model dimension, because a print the matcher skips
+    /// for its length is not the evidence a confirmed name teaches from.
+    private func modelBasisVector() -> [Float] {
+        var vector = [Float](repeating: 0, count: SpeakerVoiceprintModel.dimension)
+        vector[0] = 1
+        return vector
+    }
+
     @Test("Forgetting all voices keeps the merge journal of a confirmed name")
     func forgetAllVoicesKeepsConfirmedNameMergeJournal() throws {
         let store = try makeStore()
@@ -69,6 +77,7 @@ struct SpeakerForgetMergeTests {
             email: "shared-contact-key"
         )
 
+        let voiceVector = modelBasisVector()
         // A captured print is the voice evidence a confirmed name teaches from.
         try store.insertSpeakerVoiceprints([
             SpeakerVoiceprint(
@@ -76,7 +85,7 @@ struct SpeakerForgetMergeTests {
                 route: .system,
                 speakerLabel: "Speaker 1",
                 speakerKey: "system:1",
-                embedding: [0.5, 0.25, 0.75],
+                embedding: voiceVector,
                 modelKey: SpeakerVoiceprintModel.currentKey,
                 speechSeconds: 12
             ),
@@ -110,6 +119,29 @@ struct SpeakerForgetMergeTests {
         #expect(seededPrint.speakerLabel == "Speaker 1")
         #expect(seededPrint.personID == personB)
         #expect(seededPrint.confirmed)
+        // The whole vector survives the merge, so the print stays usable evidence.
+        #expect(seededPrint.dimension == SpeakerVoiceprintModel.dimension)
+        #expect(seededPrint.embedding == voiceVector)
+        let thresholds = SpeakerVoiceprintMatcher.Thresholds()
+        let teachingSamples = try store.personVoiceSamples(minimumSeconds: thresholds.minimumTeachSeconds)
+        let outcomes = SpeakerVoiceprintMatcher.match(
+            candidates: [
+                SpeakerVoiceprintMatcher.Candidate(
+                    label: "Speaker 9",
+                    route: .system,
+                    embedding: voiceVector,
+                    modelKey: SpeakerVoiceprintModel.currentKey,
+                    speechSeconds: 5
+                ),
+            ],
+            people: teachingSamples,
+            rejectedPersonIDsByLabel: [:],
+            lockedLabels: [],
+            thresholds: thresholds,
+            autoNamingEnabled: false
+        )
+        let outcome = try #require(outcomes["Speaker 9"])
+        #expect(outcome == .suggest(personID: personB, score: 1))
         #expect(try store.speakerRejections(meetingID: meetingID) == ["Speaker 3": [personB]])
         #expect(try store.speakerDisplayNames(meetingID: meetingID) == ["Speaker 1": "Person B", "Speaker 2": "Person B"])
         #expect(try store.meetingPeopleMergeHistory().count == 1)

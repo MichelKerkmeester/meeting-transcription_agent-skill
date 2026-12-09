@@ -141,11 +141,14 @@ struct SpeakerPrintAccumulatorTests {
             segment("3", embedding: axis(2), start: 5, end: 7),
             segment("1", embedding: axis(0), start: 7, end: 9),
             segment("", embedding: axis(0), start: 2, end: 4),
-            segment("2", embedding: axis(1), start: 12, end: 13),
+            segment("4", embedding: axis(1), start: 12, end: 13),
         ]
         accumulator.add(segments, windowStart: windowStart, windowEnd: windowEnd)
         // Both paths judge from the same window bounds, so their keys must agree.
+        // The segment after the window owns an id no other segment uses, so its key
+        // can only appear by ignoring those bounds.
         let clipped = RecordedAudioDiarizationSession.clippedSegments(segments, start: windowStart, end: windowEnd)
+        #expect(accumulator.prints()["4"] == nil)
         #expect(Set(accumulator.prints().keys) == Set(clipped.map(\.speakerId)))
     }
 

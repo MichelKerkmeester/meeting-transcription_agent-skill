@@ -6,17 +6,50 @@ import MuesliCore
 import Testing
 @testable import MuesliNativeApp
 
-/// Records that the undo of a cancelled run ran, so a test can see that closing the
-/// sheet reached a run still in flight without waiting on a database write.
+/// Records that the undo of a cancelled run ran and the batch it was told to remove, so a
+/// test can see that closing the sheet reached a run still in flight without waiting on a
+/// database write.
 private actor ReviewUndoRecorder {
     private var ran = false
+    private var batchID: String?
 
-    func markRan() {
+    func markRan(batchID: String) {
         ran = true
+        self.batchID = batchID
     }
 
     func hasRun() -> Bool {
         ran
+    }
+
+    func undoBatchID() -> String? {
+        batchID
+    }
+}
+
+/// Holds a names read open until the test lets it continue, so a cancellation can land
+/// while the read is in flight rather than before it starts.
+private actor ReviewReadGate {
+    private var held = false
+    private var opened = false
+    private var release: CheckedContinuation<Void, Never>?
+
+    var hasHeld: Bool {
+        held
+    }
+
+    func hold() async {
+        guard !opened else { return }
+        held = true
+        await withCheckedContinuation { continuation in
+            release = continuation
+        }
+    }
+
+    func open() {
+        opened = true
+        release?.resume()
+        release = nil
     }
 }
 
@@ -168,14 +201,31 @@ struct SpeakerReviewFixViewTests {
     func cancelledLoadReturnsNothing() async throws {
         let controller = try makeController()
         let meetingID = try makeMeeting(in: controller.speakerIdentityStore)
+        let gate = ReviewReadGate()
 
+        // The load argument holds the read open, so the cancellation lands while it runs.
         let cancelled = Task {
-            withUnsafeCurrentTask { $0?.cancel() }
+            let heldLoad: MeetingSpeakerNamesLoader = { id, owner in
+                await gate.hold()
+                return await MeetingSpeakerNamesModel.loaded(meetingID: id, controller: owner)
+            }
             return await MeetingSpeakerNamesModel.loadedUnlessCancelled(
                 meetingID: meetingID,
-                controller: controller
+                controller: controller,
+                load: heldLoad
             )
         }
+
+        var held = await gate.hasHeld
+        let heldDeadline = Date().addingTimeInterval(10)
+        while !held, Date() < heldDeadline {
+            try await Task.sleep(for: .milliseconds(10))
+            held = await gate.hasHeld
+        }
+        #expect(held, "The read never started, so the cancellation met nothing in flight")
+
+        cancelled.cancel()
+        await gate.open()
         let cancelledModel = await cancelled.value
         #expect(cancelledModel == nil, "A cancelled load must not hand back a model")
 
@@ -203,11 +253,12 @@ struct SpeakerReviewFixViewTests {
         let recorder = ReviewUndoRecorder()
         let model = SpeakerBackfillReviewModel(
             controller: try makeController(),
-            cancelUndo: { _, _ in await recorder.markRan() }
+            cancelUndo: { _, batchID in await recorder.markRan(batchID: batchID) }
         )
 
         // No suspension between the two calls, so closing the sheet meets a run still in flight.
         model.start()
+        #expect(model.phase != .idle, "The run never started")
         model.sheetClosed()
 
         // The run is detached, so the undo can land well after the sheet closed.
@@ -219,13 +270,17 @@ struct SpeakerReviewFixViewTests {
         }
 
         #expect(ran, "Closing the sheet left the run in flight")
+        #expect(model.phase == .idle, "Closing the sheet left the review out of its idle state")
+        let batchID = await recorder.undoBatchID()
+        #expect(batchID?.isEmpty == false, "The undo named no batch to remove")
     }
 
     @Test("the skipped line names both causes")
     func skippedLineNamesBothCauses() {
-        let summary = SpeakerBackfillReviewModel.skippedSummary(2)
+        let oneMeeting = SpeakerBackfillReviewModel.skippedSummary(1)
+        #expect(oneMeeting == "1 skipped: the recording or the transcript could not be used.")
 
-        #expect(summary.contains("recording"))
-        #expect(summary.contains("transcript"))
+        let severalMeetings = SpeakerBackfillReviewModel.skippedSummary(3)
+        #expect(severalMeetings == "3 skipped: the recording or the transcript could not be used.")
     }
 }

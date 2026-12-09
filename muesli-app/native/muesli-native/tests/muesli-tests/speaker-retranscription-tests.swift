@@ -5,6 +5,7 @@ import FluidAudio
 import Foundation
 import Testing
 import MuesliCore
+import SQLite3
 @testable import MuesliNativeApp
 
 private let meetingStart = Date(timeIntervalSince1970: 1_775_000_000)
@@ -15,6 +16,21 @@ private func makeStore() throws -> DictationStore {
     let store = DictationStore(databaseURL: url)
     try store.migrateIfNeeded()
     return store
+}
+
+private struct SpeakerDatabaseFailure: Error {}
+
+/// Removing a speaker table leaves a store whose speaker reads fail, which is
+/// the state a naming pass has to survive.
+private func dropSpeakerTable(_ table: String, in store: DictationStore) throws {
+    var connection: OpaquePointer?
+    guard sqlite3_open(store.resolvedDatabaseURL.path, &connection) == SQLITE_OK else {
+        throw SpeakerDatabaseFailure()
+    }
+    defer { sqlite3_close(connection) }
+    guard sqlite3_exec(connection, "DROP TABLE \(table)", nil, nil, nil) == SQLITE_OK else {
+        throw SpeakerDatabaseFailure()
+    }
 }
 
 private func makeMeeting(in store: DictationStore, title: String = "Speakers") throws -> Int64 {
@@ -603,9 +619,23 @@ struct SpeakerRetranscriptionNamingTests {
                     embedding: basisVector(at: 0)
                 )
             ],
-            assignments: [],
-            rejections: []
+            assignments: [
+                SpeakerAssignment(
+                    meetingID: replacedMeetingID,
+                    route: .mixed,
+                    speakerLabel: "Speaker 1",
+                    personID: "person-c",
+                    source: .user,
+                    state: .applied,
+                    locked: true
+                )
+            ],
+            rejections: [
+                SpeakerRejection(route: .mixed, speakerLabel: "Speaker 1", personID: "person-d")
+            ]
         )
+        #expect(try store.speakerAssignments(meetingID: replacedMeetingID).map(\.personID) == ["person-c"])
+        #expect(try store.speakerRejections(meetingID: replacedMeetingID) == ["Speaker 1": ["person-d"]])
 
         try store.replaceSpeakerRows(
             meetingID: replacedMeetingID,
@@ -630,6 +660,7 @@ struct SpeakerRetranscriptionNamingTests {
         let replacedPrints = try store.speakerVoiceprints(meetingID: replacedMeetingID)
         #expect(replacedPrints.map(\.speakerLabel) == ["Speaker 2"])
         #expect(try store.speakerAssignments(meetingID: replacedMeetingID).isEmpty)
+        #expect(try store.speakerRejections(meetingID: replacedMeetingID).isEmpty)
     }
 
     @Test("clearing names keeps the prints")
@@ -673,11 +704,66 @@ struct SpeakerRetranscriptionNamingTests {
         try store.clearSpeakerNames(meetingID: meetingID)
 
         #expect(try store.speakerAssignments(meetingID: meetingID).isEmpty)
-        #expect(try store.speakerRejections(meetingID: meetingID).isEmpty)
+        // A rejection guards a print that stays, so clearing names keeps it too.
+        #expect(try store.speakerRejections(meetingID: meetingID) == ["Speaker 2": ["person-a"]])
         let prints = try store.speakerVoiceprints(meetingID: meetingID)
         #expect(prints.map(\.speakerLabel) == ["Speaker 1", "Speaker 2"])
         #expect(prints.first?.personID == "person-a")
         #expect(prints.first?.confirmed == true)
+
+        // A plan that cannot read its rows still clears the names and keeps the prints.
+        let planMeetingID = try makeMeeting(in: store, title: "Failed plan")
+        try store.replaceSpeakerRows(
+            meetingID: planMeetingID,
+            prints: [
+                voiceprint(
+                    meetingID: planMeetingID,
+                    route: .mixed,
+                    label: "Speaker 1",
+                    embedding: basisVector(at: 0),
+                    personID: "person-a",
+                    confirmed: true
+                )
+            ],
+            assignments: [
+                SpeakerAssignment(
+                    meetingID: planMeetingID,
+                    route: .mixed,
+                    speakerLabel: "Speaker 1",
+                    personID: "person-a",
+                    source: .user,
+                    state: .applied,
+                    locked: true
+                )
+            ],
+            rejections: []
+        )
+
+        try dropSpeakerTable("meeting_speaker_rejections", in: store)
+        #expect(throws: (any Error).self) {
+            _ = try store.speakerRejections(meetingID: planMeetingID)
+        }
+
+        let failedPlan = SpeakerRetranscriptionNaming.prepare(
+            meetingID: planMeetingID,
+            transcript: systemTranscript,
+            routePrints: SpeakerRoutePrints(
+                route: .mixed,
+                prints: ["3": print(embedding: basisVector(at: 0))],
+                segments: diarizationSegments
+            ),
+            config: AppConfig(),
+            store: store
+        )
+        #expect(failedPlan.step == .clearNames)
+
+        SpeakerRetranscriptionNaming.apply(failedPlan, meetingID: planMeetingID, store: store)
+
+        #expect(try store.speakerAssignments(meetingID: planMeetingID).isEmpty)
+        let planPrints = try store.speakerVoiceprints(meetingID: planMeetingID)
+        #expect(planPrints.map(\.speakerLabel) == ["Speaker 1"])
+        #expect(planPrints.first?.personID == "person-a")
+        #expect(planPrints.first?.confirmed == true)
     }
 
     @Test("prepare and apply rename the meeting on its new labels")

@@ -7,6 +7,9 @@ import MuesliCore
 
 // MARK: - 2. MEETING SPEAKER NAMES MODEL
 
+/// Reads the names of one meeting for the detail view.
+typealias MeetingSpeakerNamesLoader = @MainActor (Int64, MuesliController) async -> MeetingSpeakerNamesModel
+
 /// The names one meeting's speaker labels carry, plus every choice the operator makes about them.
 ///
 /// The saved transcript keeps generic labels so it survives a rename, so every reader applies these
@@ -51,8 +54,17 @@ final class MeetingSpeakerNamesModel {
     }
 
     /// Nil when the caller's task was cancelled during the read, so an older meeting's names never replace a newer one's.
-    static func loadedUnlessCancelled(meetingID: Int64, controller: MuesliController) async -> MeetingSpeakerNamesModel? {
-        let model = await loaded(meetingID: meetingID, controller: controller)
+    static func loadedUnlessCancelled(
+        meetingID: Int64,
+        controller: MuesliController,
+        load: MeetingSpeakerNamesLoader? = nil
+    ) async -> MeetingSpeakerNamesModel? {
+        let model: MeetingSpeakerNamesModel
+        if let load {
+            model = await load(meetingID, controller)
+        } else {
+            model = await loaded(meetingID: meetingID, controller: controller)
+        }
         return Task.isCancelled ? nil : model
     }
 

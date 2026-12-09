@@ -56,14 +56,6 @@ struct SpeakerSampleRemovalMemoryOffTests {
         return values
     }
 
-    /// A unit vector whose cosine with the first basis axis is the requested score.
-    private func blend(similarity: Float) -> [Float] {
-        var values = [Float](repeating: 0, count: SpeakerVoiceprintModel.dimension)
-        values[0] = similarity
-        values[1] = (1 - similarity * similarity).squareRoot()
-        return values
-    }
-
     /// The print a capture pass stores for one label, so the matcher has a candidate to judge.
     private func insertPrint(
         in store: DictationStore,
@@ -127,7 +119,7 @@ struct SpeakerSampleRemovalMemoryOffTests {
         )
         // A second sample of the same voice outlives the deleted one, so a matcher run
         // still has the evidence that would put the name back.
-        _ = try teach(
+        let second = try teach(
             identifier: "contact:a",
             name: "Person A",
             embedding: basisVector(at: 0),
@@ -157,5 +149,8 @@ struct SpeakerSampleRemovalMemoryOffTests {
 
         #expect(try store.speakerAssignments(meetingID: namedMeetingID).isEmpty)
         #expect(try store.speakerDisplayNames(meetingID: namedMeetingID).isEmpty)
+        // Only the deleted sample goes, so the other voice evidence of the person stays.
+        let survivors = try store.voiceSamples(personID: first.personID)
+        #expect(survivors.map(\.meetingID) == [second.meetingID])
     }
 }

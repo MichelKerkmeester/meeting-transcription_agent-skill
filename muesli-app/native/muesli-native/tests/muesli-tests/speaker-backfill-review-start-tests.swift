@@ -6,23 +6,31 @@ import Testing
 @testable import MuesliCore
 @testable import MuesliNativeApp
 
-private actor UndoGate {
-    private var entered = false
+/// Holds every call until the test releases it and counts the entries, so a call
+/// that must not happen shows up in the count rather than in a fixed sleep.
+private actor HoldGate {
+    private(set) var entries = 0
     private var released = false
-    private var entryWaiters: [CheckedContinuation<Void, Never>] = []
     private var releaseWaiters: [CheckedContinuation<Void, Never>] = []
 
     func hold() async {
-        entered = true
-        entryWaiters.forEach { $0.resume() }
-        entryWaiters.removeAll()
+        entries += 1
         guard !released else { return }
         await withCheckedContinuation { releaseWaiters.append($0) }
     }
 
-    func waitUntilEntered() async {
-        guard !entered else { return }
-        await withCheckedContinuation { entryWaiters.append($0) }
+    func waitUntilEntered() async -> Bool {
+        await waitUntilEntries(1)
+    }
+
+    /// A call that never comes must fail the test, so the wait gives up at the
+    /// deadline instead of suspending forever.
+    func waitUntilEntries(_ target: Int, within seconds: Double = 30) async -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        while entries < target, Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        return entries >= target
     }
 
     func release() {
@@ -50,13 +58,15 @@ struct SpeakerBackfillReviewStartTests {
         return (controller: controller, store: store)
     }
 
-    /// The recording path is never created, so the real run skips this meeting
-    /// instead of reaching a diarizer.
-    private func seedCandidate(in store: DictationStore) throws {
+    /// A kept recording that exists lets a pass reach the injected diarizer; a
+    /// missing one makes the real run skip the meeting.
+    private func seedCandidate(in store: DictationStore, withRecording: Bool = false) throws {
         let start = Date(timeIntervalSince1970: 1_775_000_000)
-        let missing = FileManager.default.temporaryDirectory
-            .appendingPathComponent("synthetic-missing-\(UUID().uuidString).m4a")
-            .path
+        let recording = FileManager.default.temporaryDirectory
+            .appendingPathComponent("synthetic-recording-\(UUID().uuidString).m4a")
+        if withRecording {
+            try Data().write(to: recording)
+        }
         _ = try store.insertMeeting(
             title: "Backfill meeting",
             calendarEventID: nil,
@@ -66,7 +76,7 @@ struct SpeakerBackfillReviewStartTests {
             formattedNotes: "",
             micAudioPath: nil,
             systemAudioPath: nil,
-            savedRecordingPath: missing
+            savedRecordingPath: recording.path
         )
     }
 
@@ -84,13 +94,18 @@ struct SpeakerBackfillReviewStartTests {
     @Test("Start stays off after Cancel until the undo finishes")
     func startStaysOffAfterCancelUntilUndoFinishes() async throws {
         let fixture = try makeController()
-        try seedCandidate(in: fixture.store)
-        let gate = UndoGate()
+        try seedCandidate(in: fixture.store, withRecording: true)
+        let undoGate = HoldGate()
+        let diarizeGate = HoldGate()
         let model = SpeakerBackfillReviewModel(
             controller: fixture.controller,
             cancelUndo: { run, _ in
                 run.cancel()
-                await gate.hold()
+                await undoGate.hold()
+            },
+            diarize: { _ -> SpeakerBackfillDiarization in
+                await diarizeGate.hold()
+                return (segments: [], prints: [:])
             }
         )
 
@@ -99,10 +114,15 @@ struct SpeakerBackfillReviewStartTests {
         try #require(model.canStart)
 
         model.start()
-        model.cancel()
+        // A pass held inside the diarizer is certainly in flight, so the cancel
+        // never lands on a run that has already finished.
+        let firstRun = await diarizeGate.waitUntilEntered()
+        try #require(firstRun, "The first pass never reached the diarizer")
 
+        model.cancel()
         #expect(!model.canStart)
-        await gate.waitUntilEntered()
+        let undoStarted = await undoGate.waitUntilEntered()
+        try #require(undoStarted, "The undo never started")
         #expect(!model.canStart)
         #expect(model.isWorking)
 
@@ -110,26 +130,31 @@ struct SpeakerBackfillReviewStartTests {
         #expect(model.phase == .idle)
         #expect(model.isWorking)
 
-        // A refused Start leaves nothing running, so a pass that did start would
-        // file its report while the undo is still held.
-        try await Task.sleep(for: .milliseconds(500))
-        #expect(model.phase == .idle, "A refused Start must not begin a second pass")
+        // A refused Start leaves the diarizer alone, and a second pass would reach
+        // it long before it could file a report.
+        let secondRun = await diarizeGate.waitUntilEntries(2, within: 2)
+        #expect(!secondRun, "A refused Start must not begin a second pass")
+        let runs = await diarizeGate.entries
+        #expect(runs == 1, "A refused Start must not diarize a second time")
         #expect(model.report == nil, "A refused Start must not file a report")
 
-        await gate.release()
+        await undoGate.release()
+        await diarizeGate.release()
         try await waitUntilIdle(model)
 
         #expect(model.canStart)
         #expect(model.errorMessage == nil)
         #expect(model.phase == .idle, "The pass under the held undo reached the review")
         #expect(model.report == nil, "The pass under the held undo filed a report")
+        let totalRuns = await diarizeGate.entries
+        #expect(totalRuns == 1, "A refused Start must not begin a second pass")
     }
 
     @Test("Start comes back after an undo that fails")
     func startComesBackAfterFailedUndo() async throws {
         let fixture = try makeController()
         try seedCandidate(in: fixture.store)
-        let gate = UndoGate()
+        let gate = HoldGate()
         let model = SpeakerBackfillReviewModel(
             controller: fixture.controller,
             cancelUndo: { run, _ in
@@ -146,7 +171,8 @@ struct SpeakerBackfillReviewStartTests {
         model.start()
         model.cancel()
 
-        await gate.waitUntilEntered()
+        let undoStarted = await gate.waitUntilEntered()
+        try #require(undoStarted, "The undo never started")
         #expect(!model.canStart)
 
         await gate.release()
@@ -160,7 +186,7 @@ struct SpeakerBackfillReviewStartTests {
     func reopenedReviewWaitsForEarlierUndo() async throws {
         let fixture = try makeController()
         try seedCandidate(in: fixture.store)
-        let gate = UndoGate()
+        let gate = HoldGate()
         let first = SpeakerBackfillReviewModel(
             controller: fixture.controller,
             cancelUndo: { run, _ in
@@ -172,7 +198,8 @@ struct SpeakerBackfillReviewStartTests {
         try #require(first.canStart)
         first.start()
         first.cancel()
-        await gate.waitUntilEntered()
+        let undoStarted = await gate.waitUntilEntered()
+        try #require(undoStarted, "The undo never started")
 
         // Closing the sheet frees its model, and reopening it builds a new one.
         let reopened = SpeakerBackfillReviewModel(controller: fixture.controller)
