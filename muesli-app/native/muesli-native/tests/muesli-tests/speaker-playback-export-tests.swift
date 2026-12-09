@@ -36,6 +36,66 @@ private final class SampleOpenProbe: @unchecked Sendable {
     }
 }
 
+/// Records every stop and the thread it ran on, and keeps the parked player reachable, because a
+/// stop that lands while a sample starts must reach the player from the task that owns it.
+private final class SampleStopProbe: @unchecked Sendable {
+    /// Signalled once playback has begun, which is where the sample waits for the test.
+    let started = DispatchSemaphore(value: 0)
+    /// Released by the test so a parked start can return.
+    let released = DispatchSemaphore(value: 0)
+    private let lock = NSLock()
+    private var stops: [Bool] = []
+    private var recorded: ProbePlayer?
+
+    /// One entry per stop, true when it ran on the main thread.
+    var stoppedOnMainThread: [Bool] { lock.withLock { stops } }
+
+    var player: ProbePlayer? { lock.withLock { recorded } }
+
+    func recordStop(onMainThread: Bool) {
+        lock.withLock { stops.append(onMainThread) }
+    }
+
+    func keep(_ player: ProbePlayer) {
+        lock.withLock { recorded = player }
+    }
+}
+
+/// Starts a sample and then holds it, so a stop can arrive while its player exists but has not
+/// reached the main actor yet.
+private final class ProbePlayer: AVAudioPlayer {
+    var probe: SampleStopProbe?
+
+    override func play() -> Bool {
+        let playing = super.play()
+        probe?.started.signal()
+        _ = probe?.released.wait(timeout: .now() + 20)
+        return playing
+    }
+
+    override func stop() {
+        probe?.recordStop(onMainThread: Thread.isMainThread)
+        super.stop()
+    }
+}
+
+/// Parks only the first sample that is opened, so a second play can replace it while it waits.
+private final class SampleOpeningPark: @unchecked Sendable {
+    let opening = DispatchSemaphore(value: 0)
+    let released = DispatchSemaphore(value: 0)
+    private let lock = NSLock()
+    private var claimed = false
+
+    /// True once, for the first opener. Later openers run straight through.
+    func claim() -> Bool {
+        lock.withLock {
+            guard !claimed else { return false }
+            claimed = true
+            return true
+        }
+    }
+}
+
 @Suite("Speaker export and sample playback paths", .serialized)
 struct SpeakerPlaybackExportTests {
 
@@ -145,9 +205,99 @@ struct SpeakerPlaybackExportTests {
         release.signal()
         let playback = await play.value
 
-        #expect(readyRange(playback) != nil)
+        #expect(playback == .superseded)
         #expect(player.playingSampleID == nil)
         #expect(probe.startedOnMainThread.isEmpty)
+    }
+
+    @Test("a stop while a sample is starting silences it before the main actor")
+    @MainActor
+    func stopWhileStartingSilencesTheSample() async throws {
+        let url = try writeSilentRecording(seconds: 5)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let probe = SampleStopProbe()
+        let player = SpeakerSamplePlayer(makePlayer: { url in
+            let audioPlayer = try ProbePlayer(contentsOf: url)
+            audioPlayer.probe = probe
+            probe.keep(audioPlayer)
+            return audioPlayer
+        })
+
+        let play = Task { @MainActor in
+            await player.play(sampleID: 11, recordingURL: url, start: 0, end: 5)
+        }
+        let parked = await Task.detached { probe.started.wait(timeout: .now() + 20) == .success }.value
+        #expect(parked)
+        player.stop()
+        probe.released.signal()
+        let playback = await play.value
+
+        #expect(playback == .superseded)
+        #expect(probe.stoppedOnMainThread.contains(false))
+        #expect(player.playingSampleID == nil)
+        let stopped = try #require(probe.player)
+        #expect(stopped.isPlaying == false)
+    }
+
+    @Test("a second play replaces the first one")
+    @MainActor
+    func secondPlayReplacesTheFirst() async throws {
+        let url = try writeSilentRecording(seconds: 5)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let park = SampleOpeningPark()
+        let player = SpeakerSamplePlayer(makePlayer: { url in
+            if park.claim() {
+                park.opening.signal()
+                _ = park.released.wait(timeout: .now() + 20)
+            }
+            return try AVAudioPlayer(contentsOf: url)
+        })
+
+        let first = Task { @MainActor in
+            await player.play(sampleID: 21, recordingURL: url, start: 0, end: 5)
+        }
+        let opening = await Task.detached { park.opening.wait(timeout: .now() + 20) == .success }.value
+        #expect(opening)
+
+        let secondPlayback = await player.play(sampleID: 22, recordingURL: url, start: 0, end: 5)
+        #expect(player.playingSampleID == 22)
+        park.released.signal()
+        let firstPlayback = await first.value
+
+        #expect(firstPlayback == .superseded)
+        // The superseded return must leave the id of the sample that replaced it alone.
+        #expect(player.playingSampleID == 22)
+        #expect(readyRange(secondPlayback) != nil)
+        player.stop()
+    }
+
+    @Test("a play that nothing replaced reports the missing file")
+    @MainActor
+    func missingFileReportsItsOwnResult() async {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("speaker-export-playback-\(UUID().uuidString).wav")
+        let player = SpeakerSamplePlayer()
+
+        let playback = await player.play(sampleID: 31, recordingURL: url, start: 0, end: 1)
+
+        #expect(playback == .missingRecording)
+        #expect(player.playingSampleID == nil)
+    }
+
+    @Test("a play that nothing replaced keeps its ready range")
+    @MainActor
+    func readyFileKeepsItsRange() async throws {
+        let url = try writeSilentRecording(seconds: 5)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let player = SpeakerSamplePlayer()
+
+        let playback = await player.play(sampleID: 32, recordingURL: url, start: 0, end: 5)
+        let range = try #require(readyRange(playback))
+
+        #expect(abs(range.lowerBound) < 0.001)
+        #expect(abs(range.upperBound - 5) < 0.01)
+        #expect(player.playingSampleID == 32)
+        player.stop()
     }
 
     /// The detached export task reports nothing back, so the finished file is the only

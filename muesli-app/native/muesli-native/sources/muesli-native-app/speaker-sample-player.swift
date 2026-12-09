@@ -26,6 +26,8 @@ enum SpeakerSamplePlayback: Equatable {
     case missingRecording
     case unreadableRecording
     case emptyRange
+    /// A newer choice or a stop replaced this request before it could sound, so it has nothing to report.
+    case superseded
 }
 
 /// A sample opened off the main actor. The player is built and started in one task and handed
@@ -36,16 +38,33 @@ private struct PreparedSpeakerSample: @unchecked Sendable {
 }
 
 /// Counts play and stop requests, so the task that opens a sample can see that a newer choice
-/// replaced it and stay silent.
+/// replaced it and stay silent. It also holds the player the task started, so a stop that lands
+/// while the task is still running can reach it.
 private final class SpeakerSampleRequests: @unchecked Sendable {
     private let lock = NSLock()
     private var latest = 0
+    private var started: AVAudioPlayer?
 
-    func advance() {
-        lock.withLock { latest += 1 }
+    /// Replaces the current request and hands back the player it started, if any, to be silenced.
+    func advance() -> AVAudioPlayer? {
+        lock.withLock {
+            latest += 1
+            defer { started = nil }
+            return started
+        }
     }
 
     var current: Int { lock.withLock { latest } }
+
+    /// Keeps a started player where a stop can find it. False means a stop already replaced the
+    /// request, so the caller must silence the player itself.
+    func hold(_ player: AVAudioPlayer, for request: Int) -> Bool {
+        lock.withLock {
+            guard latest == request else { return false }
+            started = player
+            return true
+        }
+    }
 }
 
 /// Plays one stored voice sample at a time from the operator's own recording file.
@@ -122,6 +141,11 @@ final class SpeakerSamplePlayer {
                 if requests.current == request {
                     player.play()
                 }
+                // A stop that landed while play() ran could not reach the player, so it is silenced here
+                // and never waits for the main actor.
+                if !requests.hold(player, for: request) {
+                    player.stop()
+                }
                 return PreparedSpeakerSample(playback: result, player: player)
             } catch {
                 return PreparedSpeakerSample(playback: .unreadableRecording, player: nil)
@@ -130,7 +154,7 @@ final class SpeakerSamplePlayer {
 
         guard request == requests.current else {
             prepared.player?.stop()
-            return prepared.playback
+            return .superseded
         }
         guard case .ready(let range) = prepared.playback, let audioPlayer = prepared.player else {
             playingSampleID = nil
@@ -148,7 +172,7 @@ final class SpeakerSamplePlayer {
     }
 
     func stop() {
-        requests.advance()
+        requests.advance()?.stop()
         stopTask?.cancel()
         stopTask = nil
         player?.stop()

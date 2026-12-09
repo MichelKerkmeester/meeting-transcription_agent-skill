@@ -194,6 +194,8 @@ struct PersonVoiceDetailView: View {
                 playbackNotes[sample.id] = "The recording of this meeting could not be read."
             case .emptyRange:
                 playbackNotes[sample.id] = "This sample has no playable range in the recording."
+            case .superseded:
+                break
             }
         }
     }
