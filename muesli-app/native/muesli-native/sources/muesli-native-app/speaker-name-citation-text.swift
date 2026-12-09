@@ -22,7 +22,7 @@ enum SpeakerNameCitationText {
     }
 
     /// Reads each meeting once, so many citations cost one transcript read per meeting. Called per
-    /// display, so a rename reaches the next one.
+    /// display and after every name change, so a rename reaches the next read.
     static func shownExcerpts(for citations: [MeetingChatCitation], databaseURL: URL) -> [String: String] {
         var shown: [String: String] = [:]
         var transcripts: [Int64: String] = [:]
@@ -44,6 +44,40 @@ enum SpeakerNameCitationText {
             )
         }
         return shown
+    }
+
+    /// Gives the shown excerpts now and again after every change of a speaker or person name, until the
+    /// caller's task is cancelled. It listens before the first read, so a change during a read is not lost.
+    @MainActor
+    static func followShownExcerpts(for citations: [MeetingChatCitation], databaseURL: URL, apply: @MainActor ([String: String]) -> Void) async {
+        let (changes, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let speakerObserver = NotificationCenter.default.addObserver(
+            forName: SpeakerNameChanges.didChange,
+            object: nil,
+            queue: nil
+        ) { _ in
+            continuation.yield(())
+        }
+        let peopleObserver = NotificationCenter.default.addObserver(
+            forName: Notification.Name.meetingParticipantsDidChange,
+            object: nil,
+            queue: nil
+        ) { _ in
+            continuation.yield(())
+        }
+        defer {
+            NotificationCenter.default.removeObserver(speakerObserver)
+            NotificationCenter.default.removeObserver(peopleObserver)
+        }
+        var updates = changes.makeAsyncIterator()
+        while true {
+            let shown = await Task.detached(priority: .userInitiated) {
+                SpeakerNameCitationText.shownExcerpts(for: citations, databaseURL: databaseURL)
+            }.value
+            guard !Task.isCancelled else { return }
+            apply(shown)
+            guard await updates.next() != nil else { return }
+        }
     }
 
     /// No names when the current transcript does not hold the excerpt, or when the read fails.

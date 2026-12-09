@@ -134,10 +134,7 @@ struct MeetingChatSourcesView: View {
             }.padding(.top, 8)
                 .task(id: citations.map(\.sourceKey).joined(separator: "|")) {
                     guard let databaseURL else { return }
-                    let citations = citations
-                    shownExcerpts = await Task.detached(priority: .userInitiated) {
-                        SpeakerNameCitationText.shownExcerpts(for: citations, databaseURL: databaseURL)
-                    }.value
+                    await SpeakerNameCitationText.followShownExcerpts(for: citations, databaseURL: databaseURL) { shownExcerpts = $0 }
                 }
         }
     }

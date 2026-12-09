@@ -2127,6 +2127,8 @@ public final class DictationStore {
             try MeetingChatSQL.execute("INSERT OR IGNORE INTO meeting_person_emails SELECT ?,email,source_identifier FROM meeting_person_emails WHERE person_id=?", [.text(targetID),.text(sourceID)], db: db)
             try MeetingChatSQL.execute("DELETE FROM meeting_person_emails WHERE person_id=?", [.text(sourceID)], db: db)
         }
+        // Observers read the merged rows after commit, never mid-transaction.
+        SpeakerNameChanges.post()
     }
 
     public func meetingPeopleMergeHistory(limit: Int = 100) throws -> [MeetingPeopleMerge] {
@@ -2172,6 +2174,8 @@ public final class DictationStore {
             try restoreSpeakerRows(mergeID: id, db: db)
             try MeetingChatSQL.execute("UPDATE meeting_people_merges SET undone=1 WHERE id=?", [.text(id)], db: db)
         }
+        // Observers read the restored rows after commit, never mid-transaction.
+        SpeakerNameChanges.post()
     }
 
     public func relatedMeetings(meetingID: Int64, limit: Int = 20, offset: Int = 0) throws -> [RelatedMeeting] {

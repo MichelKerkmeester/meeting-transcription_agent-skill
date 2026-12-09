@@ -132,6 +132,12 @@ public struct DroppedSpeakerName: Sendable, Equatable, Identifiable {
     }
 }
 
+/// Posted after a write that can change the name a transcript label shows, so an open view reads again.
+public enum SpeakerNameChanges {
+    public static let didChange = Notification.Name("MuesliSpeakerNamesDidChange")
+    public static func post() { NotificationCenter.default.post(name: didChange, object: nil) }
+}
+
 // MARK: - 4. SCHEMA
 /// Voice prints, per-label assignments, per-label rejections and the journal
 /// that lets a people merge be undone. A print is a vector blob so it can never
@@ -353,6 +359,7 @@ extension DictationStore {
         try withChatDatabase { db in
             try writeSpeakerAssignment(assignment, db: db)
         }
+        SpeakerNameChanges.post()
     }
 
     public func speakerAssignments(meetingID: Int64) throws -> [SpeakerAssignment] {
@@ -382,6 +389,7 @@ extension DictationStore {
                 db: db
             )
         }
+        SpeakerNameChanges.post()
     }
 
     /// Meetings where the voice matcher, not a user, named this person. Only these
@@ -508,6 +516,7 @@ extension DictationStore {
                 )
             }
         }
+        SpeakerNameChanges.post()
     }
 
     /// Names of the people a re-transcription could not place, in the order the
@@ -572,6 +581,7 @@ extension DictationStore {
                 )
             }
         }
+        SpeakerNameChanges.post()
     }
 
     public func peopleWithVoices() throws -> [(
@@ -665,6 +675,7 @@ extension DictationStore {
                 )
             }
         }
+        SpeakerNameChanges.post()
     }
 
     /// Re-transcription can renumber labels, so a meeting's prints, names and rejections are
@@ -732,6 +743,7 @@ extension DictationStore {
                                           labelSuccessors: labelSuccessors, db: db)
             }
         }
+        SpeakerNameChanges.post()
     }
 
     /// Lifts the meeting's journal rows out before its rows are replaced, so the
@@ -834,6 +846,7 @@ extension DictationStore {
                 )
             }
         }
+        SpeakerNameChanges.post()
     }
 
     /// Voices are personal data, so forgetting them removes every print, every
@@ -866,6 +879,7 @@ extension DictationStore {
                 )
             }
         }
+        SpeakerNameChanges.post()
     }
 
     /// Rejections are copied rather than moved because the merge may be undone,

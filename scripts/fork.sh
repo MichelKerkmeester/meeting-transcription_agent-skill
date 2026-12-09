@@ -187,6 +187,7 @@ readonly TEST_FILTERS=(
   SpeakerDroppedNameOptionTests
   SpeakerCitationSurfaceTests
   SpeakerCaptureConfirmedSampleTests
+  SpeakerSourcesRefreshTests
 )
 
 run_tests() {
