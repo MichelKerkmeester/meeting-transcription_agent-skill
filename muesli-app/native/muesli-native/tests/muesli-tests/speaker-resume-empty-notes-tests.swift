@@ -66,6 +66,31 @@ struct SpeakerResumeEmptyNotesTests {
         }
     }
 
+    @Test("a resume hook answers for the meeting it was installed for")
+    func resumeHookIgnoresAnotherMeetingsResume() async throws {
+        try await withEnvironment { environment in
+            let installedMeetingID = try seedMeeting(in: environment.store)
+            let resumedMeetingID = try seedMeeting(in: environment.store)
+            environment.controller.pendingResumePriorTranscript[resumedMeetingID] = priorTranscript
+            environment.controller.installMeetingCapture(
+                id: installedMeetingID,
+                title: "Synthetic meeting",
+                calendarEventID: nil,
+                backend: .parakeetEnglish,
+                templateSnapshot: environment.controller.defaultMeetingTemplate()
+            )
+
+            let capture = try #require(environment.controller.meetingCapture)
+            #expect(capture.id == installedMeetingID)
+            #expect(capture.session.speakerNamingProvider != nil)
+            #expect(capture.session.summaryLeftToCaller != nil)
+            let summaryLeftToCaller = await capture.session.summaryLeftToCaller?()
+            #expect(summaryLeftToCaller == false)
+            // Another meeting's outstanding resume must not reach this session's stop.
+            #expect(environment.controller.pendingResumePriorTranscript[resumedMeetingID] == priorTranscript)
+        }
+    }
+
     /// Runs a test against a temporary support directory and removes it afterwards.
     private func withEnvironment(
         _ exercise: @MainActor (Environment) async throws -> Void

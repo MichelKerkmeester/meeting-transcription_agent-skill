@@ -99,14 +99,84 @@ struct SpeakerNameExportTests {
         config.autoExportMarkdownContent = MeetingExportContent.transcript.rawValue
         config.autoExportFileFormat = MeetingAutoExportFileFormat.markdown.rawValue
 
+        // The caller hands the export the names the store read returns, so the file
+        // carries the name the store applied.
+        let store = try makeStore()
+        let meetingID = try store.insertMeeting(
+            title: "Weekly Standup",
+            calendarEventID: nil,
+            startTime: Date(timeIntervalSince1970: 1_776_164_400),
+            endTime: Date(timeIntervalSince1970: 1_776_166_200),
+            rawTranscript: syntheticTranscript,
+            formattedNotes: "## Raw Transcript\nsynthetic summary text",
+            micAudioPath: nil,
+            systemAudioPath: nil
+        )
+        let personID = try makePerson(in: store, meetingID: meetingID, name: "Person A")
+        try store.confirmSpeaker(meetingID: meetingID, route: .system, label: "Speaker 1", personID: personID)
+        let names = try store.speakerDisplayNames(meetingID: meetingID)
+        #expect(names["Speaker 1"] == "Person A")
+        let record = try store.meeting(id: meetingID)
+        let meeting = try #require(record)
+
         let url = try #require(
-            await exporter.performExport(meeting: makeMeeting(), config: config, speakerNames: speakerNames)?.first
+            await exporter.performExport(meeting: meeting, config: config, speakerNames: names)?.first
         )
 
         #expect(url.pathExtension == "md")
         let written = try String(contentsOf: url, encoding: .utf8)
-        #expect(written.contains("Person A: synthetic answer"))
+        #expect(written.contains("[00:00:10] Person A: synthetic answer"))
         #expect(!written.contains("[00:00:10] Speaker 1:"))
+    }
+
+    @Test("The automatic export keeps the generic label when no name is applied")
+    func automaticExportKeepsGenericLabelWithoutAppliedName() async throws {
+        let support = makeTemporaryDirectory()
+        let destination = makeTemporaryDirectory()
+        let exporter = MeetingMarkdownAutoExporter(supportDirectory: support)
+        var config = AppConfig()
+        config.autoExportMarkdownEnabled = true
+        config.autoExportMarkdownFolderPath = destination.path
+        config.autoExportMarkdownContent = MeetingExportContent.transcript.rawValue
+        config.autoExportFileFormat = MeetingAutoExportFileFormat.markdown.rawValue
+
+        let store = try makeStore()
+        let meetingID = try store.insertMeeting(
+            title: "Weekly Standup",
+            calendarEventID: nil,
+            startTime: Date(timeIntervalSince1970: 1_776_164_400),
+            endTime: Date(timeIntervalSince1970: 1_776_166_200),
+            rawTranscript: syntheticTranscript,
+            formattedNotes: "## Raw Transcript\nsynthetic summary text",
+            micAudioPath: nil,
+            systemAudioPath: nil
+        )
+        let personID = try makePerson(in: store, meetingID: meetingID, name: "Person A")
+        // A suggestion waits for review, so the same read must leave the label alone.
+        try store.upsertSpeakerAssignment(
+            SpeakerAssignment(
+                meetingID: meetingID,
+                route: .system,
+                speakerLabel: "Speaker 1",
+                personID: personID,
+                source: .voice,
+                state: .suggested
+            )
+        )
+        let names = try store.speakerDisplayNames(meetingID: meetingID)
+        let suggestion = try store.speakerAssignments(meetingID: meetingID)
+            .first { $0.speakerLabel == "Speaker 1" }
+        #expect(suggestion?.state == .suggested)
+        #expect(names["Speaker 1"] == nil)
+        let meeting = try #require(try store.meeting(id: meetingID))
+
+        let url = try #require(
+            await exporter.performExport(meeting: meeting, config: config, speakerNames: names)?.first
+        )
+
+        let written = try String(contentsOf: url, encoding: .utf8)
+        #expect(written.contains("[00:00:10] Speaker 1: synthetic answer"))
+        #expect(!written.contains("Person A"))
     }
 
     @Test("No voice vector or voice field text reaches an export")
@@ -192,5 +262,26 @@ struct SpeakerNameExportTests {
             .appendingPathComponent("speaker-name-export-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
+    }
+
+    private func makeStore() throws -> DictationStore {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("speaker-name-export-\(UUID().uuidString).db")
+        let store = DictationStore(databaseURL: url)
+        try store.migrateIfNeeded()
+        return store
+    }
+
+    private func makePerson(in store: DictationStore, meetingID: Int64, name: String) throws -> String {
+        try store.attachMeetingParticipant(
+            meetingID: meetingID,
+            participant: MeetingParticipantDraft(
+                participantIdentifier: "person-a",
+                displayName: name,
+                emailAddress: nil
+            )
+        )
+        let matches = try store.searchMeetingPeople(query: name)
+        return try #require(matches.first { $0.displayName == name }?.personID)
     }
 }

@@ -216,8 +216,32 @@ struct SpeakerIdentityPrivacyTests {
         let fixture = try makeFixture()
         let record = try #require(try fixture.store.meeting(id: fixture.meetingID))
 
+        // A saved label reaches an export only through the name read, so the export
+        // is checked with the name this save records.
+        let second = try makePerson(
+            in: fixture.store,
+            meetingID: fixture.meetingID,
+            identifier: "person-b",
+            name: "person-b"
+        )
+        try fixture.store.confirmSpeaker(
+            meetingID: fixture.meetingID,
+            route: .system,
+            label: "Speaker 2",
+            personID: second
+        )
+        let names = try fixture.store.speakerDisplayNames(meetingID: fixture.meetingID)
+        #expect(names["Speaker 1"] == "person-a")
+        #expect(names["Speaker 2"] == "person-b")
+
         for content in MeetingExportContent.allCases {
-            let markdown = MeetingExporter.buildMarkdown(meeting: record, content: content)
+            let markdown = MeetingExporter.buildMarkdown(meeting: record, content: content, speakerNames: names)
+            // The named export is the text a leak would carry, so the absence checks
+            // run beside lines that show both names reached the document.
+            if content == .transcript || content == .fullMeeting {
+                #expect(markdown.contains("[10:00:00] person-a: Synthetic line one."))
+                #expect(markdown.contains("[10:00:05] person-b: Synthetic line two."))
+            }
             fixture.assertNoVoiceData(markdown, "markdown export \(content.rawValue)")
         }
     }

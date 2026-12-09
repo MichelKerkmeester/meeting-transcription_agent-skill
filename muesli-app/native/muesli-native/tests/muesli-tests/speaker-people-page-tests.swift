@@ -186,6 +186,14 @@ struct SpeakerPeoplePageTests {
         #expect(model.samples.isEmpty)
         #expect(model.samplesFailed)
 
+        // A nil choice runs no sample read, so the cleared note and flag are the
+        // selection reset's own work.
+        await model.select(personID: nil)
+
+        #expect(model.selectedPersonID == nil)
+        #expect(model.errorMessage == nil)
+        #expect(!model.samplesFailed)
+
         try runSQL(
             "ALTER TABLE meeting_speaker_voiceprints_unreadable RENAME TO meeting_speaker_voiceprints",
             in: store
@@ -196,6 +204,14 @@ struct SpeakerPeoplePageTests {
         #expect(model.samples.count == 1)
         #expect(model.errorMessage == nil)
         #expect(!model.samplesFailed)
+
+        // No read follows a nil choice, so an emptied list can only come from the
+        // reset itself.
+        await model.select(personID: nil)
+
+        #expect(model.selectedPersonID == nil)
+        #expect(model.samples.isEmpty)
+        #expect(!model.hasLoadedSamples)
     }
 
     @Test("Twenty unnamed voices are not truncated and twenty one are")

@@ -189,6 +189,36 @@ struct SpeakerStoreRuleTests {
         #expect(row.embedding == basisVector(at: 0))
     }
 
+    @Test("An unconfirmed capture that replaces a print keeps the row's id")
+    func unconfirmedCaptureThatReplacesAPrintKeepsItsRowID() throws {
+        let store = try makeStore()
+        let meetingID = try makeMeeting(in: store)
+        try store.insertSpeakerVoiceprints([
+            voiceprint(meetingID: meetingID, route: .system, label: "Speaker 2", embedding: basisVector(at: 2)),
+        ])
+        let seeded = try #require(
+            try store.speakerVoiceprints(meetingID: meetingID).first { $0.speakerLabel == "Speaker 2" }
+        )
+        let seededID = try #require(seeded.id)
+
+        // The refusal covers a confirmed row only, so a capture nobody confirmed is
+        // replaced by the next one.
+        try store.insertSpeakerVoiceprints([
+            voiceprint(meetingID: meetingID, route: .system, label: "Speaker 2",
+                       embedding: basisVector(at: 3), speechSeconds: 21),
+        ])
+
+        let replaced = try #require(
+            try store.speakerVoiceprints(meetingID: meetingID).first { $0.speakerLabel == "Speaker 2" }
+        )
+        #expect(!replaced.confirmed)
+        #expect(replaced.embedding == basisVector(at: 3))
+        #expect(replaced.speechSeconds == 21)
+        // A merge journal and a stored sample id address this row, so a replacing
+        // capture keeps it.
+        #expect(replaced.id == seededID)
+    }
+
     @Test("a refused overwrite of a confirmed print is not counted")
     func refusedOverwriteOfAConfirmedPrintIsNotCounted() throws {
         let store = try makeStore()

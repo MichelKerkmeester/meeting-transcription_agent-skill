@@ -496,6 +496,38 @@ struct SpeakerStopNamingTests {
         #expect(outcome.summaryTranscript.contains("person-b: Synthetic one"))
         #expect(!outcome.summaryTranscript.contains("person-c: Synthetic one"))
         #expect(!outcome.summaryTranscript.contains("Speaker 1: Synthetic one"))
+
+        // The same label holds its applied name only on the route the suggestion arrives on,
+        // so no other route keeps it and the suggestion drops the name.
+        let singleRouteMeetingID = try makeMeeting(in: store, title: "Single route")
+        let singleRoutePerson = try makePerson(
+            in: store,
+            meetingID: singleRouteMeetingID,
+            identifier: "contact:person-d",
+            name: "person-d"
+        )
+        try store.upsertSpeakerAssignment(
+            SpeakerAssignment(
+                meetingID: singleRouteMeetingID,
+                route: .system,
+                speakerLabel: "Speaker 1",
+                personID: singleRoutePerson,
+                score: 0.9,
+                source: .voice,
+                state: .applied
+            )
+        )
+
+        let singleRouteOutcome = SpeakerStopNaming.captureThenName(
+            meetingID: singleRouteMeetingID,
+            transcript: systemTranscript,
+            routes: systemRoutes(prints: ["7": print(embedding: blend(similarity: 0.55))]),
+            config: AppConfig(),
+            store: store
+        )
+
+        #expect(singleRouteOutcome.summaryTranscript.contains("Speaker 1: Synthetic one"))
+        #expect(!singleRouteOutcome.summaryTranscript.contains("person-d: Synthetic one"))
     }
 
     @Test("an import preview names a known voice")

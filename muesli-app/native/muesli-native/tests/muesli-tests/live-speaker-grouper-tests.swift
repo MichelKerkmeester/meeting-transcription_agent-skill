@@ -228,6 +228,43 @@ struct LiveSpeakerGrouperTests {
         #expect(existing == 5)
     }
 
+    @Test("a full table recycles its oldest candidate and keeps the other voices")
+    func fullTableRecyclesOldestCandidate() throws {
+        // Two chunks confirm a voice, so a table of three holds one voice and two candidates.
+        var grouper = makeGrouper(candidateSegments: 2, candidateSeconds: 100, maximumVoices: 3)
+
+        let opening = grouper.add(embedding: axis(0), seconds: 1)
+        #expect(opening == nil)
+        let voiceA = grouper.add(embedding: axis(0), seconds: 1)
+        #expect(voiceA == 0)
+        let firstCandidate = grouper.add(embedding: axis(1), seconds: 1)
+        #expect(firstCandidate == nil)
+        let secondCandidate = grouper.add(embedding: axis(2), seconds: 1)
+        #expect(secondCandidate == nil)
+        #expect(grouper.voiceCount == 1)
+
+        // The table is full, so the chunk takes the slot of the candidate touched longest ago.
+        let recycledFirst = grouper.add(embedding: axis(3), seconds: 1)
+        #expect(recycledFirst == nil)
+        let recycled = grouper.add(embedding: axis(3), seconds: 1)
+        #expect(recycled == 1)
+        #expect(grouper.voiceCount == 2)
+
+        let kept = try #require(grouper.centroid(of: 0))
+        let fresh = try #require(grouper.centroid(of: 1))
+        #expect(dot(kept, axis(0)) > 0.999)
+        #expect(dot(fresh, axis(3)) > 0.999)
+        #expect(dot(fresh, axis(2)) < 0.001)
+        #expect(isClose(grouper.seconds(of: 0), 2))
+        #expect(isClose(grouper.seconds(of: 1), 2))
+
+        // The candidate the recycle left alone keeps its direction and confirms as the next voice.
+        let survivor = grouper.add(embedding: axis(2), seconds: 1)
+        #expect(survivor == 2)
+        #expect(grouper.voiceCount == 3)
+        #expect(isClose(grouper.seconds(of: 2), 2))
+    }
+
     @Test("centroid is a unit direction between joined chunks and nil for unknown voices")
     func centroidAccessor() throws {
         var grouper = makeGrouper()

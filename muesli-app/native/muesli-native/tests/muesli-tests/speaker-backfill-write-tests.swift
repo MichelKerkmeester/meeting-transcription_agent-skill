@@ -257,13 +257,34 @@ struct SpeakerBackfillWriteTests {
         )
     }
 
-    /// A rejection is stored on its own, so only a raising delete proves the undo keeps
-    /// the batch it cannot finish.
-    private func installFailingRejectionTrigger(atDatabase path: String) throws {
+    /// The prints of a batch are deleted after the rejections named with them, so a
+    /// refusal here only leaves the rejection in place when the delete is transactional.
+    private func installFailingPrintDeleteTrigger(atDatabase path: String, batchID: String) throws {
+        try installTrigger(
+            """
+            CREATE TRIGGER synthetic_batch_print_delete_failure
+            BEFORE DELETE ON meeting_speaker_voiceprints
+            WHEN OLD.batch_id = '\(batchID)'
+            BEGIN
+                SELECT RAISE(ABORT, 'synthetic delete failure');
+            END
+            """,
+            atDatabase: path
+        )
+    }
+
+    /// A rejection of a review carries no batch id, so the review names the rows it
+    /// recorded. Refusing the second of two rejections shows whether the one already
+    /// deleted comes back with the batch.
+    private func installFailingRejectionDeleteTrigger(
+        atDatabase path: String,
+        label: String
+    ) throws {
         try installTrigger(
             """
             CREATE TRIGGER synthetic_rejection_delete_failure
             BEFORE DELETE ON meeting_speaker_rejections
+            WHEN OLD.speaker_label = '\(label)'
             BEGIN
                 SELECT RAISE(ABORT, 'synthetic delete failure');
             END
@@ -282,6 +303,10 @@ struct SpeakerBackfillWriteTests {
         guard sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK else {
             throw SyntheticTriggerFailure.trigger
         }
+    }
+
+    private func removeTrigger(_ name: String, atDatabase path: String) throws {
+        try installTrigger("DROP TRIGGER \(name)", atDatabase: path)
     }
 
     /// The run is detached, so a busy host can take seconds to deliver its report.
@@ -374,21 +399,37 @@ struct SpeakerBackfillWriteTests {
         await model.reject(suggestion)
         #expect(model.decisions[suggestion.id] == false)
 
+        // A rejection on another label was made outside this pass, so the undo has to leave it.
+        try review.store.addSpeakerRejection(
+            meetingID: review.meetingID,
+            route: .mixed,
+            label: "Speaker 2",
+            personID: suggestion.personID
+        )
+
         // Undo can only remove a rejection the review wrote, so the store is read first.
         let recorded = try review.store.speakerRejections(meetingID: review.meetingID)
         try #require(
-            recorded["Speaker 1"]?.contains(suggestion.personID) == true,
-            "The review recorded no rejection to undo"
+            recorded["Speaker 1"]?.contains(suggestion.personID) == true
+                && recorded["Speaker 2"]?.contains(suggestion.personID) == true,
+            "The store did not hold both the recorded rejection and the one it must keep"
         )
 
         await model.undo()
 
         let remaining = try review.store.speakerRejections(meetingID: review.meetingID)
-        #expect(remaining.isEmpty, "Undo left the rejection the review recorded")
+        #expect(
+            remaining["Speaker 1"]?.contains(suggestion.personID) != true,
+            "Undo left the rejection the review recorded"
+        )
+        #expect(
+            remaining["Speaker 2"]?.contains(suggestion.personID) == true,
+            "Undo removed a rejection this pass did not record"
+        )
     }
 
     // The rejection and the prints of the batch are removed together, so a store that
-    // refuses the rejection delete has to keep the prints as well.
+    // refuses the print delete has to put back the rejection it removed first.
     @Test("A failed rejection removal keeps the whole review")
     @MainActor
     func failedRejectionRemovalKeepsTheReview() async throws {
@@ -416,13 +457,22 @@ struct SpeakerBackfillWriteTests {
             "The run stored no print of its batch"
         )
 
-        try installFailingRejectionTrigger(atDatabase: review.store.resolvedDatabaseURL.path)
+        try installFailingPrintDeleteTrigger(
+            atDatabase: review.store.resolvedDatabaseURL.path,
+            batchID: batchID
+        )
         await model.undo()
 
         let prints = try review.store.speakerVoiceprints(meetingID: review.meetingID)
         #expect(
             prints.contains { $0.batchID == batchID },
             "A failed undo removed the prints of its batch"
+        )
+        // The failed undo returns before it clears the report, so the operator keeps the
+        // review to try again.
+        #expect(
+            model.report?.batchID == batchID,
+            "A failed undo dropped the review the operator could try again"
         )
         let rejections = try review.store.speakerRejections(meetingID: review.meetingID)
         #expect(
@@ -433,6 +483,104 @@ struct SpeakerBackfillWriteTests {
             model.errorMessage != nil,
             "The review reported no failure for an undo it could not finish"
         )
+    }
+
+    // The rejection of a review carries no batch id, so the review names the rows it
+    // recorded and the store deletes them with the batch. The rejection goes first, so a
+    // refusal has to put back the one already deleted and leave the batch alone.
+    @Test("A refused rejection delete keeps the prints of the review")
+    func refusedRejectionDeleteKeepsTheReview() throws {
+        let store = try makeStore()
+        let meetingID = try makeMeeting(in: store, title: "Reviewed meeting")
+        let personID = try makePerson(
+            in: store,
+            meetingID: meetingID,
+            identifier: "contact:person-a",
+            name: "Person A"
+        )
+        let batchID = "batch-rejection-refusal"
+        try store.insertSpeakerCapture(
+            prints: [
+                SpeakerVoiceprint(
+                    meetingID: meetingID,
+                    route: .mixed,
+                    speakerLabel: "Speaker 1",
+                    speakerKey: "mixed:a",
+                    embedding: basisVector(at: 0),
+                    modelKey: SpeakerVoiceprintModel.currentKey,
+                    speechSeconds: 20,
+                    batchID: batchID
+                )
+            ],
+            assignments: [
+                SpeakerAssignment(
+                    meetingID: meetingID,
+                    route: .mixed,
+                    speakerLabel: "Speaker 1",
+                    personID: personID,
+                    source: .voice,
+                    state: .applied,
+                    batchID: batchID
+                )
+            ]
+        )
+        for label in ["Speaker 1", "Speaker 2"] {
+            try store.addSpeakerRejection(
+                meetingID: meetingID,
+                route: .mixed,
+                label: label,
+                personID: personID
+            )
+        }
+        try installFailingRejectionDeleteTrigger(
+            atDatabase: store.resolvedDatabaseURL.path,
+            label: "Speaker 2"
+        )
+
+        let removed: [(meetingID: Int64, rejection: SpeakerRejection)] = [
+            (
+                meetingID: meetingID,
+                rejection: SpeakerRejection(route: .mixed, speakerLabel: "Speaker 1", personID: personID)
+            ),
+            (
+                meetingID: meetingID,
+                rejection: SpeakerRejection(route: .mixed, speakerLabel: "Speaker 2", personID: personID)
+            ),
+        ]
+        #expect(throws: (any Error).self) {
+            try store.deleteSpeakerRows(batchID: batchID, removing: removed)
+        }
+
+        let prints = try store.speakerVoiceprints(meetingID: meetingID)
+        #expect(
+            prints.contains { $0.batchID == batchID },
+            "A refused rejection delete removed the prints of its batch"
+        )
+        let names = try store.speakerAssignments(meetingID: meetingID)
+        #expect(
+            names.contains { $0.batchID == batchID && $0.state == .applied && $0.personID == personID },
+            "A refused rejection delete removed the names of its batch"
+        )
+        let rejections = try store.speakerRejections(meetingID: meetingID)
+        #expect(
+            rejections["Speaker 1"]?.contains(personID) == true,
+            "A refused rejection delete removed a rejection it had already deleted"
+        )
+        #expect(
+            rejections["Speaker 2"]?.contains(personID) == true,
+            "A refused rejection delete removed the rejection it refused"
+        )
+
+        // Without the trigger the same delete goes through, so the rows above were kept
+        // by the refusal and not by a store that deletes nothing.
+        try removeTrigger(
+            "synthetic_rejection_delete_failure",
+            atDatabase: store.resolvedDatabaseURL.path
+        )
+        try store.deleteSpeakerRows(batchID: batchID, removing: removed)
+        #expect(try store.speakerVoiceprints(meetingID: meetingID).isEmpty)
+        #expect(try store.speakerAssignments(meetingID: meetingID).isEmpty)
+        #expect(try store.speakerRejections(meetingID: meetingID).isEmpty)
     }
 
     @Test("Start shows the running state before it yields")

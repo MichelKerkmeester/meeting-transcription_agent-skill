@@ -163,6 +163,55 @@ struct SpeakerMeetingViewTests {
         #expect(!wroteSecondLabel, "An assignment was written for the second label")
     }
 
+    @Test("a person named nowhere takes the label the reader picks")
+    func unnamedDroppedPersonTakesTheChosenLabel() async throws {
+        let directory = try makeDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = try makeStore(in: directory)
+        let meetingID = try makeMeeting(in: store, transcript: fourSpeakerTranscript)
+        let personE = try makePerson(
+            in: store,
+            meetingID: meetingID,
+            identifier: "contact:person-e",
+            name: "person-e"
+        )
+        try store.replaceSpeakerRows(
+            meetingID: meetingID,
+            prints: [],
+            assignments: [],
+            rejections: [],
+            droppedPersonIDs: [personE]
+        )
+
+        let names = MeetingSpeakerNamesModel(meetingID: meetingID, databaseURL: store.resolvedDatabaseURL)
+        await names.reload()
+        let dropped = MeetingDroppedSpeakerNamesModel(
+            meetingID: meetingID,
+            transcript: fourSpeakerTranscript,
+            databaseURL: store.resolvedDatabaseURL
+        )
+        await dropped.reload()
+        try #require(
+            dropped.entries.contains { $0.personID == personE },
+            "The list did not hold the person waiting on a label"
+        )
+        try #require(
+            names.names.isEmpty,
+            "A label already carried a name, so the choice below was never the only way to name this person"
+        )
+
+        // No label holds this person, so the assignment can only come from the reassignment itself.
+        await dropped.reassign(personID: personE, label: "Speaker 2", using: names)
+
+        let storedNames = try store.speakerDisplayNames(meetingID: meetingID)
+        #expect(storedNames == ["Speaker 2": "person-e"], "The chosen label did not take the dropped name")
+        let rows = try store.speakerAssignments(meetingID: meetingID)
+        let applied = rows.first { $0.speakerLabel == "Speaker 2" && $0.state == .applied }
+        #expect(applied?.personID == personE, "No applied assignment was written for the chosen label")
+        let stillWaiting = dropped.entries.contains { $0.personID == personE }
+        #expect(!stillWaiting, "The list kept waiting after the label took the name")
+    }
+
     @Test("the shown meeting follows a rename")
     func shownMeetingFollowsARename() async throws {
         let directory = try makeDirectory()
