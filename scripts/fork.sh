@@ -190,6 +190,7 @@ readonly TEST_FILTERS=(
   SpeakerSourcesRefreshTests
   SpeakerResumeStopSummaryTests
   SpeakerNameHistoryBatchTests
+  SpeakerChatExportThreadTests
 )
 
 run_tests() {
