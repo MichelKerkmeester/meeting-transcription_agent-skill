@@ -237,7 +237,7 @@ final class ChatHistorySQL {
             try work.account(rows: Int(sqlite3_changes(db)))
         }
         if tables.contains("meetings"), needsText(in: "meetings") {
-            try nameMeetingSpeakers(databaseURL: databaseURL)
+            try nameMeetingSpeakers()
         }
         for table in ["chats", "recaps"] where tables.contains(table) {
             let query =
@@ -271,7 +271,7 @@ final class ChatHistorySQL {
     /// Model SQL reads applied speaker names in meeting text. The rows are named
     /// here, before any model SQL runs, so a query that never selects the id
     /// still reads names.
-    private func nameMeetingSpeakers(databaseURL: URL) throws {
+    private func nameMeetingSpeakers() throws {
         var rows: [(id: String, text: String)] = []
         do {
             var statement: OpaquePointer?
@@ -287,7 +287,7 @@ final class ChatHistorySQL {
             }
             guard rc == SQLITE_DONE else { throw failure }
         }
-        let names = SpeakerNameHistorySQL(databaseURL: databaseURL)
+        let names = SpeakerNameHistorySQL(attachedSource: db)
         for row in rows {
             try work.check()
             guard let named = names.namedText(row.text, meetingID: row.id) else { continue }
