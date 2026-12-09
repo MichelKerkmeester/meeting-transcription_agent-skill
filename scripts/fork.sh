@@ -56,6 +56,7 @@ readonly APP="/Applications/Muesli.app"
 readonly SUPPORT="${HOME}/Library/Application Support/Muesli"
 readonly CONFIG="${SUPPORT}/config.json"
 readonly BUNDLE_ID="com.muesli.app"
+readonly LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Versions/Current/Frameworks/LaunchServices.framework/Versions/Current/Support/lsregister"
 
 # ───────────────────────────────────────────────────────────────
 # 2. HELPERS
@@ -217,6 +218,37 @@ for name, marker in json.load(open(sys.argv[1])).items():
   done <<< "${entries}"
 }
 
+# The Shortcuts actions of the app, one intent type name per line, as Metadata.appintents keys them.
+# A change that adds an intent adds its name here.
+readonly SHORTCUT_ACTIONS=(
+  StartDictationIntent
+  StopDictationIntent
+  StartMeetingIntent
+  StopMeetingIntent
+  GetLastDictationIntent
+  GetLastMeetingIntent
+)
+
+verify_shortcuts() {
+  local app="$1" folder data actions name
+  folder="${app}/Contents/Resources/Metadata.appintents"
+  data="${folder}/extract.actionsdata"
+  [[ -d "${folder}" ]] || die "no ${folder}, so the Shortcuts app would list no muesli action"
+  [[ -f "${data}" ]] || die "no ${data}, so the Shortcuts app would list no muesli action"
+  # Parse into a variable first, so a failing parser cannot look like an app with no action to miss.
+  actions="$(python3 -c '
+import json, sys
+actions = json.load(open(sys.argv[1]))["actions"]
+if not isinstance(actions, dict):
+    sys.exit("actions is not a map")
+print("\n".join(actions))
+' "${data}")" || die "cannot read the actions in ${data}"
+  [[ -n "${actions}" ]] || die "${data} holds no action"
+  for name in "${SHORTCUT_ACTIONS[@]}"; do
+    grep -qxF -- "${name}" <<< "${actions}" || die "Shortcuts action ${name} is missing from ${data}"
+  done
+}
+
 verify_app() {
   local app="$1" feed bundle key
   codesign --verify --deep --strict "${app}" || die "signature check failed: ${app}"
@@ -234,7 +266,8 @@ verify_app() {
     grep -qaF -- "${key}" "${app}/Contents/MacOS/Muesli" || die "binary does not know setting ${key}"
   done < <(python3 -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))))' "${SETTINGS_FILE}")
   verify_markers "${app}" "${MARKERS_FILE}"
-  echo "ok    ${app}: signature, ${BUNDLE_ID}, no update feed, LocalVQE, fork settings, fork markers"
+  verify_shortcuts "${app}"
+  echo "ok    ${app}: signature, ${BUNDLE_ID}, no update feed, LocalVQE, fork settings, fork markers, Shortcuts metadata"
 }
 
 # ───────────────────────────────────────────────────────────────
@@ -509,7 +542,7 @@ PY
 }
 
 cmd_build() {
-  local identity libdir
+  local identity libdir xcconfig
   [[ -d "${APP_SRC}" ]] || refuse "muesli-app/ is missing"
   sync_build_src
   libdir="${BUILD_SRC}/native/muesli-native/local-vqe/lib"
@@ -522,11 +555,18 @@ cmd_build() {
   identity="${MUESLI_SIGN_IDENTITY:-$(security find-identity -v -p codesigning | sed -n 's/.*"\(Apple Development: .*\)"$/\1/p' | head -1)}"
   [[ -n "${identity}" ]] || refuse "no Apple Development signing identity found; set MUESLI_SIGN_IDENTITY"
   mkdir -p "${STAGE_DIR}"
+  # Two kinds of file stop the Xcode build. Xcode would copy both READMEs of the app shell folder to
+  # one Resources/README.md. The .metal files need the Metal Toolchain, which Xcode does not include.
+  # Without them the app carries no MLX shader library, as a SwiftPM build carries none.
+  xcconfig="${CACHE}/xcodebuild.xcconfig"
+  echo 'EXCLUDED_SOURCE_FILE_NAMES = *.metal */muesli-native-app-shell/*.md' > "${xcconfig}"
   echo "== build: release, signed locally, to ${STAGE_DIR}"
   # Local signing keeps a stable identity, so macOS permission grants survive rebuilds.
-  # The SwiftPM build path needs no xcodegen; it ships without Shortcuts metadata.
+  # The xcodebuild path needs xcodegen and full Xcode. It is the only path that makes Metadata.appintents, which the Shortcuts app needs to find the actions.
   MUESLI_INSTALL_DIR="${STAGE_DIR}" \
-  MUESLI_USE_XCODE_BUILD=0 \
+  MUESLI_USE_XCODE_BUILD=1 \
+  MUESLI_XCODEBUILD_DERIVED_DATA="${CACHE}/xcodebuild/release" \
+  XCODE_XCCONFIG_FILE="${xcconfig}" \
   MUESLI_SKIP_SIGN=1 \
   MUESLI_SIGN_IDENTITY="${identity}" \
   MUESLI_ENTITLEMENTS="${BUILD_SRC}/scripts/MuesliLocalOnly.entitlements" \
@@ -535,6 +575,9 @@ cmd_build() {
   MUESLI_SPARKLE_FEED_URL="" \
   MUESLI_SWIFTPM_SCRATCH_PATH="${CACHE}/spm/release" \
     "${BUILD_SRC}/scripts/build_native_app.sh" release
+  # Xcode registers its throwaway app with macOS, which then knows the same actions a second time.
+  # An incremental build registers nothing, and unregistering an unknown app exits non-zero.
+  "${LSREGISTER}" -u "${CACHE}/xcodebuild/release/Build/Products/Release/Muesli.app" >/dev/null 2>&1 || true
   verify_app "${STAGED_APP}"
 }
 

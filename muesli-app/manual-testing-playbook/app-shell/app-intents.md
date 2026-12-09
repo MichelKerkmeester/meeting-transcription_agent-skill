@@ -19,7 +19,7 @@ This scenario checks that the Shortcuts app lists the six muesli actions and tha
 Needs: recording, model-download, permission
 
 Preconditions:
-- Muesli is installed from a build that carries the app intent metadata, so the Shortcuts app can find its actions. The build of this fork carries none, so record `SKIP` there.
+- Muesli is installed from a build that carries the app intent metadata, so the Shortcuts app can find its actions. A build made with `MUESLI_USE_XCODE_BUILD=0` carries none, so record `SKIP` there. `scripts/fork.sh build` of this fork carries it.
 - Microphone and Accessibility access are granted, so a dictation can paste into another app, and a dictation model is downloaded.
 - The Shortcuts app is installed.
 
