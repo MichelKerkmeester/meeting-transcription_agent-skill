@@ -21,7 +21,7 @@ An agent reads it before it accepts or rejects a batch, so the operator sees eve
 
 ## 2. HOW IT WORKS
 
-`muesli-cli speakers review show <batch>` takes a batch id from `speakers review list`. An unknown id fails with `not_found`, "No review batch has the id ...", and a fix that names `speakers review list`. The command reads the speaker keys of the config file for the confidence floors.
+`muesli-cli speakers review show <batch>` takes a batch id from `speakers review list`. An unknown id fails with `not_found`, "No review batch has the id ...", and a fix that names `speakers review list`. Only a batch that `speakers review list` shows is found, so an id without the `review-` prefix, such as that of an audio import or of a review run in the app, fails the same way. The fix does not carry `--db-path` or `--support-dir`, so add them when the call used them. A failure of the store read exits 6 with `database_error`, and when the schema upgrade at the start failed, that failure is its fix. Every refusal prints the JSON failure envelope with its exit status, 3 for `not_found`, and its `command` reads `muesli-cli speakers review show`. A call without a batch id exits 4 with `invalid_input` and the fix "Run `muesli-cli spec` for valid usage.". The command reads the speaker keys of the config file for the confidence floors.
 
 `speakerBatchAssignments` returns every name row that carries the batch id: the suggestions still waiting with `state` `suggested` and the accepted ones with `state` `applied`. A rejected suggestion is gone from the store and does not show. Each `SpeakerReviewSuggestionRow` carries `meetingID`, `meetingTitle`, `label`, `route`, `state`, `personID`, `name`, `identifierOnly`, `score` and `confidence`, which reads `high`, `medium` or `low` by the same two floors as `speakers show`. `SpeakerReviewShowPayload` adds `batchID`, `startedAt` and `meetingIDs`. A name that is only an address or a number is left out, and `identifierOnly` reads `true`.
 
@@ -33,9 +33,9 @@ An agent reads it before it accepts or rejects a batch, so the operator sees eve
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/speakers-review-command.swift` | Handler | line 499: SpeakersReviewShowCommand declares the command and its batch argument and emits the payload |
-| `native/muesli-native/sources/muesli-cli/speakers-review-command.swift` | Shared | line 346: reviewShow finds the batch and builds its rows with their confidence |
-| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 1828: speakerBatchAssignments reads the name rows of one batch |
+| `native/muesli-native/sources/muesli-cli/speakers-review-command.swift` | Handler | line 764: SpeakersReviewShowCommand declares the command and its batch argument and emits the payload |
+| `native/muesli-native/sources/muesli-cli/speakers-review-command.swift` | Shared | line 555: reviewShow finds the batch and builds its rows with their confidence |
+| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 1968: speakerBatchAssignments reads the name rows of one batch |
 
 ### Validation And Tests
 

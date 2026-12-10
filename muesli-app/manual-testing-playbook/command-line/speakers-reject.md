@@ -1,6 +1,6 @@
 ---
 title: "MUE-248 -- Reject a speaker suggestion"
-description: "This scenario checks Reject a speaker suggestion for MUE-248: the waiting suggestion on one label goes and stays rejected, and the printed assign names the label and clears the rejection"
+description: "This scenario checks Reject a speaker suggestion for MUE-248: the waiting suggestion on one label goes and stays rejected, and an assign to the same person names the label and clears the rejection"
 version: 1.0.0.0
 ---
 
@@ -30,7 +30,7 @@ Preconditions:
 
 - Feature ID: MUE-248
 - Feature Name: Reject a speaker suggestion
-- Scenario Objective: The dry run changes nothing, the reject removes the suggestion and lists `Captain Teasel` as rejected, and the printed assign names the label and clears the rejection.
+- Scenario Objective: The dry run changes nothing, the reject removes the suggestion, lists `Captain Teasel` as rejected and prints no undo, and an assign to the same person names the label and clears the rejection.
 - Exact Prompt: `I want to tell muesli that a suggested speaker is not that person, from the command line.`
 
 ### Exact Command Sequence
@@ -39,9 +39,9 @@ Preconditions:
 2. Run `muesli-cli meetings list --limit 1 --db-path "$D" --support-dir "$S"` and note the `id` of the only row, the second import.
 3. Run `muesli-cli speakers show <id> --db-path "$D" --support-dir "$S"` and note the `label` whose `suggestions` name `Captain Teasel`.
 4. Run `muesli-cli speakers reject <id> --label "<label>" --dry-run --db-path "$D" --support-dir "$S"` with that label.
-5. Run `muesli-cli speakers reject <id> --label "<label>" --db-path "$D" --support-dir "$S"` and note `data.undo`.
+5. Run `muesli-cli speakers reject <id> --label "<label>" --db-path "$D" --support-dir "$S"`.
 6. Run `muesli-cli speakers show <id> --db-path "$D" --support-dir "$S"`.
-7. Run the command from `data.undo` of step 5 followed by `--db-path "$D" --support-dir "$S"`.
+7. Run `muesli-cli speakers assign <id> --label "<label>" --person "Captain Teasel" --db-path "$D" --support-dir "$S"`.
 8. Run `muesli-cli speakers show <id> --db-path "$D" --support-dir "$S"`.
 
 ### Expected Signals
@@ -49,7 +49,7 @@ Preconditions:
 - Step 1: exit status 0, `databaseExists` is `true` and `supportDirectory` ends with the lane name, such as `MuesliDevB`. Stop here if it names the folder of your own Muesli.
 - Step 3: that label has one suggestion with `name` `Captain Teasel`.
 - Step 4: exit status 0, `dryRun` is `true`, `before.state` is `suggested` and `after` has no `state`.
-- Step 5: exit status 0 and `undo` starts with `muesli-cli speakers assign <id> --label '<label>' --person`.
+- Step 5: exit status 0, `undo` is `null` and `undoNote` reads `No command removes a rejection once it is recorded or restores the suggestion it retracted.`
 - Step 6: the label has no `name`, its `suggestions` are empty and its `rejected` list holds `Captain Teasel`.
 - Step 7: exit status 0, `after.name` is `Captain Teasel` and `after.locked` is `true`.
 - Step 8: the label reads `Captain Teasel` and its `rejected` list is empty.
@@ -60,8 +60,8 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the dry run changes nothing, the reject removes the suggestion and records `Captain Teasel` as rejected, and the printed assign names the label and empties the rejected list.
-- FAIL when the dry run writes, the suggestion stays after the reject, no rejection is listed or the printed assign leaves the rejection in place.
+- PASS when the dry run changes nothing, the reject removes the suggestion, records `Captain Teasel` as rejected and prints a null `undo` with its `undoNote`, and the assign names the label and empties the rejected list.
+- FAIL when the dry run writes, the suggestion stays after the reject, no rejection is listed, the reject prints an `undo` command or the assign leaves the rejection in place.
 
 ### Failure Triage
 

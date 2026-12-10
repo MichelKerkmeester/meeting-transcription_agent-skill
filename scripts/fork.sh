@@ -189,6 +189,7 @@ readonly TEST_FILTERS=(
   SpeakerCLIReadTests
   SpeakerCLIWriteTests
   SpeakerCLIReviewTests
+  SpeakerCLIBinaryTests
   SpeakerCrossProcessTests
   SpeakerSamplePlayerTests
   SpeakerThresholdCalibrationTests

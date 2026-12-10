@@ -3299,7 +3299,7 @@ Desired user-visible outcome: The imported meeting shows **Imported from Granola
 
 ---
 
-## 21. COMMAND LINE (`MUE-183..MUE-203`, `MUE-242..MUE-262`)
+## 21. COMMAND LINE (`MUE-183..MUE-203`, `MUE-242..MUE-262`, `MUE-264`)
 
 ### MUE-183 | Show the command spec
 
@@ -3663,7 +3663,7 @@ Prompt: `I want to see who speaks in one meeting and which speakers still have n
 
 Needs: model-download
 
-Desired user-visible outcome: The fixture meeting lists **Speaker 1** and **Speaker 2** with line counts and no name, and the unknown meeting fails with `not_found`.
+Desired user-visible outcome: The fixture meeting lists **Speaker 1** and **Speaker 2** with line counts and no name, the unknown meeting fails with `not_found`, and a missing library and a call without a meeting ID each print a failure envelope with their own exit status.
 
 #### Test Execution
 > **Feature File:** [MUE-243](command-line/speakers-show.md)
@@ -3672,14 +3672,14 @@ Desired user-visible outcome: The fixture meeting lists **Speaker 1** and **Spea
 ### MUE-244 | Name a speaker label
 
 #### Description
-A dry run predicts the name, the write names the label in the open lane app and the printed undo clears it.
+A dry run predicts the name, the write names the label in the open lane app, the printed undo clears it, and --create adds a new person whose printed undo clears the label and keeps the person while something else uses them, and removes them once nothing does.
 
 #### Scenario Contract
 Prompt: `I want to name the first speaker of a meeting from the command line and see the name in the app at once.`
 
 Needs: model-download
 
-Desired user-visible outcome: The dry run predicts `Captain Teasel` and writes nothing, the write names **Speaker 1** in the open lane app, a second assign is refused and the printed undo clears the name.
+Desired user-visible outcome: The dry run predicts `Captain Teasel` and writes nothing, the write names **Speaker 1** in the open lane app, a second assign is refused, the printed undo clears the name and an unknown address is refused without being printed back. Then `--create` makes `Ada Synthetic` only in the real run, a second `--create` reuses that person, the printed undo clears **Speaker 1** but keeps the person with a warning while **Speaker 2** still uses them, and removes the person once nothing does. Then `--create` with that deleted id is not found, and an address with `--create` is refused without being printed back.
 
 #### Test Execution
 > **Feature File:** [MUE-244](command-line/speakers-assign.md)
@@ -3688,14 +3688,14 @@ Desired user-visible outcome: The dry run predicts `Captain Teasel` and writes n
 ### MUE-245 | Rename a speaker label
 
 #### Description
-A named label moves to the other fixture person, an unnamed label is refused and the printed undo restores the first person.
+A named label moves to the other fixture person, an unnamed label is refused, the printed undo restores the first person, a --create dry run makes no person and --create with --remove-person is refused.
 
 #### Scenario Contract
 Prompt: `I named the wrong person on a speaker and want to change it to the right one from the command line.`
 
 Needs: model-download
 
-Desired user-visible outcome: The dry run predicts `Doctor Bramble` and writes nothing, the write moves **Speaker 1** to `Doctor Bramble`, an unnamed label is refused and the undo restores `Captain Teasel`.
+Desired user-visible outcome: The dry run predicts `Doctor Bramble` and writes nothing, the write moves **Speaker 1** to `Doctor Bramble`, an unnamed label is refused and the undo restores `Captain Teasel`. A `--create` dry run predicts `Ada Synthetic` without making the person, and `--create` with `--remove-person` is refused.
 
 #### Test Execution
 > **Feature File:** [MUE-245](command-line/speakers-rename.md)
@@ -3704,14 +3704,14 @@ Desired user-visible outcome: The dry run predicts `Doctor Bramble` and writes n
 ### MUE-246 | Clear a speaker name
 
 #### Description
-The name of a label goes, its voice sample stops teaching, a second clear changes nothing and the printed undo names it again.
+The name of a label goes, its voice sample stops teaching, a second clear changes nothing, the printed undo names it again and a --remove-person dry run predicts the removal while a wrong id is refused.
 
 #### Scenario Contract
 Prompt: `I want to take a speaker name back from the command line.`
 
 Needs: model-download
 
-Desired user-visible outcome: The dry run predicts an empty label and writes nothing, the clear leaves **Speaker 1** without a name and an unconfirmed sample, a second clear changes nothing and the undo names it again.
+Desired user-visible outcome: The dry run predicts an empty label and writes nothing, the clear leaves **Speaker 1** without a name and an unconfirmed sample, a second clear changes nothing and the undo names it again. A `--remove-person` dry run predicts removing `Captain Teasel` with a warning and keeps the person, and a `--remove-person` id that is not the label's person is refused.
 
 #### Test Execution
 > **Feature File:** [MUE-246](command-line/speakers-clear.md)
@@ -3727,7 +3727,7 @@ Prompt: `I want to accept the name muesli suggests for one speaker from the comm
 
 Needs: model-download
 
-Desired user-visible outcome: The dry run predicts `Captain Teasel` and writes nothing, the accept makes a locked user name of the suggestion and a second accept changes nothing.
+Desired user-visible outcome: The dry run predicts `Captain Teasel` and writes nothing, an accept on another route is refused, the accept makes a locked user name of the suggestion and prints no undo, and a second accept changes nothing.
 
 #### Test Execution
 > **Feature File:** [MUE-247](command-line/speakers-accept.md)
@@ -3736,14 +3736,14 @@ Desired user-visible outcome: The dry run predicts `Captain Teasel` and writes n
 ### MUE-248 | Reject a speaker suggestion
 
 #### Description
-The waiting suggestion on one label goes and stays rejected, and the printed assign names the label and clears the rejection.
+The waiting suggestion on one label goes and stays rejected, and an assign to the same person names the label and clears the rejection.
 
 #### Scenario Contract
 Prompt: `I want to tell muesli that a suggested speaker is not that person, from the command line.`
 
 Needs: model-download
 
-Desired user-visible outcome: The dry run changes nothing, the reject removes the suggestion and lists `Captain Teasel` as rejected, and the printed assign names the label and clears the rejection.
+Desired user-visible outcome: The dry run changes nothing, the reject removes the suggestion, lists `Captain Teasel` as rejected and prints no undo, and an assign to the same person names the label and clears the rejection.
 
 #### Test Execution
 > **Feature File:** [MUE-248](command-line/speakers-reject.md)
@@ -3759,7 +3759,7 @@ Prompt: `I want muesli to check my older meetings for speakers it already knows,
 
 Needs: recording, model-download
 
-Desired user-visible outcome: The dry run counts one meeting and its audio and writes nothing, the run reviews that meeting with one progress line and stores one suggestion of `Captain Teasel`, no label is named and the printed undo removes the batch.
+Desired user-visible outcome: The dry run counts one meeting and its audio and writes nothing, the run reviews that meeting with one progress line and stores one suggestion of `Captain Teasel`, no label is named, the printed undo removes the batch and a `--limit` of 0 is refused.
 
 #### Test Execution
 > **Feature File:** [MUE-249](command-line/speakers-review-run.md)
@@ -3972,6 +3972,22 @@ Desired user-visible outcome: The typed text turns `zentrabax` into `Zentrabox` 
 #### Test Execution
 > **Feature File:** [MUE-262](command-line/dictionary-apply.md)
 > **Catalog:** [command-line/dictionary-apply.md](../feature-catalog/command-line/dictionary-apply.md)
+
+### MUE-264 | Remove an unused person
+
+#### Description
+On a copy of the library, a dry run predicts removing an unused person and writes nothing, a person in a meeting's people is refused with the kind and the meeting, and the real run removes the unused person.
+
+#### Scenario Contract
+Prompt: `I want to delete a person that is left over in my library from the command line.`
+
+Needs: model-download
+
+Desired user-visible outcome: The dry run predicts removing `Ada Synthetic` with one typed-name identifier and leaves the copy byte for byte, `Captain Teasel` is refused with `meetingPeople` and the meeting id and nothing is written, and the real run removes `Ada Synthetic`, after which the name finds nobody.
+
+#### Test Execution
+> **Feature File:** [MUE-264](command-line/speakers-remove-person.md)
+> **Catalog:** [command-line/speakers-remove-person.md](../feature-catalog/command-line/speakers-remove-person.md)
 
 ---
 
@@ -4684,3 +4700,4 @@ Each [feature catalog](../feature-catalog/feature-catalog.md) entry names the au
 | MUE-261 | Export the dictionary | Command line | [MUE-261](command-line/dictionary-export.md) |
 | MUE-262 | Try the dictionary on a text | Command line | [MUE-262](command-line/dictionary-apply.md) |
 | MUE-263 | Main window zoom | App shell | [MUE-263](app-shell/zoom.md) |
+| MUE-264 | Remove an unused person | Command line | [MUE-264](command-line/speakers-remove-person.md) |

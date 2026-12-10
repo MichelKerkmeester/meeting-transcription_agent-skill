@@ -21,7 +21,7 @@ An agent reads it to find the batch id that `speakers review show`, `accept`, `r
 
 ## 2. HOW IT WORKS
 
-`muesli-cli speakers review list` takes no argument besides the global `--db-path` and `--support-dir`. `SpeakerCLI.reviewList` calls `speakerReviewBatches`, which groups the stored voice prints by batch id and keeps a batch only when every one of its prints is on the `mixed` route. That is what a review of a kept recording stores, from the command line or from the People page. A capture at the end of a live meeting stores system or microphone prints, so it never appears here.
+`muesli-cli speakers review list` takes no argument besides the global `--db-path` and `--support-dir`. `SpeakerCLI.reviewList` calls `speakerReviewBatches`, which groups the stored voice prints by batch id and keeps a batch only when its id starts with `review-` and every one of its prints is on the `mixed` route. That is what a review of a kept recording from the command line stores. An audio import also stores mixed prints under a batch id, without that prefix, so it is not mistaken for a review. A capture at the end of a live meeting stores system or microphone prints, so it never appears here either. Its cost: the older meetings review of the People page in the Muesli app still takes a plain batch id, so this list does not show a review run in the app. A failure of the store read exits 6 with `database_error`, and when the schema upgrade at the start failed, that failure is its fix. A refusal prints the JSON failure envelope, such as exit status 5 with `database_unavailable` when no database is at the path, and its `command` reads `muesli-cli speakers review list`.
 
 Each `SpeakerReviewBatchRow` carries `batchID`, `startedAt`, `meetingIDs`, `voicePrints`, `suggested` and `applied`. `startedAt` is the time of the first print of the batch as an ISO 8601 string. `suggested` and `applied` count the name rows that still carry the batch id: an accepted suggestion keeps it and counts as applied, and a rejected one is gone.
 
@@ -33,9 +33,9 @@ Each `SpeakerReviewBatchRow` carries `batchID`, `startedAt`, `meetingIDs`, `voic
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/speakers-review-command.swift` | Handler | line 486: SpeakersReviewListCommand declares the command and emits the rows |
-| `native/muesli-native/sources/muesli-cli/speakers-review-command.swift` | Shared | line 304: reviewList maps each stored batch to a `SpeakerReviewBatchRow` |
-| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 1785: speakerReviewBatches reads the batches of mixed route prints with their meetings and counts |
+| `native/muesli-native/sources/muesli-cli/speakers-review-command.swift` | Handler | line 751: SpeakersReviewListCommand declares the command and emits the rows |
+| `native/muesli-native/sources/muesli-cli/speakers-review-command.swift` | Shared | line 513: reviewList maps each stored batch to a `SpeakerReviewBatchRow` |
+| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 1921: speakerReviewBatches reads the batches of mixed route prints with their meetings and counts |
 
 ### Validation And Tests
 

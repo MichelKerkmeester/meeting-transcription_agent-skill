@@ -38,7 +38,7 @@ Preconditions:
 ### Expected Signals
 
 - Step 1: exit status 0, `databaseExists` is `true` and `supportDirectory` ends with the lane name, such as `MuesliDevB`. Stop here if it names the folder of your own Muesli.
-- Step 2: exit status 0 and the first row of `data` carries `batchID`, a `startedAt` time of today, one id in `meetingIDs`, `voicePrints` above 0, `suggested` set to 1 and `applied` set to 0.
+- Step 2: exit status 0 and the first row of `data` carries a `batchID` that starts with `review-`, a `startedAt` time of today, one id in `meetingIDs`, `voicePrints` above 0, `suggested` set to 1 and `applied` set to 0.
 
 ### Evidence
 

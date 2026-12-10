@@ -137,9 +137,15 @@ public struct DroppedSpeakerName: Sendable, Equatable, Identifiable {
 /// set meanwhile is never replaced or removed without the writer knowing.
 public struct SpeakerNameExpectation: Sendable, Equatable {
     public var appliedPersonID: String?
+    /// When set, the applied row must also still have this source and lock, so a voice name the
+    /// operator confirmed by hand in between counts as changed even though the person is the same.
+    public var appliedSource: SpeakerAssignment.Source?
+    public var appliedLocked: Bool?
 
-    public init(appliedPersonID: String?) {
+    public init(appliedPersonID: String?, appliedSource: SpeakerAssignment.Source? = nil, appliedLocked: Bool? = nil) {
         self.appliedPersonID = appliedPersonID
+        self.appliedSource = appliedSource
+        self.appliedLocked = appliedLocked
     }
 }
 
@@ -690,10 +696,33 @@ extension DictationStore {
 
     /// "Not this person" retracts that person's name on every route, records the
     /// rejection against the route the user gave, and stops the print teaching,
-    /// all or nothing.
-    public func rejectSpeaker(meetingID: Int64, route: SpeakerAudioRoute, label: String, personID: String) throws {
+    /// all or nothing. With `requiringSuggestion` the write goes ahead only while
+    /// that person is still suggested on the route and label, checked inside the
+    /// transaction, so a name another process accepted after the caller read the
+    /// suggestion is never removed, and a rejection it already made is not made twice.
+    public func rejectSpeaker(
+        meetingID: Int64,
+        route: SpeakerAudioRoute,
+        label: String,
+        personID: String,
+        expecting: SpeakerNameExpectation? = nil,
+        requiringSuggestion: Bool = false
+    ) throws {
         try withChatDatabase { db in
             try MeetingChatSQL.transaction(db: db) {
+                try requireAppliedPerson(expecting, meetingID: meetingID, label: label, db: db)
+                if requiringSuggestion {
+                    let suggested = try MeetingChatSQL.rows(
+                        """
+                        SELECT 1 FROM meeting_speaker_assignments
+                        WHERE meeting_id = ? AND route = ? AND speaker_label = ? AND person_id = ? AND state = 'suggested'
+                        LIMIT 1
+                        """,
+                        [.integer(meetingID), .text(route.rawValue), .text(label), .text(personID)],
+                        db: db
+                    ) { _ in true }
+                    guard !suggested.isEmpty else { throw SpeakerAssignmentError.noSuggestion }
+                }
                 try MeetingChatSQL.execute(
                     """
                     INSERT OR IGNORE INTO meeting_speaker_rejections
@@ -740,13 +769,18 @@ extension DictationStore {
     /// A reader resolves a name by label rather than by route, so clearing covers
     /// the whole label: its names go on every route and the label's own print
     /// stops teaching, so the next match cannot put the name back from it.
+    /// With `removingPerson` the same transaction also takes back the person a typed name made when nothing
+    /// else uses them, and keeps them otherwise; the clear is made either way. Returns whether that person was
+    /// removed.
+    @discardableResult
     public func clearSpeakerName(
         meetingID: Int64,
         route: SpeakerAudioRoute,
         label: String,
-        expecting: SpeakerNameExpectation? = nil
-    ) throws {
-        try withChatDatabase { db in
+        expecting: SpeakerNameExpectation? = nil,
+        removingPerson: String? = nil
+    ) throws -> Bool {
+        let removed = try withChatDatabase { db in
             try MeetingChatSQL.transaction(db: db) {
                 try requireAppliedPerson(expecting, meetingID: meetingID, label: label, db: db)
                 try MeetingChatSQL.execute(
@@ -771,9 +805,12 @@ extension DictationStore {
                     [.integer(meetingID), .text(label), .text(route.rawValue)],
                     db: db
                 )
+                guard let removingPerson else { return false }
+                return try removeTypedNamePerson(meetingID: meetingID, personID: removingPerson, db: db)
             }
         }
         SpeakerNameChanges.post()
+        return removed
     }
 
     /// A confirmed name is a user decision, so it locks the label and becomes
@@ -781,88 +818,172 @@ extension DictationStore {
     /// user earlier recorded for that label, and any name the same label holds
     /// on another route, because a reader resolves a label without its route.
     /// Confirming a person also clears that person's unplaced-name entry for the
-    /// meeting.
+    /// meeting. With `requiringSuggestion` the write goes ahead only while that
+    /// person is still suggested on the route and label, checked inside the
+    /// transaction, so a rejection another process made after the caller read the
+    /// suggestion is never reversed.
+    /// With `removingPerson` the same transaction also takes back the person a typed name made when nothing
+    /// else uses them, and keeps them otherwise; the name is written either way. Returns whether that person was
+    /// removed.
+    @discardableResult
     public func confirmSpeaker(
         meetingID: Int64,
         route: SpeakerAudioRoute,
         label: String,
         personID: String,
         batchID: String? = nil,
-        expecting: SpeakerNameExpectation? = nil
-    ) throws {
-        try withChatDatabase { db in
+        expecting: SpeakerNameExpectation? = nil,
+        requiringSuggestion: Bool = false,
+        removingPerson: String? = nil
+    ) throws -> Bool {
+        let removed = try withChatDatabase { db in
             try MeetingChatSQL.transaction(db: db) {
-                try requireAppliedPerson(expecting, meetingID: meetingID, label: label, db: db)
-                let assignment = SpeakerAssignment(
-                    meetingID: meetingID,
-                    route: route,
-                    speakerLabel: label,
-                    personID: personID,
-                    score: nil,
-                    source: .user,
-                    state: .applied,
-                    locked: true,
-                    batchID: batchID
-                )
-                try pruneAssignmentJournal(
-                    where: "meeting_id = ? AND speaker_label = ? AND route <> ?",
-                    [.integer(meetingID), .text(label), .text(route.rawValue)],
-                    db: db
-                )
-                try MeetingChatSQL.execute(
-                    """
-                    DELETE FROM meeting_speaker_assignments
-                    WHERE meeting_id = ? AND speaker_label = ? AND route <> ?
-                    """,
-                    [.integer(meetingID), .text(label), .text(route.rawValue)],
-                    db: db
-                )
-                try writeSpeakerAssignment(assignment, db: db)
-                try MeetingChatSQL.execute(
-                    """
-                    UPDATE meeting_speaker_voiceprints
-                    SET person_id = ?, confirmed = 1
-                    WHERE meeting_id = ? AND route = ? AND speaker_label = ?
-                    """,
-                    [.text(personID), .integer(meetingID), .text(route.rawValue), .text(label)],
-                    db: db
-                )
-                try deleteSpeakerRejection(
+                try writeConfirmedSpeaker(
                     meetingID: meetingID,
                     route: route,
                     label: label,
                     personID: personID,
+                    batchID: batchID,
+                    expecting: expecting,
+                    requiringSuggestion: requiringSuggestion,
                     db: db
                 )
-                try MeetingChatSQL.execute(
-                    "DELETE FROM meeting_speaker_dropped_names WHERE meeting_id = ? AND person_id = ?",
-                    [.integer(meetingID), .text(personID)],
-                    db: db
-                )
-                // The user's latest word on a label outranks an earlier merge, so
-                // undoing that merge cannot take this name away again.
-                try MeetingChatSQL.execute(
-                    """
-                    DELETE FROM meeting_people_merge_speaker_rows
-                    WHERE kind = 'assignment' AND row_key = ?
-                    """,
-                    [.text("\(meetingID)|\(route.rawValue)|\(label)")],
-                    db: db
-                )
-                try MeetingChatSQL.execute(
-                    """
-                    DELETE FROM meeting_people_merge_speaker_rows
-                    WHERE kind = 'voiceprint'
-                      AND row_key IN (
-                        SELECT CAST(id AS TEXT) FROM meeting_speaker_voiceprints
-                        WHERE meeting_id = ? AND route = ? AND speaker_label = ?)
-                    """,
-                    [.integer(meetingID), .text(route.rawValue), .text(label)],
-                    db: db
-                )
+                guard let removingPerson else { return false }
+                return try removeTypedNamePerson(meetingID: meetingID, personID: removingPerson, db: db)
             }
         }
         SpeakerNameChanges.post()
+        return removed
+    }
+
+    /// Names a label after a new person made from a typed name, the way the meeting's people list makes one,
+    /// in one transaction: a write the expectation refuses leaves no person or participant behind. The caller
+    /// decided from an earlier read that nobody has the name, so the transaction checks it again, compared
+    /// without case or accents, which SQLite's NOCASE does not ignore, and throws `personNameTaken` rather than
+    /// make a second person with it. Returns the new person's id.
+    public func confirmSpeakerAsNewPerson(
+        meetingID: Int64,
+        route: SpeakerAudioRoute,
+        label: String,
+        name: String,
+        expecting: SpeakerNameExpectation? = nil
+    ) throws -> String {
+        let personID = try withChatDatabase { db in
+            try MeetingChatSQL.transaction(db: db) {
+                let wanted = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                let names = try MeetingChatSQL.rows("SELECT display_name FROM meeting_people", db: db) { MeetingChatSQL.text($0, 0) }
+                guard !names.contains(where: { $0.compare(wanted, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }) else {
+                    throw DictationStoreError.personNameTaken
+                }
+                let personID = try attachTypedNameParticipant(meetingID: meetingID, name: name, db: db)
+                try writeConfirmedSpeaker(
+                    meetingID: meetingID,
+                    route: route,
+                    label: label,
+                    personID: personID,
+                    batchID: nil,
+                    expecting: expecting,
+                    requiringSuggestion: false,
+                    db: db
+                )
+                return personID
+            }
+        }
+        SpeakerNameChanges.post()
+        return personID
+    }
+
+    /// The rows a confirmed name writes, inside a transaction the caller holds.
+    private func writeConfirmedSpeaker(
+        meetingID: Int64,
+        route: SpeakerAudioRoute,
+        label: String,
+        personID: String,
+        batchID: String?,
+        expecting: SpeakerNameExpectation?,
+        requiringSuggestion: Bool,
+        db: OpaquePointer?
+    ) throws {
+        try requireAppliedPerson(expecting, meetingID: meetingID, label: label, db: db)
+        if requiringSuggestion {
+            let suggested = try MeetingChatSQL.rows(
+                """
+                SELECT 1 FROM meeting_speaker_assignments
+                WHERE meeting_id = ? AND route = ? AND speaker_label = ? AND person_id = ? AND state = 'suggested'
+                LIMIT 1
+                """,
+                [.integer(meetingID), .text(route.rawValue), .text(label), .text(personID)],
+                db: db
+            ) { _ in true }
+            guard !suggested.isEmpty else { throw SpeakerAssignmentError.noSuggestion }
+        }
+        let assignment = SpeakerAssignment(
+            meetingID: meetingID,
+            route: route,
+            speakerLabel: label,
+            personID: personID,
+            score: nil,
+            source: .user,
+            state: .applied,
+            locked: true,
+            batchID: batchID
+        )
+        try pruneAssignmentJournal(
+            where: "meeting_id = ? AND speaker_label = ? AND route <> ?",
+            [.integer(meetingID), .text(label), .text(route.rawValue)],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            """
+            DELETE FROM meeting_speaker_assignments
+            WHERE meeting_id = ? AND speaker_label = ? AND route <> ?
+            """,
+            [.integer(meetingID), .text(label), .text(route.rawValue)],
+            db: db
+        )
+        try writeSpeakerAssignment(assignment, db: db)
+        try MeetingChatSQL.execute(
+            """
+            UPDATE meeting_speaker_voiceprints
+            SET person_id = ?, confirmed = 1
+            WHERE meeting_id = ? AND route = ? AND speaker_label = ?
+            """,
+            [.text(personID), .integer(meetingID), .text(route.rawValue), .text(label)],
+            db: db
+        )
+        try deleteSpeakerRejection(
+            meetingID: meetingID,
+            route: route,
+            label: label,
+            personID: personID,
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            "DELETE FROM meeting_speaker_dropped_names WHERE meeting_id = ? AND person_id = ?",
+            [.integer(meetingID), .text(personID)],
+            db: db
+        )
+        // The user's latest word on a label outranks an earlier merge, so
+        // undoing that merge cannot take this name away again.
+        try MeetingChatSQL.execute(
+            """
+            DELETE FROM meeting_people_merge_speaker_rows
+            WHERE kind = 'assignment' AND row_key = ?
+            """,
+            [.text("\(meetingID)|\(route.rawValue)|\(label)")],
+            db: db
+        )
+        try MeetingChatSQL.execute(
+            """
+            DELETE FROM meeting_people_merge_speaker_rows
+            WHERE kind = 'voiceprint'
+              AND row_key IN (
+                SELECT CAST(id AS TEXT) FROM meeting_speaker_voiceprints
+                WHERE meeting_id = ? AND route = ? AND speaker_label = ?)
+            """,
+            [.integer(meetingID), .text(route.rawValue), .text(label)],
+            db: db
+        )
     }
 
     /// Names of the people a re-transcription could not place, in the order the
@@ -888,6 +1009,19 @@ extension DictationStore {
                 map: { DroppedSpeakerName(personID: MeetingChatSQL.text($0, 0),
                                           displayName: MeetingChatSQL.text($0, 1)) }
             )
+        }
+    }
+
+    /// Every person with an unplaced-name entry in the meeting, including people the list above hides
+    /// because they hold an applied name, so a caller can tell whether a write would remove one.
+    public func speakerDroppedNamePersonIDs(meetingID: Int64) throws -> Set<String> {
+        try withChatDatabase { db in
+            Set(try MeetingChatSQL.rows(
+                "SELECT person_id FROM meeting_speaker_dropped_names WHERE meeting_id = ?",
+                [.integer(meetingID)],
+                db: db,
+                map: { MeetingChatSQL.text($0, 0) }
+            ))
         }
     }
 
@@ -1779,20 +1913,26 @@ public struct SpeakerRejectionRecord: Sendable, Equatable {
 }
 
 extension DictationStore {
-    /// Batches whose every print is on the mixed route, which is what a review of a kept
-    /// recording stores. A capture pass at the end of a live meeting stores system or
-    /// microphone prints, so it never appears here and cannot be undone as a review.
+    /// Batches whose id carries the review prefix and whose every print is on the mixed route,
+    /// which is what a review of a kept recording stores. An audio import also stores mixed
+    /// prints under a batch id, so the id prefix is what marks a review. A capture pass at the
+    /// end of a live meeting stores system or microphone prints. Neither appears here, so
+    /// neither can be undone as a review.
     public func speakerReviewBatches() throws -> [SpeakerReviewBatch] {
         try withChatDatabase { db in
             let batches = try MeetingChatSQL.rows(
                 """
                 SELECT batch_id, MIN(created_at), COUNT(*)
                 FROM meeting_speaker_voiceprints
-                WHERE batch_id IS NOT NULL
+                WHERE batch_id IS NOT NULL AND substr(batch_id, 1, ?) = ?
                 GROUP BY batch_id
                 HAVING SUM(CASE WHEN route <> 'mixed' THEN 1 ELSE 0 END) = 0
                 ORDER BY MIN(created_at) DESC, batch_id
                 """,
+                [
+                    .integer(Int64(SpeakerBackfillService.reviewBatchPrefix.count)),
+                    .text(SpeakerBackfillService.reviewBatchPrefix),
+                ],
                 db: db
             ) { statement in
                 (
@@ -1910,13 +2050,27 @@ extension DictationStore {
         guard let expected else { return }
         let current = try MeetingChatSQL.rows(
             """
-            SELECT person_id FROM meeting_speaker_assignments
+            SELECT person_id, source, locked FROM meeting_speaker_assignments
             WHERE meeting_id = ? AND speaker_label = ? AND state = 'applied'
             ORDER BY route LIMIT 1
             """,
             [.integer(meetingID), .text(label)],
             db: db
-        ) { MeetingChatSQL.text($0, 0) }.first
-        guard current == expected.appliedPersonID else { throw SpeakerAssignmentError.changedMeanwhile }
+        ) { statement in
+            (
+                personID: MeetingChatSQL.text(statement, 0),
+                source: MeetingChatSQL.text(statement, 1),
+                locked: sqlite3_column_int(statement, 2) != 0
+            )
+        }.first
+        guard current?.personID == expected.appliedPersonID else { throw SpeakerAssignmentError.changedMeanwhile }
+        if let current {
+            if let source = expected.appliedSource, current.source != source.rawValue {
+                throw SpeakerAssignmentError.changedMeanwhile
+            }
+            if let locked = expected.appliedLocked, current.locked != locked {
+                throw SpeakerAssignmentError.changedMeanwhile
+            }
+        }
     }
 }

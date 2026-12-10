@@ -1,6 +1,6 @@
 ---
 title: "MUE-246 -- Clear a speaker name"
-description: "This scenario checks Clear a speaker name for MUE-246: the name of a label goes, its voice sample stops teaching, a second clear changes nothing and the printed undo names it again"
+description: "This scenario checks Clear a speaker name for MUE-246: the name of a label goes, its voice sample stops teaching, a second clear changes nothing, the printed undo names it again and a --remove-person dry run predicts the removal while a wrong id is refused"
 version: 1.0.0.0
 ---
 
@@ -10,7 +10,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-This scenario checks that clear removes the name of a label, that the label's voice sample stops teaching, that clearing an unnamed label changes nothing and that the printed undo names the label again. It matters because clear is the undo of every assign and rename.
+This scenario checks that clear removes the name of a label, that the label's voice sample stops teaching, that clearing an unnamed label changes nothing and that the printed undo names the label again. It also checks that a `--remove-person` dry run predicts the removal without removing anyone and that an id other than the label's person is refused. It matters because clear is the printed undo of an assign on a label that held nothing else, and with `--remove-person` the undo of an `assign --create`.
 
 ---
 
@@ -31,7 +31,7 @@ Preconditions:
 
 - Feature ID: MUE-246
 - Feature Name: Clear a speaker name
-- Scenario Objective: The dry run predicts an empty label and writes nothing, the clear leaves **Speaker 1** without a name and an unconfirmed sample, a second clear changes nothing and the undo names it again.
+- Scenario Objective: The dry run predicts an empty label and writes nothing, the clear leaves **Speaker 1** without a name and an unconfirmed sample, a second clear changes nothing and the undo names it again. A `--remove-person` dry run predicts removing `Captain Teasel` with a warning and keeps the person, and a `--remove-person` id that is not the label's person is refused.
 - Exact Prompt: `I want to take a speaker name back from the command line.`
 
 ### Exact Command Sequence
@@ -43,17 +43,23 @@ Preconditions:
 5. Run `muesli-cli speakers clear <id> --label "Speaker 1" --db-path "$D" --support-dir "$S"` and note `data.undo`.
 6. Run `muesli-cli speakers show <id> --db-path "$D" --support-dir "$S"`.
 7. Run `muesli-cli speakers clear <id> --label "Speaker 1" --dry-run --db-path "$D" --support-dir "$S"`.
-8. Run the command from `data.undo` of step 5 followed by `--db-path "$D" --support-dir "$S"`.
+8. Run the command from `data.undo` of step 5 as it was printed. It already carries `--db-path` and `--support-dir`. Note `data.after.personID`.
+9. Run `muesli-cli speakers clear <id> --label "Speaker 1" --remove-person "<after.personID from step 8>" --dry-run --db-path "$D" --support-dir "$S"`.
+10. Run `muesli-cli speakers clear <id> --label "Speaker 1" --remove-person "synthetic-person" --dry-run --db-path "$D" --support-dir "$S"`.
+11. Run `muesli-cli speakers people --query "Capt" --db-path "$D" --support-dir "$S"`.
 
 ### Expected Signals
 
 - Step 1: exit status 0, `databaseExists` is `true` and `supportDirectory` ends with the lane name, such as `MuesliDevB`. Stop here if it names the folder of your own Muesli.
 - Step 3: exit status 0, `dryRun` is `true`, `changed` is `true`, `before.name` is `Captain Teasel` and `after` has no `state`.
 - Step 4: `Speaker 1` still reads `Captain Teasel`.
-- Step 5: exit status 0 and `undo` starts with `muesli-cli speakers assign <id> --label 'Speaker 1' --person`.
+- Step 5: exit status 0, `undo` starts with `muesli-cli speakers assign <id> --label 'Speaker 1' --person`, and after the person id it carries `--route` and the route of the label, then `--db-path` and `--support-dir` with the paths of `D` and `S`, and `undoNote` is `null`.
 - Step 6: `Speaker 1` has no `name` and `voiceSampleConfirmed` is `false`.
-- Step 7: exit status 0, `changed` is `false` and the payload has no `undo`.
+- Step 7: exit status 0, `changed` is `false`, `after` equals `before`, and `undo` and `undoNote` are both `null`.
 - Step 8: exit status 0, `after.name` is `Captain Teasel` and `after.locked` is `true`.
+- Step 9: exit status 0, `dryRun` is `true`, `removedPerson.personID` is the id from step 8, `removedPerson.name` is `Captain Teasel`, `createdPerson` is `null`, `undo` is `null`, `undoNote` holds `No command brings back a removed person`, after the label change's own note when that change has no exact undo, and ends with `makes a new person with another id.`, and `meta.warnings` holds a line that starts with `A dry run does not check whether anything else uses the person` and ends with `still changes the label and prints the undo of that label change.`
+- Step 10: exit status 4, `ok` is `false`, `command` reads `muesli-cli speakers clear`, `error.code` is `invalid_input` and `error.message` reads `--remove-person must be the id of the person Speaker 1 is named after.` Nothing the command printed holds `synthetic-person`.
+- Step 11: exit status 0 and `data` still holds the `Captain Teasel` row.
 
 ### Evidence
 
@@ -61,8 +67,8 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the dry run changes nothing, the clear removes the name and confirms no sample, the second clear changes nothing and the undo names **Speaker 1** again.
-- FAIL when the dry run writes, the name or a confirmed sample stays after the clear, the second clear reports a change or the undo leaves the label empty.
+- PASS when the dry run changes nothing, the clear removes the name and confirms no sample, the second clear changes nothing, the undo names **Speaker 1** again, the `--remove-person` dry run predicts the removal and keeps the person, and the wrong id is refused.
+- FAIL when the dry run writes, the name or a confirmed sample stays after the clear, the second clear reports a change or the undo leaves the label empty. Also FAIL when step 11 no longer lists `Captain Teasel` or step 10 exits 0 or prints the id it was given.
 
 ### Failure Triage
 

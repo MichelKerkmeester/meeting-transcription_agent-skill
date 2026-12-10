@@ -55,7 +55,7 @@ The samples live in the local tables alone. They never enter the iCloud sync rec
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 1154: meetingTranscriptionSettingsSection holds the "Remember voices" row and its description |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | Defines the "speaker_voice_memory" setting with its two choices and the manual-only restriction |
 | `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2511: speakerVoiceMemoryEnabled is the stored switch and starts at true |
-| `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 3699: deleteMeeting drops the speaker rows of one meeting, and clearMeetings at line 3865 drops the speaker rows of every meeting |
+| `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 3871: deleteMeeting drops the speaker rows of one meeting, and clearMeetings at line 3865 drops the speaker rows of every meeting |
 
 ### Validation And Tests
 

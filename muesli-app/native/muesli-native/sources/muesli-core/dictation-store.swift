@@ -12,6 +12,8 @@ public enum DictationStoreError: Error, LocalizedError {
     case staleParticipantSuggestion
     case invalidPeopleMerge
     case peopleMergeUndoOrder
+    /// A typed name someone was given after the caller read the people, so making a person from it would duplicate them.
+    case personNameTaken
 
     public var errorDescription: String? {
         switch self {
@@ -25,6 +27,8 @@ public enum DictationStoreError: Error, LocalizedError {
             return "These people changed. Refresh the list and try again."
         case .peopleMergeUndoOrder:
             return "Undo newer merges involving these people first."
+        case .personNameTaken:
+            return "A person with that name was added meanwhile, so no new person was made."
         case .staleParticipantSuggestion:
             return "The meeting changed. Find participants again to review current evidence."
         }
@@ -2268,6 +2272,169 @@ public final class DictationStore {
         )
     }
 
+    /// The people list's add-by-name inside a transaction the caller holds, so a person made from a typed name
+    /// lands together with the write that names a speaker after them, or not at all. The participant gets a
+    /// fresh manual identifier, as the list gives it, so the name always makes a new person. Returns that
+    /// person's id.
+    func attachTypedNameParticipant(meetingID: Int64, name: String, db: OpaquePointer?) throws -> String {
+        let participants = try Self.normalizedMeetingParticipants([
+            MeetingParticipantDraft(participantIdentifier: "manual:\(UUID().uuidString)", displayName: name),
+        ])
+        try upsertMeetingParticipants(meetingID: meetingID, participants: participants, source: .manual, db: db)
+        let personID = try MeetingChatSQL.rows(
+            "SELECT person_id FROM meeting_participants WHERE meeting_id=? AND participant_identifier=?",
+            [.integer(meetingID), .text(participants[0].participantIdentifier)],
+            db: db
+        ) { MeetingChatSQL.text($0, 0) }.first
+        guard let personID, !personID.isEmpty else { throw DictationStoreError.invalidParticipantIdentifier }
+        return personID
+    }
+
+    /// What can refer to a person, each kind one table, or one part of a table, that holds a person id.
+    public enum PersonUseKind: String, CaseIterable, Sendable {
+        /// A row in a meeting's people that is not a calendar attendee's, such as a typed name or a contact.
+        case meetingPeople
+        /// A calendar attendee's row in a meeting's people, the hidden row of one removed from the list included.
+        case calendarAttendee
+        case address
+        case contactIdentifier
+        case calendarIdentifier
+        case emailIdentifier
+        /// An identifier of another source than a typed name, a contact, a calendar or an address.
+        case otherIdentifier
+        case appliedName
+        case suggestion
+        case voicePrint
+        case rejection
+        case unplacedName
+        /// A people merge, undone or not, or a row its undo keeps.
+        case peopleMerge
+    }
+
+    /// One kind of use of a person: how many rows, and the meetings of those rows when the kind has one.
+    public struct PersonUse: Equatable, Sendable {
+        public let kind: PersonUseKind
+        public let count: Int
+        public let meetingIDs: [Int64]
+
+        public init(kind: PersonUseKind, count: Int, meetingIDs: [Int64]) {
+            self.kind = kind
+            self.count = count
+            self.meetingIDs = meetingIDs
+        }
+    }
+
+    /// Whether a person can be removed, and what refers to them when not. Holds no address, identifier value or
+    /// voice print, only kinds, counts and meeting ids.
+    public struct PersonRemovalCheck: Equatable, Sendable {
+        public let personID: String
+        public let exists: Bool
+        public let uses: [PersonUse]
+        /// The typed-name identifiers a removal deletes together with the person.
+        public let typedNameIdentifiers: Int
+
+        public var canRemove: Bool { exists && uses.isEmpty }
+    }
+
+    /// Whether a person can be removed from the whole library, read outside any write, so a dry run can predict.
+    public func personRemovalCheck(personID: String) throws -> PersonRemovalCheck {
+        try withChatDatabase { db in try personRemovalCheck(personID: personID, db: db) }
+    }
+
+    /// Removes a person nothing refers to, through the same removal a typed name's undo uses, with no meeting
+    /// exempt. The check runs again inside the write transaction, so a use another process added after the
+    /// caller's read keeps the person and writes nothing. Returns the check made inside that transaction:
+    /// `canRemove` is true only when the person was removed.
+    @discardableResult
+    public func removeUnusedPerson(personID: String) throws -> PersonRemovalCheck {
+        let result = try withChatDatabase { db in
+            try MeetingChatSQL.transaction(db: db) { () throws -> PersonRemovalCheck in
+                let check = try personRemovalCheck(personID: personID, db: db)
+                guard check.exists, try removeTypedNamePerson(meetingID: nil, personID: personID, db: db) else { return check }
+                return PersonRemovalCheck(personID: personID, exists: true, uses: [], typedNameIdentifiers: check.typedNameIdentifiers)
+            }
+        }
+        if result.canRemove { SpeakerNameChanges.post() }
+        return result
+    }
+
+    func personRemovalCheck(personID: String, db: OpaquePointer?) throws -> PersonRemovalCheck {
+        let exists = try !MeetingChatSQL.rows("SELECT 1 FROM meeting_people WHERE id=?", [.text(personID)], db: db) { _ in true }.isEmpty
+        let typedNames = try MeetingChatSQL.rows(
+            "SELECT count(*) FROM meeting_person_identifiers WHERE person_id=? AND identifier LIKE 'manual:%'",
+            [.text(personID)],
+            db: db
+        ) { Int(sqlite3_column_int64($0, 0)) }.first ?? 0
+        let uses = try personUses(personID: personID, exemptingMeeting: nil, db: db)
+        return PersonRemovalCheck(personID: personID, exists: exists, uses: uses, typedNameIdentifiers: typedNames)
+    }
+
+    /// Everything that refers to a person, one line per table, or part of a table, that holds a person id; the
+    /// people search index follows the person row by trigger. With `exemptingMeeting`, the rows of that meeting's
+    /// people that are not a calendar attendee's are left out, because the caller removes them with the person.
+    /// Without it no row is left out: the exemption is spelled with `IS NULL` because `meeting_id=NULL` is never
+    /// true, so a NOT around it would hide every typed-name row of every meeting.
+    func personUses(personID: String, exemptingMeeting meetingID: Int64?, db: OpaquePointer?) throws -> [PersonUse] {
+        let rows = try MeetingChatSQL.rows(
+            """
+            SELECT CASE WHEN source='calendar' THEN 'calendarAttendee' ELSE 'meetingPeople' END, meeting_id FROM meeting_participants WHERE person_id=?1 AND (source='calendar' OR ?2 IS NULL OR meeting_id<>?2)
+            UNION ALL SELECT 'address', NULL FROM meeting_person_emails WHERE person_id=?1
+            UNION ALL SELECT CASE WHEN identifier LIKE 'contact:%' THEN 'contactIdentifier' WHEN identifier LIKE 'calendar:%' THEN 'calendarIdentifier' WHEN identifier LIKE 'email:%' THEN 'emailIdentifier' ELSE 'otherIdentifier' END, NULL FROM meeting_person_identifiers WHERE person_id=?1 AND identifier NOT LIKE 'manual:%'
+            UNION ALL SELECT CASE WHEN state='applied' THEN 'appliedName' ELSE 'suggestion' END, meeting_id FROM meeting_speaker_assignments WHERE person_id=?1
+            UNION ALL SELECT 'voicePrint', meeting_id FROM meeting_speaker_voiceprints WHERE person_id=?1
+            UNION ALL SELECT 'rejection', meeting_id FROM meeting_speaker_rejections WHERE person_id=?1
+            UNION ALL SELECT 'unplacedName', meeting_id FROM meeting_speaker_dropped_names WHERE person_id=?1
+            UNION ALL SELECT 'peopleMerge', NULL FROM meeting_people_merges WHERE target_id=?1 OR source_id=?1
+            UNION ALL SELECT 'peopleMerge', NULL FROM meeting_people_merge_speaker_rows WHERE original_person_id=?1
+            UNION ALL SELECT 'peopleMerge', meeting_id FROM meeting_people_merge_dropped_names WHERE original_person_id=?1
+            """,
+            [MeetingChatSQL.Value.text(personID), meetingID.map(MeetingChatSQL.Value.integer) ?? MeetingChatSQL.Value.null],
+            db: db
+        ) { statement in
+            (MeetingChatSQL.text(statement, 0), sqlite3_column_type(statement, 1) == SQLITE_NULL ? nil : sqlite3_column_int64(statement, 1))
+        }
+        var counts: [PersonUseKind: Int] = [:]
+        var meetings: [PersonUseKind: Set<Int64>] = [:]
+        for (name, meeting) in rows {
+            // A kind this code does not know still counts as a use, so the check never lets a person go by mistake.
+            let kind = PersonUseKind(rawValue: name) ?? .otherIdentifier
+            counts[kind, default: 0] += 1
+            if let meeting { meetings[kind, default: []].insert(meeting) }
+        }
+        return PersonUseKind.allCases.compactMap { kind in
+            counts[kind].map { PersonUse(kind: kind, count: $0, meetingIDs: (meetings[kind] ?? []).sorted()) }
+        }
+    }
+
+    /// Takes back a person made from a typed name: with a meeting, removes them from that meeting's people the
+    /// way the list does, then deletes the person and their identifiers. A person belongs to the whole library,
+    /// so this happens only when `personUses` finds nothing else holding them: no participant row in another
+    /// meeting, and no calendar attendee row in this one, which the list keeps as a suppressed row; no address,
+    /// no identifier other than a typed name's, no speaker name or suggestion, voice print, rejection or
+    /// unplaced name, and no people merge. Without a meeting no row of any meeting's people is exempt, so only
+    /// a person in nobody's people goes. The check runs before the person is touched, so a person in use keeps
+    /// their place in this meeting's people too, and it sees the label rows the caller's write already changed
+    /// in the same transaction, so no other writer can come between the check and the delete. Returns whether
+    /// the person was removed; a person in use is kept and the caller's write still stands.
+    func removeTypedNamePerson(meetingID: Int64?, personID: String, db: OpaquePointer?) throws -> Bool {
+        guard try personUses(personID: personID, exemptingMeeting: meetingID, db: db).isEmpty else { return false }
+        if let meetingID {
+            // One row is enough: the list's removal takes every row of the person in this meeting, the same rows
+            // the check above leaves out, so no row is left naming the deleted person.
+            let identifier = try MeetingChatSQL.rows(
+                "SELECT participant_identifier FROM meeting_participants WHERE meeting_id=? AND person_id=? ORDER BY participant_identifier LIMIT 1",
+                [.integer(meetingID), .text(personID)],
+                db: db
+            ) { MeetingChatSQL.text($0, 0) }.first
+            if let identifier {
+                try removeMeetingParticipant(meetingID: meetingID, participantIdentifier: identifier, db: db)
+            }
+        }
+        try MeetingChatSQL.execute("DELETE FROM meeting_person_identifiers WHERE person_id=?", [.text(personID)], db: db)
+        try MeetingChatSQL.execute("DELETE FROM meeting_people WHERE id=?", [.text(personID)], db: db)
+        return true
+    }
+
     /// Upserts an EventKit attendee snapshot batch through one connection and transaction.
     public func attachCalendarMeetingParticipants(
         meetingID: Int64,
@@ -2363,26 +2530,31 @@ public final class DictationStore {
 
         try exec("BEGIN IMMEDIATE TRANSACTION", db: db)
         do {
-            // A person may have multiple source snapshots in the same meeting.
-            // Remove the association as a whole while retaining calendar suppression.
-            let ids = try MeetingChatSQL.rows("""
-                SELECT p.participant_identifier, p.source FROM meeting_participants p
-                WHERE p.meeting_id=? AND p.person_id=(SELECT person_id FROM meeting_participants
-                    WHERE meeting_id=? AND participant_identifier=?)
-                """, [.integer(meetingID), .integer(meetingID), .text(normalizedIdentifier)], db: db) {
-                    (MeetingChatSQL.text($0, 0), MeetingChatSQL.text($0, 1))
-                }
-            for (identifier, source) in ids {
-                if source == MeetingParticipantSource.calendar.rawValue {
-                    try suppressMeetingParticipant(meetingID: meetingID, participantIdentifier: identifier, db: db)
-                } else {
-                    try deleteMeetingParticipant(meetingID: meetingID, participantIdentifier: identifier, db: db)
-                }
-            }
+            try removeMeetingParticipant(meetingID: meetingID, participantIdentifier: normalizedIdentifier, db: db)
             try exec("COMMIT", db: db)
         } catch {
             _ = sqlite3_exec(db, "ROLLBACK", nil, nil, nil)
             throw error
+        }
+    }
+
+    /// The removal itself, inside a transaction the caller holds.
+    private func removeMeetingParticipant(meetingID: Int64, participantIdentifier: String, db: OpaquePointer?) throws {
+        // A person may have multiple source snapshots in the same meeting.
+        // Remove the association as a whole while retaining calendar suppression.
+        let ids = try MeetingChatSQL.rows("""
+            SELECT p.participant_identifier, p.source FROM meeting_participants p
+            WHERE p.meeting_id=? AND p.person_id=(SELECT person_id FROM meeting_participants
+                WHERE meeting_id=? AND participant_identifier=?)
+            """, [.integer(meetingID), .integer(meetingID), .text(participantIdentifier)], db: db) {
+                (MeetingChatSQL.text($0, 0), MeetingChatSQL.text($0, 1))
+            }
+        for (identifier, source) in ids {
+            if source == MeetingParticipantSource.calendar.rawValue {
+                try suppressMeetingParticipant(meetingID: meetingID, participantIdentifier: identifier, db: db)
+            } else {
+                try deleteMeetingParticipant(meetingID: meetingID, participantIdentifier: identifier, db: db)
+            }
         }
     }
 

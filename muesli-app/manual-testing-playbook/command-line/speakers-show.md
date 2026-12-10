@@ -30,7 +30,7 @@ Preconditions:
 
 - Feature ID: MUE-243
 - Feature Name: Show the speakers of a meeting
-- Scenario Objective: The fixture meeting lists **Speaker 1** and **Speaker 2** with line counts and no name, and the unknown meeting fails with `not_found`.
+- Scenario Objective: The fixture meeting lists **Speaker 1** and **Speaker 2** with line counts and no name, the unknown meeting fails with `not_found`, and a missing library and a call without a meeting ID each print a failure envelope with their own exit status.
 - Exact Prompt: `I want to see who speaks in one meeting and which speakers still have no name.`
 
 ### Exact Command Sequence
@@ -39,13 +39,17 @@ Preconditions:
 2. Run `muesli-cli meetings list --limit 1 --db-path "$D" --support-dir "$S"` and note the `id` of the only row.
 3. Run `muesli-cli speakers show <id> --db-path "$D" --support-dir "$S"` with the `id` from step 2.
 4. Run `muesli-cli speakers show 999999 --db-path "$D" --support-dir "$S"`.
+5. Run `muesli-cli speakers show 1 --db-path "$S/no-such-library.db" --support-dir "$S"`.
+6. Run `muesli-cli speakers show --db-path "$D" --support-dir "$S"`.
 
 ### Expected Signals
 
 - Step 1: exit status 0, `databaseExists` is `true` and `supportDirectory` ends with the lane name, such as `MuesliDevB`. Stop here if it names the folder of your own Muesli.
 - Step 2: exit status 0 and the only row is the fixture meeting.
 - Step 3: exit status 0, `data.meetingID` is the `id` from step 2 and `data.labels` lists `Speaker 1` before `Speaker 2`, each with a `lineCount` above 0, `hasVoiceprint` set to `true`, `locked` set to `false` and no `name`. No value is a list of numbers, an address or a file path.
-- Step 4: exit status 3, `error.code` is `not_found` and `error.message` reads `No meeting exists with id 999999.`
+- Step 4: exit status 3, `ok` is `false`, `command` reads `muesli-cli speakers show`, `error.code` is `not_found` and `error.message` reads `No meeting exists with id 999999.`
+- Step 5: exit status 5, `ok` is `false`, `command` reads `muesli-cli speakers show` and `error.code` is `database_unavailable`. No file named `no-such-library.db` appears in the lane folder.
+- Step 6: exit status 4, `ok` is `false`, `command` reads `muesli-cli speakers show`, `error.code` is `invalid_input` and `error.fix` reads ``Run `muesli-cli spec` for valid usage.``
 
 ### Evidence
 
@@ -53,8 +57,8 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when both labels show with a line count and no name and the unknown meeting fails with `not_found`.
-- FAIL when a label is missing, a label carries a name, the output holds a vector, an address or a path, or the unknown meeting returns data.
+- PASS when both labels show with a line count and no name, the unknown meeting fails with `not_found`, and the missing library and the missing meeting ID each print a failure envelope with exit status 5 and 4.
+- FAIL when a label is missing, a label carries a name, the output holds a vector, an address or a path, the unknown meeting returns data, or a refusal exits 1 or prints no JSON envelope.
 
 ### Failure Triage
 

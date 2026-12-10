@@ -48,7 +48,7 @@ The item that reads "Not" and then the shown name says the person is not that sp
 | `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Handler | line 565: MeetingSpeakerLabelMenu draws the label as the menu and owns the popover it opens |
 | `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Shared | line 21: MeetingSpeakerNamesModel reads the names of one meeting and runs the three changes off the main actor |
 | `native/muesli-native/sources/muesli-core/speaker-assignment-service.swift` | Shared | line 31: assign refuses a reserved or unnumbered label and hands the chosen person to the store |
-| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 785: confirmSpeaker writes the applied and locked name, records the voice print as teaching evidence and drops the same label on other routes |
+| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 829: confirmSpeaker writes the applied and locked name, records the voice print as teaching evidence and drops the same label on other routes |
 | `native/muesli-native/sources/muesli-core/speaker-name-layer.swift` | Shared | line 96: isGenericSpeakerLabel decides which labels the layer can name |
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 2681: MeetingSpeakerLabelMenu sits on the speaker line of a transcript bubble beside the time of day |
 

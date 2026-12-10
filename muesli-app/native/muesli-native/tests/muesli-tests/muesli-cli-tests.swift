@@ -508,6 +508,45 @@ struct MuesliCLITests {
         }
     }
 
+    @Test("a refusal inside a read keeps its own code and message when the migration failed")
+    func withMigrationKeepsACLIError() {
+        let context = CLIContext(dbPath: NSTemporaryDirectory() + "muesli-cli-refusal-\(UUID().uuidString).db", supportDir: nil)
+        do {
+            _ = try withMigration(context, migrate: { _ in ["Schema migration failed: database is locked."] }) { () throws -> Int in
+                throw CLIError.notFound("No meeting exists with id 404.", fix: "Run `muesli-cli meetings list` to find a valid ID.")
+            }
+            Issue.record("the refusal was swallowed")
+        } catch let error as CLIError {
+            #expect(error.errorBody.code == "not_found")
+            #expect(error.exitCode == 3)
+            #expect(error.errorBody.message == "No meeting exists with id 404.")
+            #expect(error.errorBody.fix == "Run `muesli-cli meetings list` to find a valid ID.")
+        } catch {
+            Issue.record("expected a CLIError, got \(error)")
+        }
+    }
+
+    @Test("a store failure a reader already wrapped still names the failed migration as its fix")
+    func withMigrationBlamesTheSchemaForAWrappedStoreFailure() {
+        let context = CLIContext(dbPath: NSTemporaryDirectory() + "muesli-cli-wrapped-\(UUID().uuidString).db", supportDir: nil)
+        let warning = "Schema migration failed: database is locked."
+        for (thrown, fix) in [
+            (CLIError.databaseError("no such table: synthetic"), warning),
+            (CLIError.databaseError("no such table: synthetic", fix: "A fix of its own."), "A fix of its own."),
+        ] {
+            do {
+                _ = try withMigration(context, migrate: { _ in [warning] }) { () throws -> Int in throw thrown }
+                Issue.record("the failure was swallowed")
+            } catch let error as CLIError {
+                #expect(error.errorBody.code == "database_error")
+                #expect(error.errorBody.message == "no such table: synthetic")
+                #expect(error.errorBody.fix == fix)
+            } catch {
+                Issue.record("expected a CLIError, got \(error)")
+            }
+        }
+    }
+
     @Test("a successful read still reports a migration warning")
     func withMigrationKeepsWarningOnSuccessfulRead() throws {
         let dir = URL(fileURLWithPath: NSTemporaryDirectory())

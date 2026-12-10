@@ -50,8 +50,8 @@ A failed forget leaves the samples and the names as they were. The People page t
 | `native/muesli-native/sources/muesli-native-app/person-voice-detail-view.swift` | Handler | line 251: ForgetAllVoicesButton draws the "Forget all voices" button and its confirmation, and the page of a person keeps its own "Forget this voice" button |
 | `native/muesli-native/sources/muesli-native-app/people-view.swift` | Handler | Places "Forget all voices" under the sections of the People page while no person is open, and shows the failure note |
 | `native/muesli-native/sources/muesli-native-app/people-view-model.swift` | Handler | line 357: forgetVoices runs the forget of one person off the main actor, clears the detail on success and keeps it on failure |
-| `native/muesli-native/sources/muesli-core/speaker-assignment-service.swift` | Shared | line 193: forgetVoices reads the meetings with automatic names, deletes the voice rows and matches those labels again in one transaction |
-| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 1289: forgetAllVoices deletes every voice print, every rejection and every automatic name on this Mac |
+| `native/muesli-native/sources/muesli-core/speaker-assignment-service.swift` | Shared | line 215: forgetVoices reads the meetings with automatic names, deletes the voice rows and matches those labels again in one transaction |
+| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 1423: forgetAllVoices deletes every voice print, every rejection and every automatic name on this Mac |
 
 ### Validation And Tests
 

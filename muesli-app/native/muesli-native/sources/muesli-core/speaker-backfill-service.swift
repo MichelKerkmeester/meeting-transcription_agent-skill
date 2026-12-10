@@ -98,6 +98,15 @@ public final class SpeakerBackfillService {
     public static let minimumShare = 0.6
     public static let minimumSeconds = 3.0
 
+    /// An audio import also stores its prints on the mixed route under a batch id, so the route
+    /// cannot tell a review from an import. A review's batch id starts with this prefix.
+    public static let reviewBatchPrefix = "review-"
+
+    /// A fresh batch id that marks its rows as one review.
+    public static func newReviewBatchID() -> String {
+        reviewBatchPrefix + UUID().uuidString
+    }
+
     private let store: DictationStore
     private let settings: () -> SpeakerIdentitySettings
     private let diarize: @Sendable (URL) async throws -> SpeakerBackfillDiarization
@@ -197,12 +206,30 @@ public final class SpeakerBackfillService {
 
     // MARK: - 9. RUN
 
+    /// The meeting and timed lines of a candidate the run would read, or nil when it would
+    /// skip it: the recording is gone, the meeting row is gone, its start cannot be read or
+    /// its transcript has no timed line. A dry run counts audio through this same check, so
+    /// what it reports cannot drift from what a run listens to.
+    public func readable(
+        _ candidate: SpeakerBackfillCandidate
+    ) throws -> (meeting: MeetingRecord, lines: [(label: String, start: Double)])? {
+        guard fileExists(candidate.recordingURL) else { return nil }
+        guard let meeting = try store.meeting(id: candidate.meetingID),
+              let start = Self.startDate(from: meeting.startTime) else { return nil }
+        let lines = Self.labelLines(
+            transcript: meeting.rawTranscript,
+            timelineStart: Self.timelineStart(of: meeting, start: start)
+        )
+        guard !lines.isEmpty else { return nil }
+        return (meeting, lines)
+    }
+
     /// Diarizes each candidate again and reports the names it could propose.
     /// A meeting whose recording, start or transcript cannot be read is skipped
     /// and the run goes on, so one unreadable file never costs the whole review.
     public func run(
         _ candidates: [SpeakerBackfillCandidate],
-        batchID: String = UUID().uuidString,
+        batchID: String = SpeakerBackfillService.newReviewBatchID(),
         progress: (Int, Int) -> Void = { _, _ in }
     ) async throws -> SpeakerBackfillReport {
         do {
@@ -248,24 +275,12 @@ public final class SpeakerBackfillService {
             if Task.isCancelled { return try abandon(report, batchID: batchID) }
             progress(index, candidates.count)
 
-            guard fileExists(candidate.recordingURL) else {
+            guard let read = try readable(candidate) else {
                 report.skippedMeetingIDs.append(candidate.meetingID)
                 continue
             }
-            guard let meeting = try store.meeting(id: candidate.meetingID),
-                  let start = Self.startDate(from: meeting.startTime) else {
-                report.skippedMeetingIDs.append(candidate.meetingID)
-                continue
-            }
-
-            let lines = Self.labelLines(
-                transcript: meeting.rawTranscript,
-                timelineStart: Self.timelineStart(of: meeting, start: start)
-            )
-            guard !lines.isEmpty else {
-                report.skippedMeetingIDs.append(candidate.meetingID)
-                continue
-            }
+            let meeting = read.meeting
+            let lines = read.lines
 
             let diarization: SpeakerBackfillDiarization
             do {

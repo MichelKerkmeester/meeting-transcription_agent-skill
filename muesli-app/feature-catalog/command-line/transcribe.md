@@ -47,7 +47,7 @@ The default `--model` is `parakeet-unified`. `--dictionary` loads a JSON file th
 |---|---|---|
 | `native/muesli-native/sources/muesli-cli/transcribe-command.swift` | Handler | line 131: TranscribeCommand declares the options and writes the chosen format |
 | `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Shared | line 10: CLIContext resolves the support folder and the store the pipeline writes to |
-| `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 5861: countWords counts the words reported in the payload |
+| `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 6033: countWords counts the words reported in the payload |
 
 ### Validation And Tests
 

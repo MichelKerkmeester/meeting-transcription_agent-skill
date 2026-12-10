@@ -3326,7 +3326,7 @@ See [`command-line/speakers-show.md`](command-line/speakers-show.md) for full im
 
 #### Description
 
-The speakers assign command names a speaker label of one meeting that has no name yet, locks it and makes its voice teaching evidence, as the label menu of the app does.
+The speakers assign command names a speaker label of one meeting that has no name yet, locks it and makes its voice teaching evidence, as the label menu of the app does. With --create it first adds a person for a name nobody has.
 
 #### Current Reality
 
@@ -3342,7 +3342,7 @@ See [`command-line/speakers-assign.md`](command-line/speakers-assign.md) for ful
 
 #### Description
 
-The speakers rename command moves a speaker label of one meeting that already holds a name to another person, with the same lock and teaching rules as a first name.
+The speakers rename command moves a speaker label of one meeting that already holds a name to another person, with the same lock and teaching rules as a first name. --create adds a person for a name nobody has, and --remove-person deletes the person the label leaves when nothing else uses them.
 
 #### Current Reality
 
@@ -3358,7 +3358,7 @@ See [`command-line/speakers-rename.md`](command-line/speakers-rename.md) for ful
 
 #### Description
 
-The speakers clear command removes the name from a speaker label of one meeting, and the label's voice print stops teaching. It is the undo of assign and rename.
+The speakers clear command removes the name from a speaker label of one meeting, and the label's voice print stops teaching. It is the printed undo of a `speakers assign` on a label that held nothing else, and with `--remove-person` the undo of a `speakers assign --create`.
 
 #### Current Reality
 
@@ -3399,6 +3399,22 @@ Added by the fork feature `cli-speaker-assignment`. It starts at `SpeakersReject
 #### Source Files
 
 See [`command-line/speakers-reject.md`](command-line/speakers-reject.md) for full implementation and test file listings.
+
+---
+
+### Remove an unused person
+
+#### Description
+
+The speakers remove-person command deletes a person nothing in the library refers to, given by id or exact name. When anything still refers to them it refuses, writes nothing and lists what does by kind, count and meeting.
+
+#### Current Reality
+
+Added by the fork feature `cli-speaker-assignment`. It starts at `SpeakersRemovePersonCommand` in `speakers-command.swift`.
+
+#### Source Files
+
+See [`command-line/speakers-remove-person.md`](command-line/speakers-remove-person.md) for full implementation and test file listings.
 
 ---
 
@@ -4346,6 +4362,7 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `cli-speaker-assignment` | [Clear a speaker name](command-line/speakers-clear.md) | fork-added |
 | `cli-speaker-assignment` | [Accept a speaker suggestion](command-line/speakers-accept.md) | fork-added |
 | `cli-speaker-assignment` | [Reject a speaker suggestion](command-line/speakers-reject.md) | fork-added |
+| `cli-speaker-assignment` | [Remove an unused person](command-line/speakers-remove-person.md) | fork-added |
 | `cli-speaker-assignment` | [Run the older meetings speaker review](command-line/speakers-review-run.md) | fork-added |
 | `cli-speaker-assignment` | [List speaker review batches](command-line/speakers-review-list.md) | fork-added |
 | `cli-speaker-assignment` | [Show a speaker review batch](command-line/speakers-review-show.md) | fork-added |

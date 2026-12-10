@@ -52,13 +52,17 @@ public final class SpeakerAssignmentService {
     /// Accepting keeps the batch of the suggestion, so undoing that review also undoes this accept.
     /// `personID` names the suggestion the caller showed. When that person already holds the label, an
     /// earlier press of the same button won, so the accept is done rather than refused.
+    /// The suggestion is read again inside the write, so a rejection made while this waited for the
+    /// lock stands and the accept fails with `noSuggestion`. Returns false when it wrote nothing
+    /// because the person already held the label.
+    @discardableResult
     public func accept(
         meetingID: Int64,
         route: SpeakerAudioRoute,
         label: String,
         personID: String? = nil,
         expecting: SpeakerNameExpectation? = nil
-    ) throws {
+    ) throws -> Bool {
         let assignments = try store.speakerAssignments(meetingID: meetingID)
         guard let suggestion = assignments.first(where: {
             $0.route == route && $0.speakerLabel == label && $0.state == .suggested
@@ -68,7 +72,7 @@ public final class SpeakerAssignmentService {
             if let personID, assignments.contains(where: {
                 $0.route == route && $0.speakerLabel == label && $0.state == .applied && $0.personID == personID
             }) {
-                return
+                return false
             }
             throw SpeakerAssignmentError.noSuggestion
         }
@@ -78,16 +82,34 @@ public final class SpeakerAssignmentService {
             label: label,
             personID: suggestion.personID,
             batchID: suggestion.batchID,
-            expecting: expecting
+            expecting: expecting,
+            requiringSuggestion: true
         )
+        return true
     }
 
     /// A rejection outranks every automatic name, so it also retracts the name and stops the voice teaching.
-    public func reject(meetingID: Int64, route: SpeakerAudioRoute, label: String, personID: String) throws {
+    /// With `requiringSuggestion` it rejects only a suggestion that still stands when the write runs,
+    /// and fails with `noSuggestion` once another writer accepted or rejected it.
+    public func reject(
+        meetingID: Int64,
+        route: SpeakerAudioRoute,
+        label: String,
+        personID: String,
+        expecting: SpeakerNameExpectation? = nil,
+        requiringSuggestion: Bool = false
+    ) throws {
         guard !SpeakerVoiceprintMatcher.reservedLabels.contains(label) else {
             throw SpeakerAssignmentError.reservedLabel
         }
-        try store.rejectSpeaker(meetingID: meetingID, route: route, label: label, personID: personID)
+        try store.rejectSpeaker(
+            meetingID: meetingID,
+            route: route,
+            label: label,
+            personID: personID,
+            expecting: expecting,
+            requiringSuggestion: requiringSuggestion
+        )
     }
 
     /// Removes the name from one label. The label's own print stops teaching with it.

@@ -30,7 +30,7 @@ Preconditions:
 
 - Feature ID: MUE-249
 - Feature Name: Run the older meetings speaker review
-- Scenario Objective: The dry run counts one meeting and its audio and writes nothing, the run reviews that meeting with one progress line and stores one suggestion of `Captain Teasel`, no label is named and the printed undo removes the batch.
+- Scenario Objective: The dry run counts one meeting and its audio and writes nothing, the run reviews that meeting with one progress line and stores one suggestion of `Captain Teasel`, no label is named, the printed undo removes the batch and a `--limit` of 0 is refused.
 - Exact Prompt: `I want muesli to check my older meetings for speakers it already knows, from the command line, without naming anyone yet.`
 
 ### Exact Command Sequence
@@ -40,18 +40,20 @@ Preconditions:
 3. Run `muesli-cli speakers review list --db-path "$D" --support-dir "$S"`.
 4. Run `muesli-cli speakers review run --db-path "$D" --support-dir "$S"` and note `data.batchID` and `data.undo`.
 5. Run `muesli-cli speakers show <id> --db-path "$D" --support-dir "$S"` with the `id` from `data.reviewedMeetings` of step 4.
-6. Run the command from `data.undo` of step 4 followed by `--db-path "$D" --support-dir "$S"`.
+6. Run the command from `data.undo` of step 4 as it was printed. It already carries `--db-path` and `--support-dir`.
 7. Run `muesli-cli speakers review run --dry-run --db-path "$D" --support-dir "$S"`.
+8. Run `muesli-cli speakers review run --limit 0 --dry-run --db-path "$D" --support-dir "$S"`.
 
 ### Expected Signals
 
 - Step 1: exit status 0, `databaseExists` is `true` and `supportDirectory` ends with the lane name, such as `MuesliDevB`. Stop here if it names the folder of your own Muesli.
-- Step 2: exit status 0, `dryRun` is `true`, `candidateCount` and `selectedCount` are 1, `audioSeconds` is above 0, `speakerModelCached` is `true` and there is no `batchID`.
+- Step 2: exit status 0, `dryRun` is `true`, `candidateCount` and `selectedCount` are 1, `audioSeconds` is above 0, `speakerModelCached` is `true`, `batchID` and `undo` are `null` and `undoNote` reads `A dry run writes nothing, so there is nothing to undo.`
 - Step 3: exit status 0 and `data` holds no row for the review of this run.
-- Step 4: exit status 0, stderr shows one line `speakers review: meeting 1 of 1 (id <id>)`, `reviewedMeetings` holds that id, `suggestions` holds one row with `name` `Captain Teasel` and `state` `suggested`, and `undo` reads `muesli-cli speakers review undo <batchID>`.
+- Step 4: exit status 0, stderr shows one line `speakers review: meeting 1 of 1 (id <id>)`, `reviewedMeetings` holds that id, `batchID` starts with `review-`, `suggestions` holds one row with `name` `Captain Teasel` and `state` `suggested`, `undo` reads `muesli-cli speakers review undo <batchID>` followed by `--db-path` and `--support-dir` with the paths of `D` and `S`, and `undoNote` is `null`.
 - Step 5: one label carries a suggestion of `Captain Teasel` with the `batchID` of step 4, and no label of that meeting has a `name`.
 - Step 6: exit status 0 and `removedVoicePrints` is above 0.
 - Step 7: `candidateCount` is 1 again.
+- Step 8: exit status 4, `ok` is `false`, `command` reads `muesli-cli speakers review run`, `error.code` is `invalid_input` and `error.message` reads `--limit must be 1 or more.`
 
 ### Evidence
 
@@ -59,7 +61,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the dry run counts one meeting and writes nothing, the run prints one progress line, stores a suggestion of `Captain Teasel` and names no label, and the undo makes the meeting a candidate again.
+- PASS when the dry run counts one meeting and writes nothing, the run prints one progress line, stores a suggestion of `Captain Teasel` and names no label, the undo makes the meeting a candidate again and the `--limit` of 0 is refused with exit status 4.
 - FAIL when the dry run stores a batch, the run names a label, prints more than the JSON envelope on stdout, stores no suggestion for the taught voice or the undo leaves the meeting out of the next count.
 
 ### Failure Triage

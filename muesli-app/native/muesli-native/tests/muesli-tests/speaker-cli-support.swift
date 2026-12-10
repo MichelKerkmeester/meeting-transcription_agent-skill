@@ -3,6 +3,7 @@
 // ───────────────────────────────────────────────────────────────
 import Foundation
 import MuesliCore
+import SQLite3
 import Testing
 
 /// A synthetic library for the speaker command suites: a temporary store, meetings with
@@ -88,5 +89,50 @@ struct SpeakerCLIFixture {
                 batchID: batchID
             )
         )
+    }
+
+    /// Runs SQL on a connection of its own, as another process would, outside the store's calls.
+    func execute(_ sql: String) {
+        Self.execute(sql, at: url)
+    }
+
+    /// The same for a closure that may hold only the store's path, such as a fake speaker model.
+    static func execute(_ sql: String, at url: URL) {
+        var handle: OpaquePointer?
+        defer { sqlite3_close(handle) }
+        #expect(sqlite3_open(url.path, &handle) == SQLITE_OK)
+        #expect(sqlite3_exec(handle, sql, nil, nil, nil) == SQLITE_OK, "\(sql)")
+    }
+
+    /// Splits a printed command the way a shell does, honoring single quotes and a backslash outside them.
+    static func shellWords(_ text: String) -> [String] {
+        var words: [String] = []
+        var current = ""
+        var inWord = false
+        var quoted = false
+        var escaped = false
+        for character in text {
+            if escaped {
+                current.append(character)
+                escaped = false
+                inWord = true
+            } else if quoted {
+                if character == "'" { quoted = false } else { current.append(character) }
+            } else if character == "'" {
+                quoted = true
+                inWord = true
+            } else if character == "\\" {
+                escaped = true
+            } else if character == " " {
+                if inWord { words.append(current) }
+                current = ""
+                inWord = false
+            } else {
+                current.append(character)
+                inWord = true
+            }
+        }
+        if inWord { words.append(current) }
+        return words
     }
 }

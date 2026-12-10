@@ -10,12 +10,23 @@ import MuesliCore
 struct CLIContext {
     let supportDirectory: URL
     let databaseURL: URL
+    /// A read-only context opens the store without write access, so a caller that promises to write
+    /// nothing cannot, not even the journal mode a read-write open sets.
+    var readOnly = false
+    /// The store options the caller gave on the command line, repeated in every printed follow-up
+    /// command, so running that command reaches the same store rather than the default library.
+    private(set) var storeArguments = ""
 
-    init(options: GlobalOptions) {
+    init(options: GlobalOptions, readOnly: Bool = false) {
         self.init(dbPath: options.dbPath, supportDir: options.supportDir)
+        self.readOnly = readOnly
     }
 
     init(dbPath: String?, supportDir: String?) {
+        var arguments = ""
+        if let dbPath, !dbPath.isEmpty { arguments += " --db-path " + SpeakerCLI.shellQuoted(dbPath) }
+        if let supportDir, !supportDir.isEmpty { arguments += " --support-dir " + SpeakerCLI.shellQuoted(supportDir) }
+        storeArguments = arguments
         if let dbPath, !dbPath.isEmpty {
             self.databaseURL = URL(fileURLWithPath: dbPath)
             self.supportDirectory = URL(fileURLWithPath: supportDir ?? self.databaseURL.deletingLastPathComponent().path)
@@ -44,7 +55,7 @@ struct CLIContext {
         self.databaseURL = self.supportDirectory.appendingPathComponent("muesli.db")
     }
 
-    var store: DictationStore { DictationStore(databaseURL: databaseURL) }
+    var store: DictationStore { DictationStore(databaseURL: databaseURL, readOnly: readOnly) }
 }
 
 // MARK: - 3. ERROR BODY
@@ -220,6 +231,14 @@ func withMigration<T>(
     let warnings = migrate(context)
     do {
         return (try body(), warnings)
+    } catch let error as CLIError {
+        // A deliberate refusal keeps its own code and message; only a raw store failure is blamed on the schema.
+        // A reader that already wrapped a raw store failure, with no fix of its own, still gets the failed
+        // migration as its fix, because that failure is the likely reason the read broke.
+        if case .databaseError(let message, nil) = error, let migrationFailure = warnings.first {
+            throw CLIError.databaseError(message, fix: migrationFailure)
+        }
+        throw error
     } catch {
         guard let migrationFailure = warnings.first else { throw error }
         throw CLIError.databaseError(error.localizedDescription, fix: migrationFailure)
@@ -384,15 +403,16 @@ struct MuesliCLI: AsyncParsableCommand {
         // the app's LSEnvironment Info.plist entry does not apply.
         setenv("MLX_ENABLE_TF32", "0", 1)
         // ArgumentParser's async extension driver uses its own error exit.
-        // Route Vidshot and dictionary explicitly so parser and runtime errors share our envelope.
+        // Route Vidshot, speakers and dictionary explicitly so parser and runtime errors share our envelope.
         let group = CommandLine.arguments.dropFirst().first
-        if group == "captures" || group == "dictionary" {
+        if group == "captures" || group == "speakers" || group == "dictionary" {
             do {
                 var command = try parseAsRoot()
                 if var asyncCommand = command as? AsyncParsableCommand { try await asyncCommand.run() }
                 else { try command.run() }
             } catch {
                 if Self.exitCode(for: error).rawValue == 0 {
+                    if group == "speakers" { SpeakersCommand.exit(withError: error) }
                     if group == "dictionary" { DictionaryCommand.exit(withError: error) }
                     CapturesCommand.exit(withError: error)
                 }
@@ -411,6 +431,13 @@ struct MuesliCLI: AsyncParsableCommand {
         if let failure = CapturesCommand.failureContext(arguments: Array(CommandLine.arguments.dropFirst())),
            Self.exitCode(for: error).rawValue != 0 {
             let error = CapturesCommand.inputError(error)
+            emitFailure(command: failure.command, error: error.errorBody, dbPath: failure.context.databaseURL)
+            Foundation.exit(error.exitCode)
+        }
+
+        let arguments = Array(CommandLine.arguments.dropFirst())
+        if let failure = SpeakersCommand.failureContext(arguments: arguments), Self.exitCode(for: error).rawValue != 0 {
+            let error = SpeakersCommand.failureError(error, arguments: arguments)
             emitFailure(command: failure.command, error: error.errorBody, dbPath: failure.context.databaseURL)
             Foundation.exit(error.exitCode)
         }
@@ -473,11 +500,12 @@ struct MuesliCLI: AsyncParsableCommand {
             .init(name: "dictations get", usage: "muesli-cli dictations get <id>", summary: "Return a full dictation record.", examples: ["muesli-cli dictations get 7"]),
             .init(name: "speakers people", usage: "muesli-cli speakers people [--query <text>] [--limit <1-100>] [--db-path <path>] [--support-dir <dir>]", summary: "List the known people with the count of their confirmed voice samples. Read-only.", examples: ["muesli-cli speakers people --query Ada"]),
             .init(name: "speakers show", usage: "muesli-cli speakers show <meeting-id> [--db-path <path>] [--support-dir <dir>]", summary: "List the speaker labels of one meeting with the applied name, suggestions, confidence and rejected people. Read-only.", examples: ["muesli-cli speakers show 42"]),
-            .init(name: "speakers assign", usage: "muesli-cli speakers assign <meeting-id> --label <label> --person <id-or-name> [--route system|microphone|mixed] [--dry-run] [--db-path <path>] [--support-dir <dir>]", summary: "Name a speaker label that has no name yet. Locks the label and teaches the voice, as the app does. Prints before, after and the undo command.", examples: ["muesli-cli speakers assign 42 --label 'Speaker 1' --person 'Ada Synthetic' --dry-run"]),
-            .init(name: "speakers rename", usage: "muesli-cli speakers rename <meeting-id> --label <label> --person <id-or-name> [--route system|microphone|mixed] [--dry-run] [--db-path <path>] [--support-dir <dir>]", summary: "Change the person on a speaker label that already has a name. Prints before, after and the undo command.", examples: ["muesli-cli speakers rename 42 --label 'Speaker 1' --person 'Ada Synthetic' --dry-run"]),
-            .init(name: "speakers clear", usage: "muesli-cli speakers clear <meeting-id> --label <label> [--route system|microphone|mixed] [--dry-run] [--db-path <path>] [--support-dir <dir>]", summary: "Remove the name from a speaker label. It undoes assign and rename.", examples: ["muesli-cli speakers clear 42 --label 'Speaker 1' --dry-run"]),
+            .init(name: "speakers assign", usage: "muesli-cli speakers assign <meeting-id> --label <label> --person <id-or-name> [--create] [--route system|microphone|mixed] [--dry-run] [--db-path <path>] [--support-dir <dir>]", summary: "Name a speaker label that has no name yet. Locks the label and teaches the voice, as the app does. With --create, a name no person has makes a new person, added to the meeting's people as the app does for a typed name; a name someone has uses that person, a person the app adds with the name while the command runs makes it refuse and write nothing, an id that names nobody is not found, and an address or a phone number is refused unless exactly one person has it as their name, who is then used. Prints before, after, createdPerson and the undo command, which also removes a created person, or undo null and an undoNote when no command restores the label exactly.", examples: ["muesli-cli speakers assign 42 --label 'Speaker 1' --person 'Ada Synthetic' --dry-run", "muesli-cli speakers assign 42 --label 'Speaker 1' --person 'Ada Synthetic' --create --dry-run"]),
+            .init(name: "speakers rename", usage: "muesli-cli speakers rename <meeting-id> --label <label> --person <id-or-name> [--create] [--remove-person <person-id>] [--route system|microphone|mixed] [--dry-run] [--db-path <path>] [--support-dir <dir>]", summary: "Change the person on a speaker label that already has a name. --create works as for assign. --remove-person, given the id of the person the label has now, also removes that person from the meeting's people and deletes them when nothing else uses them, and otherwise keeps them, still changes the label, prints the undo of that label change and says why in meta.warnings; it is how the undo of a rename --create takes the created person back. Prints before, after, createdPerson, removedPerson and the undo command, or undo null and an undoNote when no command restores the label exactly.", examples: ["muesli-cli speakers rename 42 --label 'Speaker 1' --person 'Ada Synthetic' --dry-run"]),
+            .init(name: "speakers clear", usage: "muesli-cli speakers clear <meeting-id> --label <label> [--remove-person <person-id>] [--route system|microphone|mixed] [--dry-run] [--db-path <path>] [--support-dir <dir>]", summary: "Remove the name from a speaker label. It undoes an assign on a label that had no name or suggestion. A label with only a suggestion is left as it is. --remove-person, given the id of the person the label has now, also removes that person from the meeting's people and deletes them when nothing else uses them, and otherwise keeps them, still changes the label, prints the undo of that label change and says why in meta.warnings; it is how the undo of an assign --create takes the created person back.", examples: ["muesli-cli speakers clear 42 --label 'Speaker 1' --dry-run"]),
             .init(name: "speakers accept", usage: "muesli-cli speakers accept <meeting-id> --label <label> [--person <id-or-name>] [--route system|microphone|mixed] [--dry-run] [--db-path <path>] [--support-dir <dir>]", summary: "Accept the suggestion on a speaker label.", examples: ["muesli-cli speakers accept 42 --label 'Speaker 2' --dry-run"]),
             .init(name: "speakers reject", usage: "muesli-cli speakers reject <meeting-id> --label <label> [--person <id-or-name>] [--route system|microphone|mixed] [--dry-run] [--db-path <path>] [--support-dir <dir>]", summary: "Say a speaker label is not a person, so the matcher stops proposing them. Assigning that person again clears the rejection.", examples: ["muesli-cli speakers reject 42 --label 'Speaker 2' --dry-run"]),
+            .init(name: "speakers remove-person", usage: "muesli-cli speakers remove-person <person> [--dry-run] [--db-path <path>] [--support-dir <dir>]", summary: "Delete a person nothing refers to, given by id or exact name as --person is elsewhere: no voice sample, speaker name, suggestion, rejection, unplaced name, people merge, address, contact or calendar link, and no place in any meeting's people. Otherwise it refuses with invalid_input, writes nothing and lists what still refers to the person by kind and count, with the meeting ids. --dry-run says what would be removed and writes nothing. No command brings a removed person back, so copy the database named in meta.dbPath first if you may want them back.", examples: ["muesli-cli speakers remove-person 'Ada Synthetic' --dry-run", "muesli-cli speakers remove-person person:00000000-0000-0000-0000-000000000000"]),
             .init(name: "speakers review run", usage: "muesli-cli speakers review run [--limit <n>] [--allow-download] [--dry-run] [--db-path <path>] [--support-dir <dir>]", summary: "Listen again to kept recordings and store suggestions from stored voices. Names nothing. Progress lines go to stderr; Ctrl-C cancels, removes the rows of the run and exits 130. The speaker model is never downloaded without --allow-download.", examples: ["muesli-cli speakers review run --dry-run", "muesli-cli speakers review run --limit 10"]),
             .init(name: "speakers review list", usage: "muesli-cli speakers review list [--db-path <path>] [--support-dir <dir>]", summary: "List review batches with their meetings, voice prints and suggested and applied counts. Read-only.", examples: ["muesli-cli speakers review list"]),
             .init(name: "speakers review show", usage: "muesli-cli speakers review show <batch-id> [--db-path <path>] [--support-dir <dir>]", summary: "Show the suggestions of one review batch with names and confidence. Read-only.", examples: ["muesli-cli speakers review show <batch-id>"]),

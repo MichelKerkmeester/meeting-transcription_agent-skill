@@ -12,6 +12,22 @@ struct SpeakerCLIReadTests {
         CLIContext(dbPath: fixture.url.path, supportDir: fixture.url.deletingLastPathComponent().path)
     }
 
+    /// A refusal is pinned to its exit status, so a wrong error class cannot pass as the right one.
+    @discardableResult
+    private func refused<R>(_ exitCode: Int32, _ body: () throws -> R) -> CLIError? {
+        do {
+            _ = try body()
+            Issue.record("expected a refusal with exit \(exitCode), but the call succeeded")
+            return nil
+        } catch let error as CLIError {
+            #expect(error.exitCode == exitCode, "expected exit \(exitCode), got \(error)")
+            return error
+        } catch {
+            Issue.record("expected a CLIError with exit \(exitCode), got \(error)")
+            return nil
+        }
+    }
+
     private func json<T: Encodable>(_ value: T) throws -> String {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -48,7 +64,7 @@ struct SpeakerCLIReadTests {
         #expect(rows.map(\.displayName) == ["Ben Synthetic"])
 
         for bad in [0, 101] {
-            #expect(throws: CLIError.self) {
+            refused(4) {
                 try SpeakerCLI.people(context: self.context(fixture), query: "", limit: bad)
             }
         }
@@ -101,8 +117,9 @@ struct SpeakerCLIReadTests {
     @Test("show names the missing meeting and the missing database")
     func showFailures() throws {
         let fixture = try SpeakerCLIFixture()
-        #expect(throws: CLIError.self) { try SpeakerCLI.show(context: self.context(fixture), meetingID: 404) }
+        refused(3) { try SpeakerCLI.show(context: self.context(fixture), meetingID: 404) }
         let absent = CLIContext(dbPath: fixture.url.path + ".absent", supportDir: nil)
-        #expect(throws: CLIError.self) { try SpeakerCLI.show(context: absent, meetingID: 1) }
+        refused(5) { try SpeakerCLI.show(context: absent, meetingID: 1) }
+        refused(5) { try SpeakerCLI.people(context: absent, query: "", limit: 10) }
     }
 }

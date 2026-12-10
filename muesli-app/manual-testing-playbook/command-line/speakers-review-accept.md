@@ -45,8 +45,8 @@ Preconditions:
 ### Expected Signals
 
 - Step 1: exit status 0, `databaseExists` is `true` and `supportDirectory` ends with the lane name, such as `MuesliDevB`. Stop here if it names the folder of your own Muesli.
-- Step 3: exit status 0, `dryRun` is `true`, `changed` is 1 and the one item reads `would accept`.
-- Step 4: exit status 0, the one item reads `accepted` and `undo` reads `muesli-cli speakers review undo <batchID>`.
+- Step 3: exit status 0, `dryRun` is `true`, `changed` is 1, the one item reads `would accept`, `undo` is `null` and `undoNote` reads `A dry run writes nothing, so there is nothing to undo.`
+- Step 4: exit status 0, the one item reads `accepted` `undo` reads `muesli-cli speakers review undo <batchID>` followed by `--db-path` and `--support-dir` with the paths of `D` and `S`, and `undoNote` is `null`.
 - Step 5: the batch shows `suggested` 0 and `applied` 1.
 - Step 6: one label reads `Captain Teasel` with `source` `user` and `locked` `true`.
 - Step 7: exit status 0 and `removedAssignments` is 1.
@@ -64,7 +64,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 ### Failure Triage
 
 1. Run step 1 again. If `supportDirectory` does not end with the lane name, `S` and `D` point at the wrong folder: set them again before any other step.
-2. If the item reads `skipped: the suggestion changed`, the label was decided in the lane between the steps. Make a fresh batch with [MUE-249](speakers-review-run.md).
+2. If the item reads `skipped: the suggestion changed`, `skipped: the label was named meanwhile` or `skipped: already named`, the label was decided or named in the lane between the steps, `changed` is 0, and `undo` is `null` with the `undoNote` `Nothing changed, so there is nothing to undo.` Make a fresh batch with [MUE-249](speakers-review-run.md).
 
 ---
 
