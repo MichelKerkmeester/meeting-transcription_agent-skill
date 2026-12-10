@@ -45,6 +45,7 @@ struct MeetingTemplatesManagerView: View {
     let onClose: () -> Void
     var initialDraft: SkillEditorDraft?
     var onSaved: ((String) -> Void)?
+    @Environment(\.zoomPresentingContentSize) private var presentingContentSize
 
     @State private var isCreatingTemplate = false
     @State private var editingTemplateID: String?
@@ -168,13 +169,14 @@ struct MeetingTemplatesManagerView: View {
         }
     }
 
-    /// The sheet's minimum grows with the zoom as a window's does, but stays inside the screen,
-    /// so a laptop at 200% still shows the whole sheet. The bases are in unzoomed points.
+    /// The sheet's minimum grows with the zoom as a window's does, but stays inside the window that
+    /// presents it, falling back to the screen when there is none. The bases are in unzoomed points.
     private var sheetMinimum: CGSize {
-        MuesliZoomWindowSizing.contentSize(
+        MuesliZoomWindowSizing.sheetContentSize(
             base: CGSize(width: initialDraft == nil ? 760 : 480, height: initialDraft == nil ? 520 : 420),
             factor: MuesliTheme.zoom.factor,
-            visible: NSScreen.main?.visibleFrame.size)
+            screen: NSScreen.main?.visibleFrame.size,
+            presenting: presentingContentSize)
     }
 
     @ViewBuilder

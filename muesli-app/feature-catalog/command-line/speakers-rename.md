@@ -39,7 +39,7 @@ The payload carries `action`, `meetingID`, `label`, `route`, `dryRun`, `changed`
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Handler | line 1111: SpeakersRenameCommand declares the command, its label, person and route options and the dry run flag |
+| `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Handler | line 1112: SpeakersRenameCommand declares the command, its label, person and route options and the dry run flag |
 | `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Shared | line 396: write refuses a label with no name, skips a rename to the same person and prints the undo to the previous person |
 | `native/muesli-native/sources/muesli-core/speaker-assignment-service.swift` | Shared | line 31: assign confirms the new person on the label |
 | `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 829: confirmSpeaker replaces the name and confirms the print in one transaction |

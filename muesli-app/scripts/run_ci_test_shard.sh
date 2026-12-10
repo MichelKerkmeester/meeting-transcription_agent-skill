@@ -75,9 +75,16 @@ case "${shard}" in
       StandardMenuShortcutTests
       ZoomMenuTests
       ZoomDashboardWindowTests
+      FeedbackWindowZoomTests
+      GranolaGuideZoomTests
+      AIBubbleZoomTests
+      ZoomSheetFitTests
+      TimeTurnerFocusZoomTests
       SpeakerPickerKeyboardTests
+      SpeakerPickerAddPersonTests
       MuesliZoomStepTests
       MuesliZoomPersistenceTests
+      ZoomPreviewBudgetTests
       MuesliMetricsTests
       MarkdownEditorZoomTests
       MuesliZoomGlobalTests

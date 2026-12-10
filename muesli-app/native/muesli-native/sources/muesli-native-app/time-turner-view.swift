@@ -31,24 +31,40 @@ private struct TimeTurnerEmptyState: View {
 }
 
 // MARK: - 3. MEMORY PREVIEW CACHE
-@MainActor private enum MemoryPreviewCache {
+@MainActor enum MemoryPreviewCache {
     static let images: NSCache<NSString, NSImage> = {
         let cache = NSCache<NSString, NSImage>()
         cache.totalCostLimit = 48 * 1024 * 1024
         cache.countLimit = 80
         return cache
     }()
+
+    /// The identity of one decoded preview. The budget is part of it, so an image decoded for a
+    /// smaller window is never served for a larger one, and each zoom step decodes its own size.
+    nonisolated static func key(path: String, frameIndex: Int?, budget: CGFloat) -> NSString {
+        "\(path):\(frameIndex ?? -1):\(budget)" as NSString
+    }
 }
 
 // MARK: - 4. MEMORY IMAGE VIEW
 struct MemoryImageView: View {
     let item: VisualMemoryItem
     let memory: VisualMemoryController
-    // Decode budget in pixels and part of the cache key, not a layout length, so it stays fixed.
+    // The pixel budget the call site wants at actual size. The window zoom grows it, and the cache
+    // key carries the grown value, not this base.
     var maximumSize: CGFloat = 400
     var compact = false
+    // A preview framed by the window, not by rem, is capped by the screen at every zoom, so its
+    // budget already covers the largest size it can be drawn and growing it only wastes memory.
+    var followsZoom = true
     @State private var image: NSImage?
     @State private var unavailable = false
+
+    /// Decoded image pixels, not a layout length: the base budget grown by the window zoom.
+    private var pixelBudget: CGFloat {
+        followsZoom ? MuesliZoomWindowSizing.zoomedPixelBudget(maximumSize, factor: MuesliTheme.zoom.factor) : maximumSize
+    }
+
     var body: some View {
         Group {
             if compact && (item.mediaDeletedAt != nil || unavailable) {
@@ -66,13 +82,13 @@ struct MemoryImageView: View {
             else if unavailable { Label("Capture unavailable or incomplete", systemImage: "photo.badge.exclamationmark").font(MuesliTheme.font(.caption)).multilineTextAlignment(.center) }
             else { ProgressView().controlSize(MuesliTheme.controlSize(.small)) }
         }
-        .task(id: item.id + item.path + String(describing: item.mediaDeletedAt)) {
+        .task(id: item.id + item.path + String(describing: item.mediaDeletedAt) + ":\(pixelBudget)") {
             image = nil; unavailable = false
             guard let url = memory.mediaURL(item) else { unavailable = true; return }
-            let key = "\(item.path):\(item.frameIndex ?? -1):\(maximumSize)" as NSString
+            let key = MemoryPreviewCache.key(path: item.path, frameIndex: item.frameIndex, budget: pixelBudget)
             if let cached = MemoryPreviewCache.images.object(forKey: key) { image = cached; return }
             do { try await Task.sleep(for: .milliseconds(60)) } catch { return }
-            let index = item.frameIndex, size = maximumSize
+            let index = item.frameIndex, size = pixelBudget
             let loaded = await Task.detached(priority: .utility) { () -> NSImage? in
                 if let index {
                     let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
@@ -95,7 +111,7 @@ struct MemoryImageView: View {
             guard !Task.isCancelled else { return }
             image = loaded; unavailable = loaded == nil
             if let loaded {
-                MemoryPreviewCache.images.setObject(loaded, forKey: key, cost: Int(maximumSize * maximumSize * 4))
+                MemoryPreviewCache.images.setObject(loaded, forKey: key, cost: Int(pixelBudget * pixelBudget * 4))
             }
         }
     }
@@ -107,16 +123,19 @@ struct TimeTurnerControls: View {
     let appState: AppState
     @Binding var isExpanded: Bool
     var standalone = false
+    @Environment(\.zoomPresentingContentSize) private var presentingContentSize
     @State private var showsSettings = false
     @State private var showsSetup = false
     @State private var setupInitialStep = TimeTurnerSetupStep.introduction
     private var memory: VisualMemoryController { controller.visualMemory }
-    /// The sheet grows with the zoom as a window does, but stays inside the screen, so a laptop at
-    /// 200% still shows all of it. The base is in unzoomed points and is the size at actual size.
+    /// The sheet grows with the zoom as a window does, but stays inside the window that presents
+    /// it, falling back to the screen when there is none. The base is in unzoomed points and is the
+    /// size at actual size.
     private var settingsSheetSize: CGSize {
-        MuesliZoomWindowSizing.contentSize(base: CGSize(width: 680, height: 650),
-                                           factor: MuesliTheme.zoom.factor,
-                                           visible: NSScreen.main?.visibleFrame.size)
+        MuesliZoomWindowSizing.sheetContentSize(base: CGSize(width: 680, height: 650),
+                                                factor: MuesliTheme.zoom.factor,
+                                                screen: NSScreen.main?.visibleFrame.size,
+                                                presenting: presentingContentSize)
     }
     var body: some View {
         HStack {
@@ -219,11 +238,11 @@ struct MemoryExplorerView: View {
     @State private var showsSearch = false
     let inline: Bool
     let onNavigate: ((Date, Date) -> Void)?
-    let focusedSize: CGSize?
+    let focusedSize: TimeTurnerFocusSize?
     let onClose: (() -> Void)?
     private var focusPresenter: TimeTurnerFocusPresenter { .shared }
     @State private var lastHapticTime = Date.distantPast
-    init(initialMoment: VisualMemoryItem?, memory: VisualMemoryController, inline: Bool = false, externalDay: Binding<Date>? = nil, focusedSize: CGSize? = nil, onClose: (() -> Void)? = nil, onNavigate: ((Date, Date) -> Void)? = nil) {
+    init(initialMoment: VisualMemoryItem?, memory: VisualMemoryController, inline: Bool = false, externalDay: Binding<Date>? = nil, focusedSize: TimeTurnerFocusSize? = nil, onClose: (() -> Void)? = nil, onNavigate: ((Date, Date) -> Void)? = nil) {
         self.memory = memory
         self.externalDay = externalDay
         self.inline = inline
@@ -412,8 +431,9 @@ struct MemoryExplorerView: View {
                 HStack(alignment: .top, spacing: 0) {
                     ZStack(alignment: .bottom) {
                         RoundedRectangle(cornerRadius: rem(14)).fill(.black.opacity(0.08))
-                        // The maximum size is decoded image pixels, not a layout length, so it stays fixed.
-                        MemoryImageView(item: selected, memory: memory, maximumSize: inline ? 1800 : 3000)
+                        // Sized for the largest window the screen allows, which zoom cannot exceed.
+                        MemoryImageView(item: selected, memory: memory, maximumSize: inline ? 1800 : 3000,
+                                        followsZoom: false)
                             .padding(rem(12)).frame(maxWidth: .infinity, maxHeight: .infinity)
                         if !inline {
                         HStack(spacing: rem(12)) {
@@ -477,7 +497,7 @@ struct MemoryExplorerView: View {
             }
         }
         .onChange(of: playhead) { _, value in onNavigate?(day, value) }
-        .frame(width: inline ? nil : (focusedSize?.width ?? rem(1000)), height: inline ? (ordered.isEmpty ? nil : rem(520)) : (focusedSize?.height ?? rem(760)))
+        .frame(width: inline ? nil : (focusedSize?.value.width ?? rem(1000)), height: inline ? (ordered.isEmpty ? nil : rem(520)) : (focusedSize?.value.height ?? rem(760)))
         .frame(minHeight: inline && ordered.isEmpty ? rem(220) : nil)
         .modifier(TimeTurnerGlass(cornerRadius: inline ? rem(18) : rem(24)))
         .confirmationDialog("Forget this recording chunk?", isPresented: $confirmForget) {
@@ -492,6 +512,7 @@ private struct TimeTurnerSearchView: View {
     let memory: VisualMemoryController
     let initialDay: Date
     let onSelect: (VisualMemoryItem) -> Void
+    @Environment(\.zoomPresentingContentSize) private var presentingContentSize
     @State private var query = ""
     @State private var app = ""
     @State private var restrictDate = false
@@ -505,12 +526,14 @@ private struct TimeTurnerSearchView: View {
 
     private var apps: [VisualMemoryController.HistoryApp] { memory.historyApps }
     private var request: String { "\(query)|\(app)|\(restrictDate)|\(restrictDate ? date.timeIntervalSince1970 : 0)" }
-    /// The popover grows with the zoom as a window does, but stays inside the screen, so a laptop at
-    /// 200% still shows all of it. The base is in unzoomed points and is the size at actual size.
+    /// The popover grows with the zoom as a window does, but stays inside the window that presents
+    /// it, falling back to the screen when there is none. The base is in unzoomed points and is the
+    /// size at actual size.
     private var popoverSize: CGSize {
-        MuesliZoomWindowSizing.contentSize(base: CGSize(width: 580, height: 460),
-                                           factor: MuesliTheme.zoom.factor,
-                                           visible: NSScreen.main?.visibleFrame.size)
+        MuesliZoomWindowSizing.sheetContentSize(base: CGSize(width: 580, height: 460),
+                                                factor: MuesliTheme.zoom.factor,
+                                                screen: NSScreen.main?.visibleFrame.size,
+                                                presenting: presentingContentSize)
     }
 
     var body: some View {
@@ -543,7 +566,8 @@ private struct TimeTurnerSearchView: View {
                         ForEach(results) { item in
                             Button { onSelect(item) } label: {
                                 HStack(spacing: rem(12)) {
-                                    // The maximum size is decoded image pixels, not a layout length, so it stays fixed.
+                                    // A pixel budget at actual size, so the thumbnail stays sharp as
+                                    // the window grows.
                                     MemoryImageView(item: item, memory: memory, maximumSize: 200)
                                         .frame(width: rem(100), height: rem(64)).clipped()
                                     VStack(alignment: .leading, spacing: rem(4)) {

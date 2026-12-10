@@ -35,12 +35,12 @@ The scrub track draws a bar per capture and an app icon where the app changes, l
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/time-turner-view.swift` | Handler | line 211: MemoryExplorerView draws the day, the scrub track and the capture panel |
+| `native/muesli-native/sources/muesli-native-app/time-turner-view.swift` | Handler | line 230: MemoryExplorerView draws the day, the scrub track and the capture panel |
 | `native/muesli-native/sources/muesli-native-app/time-turner-day-snapshot.swift` | Shared | line 8: TimeTurnerDaySnapshot holds the captures loaded for one day |
 | `native/muesli-native/sources/muesli-core/visual-memory-store.swift` | Shared | line 653: VisualMemoryDayTimeline picks the capture nearest to a playhead time |
 | `native/muesli-native/sources/muesli-core/visual-memory-store.swift` | Shared | line 683: VisualMemoryScrubScale maps times onto the track and compresses long gaps |
 | `native/muesli-native/sources/muesli-native-app/visual-memory-controller.swift` | Shared | line 25: VisualMemoryController loads the day and deletes a chunk |
-| `native/muesli-native/sources/muesli-native-app/time-turner-focus-presenter.swift` | Handler | line 11: TimeTurnerFocusPresenter opens the explorer in its own window |
+| `native/muesli-native/sources/muesli-native-app/time-turner-focus-presenter.swift` | Handler | line 20: TimeTurnerFocusPresenter opens the explorer in its own window |
 
 ### Validation And Tests
 

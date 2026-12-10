@@ -35,7 +35,7 @@ Each `SpeakerPersonRow` carries `personID`, `displayName`, `identifierOnly` and 
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Handler | line 990: SpeakersPeopleCommand declares the command with its query and limit options and emits the rows |
+| `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Handler | line 991: SpeakersPeopleCommand declares the command with its query and limit options and emits the rows |
 | `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Shared | line 85: people checks the limit, reads the people and their sample counts and builds each `SpeakerPersonRow` |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 2033: searchMeetingPeople reads the people who take part in a meeting that is not deleted |
 | `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 1107: peopleWithVoices counts the confirmed voice samples of each person |

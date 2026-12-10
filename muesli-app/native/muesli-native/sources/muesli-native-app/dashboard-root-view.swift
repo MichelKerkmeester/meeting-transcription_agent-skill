@@ -29,9 +29,23 @@ enum DashboardWindowLayout {
     }
 }
 
-// MARK: - 3. COMPACT QUICK NOTES ENVIRONMENT KEY
+// MARK: - 3. WINDOW SIZE ENVIRONMENT KEYS
 private struct CompactQuickNotesEnvironmentKey: EnvironmentKey {
     static let defaultValue = false
+}
+
+private struct PresentingContentSizeEnvironmentKey: EnvironmentKey {
+    static let defaultValue: CGSize? = nil
+}
+
+/// Carries the window content size from the layout reader up to the sheets presented outside it, so
+/// every sheet in the window can read one value.
+private struct WindowContentSizePreferenceKey: PreferenceKey {
+    static let defaultValue: CGSize? = nil
+
+    static func reduce(value: inout CGSize?, nextValue: () -> CGSize?) {
+        value = nextValue() ?? value
+    }
 }
 
 // MARK: - 4. ENVIRONMENT VALUES
@@ -39,6 +53,14 @@ extension EnvironmentValues {
     var usesCompactQuickNotes: Bool {
         get { self[CompactQuickNotesEnvironmentKey.self] }
         set { self[CompactQuickNotesEnvironmentKey.self] = newValue }
+    }
+
+    /// The content size of the window a sheet hangs from. A sheet is bounded by that window, which
+    /// is often smaller than the screen, so a zoomed sheet sizes itself against this as well.
+    /// Absent outside the dashboard, where the screen stays the only bound.
+    var zoomPresentingContentSize: CGSize? {
+        get { self[PresentingContentSizeEnvironmentKey.self] }
+        set { self[PresentingContentSizeEnvironmentKey.self] = newValue }
     }
 }
 
@@ -78,6 +100,7 @@ struct DashboardRootView: View {
     let controller: MuesliController
     @State private var featureTourTargetFrames: [FeatureTourTarget: CGRect] = [:]
     @State private var sidebarPresentation: DashboardSidebarPresentation
+    @State private var windowContentSize: CGSize?
 
     init(
         appState: AppState,
@@ -126,6 +149,9 @@ struct DashboardRootView: View {
                         }
                     }
             }
+            // The window a sheet hangs from is smaller than the screen at some point, so its size
+            // travels up to the sheets that present outside this reader.
+            .preference(key: WindowContentSizePreferenceKey.self, value: proxy.size)
         }
         .tint(MuesliTheme.accent)
         .frame(
@@ -138,6 +164,10 @@ struct DashboardRootView: View {
                 to: frames
             ) else { return }
             featureTourTargetFrames = frames
+        }
+        .onPreferenceChange(WindowContentSizePreferenceKey.self) { size in
+            guard windowContentSize != size else { return }
+            windowContentSize = size
         }
         .overlay {
             GeometryReader { proxy in
@@ -245,6 +275,9 @@ struct DashboardRootView: View {
         .font(MuesliTheme.body())
         // At actual size this is `.regular`, the environment default, so nothing changes there.
         .controlSize(MuesliTheme.controlSize(.regular))
+        // Applied last so every sheet in the window sees it, including those presented outside the
+        // layout reader that measures the window.
+        .environment(\.zoomPresentingContentSize, windowContentSize)
     }
 
     private var showsPersistentChat: Bool {

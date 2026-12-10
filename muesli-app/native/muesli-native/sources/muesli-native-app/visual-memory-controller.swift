@@ -296,12 +296,14 @@ final class VisualMemoryController {
                     throw ScreenVideoRecorder.error("Close the current dialog, then try Record Screen again.")
                 }
                 isAwaitingConfirmation = true
-                // The picker opens from the main window, so it starts at that window's zoom,
-                // clamped to the screen like the dashboard minimum. The base keeps the window size
-                // the picker has always opened with, so actual size looks exactly as before.
-                let pickerSize = MuesliZoomWindowSizing.contentSize(
+                // The picker opens from the main window, so it starts at that window's zoom, bounded
+                // by that window and by the screen: a sheet cannot grow past the window it hangs
+                // from. The base keeps the window size the picker has always opened with, so actual
+                // size looks exactly as before.
+                let pickerSize = MuesliZoomWindowSizing.sheetContentSize(
                     base: CGSize(width: 748, height: 588), factor: MuesliTheme.zoom.factor,
-                    visible: (presentationWindow.screen ?? NSScreen.main)?.visibleFrame.size
+                    screen: (presentationWindow.screen ?? NSScreen.main)?.visibleFrame.size,
+                    presenting: presentationWindow.contentLayoutRect.size
                 )
                 let sheet = NSWindow(contentRect: NSRect(origin: .zero, size: pickerSize),
                                      styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)

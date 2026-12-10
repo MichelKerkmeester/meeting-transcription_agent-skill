@@ -180,6 +180,7 @@ struct TimeTurnerSetupView: View {
     let controller: MuesliController
     let appState: AppState
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.zoomPresentingContentSize) private var presentingContentSize
     @State private var presentationCatalog = SettingsPresentationCatalog()
     @State private var step = 0
     @State private var screen = CGPreflightScreenCaptureAccess()
@@ -188,12 +189,14 @@ struct TimeTurnerSetupView: View {
     @State private var error: String?
     @State private var permissionRefresh = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
     private var ready: Bool { screen && accessibility }
-    /// The sheet grows with the zoom as a window does, but stays inside the screen, so a laptop at
-    /// 200% still shows all of it. The base is in unzoomed points and is the size at actual size.
+    /// The sheet grows with the zoom as a window does, but stays inside the window that presents
+    /// it, falling back to the screen when there is none. The base is in unzoomed points and is the
+    /// size at actual size.
     private var sheetSize: CGSize {
-        MuesliZoomWindowSizing.contentSize(base: CGSize(width: 560, height: 490),
-                                           factor: MuesliTheme.zoom.factor,
-                                           visible: NSScreen.main?.visibleFrame.size)
+        MuesliZoomWindowSizing.sheetContentSize(base: CGSize(width: 560, height: 490),
+                                                factor: MuesliTheme.zoom.factor,
+                                                screen: NSScreen.main?.visibleFrame.size,
+                                                presenting: presentingContentSize)
     }
 
     init(controller: MuesliController, appState: AppState, initialStep: TimeTurnerSetupStep = .introduction) {

@@ -47,9 +47,9 @@ Every refusal prints the JSON failure envelope on stdout with `ok` `false` and e
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Handler | line 1093: SpeakersAssignCommand declares the command, its label, person and route options and the dry run flag |
+| `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Handler | line 1094: SpeakersAssignCommand declares the command, its label, person and route options and the dry run flag |
 | `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Shared | line 396: write checks the meeting, the label and the person, predicts or writes the change and builds the payload |
-| `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Shared | line 835: resolvePerson turns a person id or an exact name into one id |
+| `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Shared | line 836: resolvePerson turns a person id or an exact name into one id |
 | `native/muesli-native/sources/muesli-core/speaker-assignment-service.swift` | Shared | line 31: assign refuses a reserved label and confirms the person |
 | `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 829: confirmSpeaker writes the locked name, confirms the print and drops the rejection in one transaction |
 | `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 160: postAcrossProcesses posts the notice the running app relays |

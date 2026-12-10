@@ -37,7 +37,7 @@ Each `SpeakerLabelRow` carries `label`, `route`, `lineCount`, the applied `perso
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Handler | line 1008: SpeakersShowCommand declares the command and its meeting ID argument and emits the payload |
+| `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Handler | line 1009: SpeakersShowCommand declares the command and its meeting ID argument and emits the payload |
 | `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Shared | line 34: SpeakerLabelRow maps one roster label to the printed fields |
 | `native/muesli-native/sources/muesli-core/speaker-roster.swift` | Shared | line 54: build lists the labels of the meeting with their names, suggestions and rejections |
 | `native/muesli-native/sources/muesli-core/speaker-roster.swift` | Shared | line 121: confidence turns a score into `high`, `medium` or `low` by the two floors |

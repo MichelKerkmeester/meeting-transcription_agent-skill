@@ -9,6 +9,7 @@ import MuesliCore
 struct PeopleView: View {
     let appState: AppState
     let controller: MuesliController
+    @Environment(\.zoomPresentingContentSize) private var presentingContentSize
     @State private var model: PeopleViewModel
     @State private var presentationCatalog = SettingsPresentationCatalog()
     @State private var showBackfillReview = false
@@ -309,17 +310,20 @@ struct PeopleView: View {
         }
     }
 
-    /// The review sheet's minimum and ideal sizes, clamped to the screen. The bases are in unzoomed points.
+    /// The review sheet's minimum and ideal sizes, capped to the window that presents it and to the
+    /// screen. The bases are in unzoomed points.
     private var reviewSheetMinimum: CGSize {
-        MuesliZoomWindowSizing.contentSize(base: CGSize(width: 480, height: 420),
-                                           factor: MuesliTheme.zoom.factor,
-                                           visible: NSScreen.main?.visibleFrame.size)
+        MuesliZoomWindowSizing.sheetContentSize(base: CGSize(width: 480, height: 420),
+                                                factor: MuesliTheme.zoom.factor,
+                                                screen: NSScreen.main?.visibleFrame.size,
+                                                presenting: presentingContentSize)
     }
 
     private var reviewSheetIdeal: CGSize {
-        MuesliZoomWindowSizing.contentSize(base: CGSize(width: 560, height: 520),
-                                           factor: MuesliTheme.zoom.factor,
-                                           visible: NSScreen.main?.visibleFrame.size)
+        MuesliZoomWindowSizing.sheetContentSize(base: CGSize(width: 560, height: 520),
+                                                factor: MuesliTheme.zoom.factor,
+                                                screen: NSScreen.main?.visibleFrame.size,
+                                                presenting: presentingContentSize)
     }
 
     private var reviewSheet: some View {

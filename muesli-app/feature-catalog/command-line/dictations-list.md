@@ -35,8 +35,8 @@ The global `--db-path` and `--support-dir` options choose the database. `MUESLI_
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 735: DictationsListCommand declares the subcommand, the limit option and the response rows |
-| `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 1198: recentDictations reads the most recent dictation records |
+| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 763: DictationsListCommand declares the subcommand, the limit option and the response rows |
+| `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 1202: recentDictations reads the most recent dictation records |
 
 ### Validation And Tests
 

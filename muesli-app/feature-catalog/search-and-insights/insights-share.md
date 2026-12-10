@@ -36,7 +36,7 @@ The buttons are "Copy Image", "Save PNG" and "Share…". Copy writes the image t
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/insights-share-view.swift` | Handler | line 11: InsightsShareSheet declares the sheet, the renderer and the PNG writer |
+| `native/muesli-native/sources/muesli-native-app/insights-share-view.swift` | Handler | line 21: InsightsShareSheet declares the sheet, the renderer and the PNG writer |
 | `native/muesli-native/sources/muesli-native-app/insights-view.swift` | Handler | The "Share" button presents the sheet with the snapshot and range label |
 | `native/muesli-native/sources/muesli-core/storage-models.swift` | Shared | `InsightsSnapshot` supplies the card numbers |
 

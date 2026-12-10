@@ -45,8 +45,8 @@ Each word carries `id`, `word`, `replacement`, `thresholdPercent`, `tags` and `a
 | `native/muesli-native/sources/muesli-core/dictionary-browser.swift` | Shared | line 198: countLabel builds the screen's count label |
 | `native/muesli-native/sources/muesli-core/dictionary-config-file.swift` | Shared | line 125: read reads the dictionary of config.json and tells a stored list from the built-in default |
 | `native/muesli-native/sources/muesli-core/dictionary-browser.swift` | Shared | line 192: canonicalTag trims a tag and makes each run of spaces one, as edit stores it |
-| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Shared | line 382: main runs the dictionary commands itself, so each refusal exits with its own code |
-| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Shared | line 406: exit turns a dictionary call the parser refuses into `invalid_input` with exit 4 |
+| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Shared | line 401: main runs the dictionary commands itself, so each refusal exits with its own code |
+| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Shared | line 426: exit turns a dictionary call the parser refuses into `invalid_input` with exit 4 |
 
 ### Validation And Tests
 

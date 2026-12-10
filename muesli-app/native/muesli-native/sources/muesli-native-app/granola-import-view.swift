@@ -8,6 +8,7 @@ import MuesliCore
 struct GranolaImportView: View {
     let controller: MuesliController
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.zoomPresentingContentSize) private var presentingContentSize
     @State private var showsExportGuide = true
     @State private var showsLargeGuide = false
     @State private var choosingFiles = false
@@ -86,12 +87,13 @@ struct GranolaImportView: View {
         }
     }
 
-    /// The zoomed sheet, capped to the screen so a laptop at 200% still shows all of it. The base
-    /// is the size at actual size and below, so those steps lay out exactly as before.
+    /// The zoomed sheet, capped to the window that presents it and to the screen. The base is the
+    /// size at actual size and below, so those steps lay out exactly as before.
     private var sheetSize: CGSize {
-        MuesliZoomWindowSizing.contentSize(
+        MuesliZoomWindowSizing.sheetContentSize(
             base: CGSize(width: 620, height: report != nil ? 160 : (records.isEmpty ? 360 : 620)),
-            factor: MuesliTheme.zoom.factor, visible: NSScreen.main?.visibleFrame.size
+            factor: MuesliTheme.zoom.factor, screen: NSScreen.main?.visibleFrame.size,
+            presenting: presentingContentSize
         )
     }
 
@@ -105,33 +107,71 @@ struct GranolaImportView: View {
     }
 }
 
-private struct GranolaExportGuideView: View {
+struct GranolaExportGuideView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.zoomPresentingContentSize) private var presentingContentSize
+
+    /// The guide bitmap's own width, which the sheet lays out at actual size.
+    private static let baseGuideWidth: CGFloat = 1048
 
     var body: some View {
-        GranolaExportGuideImage()
-            .padding(rem(16))
-            .frame(width: guideWidth)
-            .background(MuesliTheme.backgroundBase)
-            .overlay(alignment: .topTrailing) {
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark")
-                        .padding(rem(8))
-                        .background(.regularMaterial, in: Circle())
+        Group {
+            if layout.scrolls {
+                ScrollView([.horizontal, .vertical]) {
+                    guide(width: layout.fullWidth)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Close guide")
-                .keyboardShortcut(.cancelAction)
-                .padding(rem(8))
+                .frame(width: layout.frameWidth)
+                .frame(maxHeight: scrollHeightLimit)
+            } else {
+                guide(width: layout.frameWidth)
             }
+        }
+        .background(MuesliTheme.backgroundBase)
+        .overlay(alignment: .topTrailing) {
+            Button { dismiss() } label: {
+                Image(systemName: "xmark")
+                    .padding(rem(8))
+                    .background(.regularMaterial, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close guide")
+            .keyboardShortcut(.cancelAction)
+            .padding(rem(8))
+        }
     }
 
-    /// The zoomed guide, capped to the screen width like the import sheet. Actual size keeps 1048.
-    private var guideWidth: CGFloat {
-        MuesliZoomWindowSizing.contentSize(
-            base: CGSize(width: 1048, height: 0), factor: MuesliTheme.zoom.factor,
-            visible: NSScreen.main?.visibleFrame.size
+    /// The guide is a bitmap of fixed proportions, so it can only follow the zoom by growing. The
+    /// sheet keeps the width the screen and the presenting window allow, and the guide scrolls
+    /// inside it, which holds the picture at the same scale as the text around it instead of
+    /// showing two scales in one sheet.
+    static func guideLayout(
+        factor: CGFloat, visible: CGSize?, presenting: CGSize? = nil
+    ) -> (fullWidth: CGFloat, frameWidth: CGFloat, scrolls: Bool) {
+        let fullWidth = baseGuideWidth * max(1, factor)
+        let frameWidth = MuesliZoomWindowSizing.sheetContentSize(
+            base: CGSize(width: baseGuideWidth, height: 0), factor: factor,
+            screen: visible, presenting: presenting
         ).width
+        return (fullWidth: fullWidth, frameWidth: frameWidth, scrolls: fullWidth > frameWidth)
+    }
+
+    private var layout: (fullWidth: CGFloat, frameWidth: CGFloat, scrolls: Bool) {
+        Self.guideLayout(factor: MuesliTheme.zoom.factor, visible: NSScreen.main?.visibleFrame.size,
+                         presenting: presentingContentSize)
+    }
+
+    /// Scrolling stops at the share of the screen the zoomed window sizing already caps at and at
+    /// the presenting window, so the sheet stays inside both. A bound that is missing reads as no
+    /// limit rather than a guessed height.
+    private var scrollHeightLimit: CGFloat {
+        let screen = (NSScreen.main?.visibleFrame.size.height).map { $0 * MuesliZoomWindowSizing.screenShare }
+        return min(screen ?? .infinity, presentingContentSize?.height ?? .infinity)
+    }
+
+    private func guide(width: CGFloat) -> some View {
+        GranolaExportGuideImage()
+            .padding(rem(16))
+            .frame(width: width)
     }
 }
 

@@ -40,7 +40,7 @@ The window is titled "Manage Templates" and lists each custom template with its 
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/meeting-templates-manager-view.swift` | Handler | line 42: MeetingTemplatesManagerView draws the list, the editor and the file panels |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 4420: createCustomMeetingTemplate stores a new custom template |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 4414: createCustomMeetingTemplate stores a new custom template |
 | `native/muesli-native/sources/muesli-native-app/meeting-template-file-operations.swift` | Handler | Runs the import and export tasks and reports the result |
 | `native/muesli-native/sources/muesli-core/custom-meeting-template-codec.swift` | Shared | Encodes the portable file and merges imported templates |
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | Offers the "Manage Templates…" action |

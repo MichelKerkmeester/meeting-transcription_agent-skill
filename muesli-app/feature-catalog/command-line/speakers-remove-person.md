@@ -41,13 +41,13 @@ The command is safe while Muesli runs. `removeUnusedPerson` runs in one transact
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Handler | line 1181: SpeakersRemovePersonCommand declares the command, its person argument and the dry run flag |
+| `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Handler | line 1182: SpeakersRemovePersonCommand declares the command, its person argument and the dry run flag |
 | `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Handler | line 374: runRemovePerson opens the store read-only for a dry run, skips the schema upgrade then and posts the notice after a removal |
 | `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Shared | line 323: removePerson finds the person, checks, predicts, removes and checks again for a use added meanwhile |
 | `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Shared | line 295: personInUse builds the refusal from kinds, counts and meeting ids |
 | `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Shared | line 306: removalFix joins one sentence per kind of use |
 | `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Shared | line 244: SpeakerRemovePersonPayload prints the removed person, the identifiers and the null undo |
-| `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Shared | line 967: withoutPrivateValues hides the person of a parse error |
+| `native/muesli-native/sources/muesli-cli/speakers-command.swift` | Shared | line 968: withoutPrivateValues hides the person of a parse error |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 2340: personRemovalCheck reads whether the person exists, their uses and their typed-name identifiers |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 2349: removeUnusedPerson checks again and removes in one transaction |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 2377: personUses is the one query of everything that refers to a person |

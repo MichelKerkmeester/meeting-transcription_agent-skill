@@ -40,7 +40,7 @@ Each scenario states what it needs in its `Needs:` line:
 1. Muesli is installed in the Applications folder and open.
 2. Command line steps use the tool inside the app: `/Applications/Muesli.app/Contents/MacOS/muesli-cli`. Where a step says `muesli-cli`, run that file.
 3. Scenarios use only the fixtures below. Never use a meeting, a dictation or a word that is already yours.
-4. A step is an action in the app or one `muesli-cli` command. No step reads or writes the app's files by hand.
+4. A step is an action in the app or one `muesli-cli` command. No step reads or writes the app's files by hand. The one exception is a setup step that makes a new temporary folder with `mktemp -d` and writes only inside it, because a scenario that needs a broken or empty settings file must never use the real one.
 5. A scenario that changes or deletes something does it to its own fixture data and ends with an undo line when one exists. Read the preconditions and the undo line before the first step.
 6. Note the value of a setting before you change it, and set it back when the scenario ends.
 7. A meeting recording needs both Microphone and System Audio access, shown under **Settings**, **General**, **Permissions**. The app does not start a meeting without them.

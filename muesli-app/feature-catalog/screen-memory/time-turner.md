@@ -37,7 +37,7 @@ The day strip holds a "Previous day" button, a "Choose history date" button that
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/time-turner-page.swift` | Handler | line 8: TimeTurnerPage builds the page, the three tabs and the shared day strip |
 | `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | line 364: TimeTurnerSection lists the sections the page switches between |
-| `native/muesli-native/sources/muesli-native-app/time-turner-view.swift` | Handler | line 105: TimeTurnerControls shows the capture status and opens the settings sheet |
+| `native/muesli-native/sources/muesli-native-app/time-turner-view.swift` | Handler | line 121: TimeTurnerControls shows the capture status and opens the settings sheet |
 | `native/muesli-native/sources/muesli-native-app/dashboard-root-view.swift` | Handler | Shows `TimeTurnerPage` when the `timeTurner` dashboard tab is selected |
 
 ### Validation And Tests

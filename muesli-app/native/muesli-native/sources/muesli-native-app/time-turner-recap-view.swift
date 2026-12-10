@@ -313,7 +313,7 @@ private struct RecapCaptureThumbnail: View {
         VStack(alignment: .leading, spacing: rem(6)) {
             Group {
                 if let capture {
-                    // The maximum size is decoded image pixels, not a layout length, so it stays fixed.
+                    // A pixel budget at actual size, so the thumbnail stays sharp as the window grows.
                     MemoryImageView(item: capture, memory: memory, maximumSize: 320, compact: true)
                 } else if loaded {
                     Label("Preview unavailable", systemImage: "photo")

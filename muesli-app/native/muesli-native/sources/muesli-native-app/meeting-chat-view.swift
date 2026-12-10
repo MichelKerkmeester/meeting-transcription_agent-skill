@@ -89,7 +89,8 @@ struct MeetingChatView: View {
             .aiElementsTheme(.init(surface: MuesliTheme.backgroundRaised, border: MuesliTheme.surfaceBorder,
                                    accent: MuesliTheme.accentText, focus: MuesliTheme.accentText, muted: MuesliTheme.textSecondary,
                                    textFont: { MuesliTheme.font(size: $0, weight: $1) },
-                                   heading: MuesliTheme.title3(), subheading: MuesliTheme.headline()))
+                                   heading: MuesliTheme.title3(), subheading: MuesliTheme.headline(),
+                                   metric: { rem($0) }))
             .font(MuesliTheme.body())
     }
 

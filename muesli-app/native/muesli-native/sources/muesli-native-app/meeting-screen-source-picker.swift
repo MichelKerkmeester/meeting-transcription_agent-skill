@@ -19,6 +19,7 @@ struct MeetingScreenSource: Identifiable {
 struct MeetingScreenSourcePicker: View {
     let sources: [MeetingScreenSource]
     let complete: (MeetingScreenSource?, Bool) -> Void
+    @Environment(\.zoomPresentingContentSize) private var presentingContentSize
     @State private var selectedID: String?
     @State private var displays = false
     @State private var announce = false
@@ -85,12 +86,12 @@ struct MeetingScreenSourcePicker: View {
         .onChange(of: displays) { _, _ in selectedID = nil }
     }
 
-    /// The zoomed sheet, capped to the screen so a laptop at 200% still shows all of it. The base
-    /// is the size at actual size and below, so those steps lay out exactly as before.
+    /// The zoomed sheet, capped to the window that presents it and to the screen. The base is the
+    /// size at actual size and below, so those steps lay out exactly as before.
     private var sheetSize: CGSize {
-        MuesliZoomWindowSizing.contentSize(
+        MuesliZoomWindowSizing.sheetContentSize(
             base: CGSize(width: 700, height: 540), factor: MuesliTheme.zoom.factor,
-            visible: NSScreen.main?.visibleFrame.size
+            screen: NSScreen.main?.visibleFrame.size, presenting: presentingContentSize
         )
     }
 }

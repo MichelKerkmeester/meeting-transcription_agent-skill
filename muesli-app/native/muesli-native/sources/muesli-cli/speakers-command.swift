@@ -800,21 +800,22 @@ extension SpeakerCLI {
             )
         }
         if !trimmed.isEmpty, peopleNamed(trimmed, names: names).isEmpty {
-            // Nobody has the value, so only a name becomes a new person.
-            guard !SpeakerNameLayer.isIdentifierNotName(trimmed) else {
+            // Nobody has the value, so only a name becomes a new person. Transcripts show a person's name in
+            // place of a numbered label, so a person named after a label would make another speaker's lines read
+            // as theirs. A label is not private, so it is named.
+            switch SpeakerNameLayer.newPersonNameProblem(trimmed) {
+            case .identifier:
                 throw CLIError.invalidInput(
                     "--create takes a name, never an address or a phone number.",
                     fix: "Pass the person's name, or an id from `muesli-cli speakers people\(storeArguments)`."
                 )
-            }
-            // Transcripts show a person's name in place of a numbered label, so a person named after a
-            // label would make another speaker's lines read as theirs. A label is not private, so it is named.
-            guard !SpeakerNameLayer.isGenericSpeakerLabel(trimmed),
-                  !SpeakerVoiceprintMatcher.reservedLabels.contains(trimmed) else {
+            case .speakerLabel:
                 throw CLIError.invalidInput(
                     "--create takes a person's name, never a speaker label such as \"\(trimmed)\".",
                     fix: "Pass the person's real name, or an id from `muesli-cli speakers people\(storeArguments)`."
                 )
+            case nil:
+                break
             }
             return nil
         }

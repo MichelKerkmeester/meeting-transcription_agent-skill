@@ -4,8 +4,17 @@
 import AppKit
 import SwiftUI
 import MuesliCore
+import Observation
 import OSLog
 import QuartzCore
+
+/// The size an open focus viewer takes. The explorer is built once and reads this instead of a
+/// value copied at presentation, so a zoom change reaches it without rebuilding the root view and
+/// the reader keeps the moment they are on.
+@Observable final class TimeTurnerFocusSize {
+    var value: CGSize
+    init(_ value: CGSize) { self.value = value }
+}
 
 /// Owns focus windows independently of SwiftUI layout and hit testing.
 @MainActor final class TimeTurnerFocusPresenter {
@@ -17,6 +26,14 @@ import QuartzCore
     private var closeTask: Task<Void, Never>?
     private weak var owner: NSWindow?
     private var observers: [NSObjectProtocol] = []
+    /// The viewer the reader is on, kept so a zoom change can reach it without presenting again.
+    private struct OpenViewer {
+        let host: NSView
+        let size: TimeTurnerFocusSize
+        let screenFrame: CGRect
+        let visibleFrame: CGRect
+    }
+    private var openViewer: OpenViewer?
 
     func present(owner: NSWindow?, moment: VisualMemoryItem?, memory: VisualMemoryController, onNavigate: @escaping (Date, Date) -> Void) {
         logger.info("Opening focus viewer; existing windows: \(self.panels.count)")
@@ -45,19 +62,18 @@ import QuartzCore
             let isTarget = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber == target.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
             panel.isViewer = isTarget
             let available = screen.visibleFrame
-            // The 320 point floor stays fixed so a zoomed floor never pushes the viewer past a small screen.
-            let size = CGSize(width: min(rem(1280), max(320, available.width - rem(64))), height: min(rem(900), max(320, available.height - rem(48))))
-            let center = CGPoint(x: available.midX - screen.frame.minX, y: screen.frame.maxY - available.midY)
+            let size = Self.viewerSize(available: available.size, factor: MuesliTheme.zoom.factor)
             let backdrop = FocusBackdropView(frame: NSRect(origin: .zero, size: screen.frame.size))
             backdrop.onDismiss = { [weak self] in self?.close() }
             if isTarget {
-                let viewer = MemoryExplorerView(initialMoment: moment, memory: memory, focusedSize: size,
+                let sizeBox = TimeTurnerFocusSize(size)
+                let viewer = MemoryExplorerView(initialMoment: moment, memory: memory, focusedSize: sizeBox,
                     onClose: { [weak self] in self?.close() }, onNavigate: onNavigate)
                 let host = NSHostingView(rootView: viewer)
-                host.frame = NSRect(x: center.x - size.width / 2,
-                                    y: screen.frame.height - center.y - size.height / 2,
-                                    width: size.width, height: size.height)
+                host.frame = Self.viewerFrame(size: size, screenFrame: screen.frame, visibleFrame: available)
                 backdrop.addSubview(host)
+                openViewer = OpenViewer(host: host, size: sizeBox,
+                                        screenFrame: screen.frame, visibleFrame: available)
             }
             panel.contentView = backdrop
             panel.alphaValue = 1
@@ -86,7 +102,46 @@ import QuartzCore
                 }
             })
         }
+        // A zoom step resizes an open viewer in place. Presenting again would rebuild the explorer
+        // and drop the reader back to the moment they opened.
+        observers.append(NotificationCenter.default.addObserver(forName: MuesliZoom.didChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.reflowOpenViewer() }
+        })
     }
+    /// The size the viewer takes inside a screen's visible area at a zoom. The 320 point floor
+    /// stays fixed so a zoomed floor never pushes the viewer past a small screen.
+    static func viewerSize(available: CGSize, factor: CGFloat) -> CGSize {
+        func scaled(_ points: CGFloat) -> CGFloat { points * factor }
+        return CGSize(width: min(scaled(1280), max(320, available.width - scaled(64))),
+                      height: min(scaled(900), max(320, available.height - scaled(48))))
+    }
+
+    /// The place a viewer of a size takes on a screen. The viewer sits in the middle of the usable
+    /// area, and the hosting view counts from the bottom of the screen.
+    static func viewerFrame(size: CGSize, screenFrame: CGRect, visibleFrame: CGRect) -> CGRect {
+        let centerX = visibleFrame.midX - screenFrame.minX
+        let centerY = screenFrame.maxY - visibleFrame.midY
+        return CGRect(x: centerX - size.width / 2, y: screenFrame.height - centerY - size.height / 2,
+                      width: size.width, height: size.height)
+    }
+
+    /// Applies a zoom change to an open viewer: the explorer is told the new size through the box it
+    /// reads and the hosting view is re-centred.
+    @discardableResult
+    static func reflow(viewer host: NSView, size box: TimeTurnerFocusSize,
+                       screenFrame: CGRect, visibleFrame: CGRect, factor: CGFloat) -> CGSize {
+        let size = viewerSize(available: visibleFrame.size, factor: factor)
+        box.value = size
+        host.frame = viewerFrame(size: size, screenFrame: screenFrame, visibleFrame: visibleFrame)
+        return size
+    }
+
+    private func reflowOpenViewer() {
+        guard let viewer = openViewer else { return }
+        Self.reflow(viewer: viewer.host, size: viewer.size, screenFrame: viewer.screenFrame,
+                    visibleFrame: viewer.visibleFrame, factor: MuesliTheme.zoom.factor)
+    }
+
     func close(restoreFocus: Bool = true) {
         guard !panels.isEmpty else { return }
         logger.info("Closing focus viewer")
@@ -94,6 +149,7 @@ import QuartzCore
         observers.removeAll()
         let closing = panels
         panels.removeAll()
+        openViewer = nil
         closingPanels = closing
         let previousOwner = owner
         let animate = restoreFocus && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion

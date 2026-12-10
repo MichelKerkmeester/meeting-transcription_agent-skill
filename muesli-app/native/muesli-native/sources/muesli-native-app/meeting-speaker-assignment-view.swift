@@ -204,6 +204,26 @@ final class MeetingSpeakerNamesModel {
         }
     }
 
+    /// Names a label after a person nobody has yet, in one write that also adds them to the meeting's
+    /// people, and throws, writing nothing, when it cannot: a blank name, an address, a number, a speaker
+    /// label, a label that is not a numbered speaker, or a name someone already has.
+    func addPerson(label: String, name: String) async throws {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw MeetingSpeakerNamesError.blankName }
+        if let problem = SpeakerNameLayer.newPersonNameProblem(trimmed) { throw problem }
+        // A reserved or unnumbered label describes the recording, so no person is ever named after it.
+        guard SpeakerNameLayer.isGenericSpeakerLabel(label) else { throw MeetingSpeakerNamesError.unnameableLabel }
+        let route = route(for: label)
+        let meetingID = self.meetingID
+        let url = databaseURL
+        try await Task.detached(priority: .userInitiated) {
+            _ = try DictationStore(databaseURL: url).confirmSpeakerAsNewPerson(
+                meetingID: meetingID, route: route, label: label, name: trimmed
+            )
+        }.value
+        await reload()
+    }
+
     var databaseURL: URL { url }
 
     /// Runs one speaker choice off the main actor, so a store write never stalls the transcript.
@@ -220,6 +240,12 @@ final class MeetingSpeakerNamesModel {
     }
 }
 
+/// Why the model refused to add a person before it wrote anything.
+enum MeetingSpeakerNamesError: Error, Equatable {
+    case blankName
+    case unnameableLabel
+}
+
 // MARK: - 3. MEETING SPEAKER ASSIGNMENT VIEW
 
 /// The person picker behind "Who is this…", sized as a popover that never covers the transcript.
@@ -229,6 +255,8 @@ struct MeetingSpeakerAssignmentView: View {
     let databaseURL: URL
     let onChoose: (String) -> Void
     let onCancel: () -> Void
+    /// Names the label after a new person with this name. Nil leaves the Add row out.
+    var onAddPerson: ((String) async throws -> Void)?
 
     /// A person row of plain strings, because the store read happens off the main actor.
     private struct Row: Identifiable, Sendable {
@@ -252,6 +280,8 @@ struct MeetingSpeakerAssignmentView: View {
     @State private var loadFailed = false
     @State private var hasLoaded = false
     @State private var highlightedID: String?
+    @State private var addError: String?
+    @State private var isAdding = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing12) {
@@ -264,13 +294,18 @@ struct MeetingSpeakerAssignmentView: View {
             SpeakerPickerSearchField(
                 text: $query,
                 onMove: { delta in
-                    highlightedID = Self.movedHighlight(highlightedID, by: delta, in: rows.map(\.personID))
+                    highlightedID = Self.movedHighlight(
+                        highlightedID, by: delta, in: Self.rowIDs(personIDs: rows.map(\.personID), addName: addName)
+                    )
                 },
                 onSubmit: chooseHighlighted,
                 onEscape: onCancel
             )
             .frame(maxWidth: .infinity)
             list
+            if let addError {
+                PeopleErrorLine(message: addError)
+            }
             HStack(alignment: .center, spacing: MuesliTheme.spacing8) {
                 if Self.isReadCapped(rowCount: rows.count) {
                     Text("Showing \(Self.readLimit). Type to narrow.")
@@ -291,11 +326,18 @@ struct MeetingSpeakerAssignmentView: View {
         .padding(MuesliTheme.spacing16)
         .frame(width: Self.width)
         .task(id: query) { await loadRows() }
+        .onChange(of: query) { _, _ in addError = nil }
+    }
+
+    /// The name the Add row offers right now, or nil when the row is hidden.
+    private var addName: String? {
+        Self.offeredAddName(canAdd: onAddPerson != nil, query: query, loadedQuery: loadedQuery, names: rows.map(\.displayName))
     }
 
     @ViewBuilder
     private var list: some View {
-        switch Self.listState(loaded: hasLoaded, failed: loadFailed, rowCount: rows.count, query: query) {
+        let addName = self.addName
+        switch Self.listState(loaded: hasLoaded, failed: loadFailed, rowCount: rows.count, query: query, showsAdd: addName != nil) {
         case .failed:
             message { PeopleErrorLine(message: "People could not be loaded.") }
         case .loading:
@@ -315,19 +357,29 @@ struct MeetingSpeakerAssignmentView: View {
         case .rows:
             // A popover takes its content's ideal height, and a bare scroll view has almost none,
             // so the list states its own height: one row per person up to the limit, then it scrolls.
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        ForEach(rows) { row in
-                            personButton(row)
-                                .id(row.personID)
+            // With no people the Add row takes the place of the no-match message, in the message's height.
+            if rows.isEmpty, let addName {
+                addButton(addName)
+                    .frame(maxWidth: .infinity, minHeight: Self.messageHeight, alignment: .center)
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(rows) { row in
+                                personButton(row)
+                                    .id(row.personID)
+                            }
+                            if let addName {
+                                addButton(addName)
+                                    .id(Self.addRowID)
+                            }
                         }
                     }
-                }
-                .frame(height: Self.listHeight(rowCount: rows.count))
-                // Keyboard movement is instant, so the highlighted row scrolls in without animation.
-                .onChange(of: highlightedID) { _, id in
-                    if let id { proxy.scrollTo(id) }
+                    .frame(height: Self.listHeight(rowCount: rows.count, showsAdd: addName != nil))
+                    // Keyboard movement is instant, so the highlighted row scrolls in without animation.
+                    .onChange(of: highlightedID) { _, id in
+                        if let id { proxy.scrollTo(id) }
+                    }
                 }
             }
         }
@@ -347,9 +399,9 @@ struct MeetingSpeakerAssignmentView: View {
         case rows
     }
 
-    static func listState(loaded: Bool, failed: Bool, rowCount: Int, query: String) -> ListState {
+    static func listState(loaded: Bool, failed: Bool, rowCount: Int, query: String, showsAdd: Bool = false) -> ListState {
         if failed { return .failed }
-        guard rowCount == 0 else { return .rows }
+        guard rowCount == 0, !showsAdd else { return .rows }
         // The first read waits out the typing pause, so until it lands an empty list says nothing.
         guard loaded else { return .loading }
         return .empty(
@@ -361,9 +413,9 @@ struct MeetingSpeakerAssignmentView: View {
 
     /// The list grows one row per person and scrolls past the limit; without rows a message
     /// takes the same place.
-    static func listHeight(rowCount: Int) -> CGFloat {
+    static func listHeight(rowCount: Int, showsAdd: Bool = false) -> CGFloat {
         guard rowCount > 0 else { return messageHeight }
-        return CGFloat(min(rowCount, visibleRowLimit)) * rowHeight
+        return CGFloat(min(rowCount + (showsAdd ? 1 : 0), visibleRowLimit)) * rowHeight
     }
 
     static func isReadCapped(rowCount: Int) -> Bool {
@@ -393,14 +445,99 @@ struct MeetingSpeakerAssignmentView: View {
         return highlighted
     }
 
+    /// The row id the Add row takes in the highlight. Person ids carry a prefix, so none can equal it.
+    static let addRowID = "add-person"
+
+    /// What Return picks.
+    enum Choice: Equatable {
+        case person(String)
+        case addPerson(String)
+    }
+
+    /// The name the Add row offers, or nil when the row stays hidden: nothing typed, rows that answer an
+    /// earlier text, a person who already has the name (compared without case or accents), or a value that
+    /// is an address, a number or a speaker label and so is never a name.
+    static func addRowName(query: String, loadedQuery: String?, names: [String]) -> String? {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, loadedQuery == query else { return nil }
+        guard SpeakerNameLayer.newPersonNameProblem(trimmed) == nil else { return nil }
+        let taken = names.contains {
+            $0.trimmingCharacters(in: .whitespacesAndNewlines)
+                .compare(trimmed, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame
+        }
+        return taken ? nil : trimmed
+    }
+
+    /// The Add row's name, or nil when the picker was given no way to add.
+    static func offeredAddName(canAdd: Bool, query: String, loadedQuery: String?, names: [String]) -> String? {
+        guard canAdd else { return nil }
+        return addRowName(query: query, loadedQuery: loadedQuery, names: names)
+    }
+
+    /// Every row the keys move over, the Add row last.
+    static func rowIDs(personIDs: [String], addName: String?) -> [String] {
+        addName == nil ? personIDs : personIDs + [addRowID]
+    }
+
+    /// The highlight after a read. An Add highlight does not outlive a read that lists people, so typing
+    /// on from the Add row, then pressing Return, picks the best match and never adds by accident.
+    static func highlightAfterRead(_ current: String?, personIDs: [String], addName: String?) -> String? {
+        let kept = current == addRowID && !personIDs.isEmpty ? nil : current
+        return keptHighlight(kept, in: rowIDs(personIDs: personIDs, addName: addName))
+    }
+
+    /// What Return picks: a person as `returnChoice` decides, or the Add row once the rows answer the text.
+    static func returnSelection(
+        highlighted: String?, ids: [String], addName: String?, loadedQuery: String?, query: String
+    ) -> Choice? {
+        if highlighted == addRowID {
+            guard let addName, loadedQuery == query else { return nil }
+            return .addPerson(addName)
+        }
+        return returnChoice(highlighted: highlighted, ids: ids, loadedQuery: loadedQuery, query: query).map(Choice.person)
+    }
+
+    /// The error line when an add fails.
+    static func addFailureMessage(_ error: Error) -> String {
+        if case DictationStoreError.personNameTaken = error {
+            return "Someone already has that name."
+        }
+        return "That person could not be added."
+    }
+
+    /// Runs one add and returns the error line to show, or nil when it went through.
+    static func performAdd(name: String, using add: (String) async throws -> Void) async -> String? {
+        do {
+            try await add(name)
+            return nil
+        } catch {
+            return addFailureMessage(error)
+        }
+    }
+
+    private func chooseAdd(_ name: String) {
+        guard let onAddPerson, !isAdding else { return }
+        isAdding = true
+        addError = nil
+        Task {
+            let message = await Self.performAdd(name: name, using: onAddPerson)
+            isAdding = false
+            addError = message
+        }
+    }
+
     private func chooseHighlighted() {
-        guard let personID = Self.returnChoice(
+        guard let choice = Self.returnSelection(
             highlighted: highlightedID,
             ids: rows.map(\.personID),
+            addName: addName,
             loadedQuery: loadedQuery,
             query: query
         ) else { return }
-        onChoose(personID)
+        switch choice {
+        case .person(let personID): onChoose(personID)
+        case .addPerson(let name): chooseAdd(name)
+        }
     }
 
     private func personButton(_ row: Row) -> some View {
@@ -455,6 +592,48 @@ struct MeetingSpeakerAssignmentView: View {
         .accessibilityAddTraits(isHighlighted ? .isSelected : [])
     }
 
+    /// The row that adds the typed name as a new person, drawn as a person row so the list reads as one.
+    private func addButton(_ name: String) -> some View {
+        let isHighlighted = highlightedID == Self.addRowID
+        let showsCheckColumn = currentPersonID.map { id in rows.contains { $0.personID == id } } ?? false
+        return Button {
+            chooseAdd(name)
+        } label: {
+            HStack(spacing: MuesliTheme.spacing8) {
+                if showsCheckColumn {
+                    Color.clear.frame(width: rem(12))
+                        .accessibilityHidden(true)
+                }
+                Text("Add \"\(name)\"")
+                    .font(MuesliTheme.body())
+                    .foregroundStyle(MuesliTheme.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: MuesliTheme.spacing8)
+                if isHighlighted {
+                    Image(systemName: "return")
+                        .font(.system(size: rem(11), weight: .semibold))
+                        .foregroundStyle(MuesliTheme.textSecondary)
+                        .accessibilityHidden(true)
+                }
+            }
+            .padding(.horizontal, MuesliTheme.spacing8)
+            .frame(maxWidth: .infinity, minHeight: Self.rowHeight, maxHeight: Self.rowHeight, alignment: .leading)
+            .background(
+                isHighlighted ? MuesliTheme.surfaceSelected : Color.clear,
+                in: RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
+            )
+            .muesliSelectionOutline(isHighlighted && MuesliTheme.appearance.ultraDark)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { inside in
+            if inside { highlightedID = Self.addRowID }
+        }
+        .accessibilityLabel("Add \(name) as a new person")
+        .accessibilityAddTraits(isHighlighted ? .isSelected : [])
+    }
+
     /// A pause after the last keystroke keeps typing from starting one query per key.
     private func loadRows() async {
         do {
@@ -484,7 +663,8 @@ struct MeetingSpeakerAssignmentView: View {
         loadFailed = false
         rows = found
         loadedQuery = text
-        highlightedID = Self.keptHighlight(highlightedID, in: found.map(\.personID))
+        let add = Self.offeredAddName(canAdd: onAddPerson != nil, query: text, loadedQuery: text, names: found.map(\.displayName))
+        highlightedID = Self.highlightAfterRead(highlightedID, personIDs: found.map(\.personID), addName: add)
         hasLoaded = true
     }
 }
@@ -596,7 +776,11 @@ struct MeetingSpeakerLabelMenu: View {
                     showPicker = false
                     Task { await model.assign(label: label, personID: personID) }
                 },
-                onCancel: { showPicker = false }
+                onCancel: { showPicker = false },
+                onAddPerson: { name in
+                    try await model.addPerson(label: label, name: name)
+                    showPicker = false
+                }
             )
         }
         .accessibilityLabel("Speaker \(model.displayName(for: label)), change name")

@@ -47,7 +47,7 @@ The samples live in the local tables alone. They never enter the iCloud sync rec
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/speaker-identity-capture.swift` | Shared | line 36: SpeakerIdentityCapture picks the labels of a finished meeting that get a sample and writes them with the names they match |
 | `native/muesli-native/sources/muesli-native-app/speaker-print-accumulator.swift` | Shared | line 11: SpeakerPrintAccumulator folds the diarized segments of one voice into a single centroid with its longest span |
-| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 332: insertSpeakerCapture writes the samples and the names in one transaction and skips a vector that cannot describe a voice |
+| `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 338: insertSpeakerCapture writes the samples and the names in one transaction and skips a vector that cannot describe a voice |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 10089: captureSpeakerIdentity runs the capture once the meeting row is saved |
 | `native/muesli-native/sources/muesli-native-app/speaker-stop-naming.swift` | Shared | line 20: captureThenName shows the names a save would apply and writes nothing |
 | `native/muesli-native/sources/muesli-native-app/speaker-resume-labels.swift` | Shared | line 23: setApart moves the labels of a resumed session past the earlier ones and keeps an earlier label only for a voice that matches |

@@ -38,7 +38,7 @@ A missing recording, a model that is not downloaded and a transcript without spe
 | `native/muesli-native/sources/muesli-native-app/meeting-recording-transcriber.swift` | Shared | line 244: MeetingRecordingTranscriber reads bounded windows and joins their overlapping words |
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | The "Re-transcribe" menu, the confirmation dialog and the status strip |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | Runs the job, gates it with `canRetranscribeMeeting` and publishes `MeetingRetranscriptionProgress` |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 7239: SpeakerRetranscriptionNaming.prepare re-matches the new speaker labels by voice before the summary |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 7233: SpeakerRetranscriptionNaming.prepare re-matches the new speaker labels by voice before the summary |
 
 ### Validation And Tests
 

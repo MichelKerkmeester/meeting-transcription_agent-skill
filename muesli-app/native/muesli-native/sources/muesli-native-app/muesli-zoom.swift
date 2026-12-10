@@ -67,17 +67,53 @@ enum MuesliZoomWindowSizing {
     /// screen at 200% still leaves room around the window.
     static let screenShare: CGFloat = 0.9
 
+    /// The pixel budget of a preview decode, grown by the zoom so a preview drawn larger is
+    /// decoded at the size it is drawn and stays sharp. Never below the base, so actual size and
+    /// every smaller step decode exactly as before.
+    static func zoomedPixelBudget(_ base: CGFloat, factor: CGFloat) -> CGFloat {
+        base * max(1, factor)
+    }
+
     /// The zoomed size of a window's content, clamped to the screen. Never below the base, so it
     /// is the base at actual size and at every smaller step, on any screen.
     static func contentSize(base: CGSize, factor: CGFloat, visible: CGSize?) -> CGSize {
+        clamped(base: base, factor: factor,
+                widthLimit: screenLimit(visible?.width), heightLimit: screenLimit(visible?.height))
+    }
+
+    /// The zoomed size of a sheet's content, clamped to the screen and to the window that presents
+    /// it. A sheet hangs from that window and cannot escape it, and the window is often smaller
+    /// than the screen, so the screen alone would let a zoomed sheet hang over the edge of the
+    /// window it belongs to. Never below the base, so a sheet keeps its actual-size size even in a
+    /// window narrower than the sheet.
+    static func sheetContentSize(base: CGSize, factor: CGFloat,
+                                 screen: CGSize?, presenting: CGSize?) -> CGSize {
+        clamped(base: base, factor: factor,
+                widthLimit: tighter(screenLimit(screen?.width), presenting?.width),
+                heightLimit: tighter(screenLimit(screen?.height), presenting?.height))
+    }
+
+    private static func screenLimit(_ length: CGFloat?) -> CGFloat? {
+        length.map { $0 * screenShare }
+    }
+
+    /// The smaller of two limits, where nil means unbounded.
+    private static func tighter(_ limit: CGFloat?, _ other: CGFloat?) -> CGFloat? {
+        switch (limit, other) {
+        case let (limit?, other?): return min(limit, other)
+        case let (limit?, nil): return limit
+        case let (nil, other?): return other
+        case (nil, nil): return nil
+        }
+    }
+
+    private static func clamped(base: CGSize, factor: CGFloat,
+                                widthLimit: CGFloat?, heightLimit: CGFloat?) -> CGSize {
         func axis(_ base: CGFloat, _ limit: CGFloat?) -> CGFloat {
             let zoomed = base * factor
             return max(base, limit.map { min(zoomed, $0) } ?? zoomed)
         }
-        return CGSize(
-            width: axis(base.width, visible.map { $0.width * screenShare }),
-            height: axis(base.height, visible.map { $0.height * screenShare })
-        )
+        return CGSize(width: axis(base.width, widthLimit), height: axis(base.height, heightLimit))
     }
 }
 

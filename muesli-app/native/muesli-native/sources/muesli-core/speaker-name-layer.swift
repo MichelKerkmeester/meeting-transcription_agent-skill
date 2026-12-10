@@ -48,6 +48,24 @@ public enum SpeakerNameLayer {
         return hasDigit
     }
 
+    /// Why a typed value cannot become a new person's name.
+    public enum NewPersonNameProblem: Error, Equatable, Sendable {
+        /// An address or a phone number: a person's display name must never be one.
+        case identifier
+        /// A speaker label or a reserved label: transcripts show a person's name in place of a numbered label,
+        /// so a person named after one would make another speaker's lines read as theirs.
+        case speakerLabel
+    }
+
+    /// The reason a typed value cannot be made into a new person, or nil when it can. Every surface that
+    /// turns typed text into a person asks here, so the app and the command line refuse the same values.
+    public static func newPersonNameProblem(_ text: String) -> NewPersonNameProblem? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if isIdentifierNotName(trimmed) { return .identifier }
+        if isGenericSpeakerLabel(trimmed) || SpeakerVoiceprintMatcher.reservedLabels.contains(trimmed) { return .speakerLabel }
+        return nil
+    }
+
     /// The transcript with each mapped speaker-label line prefix replaced by its name.
     public static func resolve(transcript: String, names: [String: String]) -> String {
         guard !names.isEmpty else {

@@ -54,7 +54,7 @@ The payload carries `action`, `dryRun`, `changed`, `written`, `configPath`, `bac
 | `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Shared | line 723: canonicalTags spells each tag as the dictionary already spells it |
 | `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Shared | line 491: commit runs the dry run or the write, posts the notice, checks the file after a running app had time to react and retries once |
 | `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Shared | line 414: DictionaryWritePayload holds the fields every dictionary write prints |
-| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Shared | line 84: CLIError gives `config_changed` exit 7 and `config_overwritten` exit 8 |
+| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Shared | line 95: CLIError gives `config_changed` exit 7 and `config_overwritten` exit 8 |
 | `native/muesli-native/sources/muesli-core/dictionary-config-file.swift` | Shared | line 156: threshold refuses a percent outside 70 to 95 instead of clamping it |
 | `native/muesli-native/sources/muesli-core/dictionary-config-file.swift` | Shared | line 220: write makes the dated backup, swaps the file only when it is unchanged and reads it back |
 | `native/muesli-native/sources/muesli-core/dictionary-config-file.swift` | Shared | line 167: render replaces the bytes of custom_words only and checks the result decodes |

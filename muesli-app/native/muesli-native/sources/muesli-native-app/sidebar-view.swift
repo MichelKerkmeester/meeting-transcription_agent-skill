@@ -213,53 +213,16 @@ struct SidebarView: View {
     }
 
     private var expandedSidebar: some View {
-        VStack(alignment: .leading, spacing: MuesliTheme.spacing4) {
-            sidebarHeader
-            searchBar
-
-            // The navigation block scrolls so a long Meetings folder tree cannot
-            // push the header and footer out of the window, or raise the
-            // window's minimum height past the screen. A ScrollView has no
-            // intrinsic minimum height, unlike the plain stack it replaces.
-            ScrollViewReader { proxy in
-                ScrollView(.vertical) {
-                    VStack(alignment: .leading, spacing: MuesliTheme.spacing4) {
-                        ForEach(SidebarOrder.tabs(from: savedSidebarOrder), id: \.rawValue) { tab in
-                            if tab == .meetings {
-                                meetingsSection
-                            } else {
-                                sidebarItem(tab: tab, icon: tab.sidebarIcon, label: tab.sidebarLabel,
-                                            updateCTA: tab == .about ? pendingUpdateCTA : nil)
-                            }
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .scrollIndicators(.automatic)
-                .scrollBounceBehavior(.basedOnSize)
-                .onChange(of: renamingFolderID) { _, folderID in
-                    // A new folder enters rename mode straight away; in a long
-                    // tree its row can be below the visible area, so bring it
-                    // into view. Wait a turn so the new row is laid out first.
-                    guard let folderID else { return }
-                    Task { @MainActor in
-                        await Task.yield()
-                        withAnimation(navigationAnimation) {
-                            proxy.scrollTo(folderID, anchor: .center)
-                        }
-                    }
-                }
+        // A pinned footer of fixed rows can take the whole column at a large zoom
+        // step, leaving the navigation block no height. Below the height that keeps
+        // a few rows visible beside the footer, the same rows scroll as one column
+        // so every row stays reachable.
+        GeometryReader { proxy in
+            if proxy.size.height >= pinnedFooterMinimumHeight {
+                pinnedFooterSidebar
+            } else {
+                scrollingSidebar
             }
-            .frame(maxHeight: .infinity)
-
-            modelPreparationStatus
-            sidebarItem(tab: .models, icon: "cpu", label: "Models", updateCTA: modelsUpdateCTA)
-            sidebarItem(tab: .shortcuts, icon: "command", label: "Shortcuts")
-            sidebarItem(tab: .settings, icon: "gearshape", label: "Settings")
-            sidebarItem(tab: .about, icon: "info.circle", label: "About", updateCTA: pendingUpdateCTA)
-            darkModeToggle
-                .padding(.top, MuesliTheme.spacing12)
-                .padding(.bottom, MuesliTheme.spacing16)
         }
         .frame(maxHeight: .infinity)
         .background(MuesliTheme.backgroundDeep)
@@ -295,6 +258,97 @@ struct SidebarView: View {
                 Text("\(directCount) meeting\(directCount == 1 ? "" : "s") in this folder will be moved to Unfiled. Subfolders will be kept.")
             } else {
                 Text("This folder will be permanently removed. Subfolders will be kept.")
+            }
+        }
+    }
+
+    /// The normal column: the navigation block scrolls on its own so a long
+    /// Meetings folder tree cannot push the header and footer out of the window,
+    /// or raise the window's minimum height past the screen. A ScrollView has no
+    /// intrinsic minimum height, unlike a plain stack.
+    private var pinnedFooterSidebar: some View {
+        VStack(alignment: .leading, spacing: MuesliTheme.spacing4) {
+            sidebarHeader
+            searchBar
+            ScrollViewReader { proxy in
+                ScrollView(.vertical) {
+                    navigationRows
+                }
+                .scrollIndicators(.automatic)
+                .scrollBounceBehavior(.basedOnSize)
+                .onChange(of: renamingFolderID) { _, folderID in
+                    revealRenamedFolder(folderID, using: proxy)
+                }
+            }
+            .frame(maxHeight: .infinity)
+            sidebarFooter
+        }
+        .frame(maxHeight: .infinity)
+    }
+
+    /// Every row in one scroll view, for a column too short to show a useful
+    /// number of navigation rows beside the pinned footer.
+    private var scrollingSidebar: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: MuesliTheme.spacing4) {
+                    sidebarHeader
+                    searchBar
+                    navigationRows
+                    sidebarFooter
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .scrollIndicators(.automatic)
+            .scrollBounceBehavior(.basedOnSize)
+            .onChange(of: renamingFolderID) { _, folderID in
+                revealRenamedFolder(folderID, using: proxy)
+            }
+        }
+    }
+
+    /// Header, search, footer and a few navigation rows in unzoomed points. Below
+    /// this the pinned footer leaves too little of the navigation block to choose
+    /// from, so the column scrolls as one instead.
+    private var pinnedFooterMinimumHeight: CGFloat { rem(480) }
+
+    private var navigationRows: some View {
+        VStack(alignment: .leading, spacing: MuesliTheme.spacing4) {
+            ForEach(SidebarOrder.tabs(from: savedSidebarOrder), id: \.rawValue) { tab in
+                if tab == .meetings {
+                    meetingsSection
+                } else {
+                    sidebarItem(tab: tab, icon: tab.sidebarIcon, label: tab.sidebarLabel,
+                                updateCTA: tab == .about ? pendingUpdateCTA : nil)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var sidebarFooter: some View {
+        VStack(alignment: .leading, spacing: MuesliTheme.spacing4) {
+            modelPreparationStatus
+            sidebarItem(tab: .models, icon: "cpu", label: "Models", updateCTA: modelsUpdateCTA)
+            sidebarItem(tab: .shortcuts, icon: "command", label: "Shortcuts")
+            sidebarItem(tab: .settings, icon: "gearshape", label: "Settings")
+            sidebarItem(tab: .about, icon: "info.circle", label: "About", updateCTA: pendingUpdateCTA)
+            darkModeToggle
+                .padding(.top, MuesliTheme.spacing12)
+                .padding(.bottom, MuesliTheme.spacing16)
+        }
+    }
+
+    private func revealRenamedFolder(_ folderID: Int64?, using proxy: ScrollViewProxy) {
+        // A new folder enters rename mode straight away; in a long tree its row
+        // can be below the visible area, so bring it into view. Wait a turn so
+        // the new row is laid out first.
+        guard let folderID else { return }
+        Task { @MainActor in
+            await Task.yield()
+            withAnimation(navigationAnimation) {
+                proxy.scrollTo(folderID, anchor: .center)
             }
         }
     }

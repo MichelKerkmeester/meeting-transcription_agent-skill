@@ -259,11 +259,18 @@ readonly TEST_FILTERS=(
   DictionaryCLIWriteTests
   MuesliZoomStepTests
   MuesliZoomPersistenceTests
+  ZoomPreviewBudgetTests
   ZoomMenuTests
+  FeedbackWindowZoomTests
+  GranolaGuideZoomTests
+  AIBubbleZoomTests
   MuesliMetricsTests
   MarkdownEditorZoomTests
   ZoomDashboardWindowTests
+  ZoomSheetFitTests
+  TimeTurnerFocusZoomTests
   SpeakerPickerKeyboardTests
+  SpeakerPickerAddPersonTests
 )
 
 run_tests() {

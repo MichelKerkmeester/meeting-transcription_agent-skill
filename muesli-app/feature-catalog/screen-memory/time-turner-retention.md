@@ -40,7 +40,7 @@ Two settings hold the limits. `timeTurnerScreenshotRetention` defaults to "7" an
 | `native/muesli-native/sources/muesli-core/visual-memory-store.swift` | Shared | line 306: applyRetention retires chunks and deletes expired capture rows |
 | `native/muesli-native/sources/muesli-core/visual-memory-store.swift` | Shared | line 736: VisualMemoryRetentionPolicy holds the screenshot days, the history days and the byte budget |
 | `native/muesli-native/sources/muesli-native-app/time-turner-recap-store.swift` | Shared | line 620: TimeTurnerRetention runs the store pass and then clears derived rows |
-| `native/muesli-native/sources/muesli-native-app/visual-memory-controller.swift` | Shared | line 625: maintainAmbientHistory schedules the pass at start, on a loop and on a policy change |
+| `native/muesli-native/sources/muesli-native-app/visual-memory-controller.swift` | Shared | line 627: maintainAmbientHistory schedules the pass at start, on a loop and on a policy change |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Handler | Exposes "Keep screenshots for" and "Keep searchable history for" with their choices |
 | `native/muesli-native/sources/muesli-native-app/time-turner-settings-view.swift` | Handler | Shows the two retention rows under "Storage & retention" |
 

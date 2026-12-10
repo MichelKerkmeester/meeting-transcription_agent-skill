@@ -37,7 +37,7 @@ The caller chooses a range with `--last` or with both `--from` and `--until`. `-
 |---|---|---|
 | `native/muesli-native/sources/muesli-cli/time-turner-command.swift` | Handler | line 206: TimeTurnerHistory declares the history subcommand, the range options and the history payload |
 | `native/muesli-native/sources/muesli-core/visual-memory-store.swift` | Shared | line 564: searchMoments reads observations in ascending order when chronological is set |
-| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 375: MuesliCLI declares the root command and registers `TimeTurnerCommand` in its subcommand list |
+| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 394: MuesliCLI declares the root command and registers `TimeTurnerCommand` in its subcommand list |
 
 ### Validation And Tests
 

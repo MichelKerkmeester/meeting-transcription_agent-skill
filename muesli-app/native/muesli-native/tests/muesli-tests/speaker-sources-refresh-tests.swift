@@ -12,10 +12,57 @@ private let syntheticTranscript = [
 ].joined(separator: "\n")
 
 // The excerpts an open sources list was last shown. The follow call applies
-// every read on the main actor, so the test reads them there too.
+// every read on the main actor, so the test reads them there too, and each
+// applied read resumes a waiting test. A wait therefore ends when the read
+// arrives, because a loaded machine can delay a read without reordering it.
 @MainActor
 private final class ShownSources {
-    var excerpts: [String: String] = [:]
+    /// A read arrives far sooner than this. The bound exists only so a wedged
+    /// follow call reports a failure instead of hanging the run.
+    private static let hangGuard: Duration = .seconds(60)
+
+    private struct Waiter {
+        let name: String
+        let sourceKey: String
+        let continuation: CheckedContinuation<Bool, Never>
+    }
+
+    private(set) var excerpts: [String: String] = [:]
+    private var waiters: [Int: Waiter] = [:]
+    private var nextWaiterID = 0
+
+    func apply(_ next: [String: String]) {
+        excerpts = next
+        let met = waiters.filter { shows($0.value.name, sourceKey: $0.value.sourceKey) }
+        for (id, waiter) in met {
+            waiters[id] = nil
+            waiter.continuation.resume(returning: true)
+        }
+    }
+
+    /// True when the applied read names `name` as the speaker of the cited line.
+    func shows(_ name: String, sourceKey: String) -> Bool {
+        excerpts[sourceKey]?.contains("\(name): synthetic line one") == true
+    }
+
+    /// Answers as soon as a read shows `name`, and answers at once when an
+    /// earlier read already did.
+    func waitUntilShown(_ name: String, sourceKey: String) async -> Bool {
+        if shows(name, sourceKey: sourceKey) { return true }
+        let id = nextWaiterID
+        nextWaiterID += 1
+        // Nothing suspends between this task and the registration below, and the
+        // main actor runs one at a time, so the guard cannot pass the wait by.
+        let guardTask = Task { @MainActor in
+            try? await Task.sleep(for: Self.hangGuard)
+            waiters.removeValue(forKey: id)?.continuation.resume(returning: false)
+        }
+        let shown = await withCheckedContinuation { continuation in
+            waiters[id] = Waiter(name: name, sourceKey: sourceKey, continuation: continuation)
+        }
+        guardTask.cancel()
+        return shown
+    }
 }
 
 @MainActor
@@ -125,25 +172,6 @@ struct SpeakerSourcesRefreshTests {
         )
     }
 
-    private func waitUntil(_ condition: @MainActor () -> Bool) async -> Bool {
-        let deadline = Date().addingTimeInterval(10)
-        while Date() < deadline {
-            if condition() { return true }
-            try? await Task.sleep(for: .milliseconds(20))
-        }
-        return condition()
-    }
-
-    private func waitForShownName(
-        _ name: String,
-        in shown: ShownSources,
-        sourceKey: String
-    ) async -> Bool {
-        await waitUntil {
-            shown.excerpts[sourceKey]?.contains("\(name): synthetic line one") == true
-        }
-    }
-
     @Test("an open sources list shows the new name after the speaker is reassigned")
     func showsNewNameAfterReassignment() async throws {
         let fixture = try makeFixture()
@@ -152,10 +180,10 @@ struct SpeakerSourcesRefreshTests {
         let shown = ShownSources()
         let task = Task { @MainActor in
             await SpeakerNameCitationText.followShownExcerpts(for: [citation], databaseURL: databaseURL) {
-                shown.excerpts = $0
+                shown.apply($0)
             }
         }
-        #expect(await waitForShownName("Person A", in: shown, sourceKey: citation.sourceKey))
+        #expect(await shown.waitUntilShown("Person A", sourceKey: citation.sourceKey))
 
         let personB = try makePerson(
             in: fixture.store,
@@ -171,7 +199,7 @@ struct SpeakerSourcesRefreshTests {
             personID: personB
         )
 
-        #expect(await waitForShownName("Person B", in: shown, sourceKey: citation.sourceKey))
+        #expect(await shown.waitUntilShown("Person B", sourceKey: citation.sourceKey))
 
         task.cancel()
         await task.value
@@ -185,10 +213,10 @@ struct SpeakerSourcesRefreshTests {
         let shown = ShownSources()
         let task = Task { @MainActor in
             await SpeakerNameCitationText.followShownExcerpts(for: [citation], databaseURL: databaseURL) {
-                shown.excerpts = $0
+                shown.apply($0)
             }
         }
-        #expect(await waitForShownName("Person A", in: shown, sourceKey: citation.sourceKey))
+        #expect(await shown.waitUntilShown("Person A", sourceKey: citation.sourceKey))
 
         let personB = try makePerson(
             in: fixture.store,
@@ -199,7 +227,7 @@ struct SpeakerSourcesRefreshTests {
         )
         try fixture.store.mergeMeetingPeople(targetID: personB, sourceID: fixture.personA)
 
-        #expect(await waitForShownName("Person B", in: shown, sourceKey: citation.sourceKey))
+        #expect(await shown.waitUntilShown("Person B", sourceKey: citation.sourceKey))
 
         task.cancel()
         await task.value
@@ -213,10 +241,10 @@ struct SpeakerSourcesRefreshTests {
         let shown = ShownSources()
         let task = Task { @MainActor in
             await SpeakerNameCitationText.followShownExcerpts(for: [citation], databaseURL: databaseURL) {
-                shown.excerpts = $0
+                shown.apply($0)
             }
         }
-        #expect(await waitForShownName("Person A", in: shown, sourceKey: citation.sourceKey))
+        #expect(await shown.waitUntilShown("Person A", sourceKey: citation.sourceKey))
 
         // A contact rename reaches the app as a participant change the controller posts.
         let controller = MuesliController(
@@ -231,7 +259,7 @@ struct SpeakerSourcesRefreshTests {
         )
         try await renamePerson("Person B", in: fixture, via: controller)
 
-        #expect(await waitForShownName("Person B", in: shown, sourceKey: citation.sourceKey))
+        #expect(await shown.waitUntilShown("Person B", sourceKey: citation.sourceKey))
 
         task.cancel()
         await task.value

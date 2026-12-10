@@ -14,6 +14,8 @@ public struct AIElementsTheme {
     public var heading: Font
     public var subheading: Font
     public var textFont: (CGFloat, Font.Weight) -> Font
+    /// Maps a design size to the host's zoomed size, for spacing and corner radii.
+    public var metric: (CGFloat) -> CGFloat
 
     public func font(size: CGFloat, weight: Font.Weight = .regular) -> Font {
         textFont(size, weight)
@@ -27,7 +29,8 @@ public struct AIElementsTheme {
         muted: Color = .secondary,
         textFont: @escaping (CGFloat, Font.Weight) -> Font = { .system(size: $0, weight: $1) },
         heading: Font = .title3.weight(.semibold),
-        subheading: Font = .headline
+        subheading: Font = .headline,
+        metric: @escaping (CGFloat) -> CGFloat = { $0 }
     ) {
         self.surface = surface
         self.border = border
@@ -37,6 +40,7 @@ public struct AIElementsTheme {
         self.textFont = textFont
         self.heading = heading
         self.subheading = subheading
+        self.metric = metric
     }
 }
 

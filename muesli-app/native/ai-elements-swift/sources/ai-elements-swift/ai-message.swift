@@ -26,9 +26,9 @@ public struct AIMessage<Content: View>: View {
                 HStack(alignment: .top, spacing: 0) {
                     Spacer(minLength: 24)
                     content
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(theme.surface, in: RoundedRectangle(cornerRadius: 14))
+                        .padding(.horizontal, theme.metric(14))
+                        .padding(.vertical, theme.metric(10))
+                        .background(theme.surface, in: RoundedRectangle(cornerRadius: theme.metric(14)))
                 }
             } else {
                 content.frame(maxWidth: .infinity, alignment: .leading)

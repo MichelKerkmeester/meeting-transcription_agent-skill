@@ -37,7 +37,7 @@ The picker shows the heading "Choose what to record" and the segmented control "
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/meeting-screen-source-picker.swift` | Handler | line 19: MeetingScreenSourcePicker lays out the source grid, the announcement toggle and the two buttons |
 | `native/muesli-native/sources/muesli-native-app/visual-memory-controller.swift` | Handler | line 261: requestRecording builds the sources and presents the sheet before any capture starts |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 8230: startMeetingScreenRecording checks the active meeting and starts the request |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 8224: startMeetingScreenRecording checks the active meeting and starts the request |
 | `native/muesli-native/sources/muesli-native-app/meeting-media-view.swift` | Handler | line 8: MeetingMediaView offers the "Record Screen…" button and the "Review permissions" action |
 
 ### Validation And Tests

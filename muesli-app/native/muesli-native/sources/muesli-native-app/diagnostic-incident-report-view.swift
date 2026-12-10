@@ -7,6 +7,7 @@ struct DiagnosticIncidentReportView: View {
     let incident: DiagnosticIncident
     let onOpenIssue: () -> Void
     let onDismiss: () -> Void
+    @Environment(\.zoomPresentingContentSize) private var presentingContentSize
 
     private var isManualReport: Bool {
         incident.kind == .manualReport
@@ -84,12 +85,14 @@ struct DiagnosticIncidentReportView: View {
         .background(MuesliTheme.backgroundBase)
     }
 
-    /// The sheet grows with the zoom as a window does, but stays inside the screen, so a laptop at
-    /// 200% still shows all of it. The base is in unzoomed points and is the size at actual size.
+    /// The sheet grows with the zoom as a window does, but stays inside the window that presents
+    /// it, falling back to the screen when there is none. The base is in unzoomed points and is the
+    /// size at actual size.
     private func sheetSize(_ width: CGFloat, _ height: CGFloat) -> CGSize {
-        MuesliZoomWindowSizing.contentSize(base: CGSize(width: width, height: height),
-                                           factor: MuesliTheme.zoom.factor,
-                                           visible: NSScreen.main?.visibleFrame.size)
+        MuesliZoomWindowSizing.sheetContentSize(base: CGSize(width: width, height: height),
+                                                factor: MuesliTheme.zoom.factor,
+                                                screen: NSScreen.main?.visibleFrame.size,
+                                                presenting: presentingContentSize)
     }
 
     @ViewBuilder

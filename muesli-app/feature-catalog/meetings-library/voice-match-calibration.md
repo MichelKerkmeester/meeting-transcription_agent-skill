@@ -35,7 +35,7 @@ The row whose threshold sits within a small tolerance of the current automatic n
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/people-view.swift` | Handler | line 273: calibrationSection draws the "Calibration" card, its notes and the rate grid |
+| `native/muesli-native/sources/muesli-native-app/people-view.swift` | Handler | line 274: calibrationSection draws the "Calibration" card, its notes and the rate grid |
 | `native/muesli-native/sources/muesli-native-app/people-view-model.swift` | Handler | line 416: loadCalibration replays the thresholds over every confirmed sample off the main actor and keeps only the summary |
 | `native/muesli-native/sources/muesli-native-app/people-view-model.swift` | Handler | line 106: calibrationSteps lists the thresholds the table replays |
 | `native/muesli-native/sources/muesli-core/speaker-threshold-calibration.swift` | Shared | line 79: leaveOneMeetingOut holds each meeting out in turn and counts the right, wrong and unnamed samples of every step |

@@ -472,6 +472,13 @@ struct TimelineVidshotRow: View {
     @State private var deleting = false
     @State private var deleteError: String?
 
+    /// The poster is drawn at a rem size, so the decode follows the window zoom and matches it.
+    private var posterPixelSize: CGSize {
+        let factor = MuesliTheme.zoom.factor
+        return CGSize(width: MuesliZoomWindowSizing.zoomedPixelBudget(480, factor: factor),
+                      height: MuesliZoomWindowSizing.zoomedPixelBudget(270, factor: factor))
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: MuesliTheme.spacing20) {
             Button(action: onSelect) {
@@ -620,9 +627,10 @@ struct TimelineVidshotRow: View {
             player?.pause(); player = nil
             if playingID == record.id { playingID = nil }
         }
-        .task(id: "\(record.id):\(revision)") {
+        .task(id: "\(record.id):\(revision):\(posterPixelSize.width)") {
             guard let store else { return }
             let id = record.id
+            let posterSize = posterPixelSize
             let result = await Task.detached(priority: .utility) { () -> (String, String, URL?, Data?) in
                 guard let manifest = try? store.manifest(id: id) else { return ("", "", nil, nil) }
                 let name = manifest.target.appName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -636,8 +644,9 @@ struct TimelineVidshotRow: View {
                 if let video {
                     let generator = AVAssetImageGenerator(asset: AVURLAsset(url: video))
                     generator.appliesPreferredTrackTransform = true
-                    // Decode size of the poster image in pixels, not a layout length, so it stays fixed.
-                    generator.maximumSize = CGSize(width: 480, height: 270)
+                    // The poster is drawn at a rem size, so it needs the pixels of the size it is
+                    // drawn rather than the pixels of the actual size layout.
+                    generator.maximumSize = posterSize
                     if let image = try? generator.copyCGImage(at: .zero, actualTime: nil),
                        let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) {
                         return (text, nameLabel, video, data)
@@ -952,7 +961,8 @@ private struct TimelineQuillRow: View {
         .aiElementsTheme(.init(surface: MuesliTheme.backgroundRaised, border: MuesliTheme.surfaceBorder,
             accent: MuesliTheme.accent, muted: MuesliTheme.textSecondary,
             textFont: { MuesliTheme.font(size: $0, weight: $1) },
-            heading: MuesliTheme.title3(), subheading: MuesliTheme.headline()))
+            heading: MuesliTheme.title3(), subheading: MuesliTheme.headline(),
+            metric: { rem($0) }))
         .overlay(alignment: .bottom) { Rectangle().fill(MuesliTheme.surfaceBorder).frame(height: 1) }
     }
 }

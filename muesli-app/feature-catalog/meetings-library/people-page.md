@@ -52,10 +52,10 @@ The "Speaker names" section holds the rows "Remember voices", "Name speakers aut
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/people-view.swift` | Handler | line 9: PeopleView builds the header, the three switch rows, the voice lists and the sections that lead to the rest of the page |
-| `native/muesli-native/sources/muesli-native-app/people-view.swift` | Handler | line 242: lastReviewRow draws "Undo last review" once a review finished and shows the caption of an undo that failed |
+| `native/muesli-native/sources/muesli-native-app/people-view.swift` | Handler | line 243: lastReviewRow draws "Undo last review" once a review finished and shows the caption of an undo that failed |
 | `native/muesli-native/sources/muesli-native-app/people-view-model.swift` | Shared | line 70: PeopleViewModel reads the people and the unnamed voices and holds the load, error and calibration state |
 | `native/muesli-native/sources/muesli-native-app/sidebar-order.swift` | Shared | line 11: SidebarOrder keeps the saved order that decides where "People" sits |
-| `native/muesli-native/sources/muesli-native-app/sidebar-view.swift` | Handler | line 552: sidebarItem draws the navigation row that opens a destination, with its drag source and its reorder menu |
+| `native/muesli-native/sources/muesli-native-app/sidebar-view.swift` | Handler | line 606: sidebarItem draws the navigation row that opens a destination, with its drag source and its reorder menu |
 | `native/muesli-native/sources/muesli-native-app/dashboard-root-view.swift` | Handler | Routes the "People" destination to `PeopleView` |
 | `native/muesli-native/sources/muesli-native-app/person-voice-detail-view.swift` | Handler | line 251: ForgetAllVoicesButton holds the "Forget all voices" control and its confirmation |
 

@@ -37,7 +37,7 @@ The caller can pass `--query` with a word or phrase, `--from` and `--until` boun
 |---|---|---|
 | `native/muesli-native/sources/muesli-cli/time-turner-command.swift` | Handler | line 92: TimeTurnerSearch declares the search subcommand and its options and prints capture payloads |
 | `native/muesli-native/sources/muesli-core/visual-memory-store.swift` | Shared | line 564: searchMoments queries captures by text, time range, app and cursor |
-| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 375: MuesliCLI declares the root command and registers `TimeTurnerCommand` in its subcommand list |
+| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 394: MuesliCLI declares the root command and registers `TimeTurnerCommand` in its subcommand list |
 
 ### Validation And Tests
 

@@ -9,6 +9,7 @@ struct TranscriptCleanupPromptsManagerView: View {
     let appState: AppState
     let controller: MuesliController
     let onClose: () -> Void
+    @Environment(\.zoomPresentingContentSize) private var presentingContentSize
 
     @State private var isCreatingPrompt = false
     @State private var editingPromptID: String?
@@ -89,12 +90,13 @@ struct TranscriptCleanupPromptsManagerView: View {
         }
     }
 
-    /// The sheet's minimum grows with the zoom as a window's does, but stays inside the screen,
-    /// so a laptop at 200% still shows the whole sheet. The base is in unzoomed points.
+    /// The sheet's minimum grows with the zoom as a window's does, but stays inside the window that
+    /// presents it, falling back to the screen when there is none. The base is in unzoomed points.
     private var sheetMinimum: CGSize {
-        MuesliZoomWindowSizing.contentSize(base: CGSize(width: 760, height: 560),
-                                           factor: MuesliTheme.zoom.factor,
-                                           visible: NSScreen.main?.visibleFrame.size)
+        MuesliZoomWindowSizing.sheetContentSize(base: CGSize(width: 760, height: 560),
+                                                factor: MuesliTheme.zoom.factor,
+                                                screen: NSScreen.main?.visibleFrame.size,
+                                                presenting: presentingContentSize)
     }
 
     private var header: some View {

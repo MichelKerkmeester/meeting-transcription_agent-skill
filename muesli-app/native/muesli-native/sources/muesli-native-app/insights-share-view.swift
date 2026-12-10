@@ -25,6 +25,7 @@ struct InsightsShareSheet: View {
     var visible: CGSize? = NSScreen.main?.visibleFrame.size
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.zoomPresentingContentSize) private var presentingContentSize
     @State private var image: NSImage?
     @State private var confirmation: String?
     @State private var saveErrorMessage: String?
@@ -133,13 +134,15 @@ struct InsightsShareSheet: View {
         }
     }
 
-    /// The sheet grows with the zoom as a window does, but stays inside the screen, so a laptop at
-    /// 200% still shows all of it. The base is in unzoomed points and is the size at actual size.
+    /// The sheet grows with the zoom as a window does, but stays inside the window that presents
+    /// it, falling back to the screen when there is none. The base is in unzoomed points and is the
+    /// size at actual size.
     /// The share card inside keeps its fixed size at every zoom.
     private func sheetSize(_ width: CGFloat, _ height: CGFloat) -> CGSize {
-        MuesliZoomWindowSizing.contentSize(base: CGSize(width: width, height: height),
-                                           factor: MuesliTheme.zoom.factor,
-                                           visible: visible)
+        MuesliZoomWindowSizing.sheetContentSize(base: CGSize(width: width, height: height),
+                                                factor: MuesliTheme.zoom.factor,
+                                                screen: visible,
+                                                presenting: presentingContentSize)
     }
 
     /// The sheet's height follows the preview, which follows the sheet's width, so a clamped

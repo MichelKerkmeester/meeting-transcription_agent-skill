@@ -39,7 +39,7 @@ A user reads the labels in the transcript of a meeting. The labels come from the
 | `native/muesli-native/sources/muesli-native-app/transcript-formatter.swift` | Shared | line 10: TranscriptFormatter turns diarizer IDs into the labels written on each transcript line |
 | `native/muesli-native/sources/muesli-native-app/transcript-reconciler.swift` | Shared | line 19: TranscriptReconciler keeps microphone turns apart when the local speaker changes |
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 2462: TranscriptChatMessage splits each stored line into the speaker and the text the meeting screen shows |
-| `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Handler | line 565: MeetingSpeakerLabelMenu shows the name assigned to a label and offers the "Who is this…" menu |
+| `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Handler | line 745: MeetingSpeakerLabelMenu shows the name assigned to a label and offers the "Who is this…" menu |
 | `native/muesli-native/sources/muesli-native-app/audio-file-import-controller.swift` | Handler | Passes the conservative attribution mode when it builds the transcript of an imported file |
 
 ### Validation And Tests

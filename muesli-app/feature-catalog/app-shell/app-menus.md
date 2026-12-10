@@ -36,7 +36,7 @@ The View menu opens the "Dictations" tab with Command-1 and the "Meetings" tab w
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/app-delegate.swift` | Handler | line 234: standardMenus declares the menu tree with its titles and key equivalents |
+| `native/muesli-native/sources/muesli-native-app/app-delegate.swift` | Handler | line 231: standardMenus declares the menu tree with its titles and key equivalents |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | Runs what the menu commands ask for: opens Settings, the dashboard tabs and the search field, starts the latest feature tour, checks for updates and stops or discards a meeting |
 
 ### Validation And Tests

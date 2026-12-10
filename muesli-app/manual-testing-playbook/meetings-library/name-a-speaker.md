@@ -44,6 +44,12 @@ Preconditions:
 7. Read the label on that line.
 8. Click the label again.
 9. Click **Clear name**.
+10. Click the **Speaker 1** label again, then **Who is this…**, and type `Quillan Voss` in **Search people**.
+11. Read the list, then press Return.
+12. Read the label on that line.
+13. Click the label, then **Clear name**.
+14. Click the label, then **Who is this…**, and type `captain teasel`.
+15. Read the list, then click **Cancel**.
 
 ### Expected Signals
 
@@ -55,6 +61,12 @@ Preconditions:
 - Step 7: the line still holds the words of the fixture script and no name inside them.
 - Step 8: the menu holds **Who is this…**, then a separator, then **Not Captain Teasel** and **Clear name**.
 - Step 9: the label reads **Speaker 1** again and the words stay.
+- Step 10: once the list has been read, a single highlighted row `Add "Quillan Voss"` stands where the line "No one matches that search." would be, and the popover keeps its height.
+- Step 11: the popover closes.
+- Step 12: the label reads `Quillan Voss`, and the **People** popover of the meeting header lists that name.
+- Step 13: the label reads **Speaker 1** again.
+- Step 14: the list shows `Captain Teasel` and no `Add` row, because that name exists.
+- Step 15: the popover closes and the label is unchanged.
 
 ### Evidence
 
@@ -62,8 +74,8 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the label takes `Captain Teasel` from **Who is this…** and reads **Speaker 1** again after **Clear name**, with the words of the line unchanged.
-- FAIL when the label carries no menu, the search lists nobody, the label keeps the name after **Clear name** or the words of the line change.
+- PASS when the label takes `Captain Teasel` from **Who is this…** and reads **Speaker 1** again after **Clear name**, with the words of the line unchanged, and when the `Add "Quillan Voss"` row names the label after a new person and is absent for a name that exists.
+- FAIL when the label carries no menu, the search lists nobody, the label keeps the name after **Clear name**, the words of the line change, the `Add` row shows for an existing name or for text such as `Speaker 2`, or the row closes the popover without naming the label.
 
 ### Failure Triage
 
@@ -72,6 +84,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 3. If the picker lists nobody, click **Add people** in the meeting header and check the **People** popover for both fixture names.
 4. If the label already reads a name with a waveform whose help reads **Named from a stored voice**, a stored voice applied it. Check that **Remember voices** is **On**, that the label holds enough speech and that the person holds a sample on **People**. Then click **Clear name** and run the steps again.
 5. If **That change could not be saved.** shows above the transcript, the write failed and the label keeps the name the store has.
+6. If the `Add` row does not show for `Quillan Voss`, wait a second for the list to finish reading, then check that no person of that name exists. If the row shows **Someone already has that name.** after a click, a person of that name was added in the meantime and the popover stays open.
 
 ---
 
@@ -79,7 +92,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no meeting transcription model is downloaded or the imported meeting carries no numbered speaker label.
-- Undo: on each transcript line that holds a name, click the label, then **Clear name**, which also stops the stored voice of that label from naming the person. Delete the fixture meeting with the button whose help text reads **More actions**, then **Delete Meeting**, then **Delete**, which takes the meeting's stored voices with it. Set **Remember voices** back to your value.
+- Undo: on each transcript line that holds a name, click the label, then **Clear name**, which also stops the stored voice of that label from naming the person. Remove `Quillan Voss` from the people of the meeting with the person control in the meeting header. Delete the fixture meeting with the button whose help text reads **More actions**, then **Delete Meeting**, then **Delete**, which takes the meeting's stored voices with it. Set **Remember voices** back to your value.
 
 ---
 
