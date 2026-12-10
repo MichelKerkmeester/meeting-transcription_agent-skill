@@ -6740,7 +6740,11 @@ public final class MuesliController: NSObject {
     }
 
     func showMeetingChatIndex() {
+        // The sidebar row and the chat's own back button land here. Neither is a request for the
+        // chat, so the operator's choice of Chat or Terminal stays.
+        let mode = appState.chatPageMode
         showMeetingChat()
+        appState.chatPageMode = mode
         meetingChatCoordinator.showIndex()
     }
 
@@ -6751,7 +6755,8 @@ public final class MuesliController: NSObject {
         if meetingID != nil {
             guard !meetingChatCoordinator.isBusy, !meetingChatCoordinator.isUpdatingChat else { return nil }
         }
-        appState.searchQuery = ""; appState.selectedTab = .meetingChat; appState.meetingChatDocumentTarget = nil
+        // Callers of this entry want a conversation, so the page must not open on the terminal.
+        appState.searchQuery = ""; appState.selectedTab = .meetingChat; appState.chatPageMode = .chat; appState.meetingChatDocumentTarget = nil
         if let id = meetingID {
             let coordinator = meetingChatCoordinator
             // Resume the latest conversation started from this meeting. Broader

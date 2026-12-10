@@ -44,7 +44,7 @@ The Time Turner menu offers an item that starts with "Exclude" and names the fro
 | `native/muesli-native/sources/muesli-native-app/status-bar-controller.swift` | Handler | line 581: excludeTimeTurnerApp adds the frontmost app bundle to the exclusion list |
 | `native/muesli-native/sources/muesli-native-app/visual-memory-controller.swift` | Handler | parses `timeTurnerExcludedApps` and skips a matching frontmost app |
 | `native/muesli-native/sources/muesli-native-app/time-turner-settings-view.swift` | Handler | line 148: saveExclusions writes the edited exclusion list |
-| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2486: timeTurnerExcludedApps stores the comma separated bundle identifiers |
+| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2489: timeTurnerExcludedApps stores the comma separated bundle identifiers |
 
 ### Validation And Tests
 

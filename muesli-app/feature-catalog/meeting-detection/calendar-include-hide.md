@@ -35,7 +35,7 @@ When every calendar is hidden, the upcoming list can be empty. The settings list
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2448: disabledCalendarIDs stores hidden calendar IDs in the app config |
+| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2451: disabledCalendarIDs stores hidden calendar IDs in the app config |
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | `calendarSourcesControl` draws the calendar buttons and sends each change |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Handler | Defines a per-calendar setting with "Included" and "Hidden" choices |
 | `native/muesli-native/sources/muesli-native-app/calendar-monitor.swift` | Shared | `upcomingEvents` filters events from hidden calendars |

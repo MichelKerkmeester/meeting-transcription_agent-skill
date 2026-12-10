@@ -36,7 +36,7 @@ If the clipboard write fails or another app takes the clipboard before dispatch,
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/paste-controller.swift` | Shared | line 9: PasteController stages the text, dispatches the paste chord and restores the clipboard |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 14544: completeDictationPaste calls the paste and saves or warns after the clipboard settles |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 14549: completeDictationPaste calls the paste and saves or warns after the clipboard settles |
 | `native/muesli-native/sources/muesli-native-app/paste-shortcut.swift` | Shared | Defines PasteShortcut and resolves the automatic Command-V chord for the current layout |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Handler | Defines the `paste_shortcut` menu with the label "Paste shortcut" |
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | Shows the "Paste shortcut" row in the "Advanced" section of the "Dictations" screen |

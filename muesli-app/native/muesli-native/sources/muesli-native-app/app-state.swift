@@ -397,6 +397,8 @@ final class AppState {
     }
 
     var selectedTab: DashboardTab = .timeline
+    // The face of the Chat page the operator left, so a trip to another page and back finds it again.
+    var chatPageMode: ChatPageMode = .chat
     var selectedVidshotID: String?
     var vidshotDetailReturnsToTimeline = false
     var meetingSourceReturnsToTimeTurner = false

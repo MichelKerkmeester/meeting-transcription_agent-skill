@@ -198,6 +198,9 @@ readonly TEST_FILTERS=(
   SpeakerNameExportTests
   SpeakerNameCLITests
   SpeakerBackfillServiceTests
+  AgentTerminalLaunchPlanTests
+  AgentTerminalFolderPreparerTests
+  ChatPageModeTests
   SpeakerNameSurfaceTests
   PeopleViewModelTests
   PeopleSidebarOrderTests
@@ -631,6 +634,10 @@ cmd_build() {
   echo "== build: release, signed locally, to ${STAGE_DIR}"
   # Local signing keeps a stable identity, so macOS permission grants survive rebuilds.
   # The xcodebuild path needs xcodegen and full Xcode. It is the only path that makes Metadata.appintents, which the Shortcuts app needs to find the actions.
+  # SwiftTerm, the terminal of the Agent terminal, ships a build tool plugin that reads git state and writes
+  # two generated Swift files. xcodebuild stops at a package plugin it was not told to trust, so this build trusts
+  # the plugins of its packages. SwiftPM builds and the gate run that plugin without asking.
+  MUESLI_TRUST_PACKAGE_PLUGINS=1 \
   MUESLI_INSTALL_DIR="${STAGE_DIR}" \
   MUESLI_USE_XCODE_BUILD=1 \
   MUESLI_XCODEBUILD_DERIVED_DATA="${CACHE}/xcodebuild/release" \

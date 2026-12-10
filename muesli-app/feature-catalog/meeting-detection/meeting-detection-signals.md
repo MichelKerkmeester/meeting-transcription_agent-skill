@@ -39,7 +39,7 @@ One pass builds a `MeetingSignalSnapshot` from the microphone flag, the camera f
 | `native/muesli-native/sources/muesli-native-app/meeting-monitor.swift` | Shared | line 12: MeetingMonitor owns the sensors and runs the evaluation passes |
 | `native/muesli-native/sources/muesli-native-app/meeting-candidate-resolver.swift` | Shared | line 276: MeetingCandidateResolver turns a signal snapshot into one candidate |
 | `native/muesli-native/sources/muesli-native-app/meeting-prompt-state-machine.swift` | Shared | line 41: MeetingPromptStateMachine decides when the card may appear |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 11513: presentMeetingDetection shows the detection for a candidate |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 11518: presentMeetingDetection shows the detection for a candidate |
 
 ### Validation And Tests
 

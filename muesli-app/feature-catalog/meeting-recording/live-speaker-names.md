@@ -51,7 +51,7 @@ Live names also need the diarizer. Without a loaded diarizer no line gets a name
 | `native/muesli-native/sources/muesli-native-app/live-transcript-view.swift` | Handler | line 427: LiveProvisionalSpeakerNames keys a name to the transcript line the live bubble reads |
 | `native/muesli-native/sources/muesli-native-app/transcription-runtime.swift` | Shared | line 1708: embedSpeakerAudio embeds one chunk as a single voice through the diarizer |
 | `native/muesli-native/sources/muesli-native-app/meeting-session.swift` | Handler | line 461: begin starts live naming with the meeting, and the stop path calls finish |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 9108: onProvisionalSpeaker records the name for the running session |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 9113: onProvisionalSpeaker records the name for the running session |
 
 ### Validation And Tests
 

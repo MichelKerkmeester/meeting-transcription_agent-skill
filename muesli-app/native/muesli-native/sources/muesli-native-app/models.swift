@@ -2423,6 +2423,9 @@ struct AppConfig: Codable, Equatable {
     var customMeetingTemplates: [CustomMeetingTemplate] = []
     var meetingSummaryOutputLanguage: String = ""
     var meetingSummaryMaxTranscriptCharacters: Int = 0
+    // Folders of the Agent terminal. Both stay empty until the operator chooses them.
+    var agentTerminalFolder: String = ""
+    var agentTerminalSkillFolder: String = ""
     var customWords: [CustomWord] = [
         CustomWord(word: "muesli", replacement: "muesli"),
     ]
@@ -2635,6 +2638,8 @@ struct AppConfig: Codable, Equatable {
         case customMeetingTemplates = "custom_meeting_templates"
         case meetingSummaryOutputLanguage = "meeting_summary_output_language"
         case meetingSummaryMaxTranscriptCharacters = "meeting_summary_max_transcript_characters"
+        case agentTerminalFolder = "agent_terminal_folder"
+        case agentTerminalSkillFolder = "agent_terminal_skill_folder"
         case customWords = "custom_words"
         case dictionarySuggestions = "dictionary_suggestions"
         case dismissedDictionarySuggestionKeys = "dismissed_dictionary_suggestion_keys"
@@ -2931,6 +2936,8 @@ struct AppConfig: Codable, Equatable {
         customMeetingTemplates = (try? c.decode([CustomMeetingTemplate].self, forKey: .customMeetingTemplates)) ?? defaults.customMeetingTemplates
         meetingSummaryOutputLanguage = (try? c.decode(String.self, forKey: .meetingSummaryOutputLanguage)) ?? defaults.meetingSummaryOutputLanguage
         meetingSummaryMaxTranscriptCharacters = (try? c.decode(Int.self, forKey: .meetingSummaryMaxTranscriptCharacters)) ?? defaults.meetingSummaryMaxTranscriptCharacters
+        agentTerminalFolder = (try? c.decode(String.self, forKey: .agentTerminalFolder)) ?? defaults.agentTerminalFolder
+        agentTerminalSkillFolder = (try? c.decode(String.self, forKey: .agentTerminalSkillFolder)) ?? defaults.agentTerminalSkillFolder
         customWords = (try? c.decode([CustomWord].self, forKey: .customWords)) ?? defaults.customWords
         dictionarySuggestions = (try? c.decode([DictionarySuggestion].self, forKey: .dictionarySuggestions)) ?? defaults.dictionarySuggestions
         dismissedDictionarySuggestionKeys = (try? c.decode([String].self, forKey: .dismissedDictionarySuggestionKeys)) ?? defaults.dismissedDictionarySuggestionKeys

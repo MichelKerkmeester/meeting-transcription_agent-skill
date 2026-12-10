@@ -35,7 +35,7 @@ The setting covers the ChatGPT and OpenAI cleanup sources. The Anthropic cleanup
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2459: transcriptCleanupReasoningEffort stores the chosen level on the app config |
+| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2462: transcriptCleanupReasoningEffort stores the chosen level on the app config |
 | `native/muesli-native/sources/muesli-native-app/transcript-cleanup-client.swift` | Shared | line 173: generate forwards the level to the hosted cleanup request |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | Declares the `cleanup_thinking` setting over the levels the model accepts |
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 1454: hostedCleanupSettings draws the "Thinking" row for the ChatGPT and OpenAI sources |

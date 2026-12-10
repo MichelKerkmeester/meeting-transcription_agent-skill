@@ -297,8 +297,7 @@ struct DashboardRootView: View {
             case .meetings:
                 MeetingsView(appState: appState, controller: controller)
             case .meetingChat:
-                MeetingChatView(appState: appState, controller: controller, coordinator: controller.meetingChatCoordinator)
-                    .id(appState.privateMode)
+                ChatTerminalPage(appState: appState, controller: controller)
             case .people:
                 PeopleView(appState: appState, controller: controller)
             case .dictionary:

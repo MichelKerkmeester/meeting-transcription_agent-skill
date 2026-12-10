@@ -41,11 +41,19 @@ native/MuesliNative/Tests/MuesliTests/MuesliCLITests.swift
 native/MuesliNative/Tests/MuesliTests/StreamingVadControllerTests.swift
 only-new native/muesli-native/sources/muesli-core/custom-meeting-template-codec.swift
 only-new native/muesli-native/sources/muesli-core/custom-word-metadata.swift
+only-new native/muesli-native/sources/muesli-native-app/agent-terminal-folder-preparer.swift
+only-new native/muesli-native/sources/muesli-native-app/agent-terminal-launch-plan.swift
+only-new native/muesli-native/sources/muesli-native-app/agent-terminal-screen.swift
+only-new native/muesli-native/sources/muesli-native-app/agent-terminal-view.swift
+only-new native/muesli-native/sources/muesli-native-app/chat-terminal-page.swift
 only-new native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift
 only-new native/muesli-native/sources/muesli-native-app/dictionary-browser.swift
 only-new native/muesli-native/sources/muesli-native-app/meeting-template-file-operations.swift
 only-new native/muesli-native/sources/muesli-native-app/meeting-vocabulary.swift
 only-new native/muesli-native/sources/muesli-native-app/system-diarization-failure-log.swift
+only-new native/muesli-native/tests/muesli-tests/agent-terminal-folder-preparer-tests.swift
+only-new native/muesli-native/tests/muesli-tests/agent-terminal-launch-plan-tests.swift
+only-new native/muesli-native/tests/muesli-tests/chat-page-mode-tests.swift
 only-new native/muesli-native/tests/muesli-tests/custom-meeting-template-codec-tests.swift
 only-new native/muesli-native/tests/muesli-tests/custom-word-corpus-tests.swift
 only-new native/muesli-native/tests/muesli-tests/custom-word-metadata-tests.swift

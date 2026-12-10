@@ -37,7 +37,7 @@ After the removal the filter collapses repeated spaces, trims the ends and capit
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/filler-word-filter.swift` | Shared | line 9: FillerWordFilter holds the filler lists and rewrites the text |
 | `native/muesli-native/sources/muesli-native-app/transcription-runtime.swift` | Handler | line 1748: removeFillers applies the filter to a dictation or meeting transcript and keeps the segments |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 14469: finishNemotronStreamingStop filters the final text of a streamed dictation |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 14474: finishNemotronStreamingStop filters the final text of a streamed dictation |
 
 ### Validation And Tests
 

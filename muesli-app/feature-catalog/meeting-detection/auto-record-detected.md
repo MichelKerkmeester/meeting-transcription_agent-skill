@@ -35,7 +35,7 @@ If the start fails, the controller refreshes the meeting monitor and falls throu
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 11483: autoRecordDetectedMeetingIfEnabled decides and starts the automatic recording |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 11488: autoRecordDetectedMeetingIfEnabled decides and starts the automatic recording |
 | `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | `autoRecordDetectedMeetingPlatforms` stores the platform list under `auto_record_detected_meeting_platforms` |
 | `native/muesli-native/sources/muesli-native-app/meeting-candidate-resolver.swift` | Shared | `MeetingCandidate` holds the platform, app name and `suppressionID` used by the guard |
 | `native/muesli-native/sources/muesli-native-app/meeting-auto-stop-policy.swift` | Shared | `MeetingAutoStopSource` carries the detected candidate into the recording |
