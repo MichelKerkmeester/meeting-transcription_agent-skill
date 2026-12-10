@@ -384,14 +384,18 @@ struct MuesliCLI: AsyncParsableCommand {
         // the app's LSEnvironment Info.plist entry does not apply.
         setenv("MLX_ENABLE_TF32", "0", 1)
         // ArgumentParser's async extension driver uses its own error exit.
-        // Route Vidshot explicitly so parser and runtime errors share our envelope.
-        if CommandLine.arguments.dropFirst().first == "captures" {
+        // Route Vidshot and dictionary explicitly so parser and runtime errors share our envelope.
+        let group = CommandLine.arguments.dropFirst().first
+        if group == "captures" || group == "dictionary" {
             do {
                 var command = try parseAsRoot()
                 if var asyncCommand = command as? AsyncParsableCommand { try await asyncCommand.run() }
                 else { try command.run() }
             } catch {
-                if Self.exitCode(for: error).rawValue == 0 { CapturesCommand.exit(withError: error) }
+                if Self.exitCode(for: error).rawValue == 0 {
+                    if group == "dictionary" { DictionaryCommand.exit(withError: error) }
+                    CapturesCommand.exit(withError: error)
+                }
                 exit(withError: error)
             }
             return
@@ -408,6 +412,15 @@ struct MuesliCLI: AsyncParsableCommand {
            Self.exitCode(for: error).rawValue != 0 {
             let error = CapturesCommand.inputError(error)
             emitFailure(command: failure.command, error: error.errorBody, dbPath: failure.context.databaseURL)
+            Foundation.exit(error.exitCode)
+        }
+
+        // A dictionary call the parser refuses is invalid input, as the command's own refusals are,
+        // so a caller reads one documented code for a bad call instead of the parser's usage exit.
+        if CommandLine.arguments.dropFirst().first == "dictionary", !(error is CLIError),
+           Self.exitCode(for: error).rawValue == ExitCode.validationFailure.rawValue {
+            let error = CLIError.invalidInput(Self.message(for: error), fix: "Run `muesli-cli spec` for valid usage.")
+            emitFailure(command: CommandLine.arguments.joined(separator: " "), error: error.errorBody, dbPath: nil)
             Foundation.exit(error.exitCode)
         }
 

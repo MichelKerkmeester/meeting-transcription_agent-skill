@@ -28,7 +28,7 @@ Preconditions:
 
 - Feature ID: MUE-259
 - Feature Name: Remove dictionary words
-- Scenario Objective: The dry run predicts the removal of `Zentrabox` and `Plinthwick` and writes nothing, the write leaves `Caivex` alone with `verified` set to `true` and a dated backup, the open lane app drops both rows, the unknown word fails with `not_found` and an add brings both words back.
+- Scenario Objective: The dry run predicts the removal of `Zentrabox` and `Plinthwick` and writes nothing, the write leaves `Caivex` alone with `verified` set to `true` and a dated backup, the open lane app drops both rows, the unknown word fails with `not_found` and exit status 3, a call without a word fails with `invalid_input` and exit status 4, and an add brings both words back.
 - Exact Prompt: `I want to remove words from my muesli dictionary from the command line and know I can get them back.`
 
 ### Exact Command Sequence
@@ -41,10 +41,11 @@ Preconditions:
 6. Run `muesli-cli dictionary remove <id> plinthwick --support-dir "$S"` and note `backupPath`.
 7. Look at the **Dictionary** page of the lane app without clicking anything.
 8. Run `muesli-cli dictionary remove Quillmere --dry-run --support-dir "$S"`.
-9. Run `muesli-cli dictionary add Plinthwick Zentrabox --tag lantern --dry-run --support-dir "$S"`.
-10. Run `muesli-cli dictionary add Plinthwick Zentrabox --tag lantern --support-dir "$S"`.
-11. Run `muesli-cli dictionary remove Caivex Plinthwick Zentrabox --dry-run --support-dir "$S"`.
-12. Run `muesli-cli dictionary remove Caivex Plinthwick Zentrabox --support-dir "$S"`.
+9. Run `muesli-cli dictionary remove --dry-run --support-dir "$S"`.
+10. Run `muesli-cli dictionary add Plinthwick Zentrabox --tag lantern --dry-run --support-dir "$S"`.
+11. Run `muesli-cli dictionary add Plinthwick Zentrabox --tag lantern --support-dir "$S"`.
+12. Run `muesli-cli dictionary remove Caivex Plinthwick Zentrabox --dry-run --support-dir "$S"`.
+13. Run `muesli-cli dictionary remove Caivex Plinthwick Zentrabox --support-dir "$S"`.
 
 ### Expected Signals
 
@@ -54,11 +55,12 @@ Preconditions:
 - Step 5: exit status 0 and `word.id` is the id from step 3, so the dry run removed nothing.
 - Step 6: exit status 0, `written` is `true`, `verified` is `true`, `noticePosted` is `true`, `retried` is `false` and `backupPath` names a `config-backup-<yyyy-MM-dd-HHmmss>.json` file in the lane folder.
 - Step 7: within a few seconds and without a restart, the list shows a `Caivex` row and no `Plinthwick` or `Zentrabox` row.
-- Step 8: exit status 3, `error.code` is `not_found` and nothing was written.
-- Step 9: exit status 0, `dryRun` is `true` and `added` lists `Plinthwick` and `Zentrabox`.
-- Step 10: exit status 0, `written` is `true` and `verified` is `true`. `Zentrabox` has a new id, not the one from step 3, because an add makes a new word. The lane app shows both rows again.
-- Step 11: exit status 0, `dryRun` is `true` and `removed` lists the three words.
-- Step 12: exit status 0, `written` is `true` and `verified` is `true`.
+- Step 8: exit status 3, `error.code` is `not_found`, `error.fix` names `muesli-cli dictionary list` to see every word with its id, and nothing was written.
+- Step 9: exit status 4, `error.code` is `invalid_input` and nothing was written.
+- Step 10: exit status 0, `dryRun` is `true` and `added` lists `Plinthwick` and `Zentrabox`.
+- Step 11: exit status 0, `written` is `true` and `verified` is `true`. `Zentrabox` has a new id, not the one from step 3, because an add makes a new word. The lane app shows both rows again.
+- Step 12: exit status 0, `dryRun` is `true` and `removed` lists the three words.
+- Step 13: exit status 0, `written` is `true` and `verified` is `true`.
 
 ### Evidence
 
@@ -66,14 +68,15 @@ The verdict and one line of reason. Copy no transcript, note text, name or key, 
 
 ### Pass/Fail Criteria
 
-- PASS when the dry run changes nothing, the write removes both words by id and by text with a dated backup, the lane app drops both rows without a reload, the unknown word is refused and the add brings both words back.
-- FAIL when the dry run writes or makes a backup, a word other than the two is removed, the lane app keeps a removed row until you reopen it, or the unknown word is accepted.
+- PASS when the dry run changes nothing, the write removes both words by id and by text with a dated backup, the lane app drops both rows without a reload, the unknown word is refused with status 3, the call without a word with status 4, and the add brings both words back.
+- FAIL when the dry run writes or makes a backup, a word other than the two is removed, the lane app keeps a removed row until you reopen it, the unknown word or the call without a word is accepted, or either exits with a status other than the one above.
 
 ### Failure Triage
 
 1. Run step 1 again. If `supportDirectory` does not end with the lane name, `S` points at the wrong folder: set it again before any other step.
 2. When step 3 is refused because a word is already in the dictionary, an earlier run left it in the lane. Remove it with `muesli-cli dictionary remove <word> --support-dir "$S"` after its dry run, then start again.
 3. When step 6 exits with status 7 and `error.code` reads `config_changed`, the lane's settings changed between the read and the write and nothing was written. Run step 6 again.
+4. When step 8 or step 9 exits with status 1 or 64, the installed tool predates the exit routing of the dictionary commands. Check that the installed lane is a current build.
 
 ---
 

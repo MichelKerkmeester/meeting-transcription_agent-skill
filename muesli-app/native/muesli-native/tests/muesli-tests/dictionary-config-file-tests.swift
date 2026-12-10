@@ -42,6 +42,10 @@ struct DictionaryConfigFileTests {
       ]
     """
 
+    /// A key the fixture places after custom_words, so a writer that truncates or
+    /// rewrites the bytes behind the dictionary loses this exact line.
+    private static let tailSentinelLine = "  \"tail_sentinel\" : \"SENTINEL-AFTER-DICTIONARY-0002\",\n"
+
     /// Other keys hold values a JSON round trip would rewrite: a trailing zero, an
     /// exponent, an escaped slash and an escaped letter. Only a write that leaves
     /// their bytes alone keeps them as they are.
@@ -55,7 +59,7 @@ struct DictionaryConfigFileTests {
           "auto_record" : true,
 
         """
-        let tail = """
+        let tail = Self.tailSentinelLine + """
           "nested" : {
             "list" : [1, 2.50, 1.0e2, false, null],
             "path" : "a\\/b",
@@ -89,12 +93,33 @@ struct DictionaryConfigFileTests {
         return NSDictionary(dictionary: object.filter { $0.key != DictionaryConfigFile.key })
     }
 
-    private func expectedStamp(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = .current
-        formatter.dateFormat = "yyyy-MM-dd-HHmmss"
-        return formatter.string(from: date)
+    /// The backup name carries the local wall clock time by design, the time the
+    /// operator sees beside the folder, and the writer takes no zone a test could
+    /// set without changing the zone of the whole test process. So the expected
+    /// name is spelled out from the local calendar's components with no date
+    /// formatter: a changed format gives another name, and so does a stamp in UTC
+    /// on any host whose zone is not UTC.
+    private func expectedStamp(_ date: Date) throws -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        return String(
+            format: "%04d-%02d-%02d-%02d%02d%02d",
+            try #require(parts.year), try #require(parts.month), try #require(parts.day),
+            try #require(parts.hour), try #require(parts.minute), try #require(parts.second)
+        )
+    }
+
+    /// True only when the body throws the malformed result refusal, not any other error.
+    private func throwsMalformedResult(_ body: () throws -> Void) -> Bool {
+        do {
+            try body()
+            return false
+        } catch DictionaryConfigFileError.malformedResult {
+            return true
+        } catch {
+            return false
+        }
     }
 
     @Test("a write replaces only the dictionary, and every other byte of the file stays as it was")
@@ -111,7 +136,8 @@ struct DictionaryConfigFileTests {
         #expect(written.starts(with: world.prefix))
         #expect(written.suffix(world.suffix.count) == world.suffix)
         #expect(try otherKeys(written) == otherKeys(world.original))
-        #expect(String(decoding: written, as: UTF8.self).contains("SENTINEL-ANTHROPIC-0001"))
+        let afterDictionary = try #require(String(decoding: written, as: UTF8.self).components(separatedBy: "\"custom_words\"").last)
+        #expect(afterDictionary.contains(Self.tailSentinelLine))
         #expect(result.before == snapshot.words)
         #expect(result.after.map(\.word) == ["zentrabox", "Quellmark"])
         #expect(result.after[0] == snapshot.words[0])
@@ -142,9 +168,57 @@ struct DictionaryConfigFileTests {
 
         #expect(result.configURL == world.config)
         #expect(result.backupURL.deletingLastPathComponent().standardizedFileURL == world.root.standardizedFileURL)
-        #expect(result.backupURL.lastPathComponent == "config-backup-\(expectedStamp(now)).json")
+        let stamp = try expectedStamp(now)
+        #expect(result.backupURL.lastPathComponent == "config-backup-\(stamp).json")
         #expect(try Data(contentsOf: result.backupURL) == world.original)
         #expect(try world.files() == ["config.json", result.backupURL.lastPathComponent].sorted())
+    }
+
+    /// Checked from inside the swap hook, so a backup made only after the swap,
+    /// which a look at the folder afterwards cannot tell apart, is caught.
+    @Test("the backup holds the old bytes before the swap replaces config.json")
+    func backupExistsBeforeTheSwap() throws {
+        let world = try fixture()
+        defer { world.remove() }
+        let snapshot = try DictionaryConfigFile.read(world.config)
+        let now = Date(timeIntervalSince1970: 1_800_000_123)
+        let stamp = try expectedStamp(now)
+        let backupName = "config-backup-\(stamp).json"
+        var backupAtSwap: Data?
+        var configAtSwap: Data?
+
+        let result = try DictionaryConfigFile.write(adding("Quellmark", to: snapshot.words), over: snapshot, now: now, beforeSwap: {
+            backupAtSwap = try? Data(contentsOf: world.root.appendingPathComponent(backupName))
+            configAtSwap = try? Data(contentsOf: world.config)
+        })
+
+        #expect(backupAtSwap == world.original)
+        #expect(configAtSwap == world.original)
+        #expect(result.backupURL.lastPathComponent == backupName)
+        #expect(result.verified)
+    }
+
+    /// The read and the read back decode only one of the two lists, so a write
+    /// that spliced one of them could still report itself verified.
+    @Test("a config.json holding custom_words twice is refused, unchanged and without a backup")
+    func duplicateKeyIsRefused() throws {
+        let world = try fixture()
+        defer { world.remove() }
+        let doubled = Data((String(decoding: world.prefix, as: UTF8.self)
+            + Self.storedWords + ",\n  \"custom_words\" : [ ]"
+            + String(decoding: world.suffix, as: UTF8.self)).utf8)
+        try doubled.write(to: world.config)
+        let snapshot = try DictionaryConfigFile.read(world.config)
+        let words = adding("Quellmark", to: snapshot.words)
+
+        #expect(throws: DictionaryConfigFileError.duplicateKey) {
+            try DictionaryConfigFile.render(words, over: snapshot)
+        }
+        #expect(throws: DictionaryConfigFileError.duplicateKey) {
+            try DictionaryConfigFile.write(words, over: snapshot)
+        }
+        #expect(try Data(contentsOf: world.config) == doubled)
+        #expect(try world.files() == ["config.json"])
     }
 
     @Test("two writes in the same second never overwrite a backup")
@@ -158,7 +232,8 @@ struct DictionaryConfigFileTests {
         let secondWrite = try DictionaryConfigFile.write(adding("Vortiplex", to: second.words), over: second, now: now)
 
         #expect(firstWrite.backupURL != secondWrite.backupURL)
-        #expect(secondWrite.backupURL.lastPathComponent == "config-backup-\(expectedStamp(now))-2.json")
+        let stamp = try expectedStamp(now)
+        #expect(secondWrite.backupURL.lastPathComponent == "config-backup-\(stamp)-2.json")
         #expect(try Data(contentsOf: firstWrite.backupURL) == world.original)
         #expect(try Data(contentsOf: secondWrite.backupURL) == second.bytes)
         #expect(try world.files().count == 3)
@@ -187,13 +262,13 @@ struct DictionaryConfigFileTests {
         let snapshot = try DictionaryConfigFile.read(world.config)
         let broken: [Data] = [Data("[{\"word\": 7}]".utf8), Data("[{".utf8), Data("{\"word\": \"x\"}".utf8)]
 
+        let changed = adding("Quellmark", to: snapshot.words)
+        #expect(changed != snapshot.words)
+
         for bytes in broken {
-            #expect(throws: DictionaryConfigFileError.self) {
-                try DictionaryConfigFile.write(snapshot.words, over: snapshot, encodingWith: { _ in bytes })
-            }
-            #expect(throws: DictionaryConfigFileError.self) {
-                try DictionaryConfigFile.render(snapshot.words, over: snapshot, encodingWith: { _ in bytes })
-            }
+            let label = String(decoding: bytes, as: UTF8.self)
+            #expect(throwsMalformedResult { _ = try DictionaryConfigFile.write(changed, over: snapshot, encodingWith: { _ in bytes }) }, "\(label)")
+            #expect(throwsMalformedResult { _ = try DictionaryConfigFile.render(changed, over: snapshot, encodingWith: { _ in bytes }) }, "\(label)")
         }
         #expect(try Data(contentsOf: world.config) == world.original)
         #expect(try world.files() == ["config.json"])
@@ -222,7 +297,13 @@ struct DictionaryConfigFileTests {
         #expect(reread.words == result.after)
         #expect(reread.words.map(\.word) == app.map(\.word) + ["Quellmark"])
         #expect(try otherKeys(written) == otherKeys(world.original))
-        #expect(written.starts(with: world.original.prefix(world.original.count - 3)))
+        // The dictionary goes in after the last value, so every original byte before that point and
+        // the closing bytes behind it stay as they were, with only the new member between them.
+        let insertAt = world.original.count - 3
+        #expect(written.starts(with: world.original.prefix(insertAt)))
+        #expect(written.suffix(3) == world.original.suffix(3))
+        #expect(String(decoding: world.original.suffix(3), as: UTF8.self) == "\n}\n")
+        #expect(written.count > world.original.count)
     }
 
     @Test("a stored dictionary that does not decode shows the default, flagged, and refuses every write")
@@ -273,6 +354,45 @@ struct DictionaryConfigFileTests {
         }
         #expect(try Data(contentsOf: world.config) == world.original)
         #expect(try world.files() == ["config.json"])
+    }
+
+    /// A hand edit or an older build can leave a threshold outside 70 to 95 in the file. A change
+    /// to other words must still write, and must not name a word it never touched.
+    @Test("a stored threshold outside 70 to 95 percent does not block a change to other words")
+    func storedThresholdOutsideRangeDoesNotBlockOtherWords() throws {
+        let world = try fixture(words: """
+        [
+            {
+              "id" : "00000000-0000-0000-0000-00000000000A",
+              "matching_threshold" : 0.5,
+              "replacement" : "Zentrabox",
+              "word" : "zentrabox"
+            },
+            {
+              "id" : "00000000-0000-0000-0000-00000000000B",
+              "matching_threshold" : 0.99,
+              "word" : "Varnholt"
+            },
+            {
+              "id" : "00000000-0000-0000-0000-00000000000C",
+              "matching_threshold" : 0.85,
+              "word" : "Okapi"
+            }
+          ]
+        """)
+        defer { world.remove() }
+        let snapshot = try DictionaryConfigFile.read(world.config)
+        let stored = snapshot.words
+
+        let added = try DictionaryConfigFile.render(adding("Quellmark", to: stored), over: snapshot)
+        #expect(added.after.map(\.word) == ["zentrabox", "Varnholt", "Okapi", "Quellmark"])
+        let removed = try DictionaryConfigFile.render(Array(stored.dropLast()), over: snapshot)
+        #expect(removed.after.map(\.word) == ["zentrabox", "Varnholt"])
+        var edited = stored
+        edited[2].replacement = "Okapi Inc"
+        let result = try DictionaryConfigFile.write(edited, over: snapshot)
+        #expect(result.verified)
+        #expect(result.after.map(\.matchingThreshold) == stored.map(\.matchingThreshold))
     }
 
     @Test("after the swap the file's dictionary is read back, so an overwrite right after it is seen")

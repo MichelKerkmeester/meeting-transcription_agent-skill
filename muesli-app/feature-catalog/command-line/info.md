@@ -35,7 +35,7 @@ A caller runs it before a read command to learn which library that command will 
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 501: InfoCommand declares the command, the Payload and the print call |
+| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 514: InfoCommand declares the command, the Payload and the print call |
 | `native/muesli-native/sources/muesli-core/muesli-paths.swift` | Shared | line 7: defaultSupportDirectoryURL returns the fallback support folder |
 
 ### Validation And Tests

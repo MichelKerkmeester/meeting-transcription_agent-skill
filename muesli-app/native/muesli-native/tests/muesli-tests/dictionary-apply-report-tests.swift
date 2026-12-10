@@ -26,8 +26,24 @@ struct DictionaryApplyReportTests {
     )
     private var words: [CustomWord] { [zentrabox, plinth] }
 
-    private func similarity(_ heard: String, _ entry: String) -> Double {
-        CustomWordMatcher.jaroWinklerSimilarity(heard, entry)
+    /// A similarity to four places, so a test compares it with a value worked out by hand
+    /// instead of with the function that computes it.
+    private func rounded(_ value: Double) -> Double {
+        (value * 10_000).rounded() / 10_000
+    }
+
+    private func rounded(_ replacement: CustomWordReplacement) -> CustomWordReplacement {
+        CustomWordReplacement(
+            heard: replacement.heard, entryID: replacement.entryID, entry: replacement.entry,
+            written: replacement.written, similarity: rounded(replacement.similarity), kind: replacement.kind
+        )
+    }
+
+    private func rounded(_ row: DictionaryApplyRow) -> DictionaryApplyRow {
+        DictionaryApplyRow(
+            line: row.line, heard: row.heard, entry: row.entry, entryID: row.entryID, written: row.written,
+            similarity: rounded(row.similarity), kind: row.kind, changesText: row.changesText
+        )
     }
 
     @Test("the reporting matcher returns the text of apply and one record per match in reading order")
@@ -37,18 +53,21 @@ struct DictionaryApplyReportTests {
 
         #expect(report.text == "we met Zentrabox, then Zentrabox at the Plinth Arcade today")
         #expect(CustomWordMatcher.apply(text: text, customWords: words) == report.text)
-        #expect(report.replacements == [
+        // Worked out by hand: zentrabax against zentrabox matches 8 of 9 letters with no
+        // transposition, a Jaro of 25/27, and a shared prefix of 4 lifts it to 25.8/27. arkade
+        // against arcade is a Jaro of 8/9 with a prefix of 2, so 8.2/9, averaged with 1 for plinth.
+        #expect(report.replacements.map(rounded) == [
             CustomWordReplacement(
                 heard: "zentrabox,", entryID: zentrabox.id, entry: "Zentrabox", written: "Zentrabox,",
                 similarity: 1.0, kind: .exact
             ),
             CustomWordReplacement(
                 heard: "zentrabax", entryID: zentrabox.id, entry: "Zentrabox", written: "Zentrabox",
-                similarity: similarity("zentrabax", "zentrabox"), kind: .fuzzy
+                similarity: 0.9556, kind: .fuzzy
             ),
             CustomWordReplacement(
                 heard: "plinth arkade", entryID: plinth.id, entry: "plinth arcade", written: "Plinth Arcade",
-                similarity: (similarity("plinth", "plinth") + similarity("arkade", "arcade")) / 2, kind: .fuzzy
+                similarity: 0.9556, kind: .fuzzy
             ),
         ])
         #expect(report.replacements.allSatisfy { $0.changesText })
@@ -185,14 +204,14 @@ struct DictionaryApplyReportTests {
         #expect(payload.text == "[10:00:05] Speaker 1: we met Zentrabox\n[10:00:09] Ada Synthetic: nothing here\n[10:01:00] Speaker 2: at the Plinth Arcade")
         #expect(payload.lineCount == 3)
         #expect(payload.changedLineCount == 2)
-        #expect(payload.replacements == [
+        #expect(payload.replacements.map(rounded) == [
             DictionaryApplyRow(
                 line: 1, heard: "zentrabax", entry: "Zentrabox", entryID: zentrabox.id.uuidString, written: "Zentrabox",
-                similarity: similarity("zentrabax", "zentrabox"), kind: "fuzzy", changesText: true
+                similarity: 0.9556, kind: "fuzzy", changesText: true
             ),
             DictionaryApplyRow(
                 line: 3, heard: "plinth arkade", entry: "plinth arcade", entryID: plinth.id.uuidString, written: "Plinth Arcade",
-                similarity: (similarity("plinth", "plinth") + similarity("arkade", "arcade")) / 2, kind: "fuzzy", changesText: true
+                similarity: 0.9556, kind: "fuzzy", changesText: true
             ),
         ])
         #expect(warnings.isEmpty)
@@ -271,5 +290,118 @@ struct DictionaryApplyReportTests {
         let (empty, _) = try applyCommand(fixture, ["--text", ""])
         #expect(empty.text.isEmpty)
         #expect(empty.replacements.isEmpty)
+    }
+
+    @Test("one newline at the end of the text closes its last line and adds none, and each replacement keeps its line")
+    func trailingNewlineAddsNoLine() throws {
+        let fixture = try DictionaryCLIFixture(words: words)
+        defer { fixture.remove() }
+        let cases: [(text: String, lines: Int, matched: [Int])] = [
+            ("zentrabax\n", 1, [1]),
+            ("zentrabax", 1, [1]),
+            ("nothing here\nzentrabax\n", 2, [2]),
+            ("zentrabax\n\n", 2, [1]),
+            ("\n", 1, []),
+            ("", 0, []),
+        ]
+        for testCase in cases {
+            let (piped, _) = try applyCommand(fixture, ["--stdin"], stdin: Data(testCase.text.utf8))
+            #expect(piped.lineCount == testCase.lines, "\(testCase.text.debugDescription)")
+            #expect(piped.replacements.map(\.line) == testCase.matched, "\(testCase.text.debugDescription)")
+            #expect(piped.text == MeetingTranscriptDictionary.applyReporting(to: testCase.text, customWords: words).text)
+            let (typed, _) = try applyCommand(fixture, ["--text", testCase.text])
+            #expect(typed.lineCount == testCase.lines, "\(testCase.text.debugDescription)")
+        }
+    }
+
+    @Test("text and standard input with CRLF or CR line breaks are split into lines, so line numbers and speaker labels hold")
+    func windowsLineBreaksSplitLines() throws {
+        let fixture = try DictionaryCLIFixture(words: words)
+        defer { fixture.remove() }
+        let lines = [
+            "[10:00:05] Speaker 1: we met zentrabax",
+            "[10:00:09] Zentrabax: nothing here",
+            "",
+            "[10:01:00] Speaker 2: at the plinth arkade",
+        ]
+        let expected = [
+            "[10:00:05] Speaker 1: we met Zentrabox",
+            "[10:00:09] Zentrabax: nothing here",
+            "",
+            "[10:01:00] Speaker 2: at the Plinth Arcade",
+        ].joined(separator: "\n") + "\n"
+
+        for lineBreak in ["\r\n", "\r"] {
+            let text = lines.joined(separator: lineBreak) + lineBreak
+            let (typed, _) = try applyCommand(fixture, ["--text", text])
+            let (piped, _) = try applyCommand(fixture, ["--stdin"], stdin: Data(text.utf8))
+            for payload in [typed, piped] {
+                let label = "\(payload.source) \(lineBreak.debugDescription)"
+                #expect(payload.lineCount == 4, "\(label)")
+                #expect(payload.changedLineCount == 2, "\(label)")
+                #expect(payload.replacements.map(\.line) == [1, 4], "\(label)")
+                #expect(payload.replacements.map(\.heard) == ["zentrabax", "plinth arkade"], "\(label)")
+                #expect(payload.text == expected, "\(label)")
+            }
+        }
+    }
+
+    @Test("text and standard input that start with a byte order mark keep line 1's timestamp and speaker label")
+    func byteOrderMarkKeepsTheFirstLabel() throws {
+        let fixture = try DictionaryCLIFixture(words: words)
+        defer { fixture.remove() }
+        let lines = [
+            "[10:00:05] Zentrabax: we met zentrabax",
+            "[10:00:09] Speaker 2: at the plinth arkade",
+        ]
+        let expected = "[10:00:05] Zentrabax: we met Zentrabox\n[10:00:09] Speaker 2: at the Plinth Arcade\n"
+
+        for lineBreak in ["\n", "\r\n"] {
+            let text = "\u{FEFF}" + lines.joined(separator: lineBreak) + lineBreak
+            let (typed, _) = try applyCommand(fixture, ["--text", text])
+            let (piped, _) = try applyCommand(fixture, ["--stdin"], stdin: Data(text.utf8))
+            for payload in [typed, piped] {
+                let label = "\(payload.source) \(lineBreak.debugDescription)"
+                #expect(payload.text == expected, "\(label)")
+                #expect(payload.lineCount == 2, "\(label)")
+                #expect(payload.replacements.map(\.line) == [1, 2], "\(label)")
+                #expect(payload.replacements.map(\.heard) == ["zentrabax", "plinth arkade"], "\(label)")
+            }
+        }
+
+        // Only one mark is dropped, so a second one is the text's own.
+        let (twice, _) = try applyCommand(fixture, ["--text", "\u{FEFF}\u{FEFF}plain words"])
+        #expect(Array(twice.text.unicodeScalars) == Array("\u{FEFF}plain words".unicodeScalars))
+    }
+
+    @Test("the apply command refuses standard input that is not UTF-8 instead of replacing its bytes")
+    func standardInputMustBeUTF8() throws {
+        let fixture = try DictionaryCLIFixture(words: words)
+        defer { fixture.remove() }
+
+        for bytes in [[0x7A, 0x65, 0x6E, 0xFF, 0x0A], [0xC3], [0xED, 0xA0, 0x80]] as [[UInt8]] {
+            let error = refusal { _ = try applyCommand(fixture, ["--stdin"], stdin: Data(bytes)) }
+            #expect(error?.errorBody.code == "invalid_input", "\(bytes)")
+            #expect(error?.exitCode == 4, "\(bytes)")
+            #expect(error?.errorBody.message.contains("UTF-8") == true, "\(bytes)")
+        }
+
+        let kept = "zentrabax \u{FFFD} caf\u{E9}\n"
+        let (payload, _) = try applyCommand(fixture, ["--stdin"], stdin: Data(kept.utf8))
+        #expect(payload.text == "Zentrabox \u{FFFD} caf\u{E9}\n")
+    }
+
+    @Test("the apply command reports a muesli.db that is not a database as database_error with exit 6")
+    func applyOnABrokenDatabaseIsDatabaseError() throws {
+        let fixture = try DictionaryCLIFixture(words: words)
+        defer { fixture.remove() }
+        let junk = Data("not a database".utf8)
+        try junk.write(to: fixture.databaseURL)
+
+        let error = refusal { _ = try applyCommand(fixture, ["--meeting", "1"]) }
+
+        #expect(error?.errorBody.code == "database_error")
+        #expect(error?.exitCode == 6)
+        #expect(try Data(contentsOf: fixture.databaseURL) == junk)
     }
 }

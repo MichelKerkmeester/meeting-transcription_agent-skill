@@ -1,6 +1,6 @@
 ---
 title: "MUE-255 -- List dictionary words"
-description: "This scenario checks List dictionary words for MUE-255: three invented words of a lane dictionary come back in the Dictionary screen's order with its counts, each filter narrows them, and a bad limit and a missing folder are refused"
+description: "This scenario checks List dictionary words for MUE-255: three invented words of a lane dictionary come back in the Dictionary screen's order with its counts, each filter narrows them, a loosely typed tag still names its tag, and a bad limit, a missing folder, a blank tag and an unknown flag are refused"
 version: 1.0.0.0
 ---
 
@@ -10,7 +10,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-This scenario checks that list returns the words of a lane dictionary with the Dictionary screen's sort, filters, count label and tag counts, and that it refuses a bad limit and a folder without settings. It adds three invented words first and removes them at the end. It matters because every dictionary write starts from what this command prints.
+This scenario checks that list returns the words of a lane dictionary with the Dictionary screen's sort, filters, count label and tag counts, and that it refuses a bad limit, a folder without settings, a blank tag and an unknown flag, each with its own exit status. It adds three invented words first and removes them at the end. It matters because every dictionary write starts from what this command prints.
 
 ---
 
@@ -27,7 +27,7 @@ Preconditions:
 
 - Feature ID: MUE-255
 - Feature Name: List dictionary words
-- Scenario Objective: The three invented words come back with the tag filter in the screen's order and count label, each other filter and sort gives the screen's rows, an unknown tag is dropped with a warning, and the bad limit and the missing folder are refused.
+- Scenario Objective: The three invented words come back with the tag filter in the screen's order and count label, each other filter and sort gives the screen's rows, an unknown tag is dropped with a warning, a tag typed with other case and spaces still names its tag, and the bad limit, the missing folder, the blank tag and the unknown flag are refused with their own exit status.
 - Exact Prompt: `I want to see the words in my muesli dictionary from the command line, filtered and sorted the way the Dictionary screen does it.`
 
 ### Exact Command Sequence
@@ -46,8 +46,11 @@ Preconditions:
 12. Run `muesli-cli dictionary list --tag orchard --support-dir "$S"`.
 13. Run `muesli-cli dictionary list --limit 0 --support-dir "$S"`.
 14. Run `muesli-cli dictionary list --support-dir "$S/missing"`.
-15. Run `muesli-cli dictionary remove Caivex Plinthwick Zentrabox --dry-run --support-dir "$S"`.
-16. Run `muesli-cli dictionary remove Caivex Plinthwick Zentrabox --support-dir "$S"`.
+15. Run `muesli-cli dictionary list --tag "  LANTERN " --sort az --support-dir "$S"`.
+16. Run `muesli-cli dictionary list --tag "   " --support-dir "$S"`.
+17. Run `muesli-cli dictionary list --newest --support-dir "$S"`.
+18. Run `muesli-cli dictionary remove Caivex Plinthwick Zentrabox --dry-run --support-dir "$S"`.
+19. Run `muesli-cli dictionary remove Caivex Plinthwick Zentrabox --support-dir "$S"`.
 
 ### Expected Signals
 
@@ -65,8 +68,11 @@ Preconditions:
 - Step 12: exit status 0, `shown` equals `total` and `meta.warnings` says no word has the tag `orchard`, so the tag filter was dropped.
 - Step 13: exit status 4, `error.code` is `invalid_input` and the message says `--limit` must be 1 or more.
 - Step 14: exit status 3, `error.code` is `not_found` and the message names the missing settings file.
-- Step 15: exit status 0, `dryRun` is `true` and `removed` lists the three words.
-- Step 16: exit status 0, `written` is `true` and `verified` is `true`. The lane's **Dictionary** page lists none of the three words.
+- Step 15: exit status 0 and the same `words`, `shown` and `countLabel` as step 7, and `meta.warnings` says nothing about a dropped tag filter, because the tag is trimmed and matched with case ignored.
+- Step 16: exit status 4, `error.code` is `invalid_input` and the message says a tag cannot be blank. No list comes back.
+- Step 17: exit status 4, not 64, `error.code` is `invalid_input` and `error.fix` says to run `muesli-cli spec` for valid usage.
+- Step 18: exit status 0, `dryRun` is `true` and `removed` lists the three words.
+- Step 19: exit status 0, `written` is `true` and `verified` is `true`. The lane's **Dictionary** page lists none of the three words.
 
 ### Evidence
 
@@ -74,14 +80,15 @@ The verdict and one line of reason. Copy no transcript, note text, name or key, 
 
 ### Pass/Fail Criteria
 
-- PASS when every list matches the rows, order and count label above, the unknown tag is dropped with its warning, and the bad limit and the missing folder are refused.
-- FAIL when a row is missing or out of order, a count label does not match the rows, a refused step returns data, or the lane still lists one of the three words after step 16.
+- PASS when every list matches the rows, order and count label above, the unknown tag is dropped with its warning, the loosely typed tag names `lantern`, and the bad limit, the missing folder, the blank tag and the unknown flag are refused with the status above.
+- FAIL when a row is missing or out of order, a count label does not match the rows, a refused step returns data or exits with a status other than the one above, the blank tag returns the whole list, or the lane still lists one of the three words after step 19.
 
 ### Failure Triage
 
 1. Run step 1 again. If `supportDirectory` does not end with the lane name, `S` points at the wrong folder: set it again before any other step.
-2. When step 4 exits with status 4 and the message says a word is already in the dictionary, an earlier run left it in the lane. Run step 16, then start again.
+2. When step 4 exits with status 4 and the message says a word is already in the dictionary, an earlier run left it in the lane. Run step 19, then start again.
 3. When step 12 lists no word, the tool lacks the screen's rule that drops an unknown tag. Check that the installed lane is the build that carries the dictionary commands.
+4. When a refused step exits with status 1 or 64 instead of 3 or 4, the installed tool predates the exit routing of the dictionary commands. Check that the installed lane is a current build.
 
 ---
 

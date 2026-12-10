@@ -48,6 +48,11 @@ struct DictionaryCLIFixture {
         try FileManager.default.contentsOfDirectory(atPath: root.path).filter { $0.contains("config") }.sorted()
     }
 
+    /// Every file of the folder, so a read that leaves any file behind, not only a config one, shows up.
+    func folderFiles() throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: root.path).sorted()
+    }
+
     func meeting(transcript: String, notes: String = "") throws -> Int64 {
         let store = DictationStore(databaseURL: databaseURL)
         try store.migrateIfNeeded()
@@ -128,6 +133,81 @@ struct DictionaryCLIReadTests {
         }
     }
 
+    /// Runs `body` and checks that config.json holds the same bytes afterwards, or is still
+    /// absent, and that the folder gained or lost no file, because a read command never saves
+    /// the config, backs it up or leaves a temporary file beside it.
+    private func expectFolderUnchanged(
+        _ fixture: DictionaryCLIFixture,
+        _ label: String,
+        sourceLocation: SourceLocation = #_sourceLocation,
+        _ body: () throws -> Void
+    ) throws {
+        let bytes = try? fixture.configBytes()
+        let files = try fixture.folderFiles()
+        try body()
+        #expect((try? fixture.configBytes()) == bytes, "\(label): config.json changed", sourceLocation: sourceLocation)
+        #expect(try fixture.folderFiles() == files, "\(label): the folder's files changed", sourceLocation: sourceLocation)
+    }
+
+    @Test("list, show, export without --output and apply --text leave config.json byte for byte as it was and add no file, whatever the dictionary holds")
+    func readsWriteNothing() throws {
+        let fixtures: [(name: String, fixture: DictionaryCLIFixture, state: String, shows: String)] = [
+            ("stored", try DictionaryCLIFixture(words: words), "stored", "Caivex"),
+            ("empty", try DictionaryCLIFixture(rawWords: "[]"), "stored", "muesli"),
+            ("absent key", try DictionaryCLIFixture(), "absentKey", "muesli"),
+            ("undecodable", try DictionaryCLIFixture(rawWords: "\"not a list of words\""), "undecodable", "muesli"),
+        ]
+        defer { fixtures.forEach { $0.fixture.remove() } }
+
+        for (name, fixture, state, shows) in fixtures {
+            let location = fixture.location
+            try expectFolderUnchanged(fixture, name) {
+                let (listed, _) = try DictionaryListCommand.parse(["--sort", "az"] + location).output()
+                #expect(listed.dictionaryState == state, "\(name)")
+                // The empty dictionary holds no word to show, and its refusal must write nothing either.
+                if name == "empty" {
+                    #expect(cliError { _ = try DictionaryShowCommand.parse([shows] + location).output() }?.exitCode == 3, "\(name)")
+                } else {
+                    #expect(try DictionaryShowCommand.parse([shows] + location).output().0.word.word == shows, "\(name)")
+                }
+                #expect(try DictionaryExportCommand.parse(location).output().0.count == listed.total, "\(name)")
+                _ = try DictionaryApplyCommand.parse(["--text", "we met caivex over muesli"] + location).output()
+            }
+        }
+    }
+
+    /// The meeting asked for is not the first one stored, so a command that reads any other
+    /// meeting, or the first, gives a different text than the one checked here.
+    @Test("apply --meeting runs the dictionary over that meeting's stored transcript and changes neither the meeting nor the folder")
+    func applyMeetingReadsThatMeeting() throws {
+        let fixture = try DictionaryCLIFixture(words: words)
+        defer { fixture.remove() }
+        let decoy = try fixture.meeting(transcript: "[10:00:01] Speaker 1: a zebra and nothing else", notes: "Synthetic notes about caivex")
+        let transcript = "[10:00:05] Speaker 1: we met at the plinth arkade\n[10:00:09] Ada Synthetic: nothing here\n[10:01:00] Speaker 2: bring an éclair"
+        let meetingID = try fixture.meeting(transcript: transcript, notes: "Synthetic notes about plinth arkade")
+        #expect(meetingID != decoy)
+        let rowBefore = try fixture.meetingRow(meetingID)
+        let decoyBefore = try fixture.meetingRow(decoy)
+
+        var payload: DictionaryApplyPayload?
+        try expectFolderUnchanged(fixture, "apply --meeting") {
+            payload = try DictionaryApplyCommand.parse(["--meeting", "\(meetingID)"] + fixture.location).output().0
+        }
+        let applied = try #require(payload)
+
+        #expect(applied.source == "meeting")
+        #expect(applied.meetingID == meetingID)
+        #expect(applied.text == "[10:00:05] Speaker 1: we met at the Plinth Arcade\n[10:00:09] Ada Synthetic: nothing here\n[10:01:00] Speaker 2: bring an Eclair")
+        #expect(applied.lineCount == 3)
+        #expect(applied.changedLineCount == 2)
+        #expect(applied.replacements.map(\.line) == [1, 3])
+        #expect(applied.replacements.map(\.heard) == ["plinth arkade", "éclair"])
+        #expect(applied.replacements.map(\.entryID) == [id(4).uuidString, id(3).uuidString])
+        #expect(applied.replacements.map(\.written) == ["Plinth Arcade", "Eclair"])
+        #expect(try fixture.meetingRow(meetingID) == rowBefore)
+        #expect(try fixture.meetingRow(decoy) == decoyBefore)
+    }
+
     @Test("list maps every filter and sort flag onto the Dictionary screen's query and gives its words in its order")
     func listFollowsTheScreenRules() throws {
         let fixture = try DictionaryCLIFixture(words: words)
@@ -190,6 +270,38 @@ struct DictionaryCLIReadTests {
         #expect(all.countLabel == "5 words")
     }
 
+    /// An empty stored list is the operator's choice, not a missing key, so it must list nothing
+    /// instead of the built-in default.
+    @Test("an empty stored dictionary lists no words, counts 0 and prints the success envelope")
+    func listEmptyDictionary() throws {
+        let fixture = try DictionaryCLIFixture(rawWords: "[]")
+        defer { fixture.remove() }
+
+        for arguments in [[], ["--sort", "az", "--limit", "5"]] {
+            let (payload, warnings) = try list(fixture, arguments)
+            #expect(payload.words.isEmpty, "\(arguments)")
+            #expect(payload.shown == 0, "\(arguments)")
+            #expect(payload.total == 0, "\(arguments)")
+            #expect(payload.countLabel == "0 words", "\(arguments)")
+            #expect(payload.tagCounts.isEmpty, "\(arguments)")
+            #expect(payload.dictionaryState == "stored", "\(arguments)")
+            #expect(!payload.usesBuiltInDefault, "\(arguments)")
+            #expect(warnings.isEmpty, "\(arguments)")
+
+            // The envelope as `run()` prints it, with the clock and the store path left blank.
+            let envelope = try DictionaryCLIFixture.json(SuccessEnvelope(
+                command: "muesli-cli dictionary list",
+                data: payload,
+                meta: MetaBody(schemaVersion: 1, generatedAt: "", dbPath: "", warnings: warnings)
+            ))
+            #expect(envelope == """
+            {"command":"muesli-cli dictionary list","data":{"countLabel":"0 words","dictionaryState":"stored",\
+            "shown":0,"tagCounts":[],"total":0,"usesBuiltInDefault":false,"words":[]},\
+            "meta":{"dbPath":"","generatedAt":"","schemaVersion":1,"warnings":[]},"ok":true}
+            """, "\(arguments)")
+        }
+    }
+
     @Test("a config without the key, or with one that does not decode, lists the built-in default and flags it")
     func listFlagsTheBuiltInDefault() throws {
         let absent = try DictionaryCLIFixture()
@@ -201,6 +313,7 @@ struct DictionaryCLIReadTests {
             #expect(payload.words.map(\.word) == DictionaryConfigFile.builtInDefaultWords.map(\.word))
             #expect(payload.words.map(\.replacement) == DictionaryConfigFile.builtInDefaultWords.map(\.replacement))
             #expect(payload.usesBuiltInDefault)
+            #expect(payload.countLabel == "1 word")
             #expect(payload.dictionaryState == state)
             #expect(warnings.contains { $0.contains("built-in default") })
 
@@ -231,7 +344,9 @@ struct DictionaryCLIReadTests {
 
     @Test("show finds one word by id or by its text and prints every field of it")
     func showByIDOrText() throws {
-        let fixture = try DictionaryCLIFixture(words: words)
+        // An id with hex letters, so its lowercased and uppercased forms really differ.
+        let hexID = UUID(uuidString: "00000000-0000-0000-0000-00000000000A")!
+        let fixture = try DictionaryCLIFixture(words: words + [CustomWord(id: hexID, word: "Vellumkin", replacement: nil)])
         defer { fixture.remove() }
         let expected = DictionaryWordRow(
             id: id(3).uuidString,
@@ -244,6 +359,8 @@ struct DictionaryCLIReadTests {
 
         #expect(try show(fixture, id(3).uuidString).0.word == expected)
         #expect(try show(fixture, id(3).uuidString.lowercased()).0.word == expected)
+        #expect(try show(fixture, hexID.uuidString.lowercased()).0.word.word == "Vellumkin")
+        #expect(try show(fixture, hexID.uuidString.uppercased()).0.word.word == "Vellumkin")
         #expect(try show(fixture, "  ÉCLAIR ").0.word == expected)
         #expect(try show(fixture, "plinth    arcade").0.word.id == id(4).uuidString)
         #expect(try show(fixture, "Caivex").0.word.thresholdPercent == 92)
@@ -265,9 +382,35 @@ struct DictionaryCLIReadTests {
             let envelope = try DictionaryCLIFixture.failureJSON(error, command: "muesli-cli dictionary show")
             #expect(envelope.contains("\"ok\":false"))
             #expect(envelope.contains("\"code\":\"not_found\""))
+            // A query searches text, never ids, so the fix names the plain list for the ids too.
+            #expect(error.errorBody.fix == "Run `muesli-cli dictionary list` to see every word with its id, or `muesli-cli dictionary list --query <text>` to find a word by its text.")
         }
         let blank = cliError { _ = try show(fixture, "   ") }
         #expect(blank?.exitCode == 4)
+    }
+
+    /// The words of an undecodable config are the built-in default, so a word the operator stored
+    /// is missing there because the file cannot be read, not because it was never added.
+    @Test("show on a dictionary that does not decode refuses a word the default lacks as the writes do, and still shows a default word")
+    func showOnAnUndecodableDictionary() throws {
+        let broken = try DictionaryCLIFixture(rawWords: "\"not a list of words\"")
+        defer { broken.remove() }
+        let refusal = DictionaryCLI.cliError(.storedDictionaryUndecodable)
+
+        for target in ["Quellmark", id(99).uuidString] {
+            let error = try #require(cliError { _ = try show(broken, target) }, "\(target)")
+            #expect(error.errorBody.code == "invalid_input", "\(target)")
+            #expect(error.exitCode == 4, "\(target)")
+            #expect(error.errorBody.message == refusal.errorBody.message, "\(target)")
+            #expect(error.errorBody.fix == refusal.errorBody.fix, "\(target)")
+        }
+        let blank = try #require(cliError { _ = try show(broken, "   ") })
+        #expect(blank.errorBody.message == "No word or id was given.")
+
+        let (shown, warnings) = try show(broken, "MUESLI")
+        #expect(shown.word.word == "muesli")
+        #expect(shown.dictionaryState == "undecodable")
+        #expect(warnings.contains { $0.contains("cannot be read") })
     }
 
     @Test("a text two stored words share is refused with both ids, and each id still finds its word")
@@ -336,6 +479,106 @@ struct DictionaryCLIReadTests {
         for output in outputs {
             for secret in DictionaryCLIFixture.sentinels + DictionaryCLIFixture.otherKeys {
                 #expect(!output.contains(secret), "\(secret)")
+            }
+        }
+    }
+
+    /// A config that cannot be used is where a command is most tempted to say what it found, so
+    /// every read command's output, warning, error message and fix is checked against configs
+    /// that are not JSON, not an object, unreadable, missing or holding a dictionary that does not
+    /// decode, each with the sentinel keys and an API-key-shaped value beside it.
+    @Test("no read command's error, fix or warning quotes a config value when config.json cannot be used")
+    func errorPathsHoldNoConfigValue() throws {
+        let apiKey = "sk-ant-api03-SENTINEL-APIKEY-0004"
+        let extraKey = "openai_api_key"
+        let undecodableWord = "SENTINEL-WORD-0005"
+        let secrets = DictionaryCLIFixture.sentinels + DictionaryCLIFixture.otherKeys + [apiKey, extraKey, undecodableWord]
+        let members = zip(DictionaryCLIFixture.otherKeys + [extraKey], DictionaryCLIFixture.sentinels + [apiKey])
+            .map { "\"\($0)\" : \"\($1)\"" }
+            .joined(separator: ",\n  ")
+
+        // Each config's text, or nil for no file, the mode to give the file, and the error code
+        // every command that reads it must refuse with, or nil when it reads.
+        let configs: [(name: String, text: String?, mode: Int?, refusal: String?)] = [
+            ("not JSON", "{\n  \(members),\n  \"custom_words\" : [ \"\(undecodableWord)\" ", nil, "invalid_input"),
+            ("not an object", "[ {\n  \(members)\n} ]\n", nil, "invalid_input"),
+            ("unreadable", "{\n  \(members),\n  \"custom_words\" : []\n}\n", 0o000, "invalid_input"),
+            ("missing", nil, nil, "not_found"),
+            ("undecodable dictionary", "{\n  \(members),\n  \"custom_words\" : [ { \"word\" : \"\(undecodableWord)\", \"replacement\" : 7 } ]\n}\n", nil, nil),
+        ]
+
+        for config in configs {
+            let fixture = try DictionaryCLIFixture(writeConfig: false)
+            defer {
+                try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fixture.configURL.path)
+                fixture.remove()
+            }
+            if let text = config.text {
+                try Data(text.utf8).write(to: fixture.configURL)
+            }
+            if let mode = config.mode {
+                try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: fixture.configURL.path)
+            }
+            let existing = fixture.root.appendingPathComponent("existing-export.json")
+            try Data("[]".utf8).write(to: existing)
+            let newExport = fixture.root.appendingPathComponent("new-export.json").path
+            let location = fixture.location
+
+            func encoded<Payload: Encodable>(_ result: (Payload, [String])) throws -> [String] {
+                [try DictionaryCLIFixture.json(result.0)] + result.1
+            }
+            let runs: [(command: String, readsConfig: Bool, run: () throws -> [String])] = [
+                ("list", true, { try encoded(DictionaryListCommand.parse(location).output()) }),
+                ("list", true, { try encoded(DictionaryListCommand.parse(["--tag", "nosuchtag"] + location).output()) }),
+                ("show", true, { try encoded(DictionaryShowCommand.parse(["muesli"] + location).output()) }),
+                ("show", true, { try encoded(DictionaryShowCommand.parse(["Quellmark"] + location).output()) }),
+                ("export", true, { try encoded(DictionaryExportCommand.parse(location).output()) }),
+                ("export", true, { try encoded(DictionaryExportCommand.parse(["--output", newExport, "--dry-run"] + location).output()) }),
+                ("export", true, { try encoded(DictionaryExportCommand.parse(["--output", existing.path, "--dry-run"] + location).output()) }),
+                ("apply", true, { try encoded(DictionaryApplyCommand.parse(["--text", "we met muesli"] + location).output()) }),
+                ("apply", true, { try encoded(DictionaryApplyCommand.parse(["--stdin"] + location).output(standardInput: { Data([0xFF, 0xFE]) })) }),
+                ("apply", true, { try encoded(DictionaryApplyCommand.parse(["--meeting", "999"] + location).output()) }),
+                ("apply", false, { try encoded(DictionaryApplyCommand.parse(["--text", "x", "--stdin"] + location).output()) }),
+            ]
+
+            var outputs: [String] = []
+            var refusals = 0
+            try expectFolderUnchanged(fixture, config.name) {
+                for attempt in runs {
+                    let label = "\(config.name): \(attempt.command)"
+                    do {
+                        outputs += try attempt.run()
+                    } catch let error as CLIError {
+                        if attempt.readsConfig, let refusal = config.refusal {
+                            #expect(error.errorBody.code == refusal, "\(label)")
+                            refusals += 1
+                        }
+                        outputs.append(try DictionaryCLIFixture.failureJSON(error, command: "muesli-cli dictionary \(attempt.command)"))
+                        outputs.append(error.errorBody.message)
+                        if let fix = error.errorBody.fix { outputs.append(fix) }
+                    } catch {
+                        Issue.record("\(label): expected a CLIError, got \(error)")
+                    }
+                }
+            }
+            // The unreadable file reads as nil before and after, so its bytes are compared once
+            // it can be read again.
+            if let text = config.text {
+                try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fixture.configURL.path)
+                #expect(try fixture.configBytes() == Data(text.utf8), "\(config.name)")
+            }
+
+            // Every config-reading run of a broken config refused, so the check covers each
+            // command's error path instead of passing on an output that never appeared.
+            if config.refusal != nil {
+                #expect(refusals == runs.filter(\.readsConfig).count, "\(config.name)")
+            }
+            #expect(!FileManager.default.fileExists(atPath: newExport), "\(config.name)")
+            #expect(outputs.count >= runs.count, "\(config.name)")
+            for output in outputs {
+                for secret in secrets {
+                    #expect(!output.contains(secret), "\(config.name): \(secret) in \(output)")
+                }
             }
         }
     }

@@ -99,6 +99,71 @@ struct DictionaryExternalChangeTests {
         #expect(world.controller.appState.config.customWords == onDisk)
     }
 
+    /// The controller reads config.json before the relay listens, so a command line write in
+    /// between posts a notice nobody hears. Building the relay takes the file's list in at once.
+    @Test("a word the command line wrote before the relay listened is taken in when the relay is built")
+    func relayTakesInAWordWrittenBeforeItListened() throws {
+        let world = try world()
+        defer { world.remove() }
+        let missed = try commandLineAdds("Quellmark", in: world)
+        #expect(world.controller.config.customWords == [Self.zentrabox])
+
+        let relay = DictionaryExternalChangeRelay(controller: world.controller, configURL: world.configURL)
+        defer { relay.stop() }
+
+        #expect(world.controller.config.customWords == [Self.zentrabox, missed])
+        world.controller.updateConfig { $0.soundEnabled.toggle() }
+        #expect(DictionaryConfigFile.readBack(world.configURL) == [Self.zentrabox, missed])
+    }
+
+    /// The relay protects nothing unless the running app builds it. A test cannot call `start()`:
+    /// it builds the status bar and history windows, arms the global hotkey monitors, removes stale
+    /// audio devices and reads the real support folder. So this reads the body of `start()` from
+    /// its source and asks for the statement that builds the relay on the controller's config file.
+    @Test("the app's startup builds the relay on the controller's own config file")
+    func startBuildsTheRelay() throws {
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("sources/muesli-native-app/muesli-controller.swift"), encoding: .utf8)
+        let lines = source.components(separatedBy: "\n")
+        // Closures inside `start()` sit deeper, so the first line that is only a four-space brace ends it.
+        let opening = try #require(lines.firstIndex(of: "    func start() {"))
+        let closing = try #require(lines[opening...].firstIndex(of: "    }"))
+        let body = lines[opening..<closing].map { $0.trimmingCharacters(in: .whitespaces) }
+        #expect(body.contains(
+            "dictionaryExternalChangeRelay = DictionaryExternalChangeRelay(controller: self, configURL: configStore.configPath())"
+        ))
+    }
+
+    /// Takes the call the notice is sent through instead of handing it to the system.
+    private final class RecordingPoster: DictionaryChanges.Poster {
+        struct Post: Equatable {
+            let name: Notification.Name
+            let object: String?
+            let deliverImmediately: Bool
+        }
+
+        var posts: [Post] = []
+
+        func postNotificationName(_ name: Notification.Name, object: String?, userInfo: [AnyHashable: Any]?, deliverImmediately: Bool) {
+            posts.append(Post(name: name, object: object, deliverImmediately: deliverImmediately))
+        }
+    }
+
+    /// AppKit suspends distributed delivery while an app is inactive, and the relay registers with
+    /// the default suspension behavior, which coalesces the notice until the app activates. Muesli
+    /// lives in the menu bar and is inactive while someone runs the command in Terminal, so only a
+    /// notice posted for immediate delivery reaches the relay before the app's next save. A unit
+    /// test cannot suspend delivery, so this reads the flag the notice is posted with.
+    @Test("the command line's notice is posted for immediate delivery past an inactive app's suspension")
+    func noticeIsPostedForImmediateDelivery() {
+        let poster = RecordingPoster()
+        DictionaryChanges.postAcrossProcesses(through: poster)
+        #expect(poster.posts == [
+            RecordingPoster.Post(name: DictionaryChanges.crossProcessDidChange, object: nil, deliverImmediately: true),
+        ])
+    }
+
     @Test("a dictionary the relay cannot read leaves the app's copy as it was")
     func unreadableDictionaryLeavesTheAppCopy() throws {
         let world = try world()
@@ -125,6 +190,12 @@ struct DictionaryExternalChangeTests {
             }
             #expect(!DictionaryExternalChangeRelay.reload(configURL: world.configURL, into: world.controller))
             #expect(world.controller.config.customWords == held)
+            // A save here would write the app's whole config over a file someone is still fixing.
+            if let bytes {
+                #expect(try Data(contentsOf: world.configURL) == bytes)
+            } else {
+                #expect(!FileManager.default.fileExists(atPath: world.configURL.path))
+            }
         }
     }
 
@@ -142,6 +213,64 @@ struct DictionaryExternalChangeTests {
 
         #expect(try Data(contentsOf: world.configURL) == before)
         #expect(world.controller.config.customWords == [Self.zentrabox])
+    }
+
+    /// A stored word without an id gets a new random id each time it is read, so a check at launch
+    /// that compared ids would find a difference on every start and save the whole config with no
+    /// command line write behind it, dropping keys the app does not know.
+    @Test("building the relay on a file whose words carry no ids but match the app's words writes nothing")
+    func installOverWordsWithoutIDsCausesNoSave() throws {
+        let world = try world()
+        defer { world.remove() }
+        var object = try jsonObject(world.configURL)
+        let words = try #require(object["custom_words"] as? [[String: Any]])
+        object["custom_words"] = words.map { word -> [String: Any] in
+            var stripped = word
+            stripped.removeValue(forKey: "id")
+            return stripped
+        }
+        object["unknown_future_key"] = "SENTINEL-FUTURE-0002"
+        try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys]).write(to: world.configURL)
+        let before = try Data(contentsOf: world.configURL)
+        let read = try #require(DictionaryConfigFile.readBack(world.configURL))
+        #expect(read.map(\.word) == ["Zentrabox"])
+        #expect(read.map(\.id) != [Self.zentrabox.id])
+
+        let relay = DictionaryExternalChangeRelay(controller: world.controller, configURL: world.configURL)
+        defer { relay.stop() }
+
+        #expect(try Data(contentsOf: world.configURL) == before)
+        #expect(world.controller.config.customWords == [Self.zentrabox])
+    }
+
+    /// The launch check ignores only ids, so a file that keeps the app's word count but changes one
+    /// stored field of a word must still be taken in, or that command line edit is lost at the next save.
+    @Test("building the relay on a file that changes one field of a word, with the same count, takes the change in")
+    func installTakesInAOneFieldChange() throws {
+        var variants: [(field: String, change: (inout CustomWord) -> Void)] = []
+        variants.append(("word", { $0.word = "Zentrabux" }))
+        variants.append(("replacement", { $0.replacement = "ZentraBox" }))
+        variants.append(("matchingThreshold", { $0.matchingThreshold = 0.9 }))
+        variants.append(("addedAt", { $0.addedAt = Date(timeIntervalSince1970: 1_800_086_400) }))
+        variants.append(("tags", { $0.tags = ["work"] }))
+
+        for variant in variants {
+            let world = try world()
+            defer { world.remove() }
+            var changed = Self.zentrabox
+            variant.change(&changed)
+            #expect(changed != Self.zentrabox, "\(variant.field)")
+            let snapshot = try DictionaryConfigFile.read(world.configURL)
+            #expect(try DictionaryConfigFile.write([changed], over: snapshot).verified, "\(variant.field)")
+            let stored = try #require(DictionaryConfigFile.readBack(world.configURL))
+            #expect(stored == [changed], "\(variant.field)")
+            #expect(world.controller.config.customWords == [Self.zentrabox], "\(variant.field)")
+
+            let relay = DictionaryExternalChangeRelay(controller: world.controller, configURL: world.configURL)
+            defer { relay.stop() }
+
+            #expect(world.controller.config.customWords == [changed], "\(variant.field)")
+        }
     }
 
     @Test("a stopped relay takes nothing in while a running one does")

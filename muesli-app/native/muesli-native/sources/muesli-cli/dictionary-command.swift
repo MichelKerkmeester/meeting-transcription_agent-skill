@@ -3,6 +3,7 @@
 // ───────────────────────────────────────────────────────────────
 // MARK: - 1. IMPORTS
 import ArgumentParser
+import Darwin
 import Foundation
 import MuesliCore
 
@@ -163,7 +164,7 @@ enum DictionaryCLI {
         case 0:
             throw CLIError.notFound(
                 "No dictionary word has the id or text \"\(trimmed)\".",
-                fix: "Run `muesli-cli dictionary list --query <text>` to find it."
+                fix: "Run `muesli-cli dictionary list` to see every word with its id, or `muesli-cli dictionary list --query <text>` to find a word by its text."
             )
         default:
             let ids = matches.map(\.id.uuidString).joined(separator: ", ")
@@ -198,7 +199,14 @@ extension DictionaryCLI {
             throw CLIError.invalidInput("--tag and --untagged cannot be used together.", fix: "Pass one of them.")
         }
         if untagged { query.tag = .untagged }
-        if let tag { query.tag = .tag(tag) }
+        // Spelled as edit stores a tag, so a tag typed with runs of spaces still names it, and a
+        // blank one is refused instead of matching no word and dropping the filter.
+        if let tag {
+            guard let canonical = DictionaryBrowser.canonicalTag(tag, existing: []) else {
+                throw CLIError.invalidInput("A tag cannot be blank.", fix: "Pass --tag with letters, or leave it out.")
+            }
+            query.tag = .tag(canonical)
+        }
         return query
     }
 
@@ -238,7 +246,14 @@ extension DictionaryCLI {
 
     static func show(context: CLIContext, target: String) throws -> (DictionaryShowPayload, [String]) {
         let file = try snapshot(context)
-        let word = try resolve(target, in: file.words)
+        let word: CustomWord
+        do {
+            word = try resolve(target, in: file.words)
+        } catch CLIError.notFound where file.state == .undecodable {
+            // The words searched are the built-in default, so a stored word is missing because
+            // the file cannot be read, and not_found would say it was never added.
+            throw cliError(.storedDictionaryUndecodable)
+        }
         let payload = DictionaryShowPayload(
             word: DictionaryWordRow(word),
             dictionaryState: file.state.rawValue,
@@ -291,10 +306,20 @@ extension DictionaryCLI {
         let meetingID: Int64?
         switch source {
         case let .text(value):
-            text = value
+            text = typedText(value)
             meetingID = nil
         case .standardInput:
-            text = String(decoding: standardInput(), as: UTF8.self)
+            let bytes = standardInput()
+            let decoded = String(decoding: bytes, as: UTF8.self)
+            // Decoding turns each invalid byte into U+FFFD, which would then be matched and
+            // printed as if it were the text, so bytes that do not survive the round trip are refused.
+            guard Data(decoded.utf8) == bytes else {
+                throw CLIError.invalidInput(
+                    "Standard input is not valid UTF-8 text, so it was not read.",
+                    fix: "Convert the text to UTF-8 first, for example with iconv -t UTF-8."
+                )
+            }
+            text = typedText(decoded)
             meetingID = nil
         case let .meeting(id):
             text = try meetingTranscript(context: context, id: id)
@@ -306,7 +331,7 @@ extension DictionaryCLI {
             source: source.name,
             meetingID: meetingID,
             onlyChanged: onlyChanged,
-            lineCount: text.isEmpty ? 0 : text.split(separator: "\n", omittingEmptySubsequences: false).count,
+            lineCount: lineCount(text),
             changedLineCount: report.changedLineCount,
             replacements: onlyChanged ? rows.filter(\.changesText) : rows,
             text: report.text,
@@ -314,6 +339,30 @@ extension DictionaryCLI {
             usesBuiltInDefault: file.usesBuiltInDefault
         )
         return (payload, warnings(for: file))
+    }
+
+    /// A typed or piped text as its lines are read: one leading byte order mark dropped, so the
+    /// timestamp and speaker label of line 1 are found instead of matched as words, and the line
+    /// breaks written as LF.
+    static func typedText(_ text: String) -> String {
+        guard text.unicodeScalars.first == "\u{FEFF}" else { return unixLineBreaks(text) }
+        return unixLineBreaks(String(text.unicodeScalars.dropFirst()))
+    }
+
+    /// A text with CRLF and CR line breaks written as LF. Swift reads CRLF as one
+    /// character, so a split on LF would keep the whole text as line 1 and match each later
+    /// speaker label as words. A stored transcript is left as the app reads it.
+    static func unixLineBreaks(_ text: String) -> String {
+        text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+    }
+
+    /// The lines of a text as an editor counts them: one newline at the end closes the last line
+    /// and starts no other, so `echo x` is one line. The lines are split as the replacements
+    /// number them, so a replacement's line stays within the count.
+    static func lineCount(_ text: String) -> Int {
+        guard !text.isEmpty else { return 0 }
+        let pieces = text.split(separator: "\n", omittingEmptySubsequences: false).count
+        return text.last == "\n" ? pieces - 1 : pieces
     }
 
     /// The stored transcript through the store call `meetings get` uses, without the schema
@@ -436,23 +485,27 @@ extension DictionaryCLI {
     /// disk, so a word the operator added in the app meanwhile does not count as a miss. A miss
     /// reads the file as the app left it, applies the change to that and writes once more; a
     /// change that no longer applies there answers with its own refusal. A second miss is
-    /// `config_overwritten`, which names the backups, so an edit is either confirmed on disk or
-    /// reported as lost.
+    /// `config_overwritten`, a file that cannot be read back is reported as that, and every
+    /// failure after the first write says that write happened and names each backup made, so an
+    /// edit is either confirmed on disk or reported as lost.
     static func commit(
         context: CLIContext,
         action: String,
         dryRun: Bool,
         environment: DictionaryWriteEnvironment,
-        change: ([CustomWord], Date) throws -> ([CustomWord], DictionaryImportSummary?)
+        change: ([CustomWord], Date, DictionaryConfigSnapshot.State) throws -> ([CustomWord], DictionaryImportSummary?)
     ) throws -> (DictionaryWritePayload, [String]) {
         let file = try snapshot(context)
         if file.state == .undecodable { throw cliError(.storedDictionaryUndecodable) }
         let now = environment.now()
-        let (wanted, summary) = try change(file.words, now)
+        let (wanted, summary) = try change(file.words, now, file.state)
         var notes = warnings(for: file)
 
-        func payload(base: [CustomWord], after: [CustomWord], written: Bool, backup: URL?, retryBackup: URL?, running: Bool?, retried: Bool, verified: Bool?) -> DictionaryWritePayload {
+        func payload(base: [CustomWord], after: [CustomWord], summary: DictionaryImportSummary?, written: Bool, backup: URL?, retryBackup: URL?, running: Bool?, retried: Bool, verified: Bool?) -> DictionaryWritePayload {
             let (added, updated, removed) = differences(from: base, to: after)
+            // A confirmed write was read back as a stored list, so the file no longer shows the
+            // default; a dry run and an unchanged file are reported as they were read.
+            let state = written ? DictionaryConfigSnapshot.State.stored : file.state
             return DictionaryWritePayload(
                 action: action,
                 dryRun: dryRun,
@@ -471,18 +524,18 @@ extension DictionaryCLI {
                 before: base.map(DictionaryWordRow.init),
                 after: after.map(DictionaryWordRow.init),
                 importSummary: summary,
-                dictionaryState: file.state.rawValue,
-                usesBuiltInDefault: file.usesBuiltInDefault
+                dictionaryState: state.rawValue,
+                usesBuiltInDefault: state != .stored
             )
         }
 
         guard wanted != file.words else {
-            notes.append("The dictionary already holds this, so nothing was written.")
-            return (payload(base: file.words, after: wanted, written: false, backup: nil, retryBackup: nil, running: nil, retried: false, verified: nil), notes)
+            notes.append("This changes no word, so nothing was written.")
+            return (payload(base: file.words, after: wanted, summary: summary, written: false, backup: nil, retryBackup: nil, running: nil, retried: false, verified: nil), notes)
         }
         if dryRun {
             let rendered = try configFileStep { try DictionaryConfigFile.render(wanted, over: file) }
-            return (payload(base: file.words, after: rendered.after, written: false, backup: nil, retryBackup: nil, running: nil, retried: false, verified: nil), notes)
+            return (payload(base: file.words, after: rendered.after, summary: summary, written: false, backup: nil, retryBackup: nil, running: nil, retried: false, verified: nil), notes)
         }
 
         let first = try configFileStep {
@@ -490,34 +543,132 @@ extension DictionaryCLI {
         }
         environment.postNotice()
         let running = environment.isMuesliRunning()
-        if settled(first, over: file.words, running: running, environment: environment) {
-            return (payload(base: file.words, after: first.after, written: true, backup: first.backupURL, retryBackup: nil, running: running, retried: false, verified: true), notes)
+        if settle(first, over: file.words, running: running, environment: environment) == .holds {
+            return (payload(base: file.words, after: first.after, summary: summary, written: true, backup: first.backupURL, retryBackup: nil, running: running, retried: false, verified: true), storedNotes(over: file))
         }
 
-        func lost(_ retryBackup: URL?) -> CLIError {
-            var saved = "The file from before this command is saved as \(first.backupURL.lastPathComponent)"
-            if let retryBackup { saved += ", and the file Muesli left before the second write as \(retryBackup.lastPathComponent)" }
-            return CLIError.configOverwritten(
-                "Muesli saved its own copy of the dictionary over this change, so the change is not in config.json. \(saved), beside config.json.",
+        // The backups sit beside the file the write replaced, which is the link's target when
+        // config.json is a link, so the folder is named rather than assumed.
+        let folder = first.backupURL.deletingLastPathComponent().path
+        let landed = "This change was written to config.json once and then not found in it when the file was checked. The file from before this command is saved as \(first.backupURL.lastPathComponent) in \(folder)."
+        func lost(_ retryBackup: URL) -> CLIError {
+            CLIError.configOverwritten(
+                "Muesli saved its own copy of the dictionary over this change, so the change is not in config.json. The file from before this command is saved as \(first.backupURL.lastPathComponent), and the file Muesli left before the second write as \(retryBackup.lastPathComponent), in \(folder).",
                 fix: "Close Muesli, then run the command again."
             )
         }
-        guard let fresh = try? DictionaryConfigFile.read(file.url), fresh.state != .undecodable else { throw lost(nil) }
-        let (again, _) = try change(fresh.words, now)
-        let second = try configFileStep {
-            try DictionaryConfigFile.write(again, over: fresh, now: now, beforeSwap: environment.beforeSwap)
+
+        let fresh: DictionaryConfigSnapshot
+        do {
+            fresh = try DictionaryConfigFile.read(file.url)
+        } catch let error as DictionaryConfigFileError {
+            throw afterFirstWrite(cliError(error), landed: landed, step: "config.json could not be read back to write the change again")
+        }
+        guard fresh.state != .undecodable else {
+            throw afterFirstWrite(cliError(.storedDictionaryUndecodable), landed: landed, step: "config.json could not be read back to write the change again")
+        }
+        let again: [CustomWord]
+        let againSummary: DictionaryImportSummary?
+        let second: DictionaryConfigWrite
+        do {
+            (again, againSummary) = try change(fresh.words, now, fresh.state)
+        } catch let error as CLIError {
+            throw afterFirstWrite(error, landed: landed, step: "Applied to the file as it is now, the change was refused")
+        }
+        // A write that fails at the swap itself has already made its backup and keeps it, and
+        // its error does not carry the name, so the backups of the folder are compared.
+        let retryFolder = fresh.url.deletingLastPathComponent()
+        let backupsBeforeRetry = backupNames(in: retryFolder)
+        do {
+            second = try configFileStep {
+                try DictionaryConfigFile.write(again, over: fresh, now: now, beforeSwap: environment.beforeSwap)
+            }
+        } catch let error as CLIError {
+            var named = landed
+            for name in backupNames(in: retryFolder).subtracting(backupsBeforeRetry).sorted() {
+                named += " The file Muesli left before the second write is saved as \(name) in \(retryFolder.path)."
+            }
+            throw afterFirstWrite(error, landed: named, step: "The second write failed")
         }
         environment.postNotice()
-        guard settled(second, over: fresh.words, running: running, environment: environment) else { throw lost(second.backupURL) }
-        notes.append("Muesli saved over the first write, so the change was written a second time and then confirmed.")
-        return (payload(base: fresh.words, after: second.after, written: true, backup: first.backupURL, retryBackup: second.backupURL, running: running, retried: true, verified: true), notes)
+        switch settle(second, over: fresh.words, running: running, environment: environment) {
+        case .holds:
+            break
+        case .missing:
+            throw lost(second.backupURL)
+        case .unreadable:
+            let both = "This change was written to config.json twice, and the file could not be read back after the second write. The file from before this command is saved as \(first.backupURL.lastPathComponent), and the file Muesli left before the second write as \(second.backupURL.lastPathComponent), in \(folder)."
+            throw afterFirstWrite(unreadableCause(second.configURL), landed: both, step: "config.json could not be read back to check the change")
+        }
+        var retriedNotes = storedNotes(over: fresh)
+        retriedNotes.append("Muesli saved over the first write, so the change was written a second time and then confirmed.")
+        return (payload(base: fresh.words, after: second.after, summary: againSummary, written: true, backup: first.backupURL, retryBackup: second.backupURL, running: running, retried: true, verified: true), retriedNotes)
+    }
+
+    /// The notes of a confirmed write over `base`. A file without the key showed the built-in
+    /// default, and the change was made to that list, which the file now stores.
+    private static func storedNotes(over base: DictionaryConfigSnapshot) -> [String] {
+        guard base.state == .absentKey else { return [] }
+        return ["config.json had no custom_words, so this change was made to Muesli's built-in default words, and the result is now stored in config.json."]
+    }
+
+    /// A failure after the first write reached the file, with its own code and fix and a message
+    /// that says the write happened and where the backup is, because config.json may then hold
+    /// neither the file from before the command nor this change.
+    static func afterFirstWrite(_ error: CLIError, landed: String, step: String) -> CLIError {
+        let message = "\(landed) \(step): \(error.errorBody.message)"
+        switch error {
+        case let .invalidInput(_, fix): return .invalidInput(message, fix: fix)
+        case let .notFound(_, fix): return .notFound(message, fix: fix)
+        case let .databaseUnavailable(_, fix): return .databaseUnavailable(message, fix: fix)
+        case let .databaseError(_, fix): return .databaseError(message, fix: fix)
+        case let .configChanged(_, fix): return .configChanged(message, fix: fix)
+        case let .configOverwritten(_, fix): return .configOverwritten(message, fix: fix)
+        }
+    }
+
+    /// What the check after a write found: the change, a file without it, or a file whose
+    /// dictionary cannot be read at all, which is not evidence that Muesli saved over it.
+    private enum Settle {
+        case holds
+        case missing
+        case unreadable
     }
 
     /// Whether the file carries the write's change once a running app had time to react.
-    private static func settled(_ write: DictionaryConfigWrite, over base: [CustomWord], running: Bool, environment: DictionaryWriteEnvironment) -> Bool {
-        guard running else { return holds(write.after, over: base, in: write.readBack) }
-        environment.wait(settleSeconds)
-        return holds(write.after, over: base, in: DictionaryConfigFile.readBack(write.configURL))
+    private static func settle(_ write: DictionaryConfigWrite, over base: [CustomWord], running: Bool, environment: DictionaryWriteEnvironment) -> Settle {
+        let found: [CustomWord]?
+        if running {
+            environment.wait(settleSeconds)
+            found = DictionaryConfigFile.readBack(write.configURL)
+        } else {
+            found = write.readBack
+        }
+        guard let found else { return .unreadable }
+        return holds(write.after, over: base, in: found) ? .holds : .missing
+    }
+
+    /// The read's own refusal for a file whose dictionary cannot be read back, so the failure
+    /// says why: no file, not a JSON object, or a dictionary value that does not decode. A file
+    /// read without a refusal and with a value that decodes, or with no value at all, holds no
+    /// broken dictionary to restore by hand, so the cause is the read back itself.
+    private static func unreadableCause(_ url: URL) -> CLIError {
+        let snapshot: DictionaryConfigSnapshot
+        do {
+            snapshot = try DictionaryConfigFile.read(url)
+        } catch let error as DictionaryConfigFileError {
+            return cliError(error)
+        } catch {
+            return cliError(.ioFailure(error.localizedDescription))
+        }
+        if snapshot.state == .undecodable { return cliError(.storedDictionaryUndecodable) }
+        return cliError(.ioFailure("config.json changed or could not be read for a moment while the change was checked."))
+    }
+
+    /// The names of the dictionary backups in a folder.
+    private static func backupNames(in folder: URL) -> Set<String> {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return Set(names.filter { $0.hasPrefix("config-backup-") && $0.hasSuffix(".json") })
     }
 
     /// Whether `found` carries the change from `base` to `wanted`: every word added or edited is
@@ -582,15 +733,22 @@ extension DictionaryCLI {
         return CustomWord.normalizedTags(result)
     }
 
+    /// A text as one shell word in single quotes, so a fix can be pasted as it is printed.
+    static func shellQuoted(_ text: String) -> String {
+        "'" + text.replacingOccurrences(of: "'", with: "'\\''") + "'"
+    }
+
     /// The Dictionary screen's add for each text: trimmed, a blank replacement stored as none,
     /// dated now. A text whose key an existing word or an earlier text already has is refused,
-    /// because an import would merge the two into one entry.
+    /// because an import would merge the two into one entry. `idsAreStored` is false when the
+    /// words are the built-in default, whose ids do not outlive this command.
     static func adding(
         _ texts: [String],
         replacement: String?,
         thresholdPercent: Int?,
         tags: [String],
         to words: [CustomWord],
+        idsAreStored: Bool = true,
         now: Date
     ) throws -> [CustomWord] {
         guard !texts.isEmpty else {
@@ -616,9 +774,12 @@ extension DictionaryCLI {
             }
             given.insert(key)
             if let present = taken[key] {
+                // The built-in default gets a new id on every read, so only its text names it
+                // for a later command.
+                let handle = idsAreStored ? present.id.uuidString : shellQuoted(present.word)
                 throw CLIError.invalidInput(
                     "\"\(word)\" is already in the dictionary as \"\(present.word)\" (\(present.id.uuidString)).",
-                    fix: "Use `muesli-cli dictionary edit \(present.id.uuidString)` to change it."
+                    fix: "Use `muesli-cli dictionary edit \(handle)` to change it."
                 )
             }
             let entry = CustomWord(word: word, replacement: written?.isEmpty == false ? written : nil, matchingThreshold: threshold, addedAt: now, tags: tagged)
@@ -655,14 +816,15 @@ extension DictionaryCLI {
         if edit.replacement != nil, edit.clearReplacement {
             throw CLIError.invalidInput("--replacement and --clear-replacement cannot be used together.", fix: "Pass one of them.")
         }
-        if edit.rename != nil, targets.count > 1 {
-            throw CLIError.invalidInput("--rename changes one word, and \(targets.count) were given.", fix: "Pass one word or id with --rename.")
-        }
         let threshold = try threshold(percent: edit.thresholdPercent)
         var ids: [UUID] = []
         for target in targets {
             let id = try resolve(target, in: words).id
             if !ids.contains(id) { ids.append(id) }
+        }
+        // Counted after resolving, so a word named by its text and by its id is one word.
+        if edit.rename != nil, ids.count > 1 {
+            throw CLIError.invalidInput("--rename changes one word, and \(ids.count) were given.", fix: "Pass one word or id with --rename.")
         }
         var result = words
         for id in ids {
@@ -697,8 +859,12 @@ extension DictionaryCLI {
             }
             result = DictionaryEdits.adding(tag: tag, to: chosen, in: result)
         }
+        // Spelled as --add-tag stores it, so a tag typed with runs of spaces still names it.
         for tag in edit.removeTags {
-            result = DictionaryEdits.removing(tag: tag.trimmingCharacters(in: .whitespacesAndNewlines), from: chosen, in: result)
+            guard let canonical = DictionaryBrowser.canonicalTag(tag, existing: []) else {
+                throw CLIError.invalidInput("A tag cannot be blank.", fix: "Pass --remove-tag with letters.")
+            }
+            result = DictionaryEdits.removing(tag: canonical, from: chosen, in: result)
         }
         return result
     }
@@ -746,9 +912,23 @@ extension DictionaryCLI {
     }
 
     /// The portable file of the Dictionary screen's export. With `output` the bytes go to a new
-    /// file, never over an existing one; without it the entries are returned.
-    static func export(context: CLIContext, output: String?, dryRun: Bool) throws -> (DictionaryExportPayload, [String]) {
+    /// file, never over an existing one; without it the entries are returned. A stored list that
+    /// cannot be read refuses `output`, dry run or not, as it refuses every write, because the
+    /// file would hold the built-in default as if it were the dictionary; the returned entries
+    /// still carry the default, flagged by the state and the warning.
+    /// `beforeMove` runs once the temporary file is complete, so a test can act in that gap, and
+    /// `moveExclusively` and `hardLink` stand in for the exclusive move and the hard link, so a
+    /// test can play a volume without them.
+    static func export(
+        context: CLIContext,
+        output: String?,
+        dryRun: Bool,
+        beforeMove: () -> Void = {},
+        moveExclusively: (String, String) -> Int32 = DictionaryCLI.renameExclusively,
+        hardLink: (String, String) -> Int32 = DictionaryCLI.hardLink
+    ) throws -> (DictionaryExportPayload, [String]) {
         let file = try snapshot(context)
+        if output != nil, file.state == .undecodable { throw cliError(.storedDictionaryUndecodable) }
         let bytes: Data
         let rows: [DictionaryPortableRow]
         do {
@@ -762,15 +942,29 @@ extension DictionaryCLI {
         if let output {
             let url = URL(fileURLWithPath: (output as NSString).expandingTildeInPath)
             target = url
-            guard !FileManager.default.fileExists(atPath: url.path) else {
-                throw CLIError.invalidInput("A file already exists at \(url.path), and export never replaces one.", fix: "Pass --output with a new file path.")
+            // The exclusive move refuses a link that points nowhere, so the link itself counts
+            // as taken, in the dry run as in the write.
+            var linkInfo = stat()
+            guard lstat(url.path, &linkInfo) != 0 else { throw takenTarget(url) }
+            // The URL drops a closing slash, so a folder that does not exist yet would be
+            // written as a file of that name.
+            if output.hasSuffix("/") {
+                throw CLIError.invalidInput(
+                    "\(url.path)/ names a folder, and export writes a file.",
+                    fix: "Pass --output with a file path, such as \(url.appendingPathComponent("dictionary.json").path), in a folder that exists."
+                )
             }
-            if !dryRun {
-                do {
-                    try bytes.write(to: url, options: .withoutOverwriting)
-                } catch {
-                    throw CLIError.invalidInput("\(url.lastPathComponent) could not be written: \(error.localizedDescription)", fix: "Pass --output with a path in a folder this user can write.")
-                }
+            if dryRun {
+                // The write would stop at the temporary file in the folder, or at the move to a
+                // name longer than the volume allows, so the dry run refuses the same outputs
+                // with the same message.
+                let code = folderProblem(for: url)
+                if code != 0 { throw writeFailure(url, code) }
+                if url.lastPathComponent.utf8.count > Int(NAME_MAX) { throw writeFailure(url, ENAMETOOLONG) }
+                // PATH_MAX counts the closing NUL, so a path of that many bytes fails the move.
+                if url.path.utf8.count >= Int(PATH_MAX) { throw writeFailure(url, ENAMETOOLONG) }
+            } else {
+                try writeNewFile(bytes, to: url, beforeMove: beforeMove, moveExclusively: moveExclusively, hardLink: hardLink)
                 written = true
             }
         }
@@ -784,6 +978,121 @@ extension DictionaryCLI {
             usesBuiltInDefault: file.usesBuiltInDefault
         )
         return (payload, warnings(for: file))
+    }
+
+    /// Writes the bytes to a temporary file in the target's folder and then moves it to the
+    /// target only when no file is there, so an interrupted export leaves no partial file at the
+    /// path and a file that appeared meanwhile is kept. The temporary file goes on every path.
+    /// A volume with neither the exclusive move nor hard links gets the target created only when
+    /// nothing is there and the bytes written into it, which still never replaces a file; a write
+    /// that fails removes it, and only there can an export killed part way leave a partial file.
+    static func writeNewFile(
+        _ bytes: Data,
+        to url: URL,
+        beforeMove: () -> Void,
+        moveExclusively: (String, String) -> Int32 = DictionaryCLI.renameExclusively,
+        hardLink: (String, String) -> Int32 = DictionaryCLI.hardLink
+    ) throws {
+        func failure(_ code: Int32) -> CLIError { writeFailure(url, code) }
+        // The temporary name has a fixed length, so a target name as long as the volume allows
+        // does not make it too long.
+        let temporary = url.deletingLastPathComponent().appendingPathComponent(".muesli-export-\(UUID().uuidString).tmp")
+        let descriptor = open(temporary.path, O_WRONLY | O_CREAT | O_EXCL, exportFileMode)
+        guard descriptor >= 0 else { throw failure(errno) }
+        defer { unlink(temporary.path) }
+        let code = writeAndClose(descriptor, bytes)
+        guard code == 0 else { throw failure(code) }
+        beforeMove()
+        var moveCode = moveExclusively(temporary.path, url.path)
+        // A volume without the exclusive move (SMB, exFAT) answers ENOTSUP. A hard link also
+        // refuses a path that is taken, and the deferred unlink then drops the temporary name.
+        if moveCode == ENOTSUP {
+            moveCode = hardLink(temporary.path, url.path)
+            // A volume without hard links (exFAT) answers ENOTSUP or EPERM, as link(2) allows.
+            if moveCode == ENOTSUP || moveCode == EPERM {
+                moveCode = createExclusively(url.path, bytes)
+            }
+        }
+        guard moveCode == 0 else {
+            if moveCode == EEXIST { throw takenTarget(url) }
+            throw failure(moveCode)
+        }
+    }
+
+    /// The refusal of an export file that could not be written, with the system's reason.
+    static func writeFailure(_ url: URL, _ code: Int32) -> CLIError {
+        CLIError.invalidInput(
+            "\(url.lastPathComponent) could not be written: \(String(cString: strerror(code)))",
+            fix: "Pass --output with a path in a folder this user can write."
+        )
+    }
+
+    /// The refusal of an output path that is taken. A folder is named as one, with a file path
+    /// inside it, because "a file already exists" would send the operator looking for a file.
+    static func takenTarget(_ url: URL) -> CLIError {
+        var isFolder: ObjCBool = false
+        if FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder), isFolder.boolValue {
+            return CLIError.invalidInput(
+                "\(url.path) is a folder, and export writes a file.",
+                fix: "Pass --output with a file path inside it, such as \(url.appendingPathComponent("dictionary.json").path)."
+            )
+        }
+        return CLIError.invalidInput("A file already exists at \(url.path), and export never replaces one.", fix: "Pass --output with a new file path.")
+    }
+
+    /// The error number creating a file in the target's folder would meet: a missing folder, a
+    /// file where the folder should be, or a folder this user cannot write. 0 when none applies.
+    static func folderProblem(for url: URL) -> Int32 {
+        let folder = url.deletingLastPathComponent().path
+        var info = stat()
+        guard stat(folder, &info) == 0 else { return errno }
+        guard info.st_mode & S_IFMT == S_IFDIR else { return ENOTDIR }
+        return access(folder, W_OK | X_OK) == 0 ? 0 : errno
+    }
+
+    /// Moves a file to a path only when nothing is there, answering 0 or the error number.
+    static func renameExclusively(_ from: String, _ to: String) -> Int32 {
+        renamex_np(from, to, UInt32(RENAME_EXCL)) == 0 ? 0 : errno
+    }
+
+    /// The mode an export file is created with, before the umask, on every path.
+    static let exportFileMode = mode_t(0o666)
+
+    /// Creates a file at a path only when nothing is there and writes the bytes into it,
+    /// answering 0 or the error number. A file that cannot be completed is removed, so no part of
+    /// the dictionary is left at the path.
+    static func createExclusively(_ path: String, _ bytes: Data) -> Int32 {
+        let descriptor = open(path, O_WRONLY | O_CREAT | O_EXCL, exportFileMode)
+        guard descriptor >= 0 else { return errno }
+        let code = writeAndClose(descriptor, bytes)
+        if code != 0 { unlink(path) }
+        return code
+    }
+
+    /// Writes all the bytes, flushes them to the disk and closes the file, answering 0 or the
+    /// first error number. The file is closed on every path.
+    private static func writeAndClose(_ descriptor: Int32, _ bytes: Data) -> Int32 {
+        var code: Int32 = 0
+        bytes.withUnsafeBytes { buffer in
+            var offset = 0
+            while offset < buffer.count {
+                let count = Darwin.write(descriptor, buffer.baseAddress! + offset, buffer.count - offset)
+                if count < 0 {
+                    if errno == EINTR { continue }
+                    code = errno
+                    return
+                }
+                offset += count
+            }
+        }
+        if code == 0, fsync(descriptor) != 0 { code = errno }
+        if close(descriptor) != 0, code == 0 { code = errno }
+        return code
+    }
+
+    /// Links a file at a second path only when nothing is there, answering 0 or the error number.
+    static func hardLink(_ from: String, _ to: String) -> Int32 {
+        link(from, to) == 0 ? 0 : errno
     }
 }
 
@@ -808,7 +1117,7 @@ struct DictionaryListCommand: ParsableCommand {
     )
     @OptionGroup var global: GlobalOptions
     @Option(name: .long, help: "Only words whose text or replacement holds these letters, case and accents ignored.") var query: String?
-    @Option(name: .long, help: "Only words with this tag, case ignored.") var tag: String?
+    @Option(name: .long, help: "Only words with this tag, case and runs of spaces ignored. A blank tag is refused.") var tag: String?
     @Flag(name: .long, help: "Only words without a tag.") var untagged = false
     @Option(name: .long, help: "with or plain: only words with a replacement, or only words without one.") var replacement: String?
     @Option(name: .long, help: "strict, standard or loose: a threshold above, at or below 85 percent.") var threshold: String?
@@ -879,8 +1188,8 @@ struct DictionaryAddCommand: ParsableCommand {
     @Flag(name: .long, help: "Print what would change and write nothing.") var dryRun = false
 
     func output(environment: DictionaryWriteEnvironment = .live) throws -> (DictionaryWritePayload, [String]) {
-        try DictionaryCLI.commit(context: CLIContext(options: global), action: "add", dryRun: dryRun, environment: environment) { current, now in
-            (try DictionaryCLI.adding(words, replacement: replacement, thresholdPercent: threshold, tags: tag, to: current, now: now), nil)
+        try DictionaryCLI.commit(context: CLIContext(options: global), action: "add", dryRun: dryRun, environment: environment) { current, now, state in
+            (try DictionaryCLI.adding(words, replacement: replacement, thresholdPercent: threshold, tags: tag, to: current, idsAreStored: state == .stored, now: now), nil)
         }
     }
 
@@ -901,7 +1210,7 @@ struct DictionaryEditCommand: ParsableCommand {
     @Flag(name: .long, help: "Remove the replacement, so the word is written as heard.") var clearReplacement = false
     @Option(name: .long, help: "The new threshold, a whole percent from 70 to 95.") var threshold: Int?
     @Option(name: .long, help: "Add this tag. Repeat for more tags.") var addTag: [String] = []
-    @Option(name: .long, help: "Remove this tag, case ignored. Repeat for more tags.") var removeTag: [String] = []
+    @Option(name: .long, help: "Remove this tag, case and runs of spaces ignored. A blank tag is refused. Repeat for more tags.") var removeTag: [String] = []
     @Option(name: .long, help: "The new text of the word. Takes exactly one word.") var rename: String?
     @Flag(name: .long, help: "Print what would change and write nothing.") var dryRun = false
 
@@ -914,7 +1223,7 @@ struct DictionaryEditCommand: ParsableCommand {
             removeTags: removeTag,
             rename: rename
         )
-        return try DictionaryCLI.commit(context: CLIContext(options: global), action: "edit", dryRun: dryRun, environment: environment) { current, _ in
+        return try DictionaryCLI.commit(context: CLIContext(options: global), action: "edit", dryRun: dryRun, environment: environment) { current, _, _ in
             (try DictionaryCLI.editing(words, with: edit, in: current), nil)
         }
     }
@@ -935,7 +1244,7 @@ struct DictionaryRemoveCommand: ParsableCommand {
     @Flag(name: .long, help: "Print what would change and write nothing.") var dryRun = false
 
     func output(environment: DictionaryWriteEnvironment = .live) throws -> (DictionaryWritePayload, [String]) {
-        try DictionaryCLI.commit(context: CLIContext(options: global), action: "remove", dryRun: dryRun, environment: environment) { current, _ in
+        try DictionaryCLI.commit(context: CLIContext(options: global), action: "remove", dryRun: dryRun, environment: environment) { current, _, _ in
             (try DictionaryCLI.removing(words, from: current), nil)
         }
     }
@@ -957,7 +1266,7 @@ struct DictionaryImportCommand: ParsableCommand {
 
     func output(environment: DictionaryWriteEnvironment = .live) throws -> (DictionaryWritePayload, [String]) {
         let source = try DictionaryCLI.readImport(path: file)
-        return try DictionaryCLI.commit(context: CLIContext(options: global), action: "import", dryRun: dryRun, environment: environment) { current, now in
+        return try DictionaryCLI.commit(context: CLIContext(options: global), action: "import", dryRun: dryRun, environment: environment) { current, now, _ in
             let (words, summary) = DictionaryCLI.importing(source, into: current, now: now)
             return (words, summary)
         }

@@ -61,7 +61,7 @@ Preconditions:
 - Step 9: exit status 0, `dryRun` is `true`, `changed` is `true`, `written` is `false` and there is no `backupPath` and no `verified`. `importSummary` reads `addedCount` 1, `updatedCount` 1, `skippedCount` the `count` of step 4 minus 2 and `adjustedThresholdCount` 0. `added` lists `Plinthwick` with `thresholdPercent` 85 and the tag `lantern`. `updated` holds `Caivex` going from 90 to 85 percent with the id from step 3.
 - Step 10: exit status 0 and `word.thresholdPercent` is still 90.
 - Step 11: exit status 0, `written` is `true`, `verified` is `true`, `noticePosted` is `true`, `retried` is `false`, the same counts as step 9 and `backupPath` names a `config-backup-<yyyy-MM-dd-HHmmss>.json` file in the lane folder. Within a few seconds and without a restart, the lane app shows the `Plinthwick` row again.
-- Step 12: exit status 0, `changed` is `false`, `importSummary` reads `addedCount` 0, `updatedCount` 0 and `skippedCount` the `count` of step 4, and `meta.warnings` says nothing was written.
+- Step 12: exit status 0, `changed` is `false`, `importSummary` reads `addedCount` 0, `updatedCount` 0 and `skippedCount` the `count` of step 4, there is no `backupPath` and `meta.warnings` reads "This changes no word, so nothing was written."
 - Step 13: exit status 3, `error.code` is `not_found` and the message names `lantern-missing.json`.
 - Step 14: exit status 4, `error.code` is `invalid_input` and the message says the lane folder's name is not a dictionary file.
 - Step 16: exit status 0, `written` is `true` and `verified` is `true`.

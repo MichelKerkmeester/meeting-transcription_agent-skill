@@ -64,7 +64,7 @@ This folder holds the source of the `muesli-cli` executable. Every file here def
 ╰────────────────────────────╯
 ```
 
-The `MuesliCLI` configuration lists the top-level subcommands, and `specPayload()` supplies the usage strings and examples behind the `spec` command. `main()` sets `MLX_ENABLE_TF32` to 0 and parses the `captures` verb itself, so a parser error keeps the same command name and resolved paths as a runtime error. `failureContext` builds that command name and context from the `list`, `get`, `frames` and `zoom` arguments.
+The `MuesliCLI` configuration lists the top-level subcommands, and `specPayload()` supplies the usage strings and examples behind the `spec` command. `main()` sets `MLX_ENABLE_TF32` to 0 and parses the `captures` and `dictionary` verbs itself, so a parser error and a runtime error share the envelope and each refusal exits with its own code instead of 1. `failureContext` builds the command name and context of a `captures` failure from the `list`, `get`, `frames` and `zoom` arguments. `exit(withError:)` turns a `dictionary` call the parser refuses into `invalid_input` with exit 4 and the fix "Run `muesli-cli spec` for valid usage.", instead of the parser's usage exit 64.
 
 Every command that reads the store declares a `GlobalOptions` option group and builds a `CLIContext` from it. `MetaBody` carries `schemaVersion`, `generatedAt`, `dbPath`, `warnings`, `nextCursor` and `hasMore`, so the paged commands such as `time-turner search` and `time-turner history` return their continuation token inside the envelope.
 
@@ -91,31 +91,37 @@ muesli-cli dictionary apply (--text <text> | --stdin | --meeting <id>) [--only-c
 
 | Command | What it does |
 |---|---|
-| `list` | The words in the Dictionary screen's order with `shown`, `total`, `countLabel` and `tagCounts`. `--query` matches the text or the replacement, case and accents ignored. Read-only. |
-| `show` | One word by its id, or by its text with case and runs of spaces ignored. Two stored words with that text are refused with both ids. Read-only. |
-| `add` | Adds words at 85 percent unless `--threshold` says otherwise. |
-| `edit` | Changes words and keeps their ids and added dates. `--rename` takes one word. |
+| `list` | The words in the Dictionary screen's order with `shown`, `total`, `countLabel` and `tagCounts`. `--query` matches the text or the replacement, case and accents ignored. `--tag` is trimmed, its runs of spaces made one and matched with case ignored, and a blank `--tag` is refused. Read-only. |
+| `show` | One word by its id, or by its text with case and runs of spaces ignored. Two stored words with that text are refused with both ids. On a stored dictionary that does not decode, a word the built-in default lacks is refused with `invalid_input`, as every write is, not reported as `not_found`. Read-only. |
+| `add` | Adds words at 85 percent unless `--threshold` says otherwise. A word already present is refused with a fix that names `edit` and the word's id, or the word in single quotes when the list is the built-in default, whose id changes on every read. |
+| `edit` | Changes words and keeps their ids and added dates. `--rename` takes one word, counted after the words are found, so a word named by its text and its id is one. `--remove-tag` matches a tag as `--add-tag` stores it, case and runs of spaces ignored, and a blank `--add-tag` or `--remove-tag` is refused. |
 | `remove` | Removes words by id or text. |
 | `import` | Merges a portable array or a Muesli `config.json` as the screen's import does, with `addedCount`, `updatedCount`, `skippedCount` and `adjustedThresholdCount` in `importSummary`. |
-| `export` | The screen's portable JSON array, to a new file or in `data.words` without `--output`. Never overwrites a file and never changes `config.json`. |
-| `apply` | Runs the dictionary over a text or a stored transcript line by line, keeps timestamps and speaker labels, and lists each replacement with `line`, `heard`, `entry`, `entryID`, `written`, `similarity`, `kind` (`exact` or `fuzzy`) and `changesText`. Saves nothing. |
+| `export` | The screen's portable JSON array, to a new file or in `data.words` without `--output`. The file is written to a temporary file in the target's folder and moved into place only when nothing is there, so it never overwrites a file, never leaves a partial one and never changes `config.json`. `--dry-run` refuses each output the real run refuses with the same message: a taken path or a link that points nowhere, a folder, a path ending in a slash, a missing, wrong or unwritable folder, a name over 255 bytes and a path of 1024 bytes or more. A stored dictionary that does not decode refuses `--output`, dry run or not. |
+| `apply` | Runs the dictionary over a text or a stored transcript line by line, keeps timestamps and speaker labels, and lists each replacement with `line`, `heard`, `entry`, `entryID`, `written`, `similarity`, `kind` (`exact` or `fuzzy`) and `changesText`. `--text` and `--stdin` drop a leading byte order mark and read CRLF and CR as LF, standard input that is not UTF-8 is refused, and one line break at the end adds no line to `lineCount`. Saves nothing. |
 
 ### Writes
 
-`add`, `edit`, `remove` and `import` each take `--dry-run`, which prints the change and writes nothing, not even a backup. A write prints `action`, `dryRun`, `changed`, `written`, `configPath`, `backupPath`, `retryBackupPath`, `muesliRunning`, `noticePosted`, `retried`, `verified`, `added`, `updated`, `removed`, `before`, `after`, `importSummary`, `dictionaryState` and `usesBuiltInDefault`. A change that changes nothing writes nothing and says so in `meta.warnings`. An agent runs `--dry-run` first and the write only on the operator's yes for that change.
+`add`, `edit`, `remove` and `import` each take `--dry-run`, which prints the change and writes nothing, not even a backup. A write prints `action`, `dryRun`, `changed`, `written`, `configPath`, `backupPath`, `retryBackupPath`, `muesliRunning`, `noticePosted`, `retried`, `verified`, `added`, `updated`, `removed`, `before`, `after`, `importSummary`, `dictionaryState` and `usesBuiltInDefault`. A change that changes nothing writes nothing, makes no backup and says "This changes no word, so nothing was written." in `meta.warnings`. After a confirmed write `dictionaryState` is `stored` and `usesBuiltInDefault` is `false`. An agent runs `--dry-run` first and the write only on the operator's yes for that change.
 
-A write first makes a dated backup `config-backup-<yyyy-MM-dd-HHmmss>.json` beside `config.json` with mode 0600, with a `-2` or `-3` suffix within one second, and never overwrites one. It replaces `config.json` atomically with mode 0600 only when the file still holds the bytes it read, then posts `com.muesli.dictionaryChanged`, which the running app's relay takes in. When Muesli runs, the command waits 1.5 seconds, reads the file again, writes once more on a miss (`retried: true`) and fails with `config_overwritten` on a second miss. With Muesli closed there is no wait.
+A write first makes a dated backup `config-backup-<yyyy-MM-dd-HHmmss>.json` beside `config.json` with mode 0600, with a `-2` or `-3` suffix within one second, and never overwrites one. It replaces `config.json` atomically with mode 0600 only when the file still holds the bytes it read, then posts `com.muesli.dictionaryChanged` for immediate delivery, so a menu-bar Muesli that is not the active app takes it in at once, and the running app's relay applies the words. The relay also reads the file once when the app starts, comparing the words without their ids, so a write during the app's launch is not lost. When Muesli runs, the command waits 1.5 seconds, reads the file again, writes once more on a miss or a file it cannot read back (`retried: true`) and fails with `config_overwritten` on a second miss. A retried `import` reports the counts of the second merge. With Muesli closed there is no wait.
 
-A missing `custom_words` key shows Muesli's built-in default list, the one word `muesli`, and the first write stores it with the change. A stored value that does not decode shows the default too, and every write is refused until a backup is restored.
+Every failure after the first write landed keeps its own code and fix, and its message says the change was written once and names the first backup and its folder, then the step that failed. A failed second write also names the backup it made. A file that cannot be read back after the second write is reported as that, with both backups and the cause, never as a Muesli save. `config_overwritten` names both backups and the folder that holds them, which is the folder of the file `config.json` points to when it is a link.
+
+A missing `custom_words` key shows Muesli's built-in default list, the one word `muesli`, and the first write stores it with the change and says so in `meta.warnings`. A stored value that does not decode shows the default too, and every write is refused until a backup is restored.
 
 ### Refusals and exit codes
 
+The process exits with the code of the table, never 1, and `--help` exits 0.
+
 | Code | Exit | When |
 |---|---|---|
-| `invalid_input` | 4 | A blank word, a word already present (with a pointer to `edit`), a threshold outside 70 to 95 (refused, never clamped), `--rename` on more than one word or onto another word, no change flag, `--replacement` with `--clear-replacement`, an unreadable stored dictionary, a bad import file or an existing export file. |
-| `not_found` | 3 | An unknown word or id, a missing `config.json` or a missing import file. |
+| `invalid_input` | 4 | A blank word or tag, a word already present (with a pointer to `edit`), a threshold outside 70 to 95 (refused, never clamped), `--rename` on more than one word or onto another word, no change flag, `--replacement` with `--clear-replacement`, an unreadable stored dictionary, a bad import file, standard input of `apply` that is not UTF-8, an export output that is taken, a folder or cannot be written, or a call the parser refuses, such as an unknown flag or a value of the wrong type. |
+| `not_found` | 3 | An unknown word or id, a missing `config.json` or a missing import file. The fix of an unknown word names `muesli-cli dictionary list` to see every id and `--query` to find a word by its text. |
+| `database_unavailable` | 5 | `apply --meeting` with no library at the database path. |
+| `database_error` | 6 | `apply --meeting` on a file that is not a Muesli library, or a store read that fails. |
 | `config_changed` | 7 | `config.json` changed between the read and the swap. Nothing is written and the backup is removed. Run the command again. |
-| `config_overwritten` | 8 | A running Muesli saved over the change twice. The message names the backup. The fix is "Close Muesli, then run the command again." |
+| `config_overwritten` | 8 | A running Muesli saved over the change twice. The message names both backups and their folder. The fix is "Close Muesli, then run the command again." |
 
 ### Restoring a backup
 

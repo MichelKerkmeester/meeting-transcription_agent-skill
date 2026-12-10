@@ -25,7 +25,7 @@ The caller passes one file and may pass `--dry-run`. A path that holds no file f
 
 `CustomWordDictionaryCodec.merge` merges the words the way the screen's import does, by the word's key with case and runs of spaces ignored. A word already present keeps its id and added date, takes the new threshold, adds the new tags and keeps its replacement when the file has none. A new word gets a new id. A blank word, and a word the merge would leave as it is, count as skipped. A threshold outside 70 to 95 is clamped into the range, as the screen does, and counted.
 
-The write is the one `dictionary add` describes: a dated backup, a swap only of an unchanged file, the notice to the running app and a read back. `importSummary` carries `file`, `addedCount`, `updatedCount`, `skippedCount` and `adjustedThresholdCount`, and a dry run carries it too.
+The write is the one `dictionary add` describes: a dated backup, a swap only of an unchanged file, the notice to the running app and a read back. `importSummary` carries `file`, `addedCount`, `updatedCount`, `skippedCount` and `adjustedThresholdCount`, and a dry run carries it too. When a running Muesli saved over the first write and the command merges the file again into the list the app left, `importSummary` holds the counts of that second merge, the one written. An import that changes nothing writes nothing, and `meta.warnings` says "This changes no word, so nothing was written." Each refusal exits with its own code, and a call the parser refuses exits 4, as `dictionary list` describes.
 
 ---
 
@@ -35,10 +35,10 @@ The write is the one `dictionary add` describes: a dated backup, a swap only of 
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Handler | line 949: DictionaryImportCommand declares the command, its file argument and the dry run flag |
-| `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Shared | line 735: importing reads the file, refuses a missing or unreadable one and merges it with its counts |
-| `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Shared | line 354: DictionaryImportSummary holds the file and the four counts |
-| `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Shared | line 441: commit writes the merged list with a backup and checks it stayed |
+| `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Handler | line 1258: DictionaryImportCommand declares the command, its file argument and the dry run flag |
+| `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Shared | line 901: importing reads the file, refuses a missing or unreadable one and merges it with its counts |
+| `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Shared | line 403: DictionaryImportSummary holds the file and the four counts |
+| `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Shared | line 491: commit writes the merged list with a backup and checks it stayed |
 | `native/muesli-native/sources/muesli-core/custom-word-dictionary.swift` | Shared | line 64: decodeReportingAdjustments reads either file shape and counts the thresholds outside the range |
 | `native/muesli-native/sources/muesli-core/custom-word-dictionary.swift` | Shared | line 126: merge merges by the word's key and counts added, updated and skipped words |
 
@@ -46,7 +46,7 @@ The write is the one `dictionary add` describes: a dated backup, a swap only of 
 
 | File | Type | Role |
 |---|---|---|
-| `native/muesli-native/tests/muesli-tests/dictionary-cli-write-tests.swift` | Automated test | `DictionaryCLIWriteTests` checks the merge of a portable file and of an app config file with their counts, and that a dry run of import leaves the file as it was |
+| `native/muesli-native/tests/muesli-tests/dictionary-cli-write-tests.swift` | Automated test | `DictionaryCLIWriteTests` checks the merge of a portable file and of an app config file with their counts, the clamp of a threshold below and above the range, that a retried import reports the counts of the merge it wrote the second time, and that a dry run of import leaves the file as it was |
 
 ---
 

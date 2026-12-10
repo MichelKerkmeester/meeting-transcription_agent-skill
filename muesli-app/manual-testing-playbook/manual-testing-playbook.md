@@ -3848,14 +3848,14 @@ Desired user-visible outcome: The dry run lists the rows it would remove and wri
 ### MUE-255 | List dictionary words
 
 #### Description
-Three invented words of a lane dictionary come back in the Dictionary screen's order with its counts, each filter narrows them, and a bad limit and a missing folder are refused.
+Three invented words of a lane dictionary come back in the Dictionary screen's order with its counts, each filter narrows them, a loosely typed tag still names its tag, and a bad limit, a missing folder, a blank tag and an unknown flag are refused.
 
 #### Scenario Contract
 Prompt: `I want to see the words in my muesli dictionary from the command line, filtered and sorted the way the Dictionary screen does it.`
 
 Needs: none
 
-Desired user-visible outcome: The three invented words come back with the tag filter in the screen's order and count label, each other filter and sort gives the screen's rows, an unknown tag is dropped with a warning, and the bad limit and the missing folder are refused.
+Desired user-visible outcome: The three invented words come back with the tag filter in the screen's order and count label, each other filter and sort gives the screen's rows, an unknown tag is dropped with a warning, a tag typed with other case and spaces still names its tag, and the bad limit, the missing folder, the blank tag and the unknown flag are refused with their own exit status.
 
 #### Test Execution
 > **Feature File:** [MUE-255](command-line/dictionary-list.md)
@@ -3864,14 +3864,14 @@ Desired user-visible outcome: The three invented words come back with the tag fi
 ### MUE-256 | Show a dictionary word
 
 #### Description
-One invented word of a lane dictionary comes back by its id or by its text with case and runs of spaces ignored, and an unknown word is refused.
+One invented word of a lane dictionary comes back by its id or by its text with case and runs of spaces ignored, an unknown word is refused with a fix that names both list commands, and an unreadable dictionary refuses a word it cannot show.
 
 #### Scenario Contract
 Prompt: `I want to look up one word in my muesli dictionary from the command line and see its replacement, threshold and tags.`
 
 Needs: none
 
-Desired user-visible outcome: `Caivex` comes back by its id and by `  CAIVEX `, `Zentrabox Arch` comes back by `zentrabox   arch`, and `Quillmere` fails with `not_found`.
+Desired user-visible outcome: `Caivex` comes back by its id and by `  CAIVEX `, `Zentrabox Arch` comes back by `zentrabox   arch`, `Quillmere` fails with `not_found` and a fix that names both list commands, and a temporary folder whose dictionary cannot be read refuses `Caivex` with `invalid_input` and still shows `muesli`.
 
 #### Test Execution
 > **Feature File:** [MUE-256](command-line/dictionary-show.md)
@@ -3880,14 +3880,14 @@ Desired user-visible outcome: `Caivex` comes back by its id and by `  CAIVEX `, 
 ### MUE-257 | Add dictionary words
 
 #### Description
-A dry run predicts two new words, the write adds them with a dated backup and the open lane app shows them without a reload, three bad adds are refused, and the words survive a save of another setting.
+A dry run predicts two new words, the write adds them with a dated backup and the open lane app shows them without a reload, four bad adds are refused with status 4, the words survive a save of another setting, and a temporary folder with no dictionary shows how an add over the built-in default is named and stored.
 
 #### Scenario Contract
 Prompt: `I want to add words to my muesli dictionary from the command line, even while muesli is open, without losing my other settings.`
 
 Needs: none
 
-Desired user-visible outcome: The dry run predicts `Caivex` and `Plinthwick` and writes nothing, the write adds them with `verified` set to `true` and a dated backup, the open lane app shows them without a reload, three bad adds are refused, and `Caivex` is still found after the lane app saved another setting.
+Desired user-visible outcome: The dry run predicts `Caivex` and `Plinthwick` and writes nothing, the write adds them with `verified` set to `true` and a dated backup, the open lane app shows them without a reload, four bad adds are refused with status 4, `Caivex` is still found after the lane app saved another setting, and in a temporary folder with no dictionary the add of the default word names `muesli` in its fix and a write stores the list.
 
 #### Test Execution
 > **Feature File:** [MUE-257](command-line/dictionary-add.md)
@@ -3896,14 +3896,14 @@ Desired user-visible outcome: The dry run predicts `Caivex` and `Plinthwick` and
 ### MUE-258 | Edit dictionary words
 
 #### Description
-A dry run predicts a new threshold and tag, the write keeps the word's id with a dated backup, an edit that changes nothing writes nothing, six bad edits are refused and a rename keeps the id.
+A dry run predicts a new threshold and tag, the write keeps the word's id with a dated backup, an edit that changes nothing writes nothing, eight bad edits are refused, a loosely typed tag is removed and a rename keeps the id.
 
 #### Scenario Contract
 Prompt: `I want to change the threshold, tags and spelling of a word in my muesli dictionary from the command line.`
 
 Needs: none
 
-Desired user-visible outcome: The dry run predicts `Caivex` at 90 percent with the tag `orchard` and writes nothing, the write keeps its id with `verified` set to `true` and a dated backup, the open lane app shows the new tag, a repeated edit writes nothing, six bad edits are refused and a rename keeps the id.
+Desired user-visible outcome: The dry run predicts `Caivex` at 90 percent with the tag `orchard` and writes nothing, the write keeps its id with `verified` set to `true` and a dated backup, the open lane app shows the new tag, a repeated edit writes nothing, eight bad edits are refused, one word named by text and by id renames, a tag typed with other case and spaces is removed and a rename keeps the id.
 
 #### Test Execution
 > **Feature File:** [MUE-258](command-line/dictionary-edit.md)
@@ -3919,7 +3919,7 @@ Prompt: `I want to remove words from my muesli dictionary from the command line 
 
 Needs: none
 
-Desired user-visible outcome: The dry run predicts the removal of `Zentrabox` and `Plinthwick` and writes nothing, the write leaves `Caivex` alone with `verified` set to `true` and a dated backup, the open lane app drops both rows, the unknown word fails with `not_found` and an add brings both words back.
+Desired user-visible outcome: The dry run predicts the removal of `Zentrabox` and `Plinthwick` and writes nothing, the write leaves `Caivex` alone with `verified` set to `true` and a dated backup, the open lane app drops both rows, the unknown word fails with `not_found` and exit status 3, a call without a word fails with `invalid_input` and exit status 4, and an add brings both words back.
 
 #### Test Execution
 > **Feature File:** [MUE-259](command-line/dictionary-remove.md)
@@ -3944,14 +3944,14 @@ Desired user-visible outcome: The exported file imports back with one added, one
 ### MUE-261 | Export the dictionary
 
 #### Description
-The lane's words come back as the Dictionary screen's portable list, a new file is written only without the dry run, an existing file is never replaced and the dictionary stays as it was.
+The lane's words come back as the Dictionary screen's portable list, a new file is written only without the dry run, an existing file is never replaced, the dry run refuses each output the real run refuses, an unreadable dictionary writes no file and the dictionary stays as it was.
 
 #### Scenario Contract
 Prompt: `I want to export my muesli dictionary to a file from the command line without changing anything in muesli.`
 
 Needs: none
 
-Desired user-visible outcome: The export returns the lane's words as portable entries without ids, the dry run names the new file without writing it, the write makes it, a second write to the same file is refused, the exported file imports back as all skipped and the dictionary keeps its words.
+Desired user-visible outcome: The export returns the lane's words as portable entries without ids, the dry run names the new file without writing it, the write makes it, a second write to the same file is refused, the exported file imports back as all skipped, the dictionary keeps its words, the dry run refuses a missing or locked folder, a folder, a dangling link, a long name and a path ending in a slash as the real run does, and an unreadable dictionary refuses a file but returns the default word flagged.
 
 #### Test Execution
 > **Feature File:** [MUE-261](command-line/dictionary-export.md)
@@ -3960,14 +3960,14 @@ Desired user-visible outcome: The export returns the lane's words as portable en
 ### MUE-262 | Try the dictionary on a text
 
 #### Description
-Each replacement of a typed text and of the lane's fixture meeting comes back with its line, the words heard, the entry and whether it changes the text, and nothing is saved.
+Each replacement of a typed text and of the lane's fixture meeting comes back with its line, the words heard, the entry and whether it changes the text, a piped text with Windows line breaks keeps its lines, bad input is refused with its own exit status, and nothing is saved.
 
 #### Scenario Contract
 Prompt: `I want to see what my muesli dictionary would change in a piece of text before I rely on it in a meeting.`
 
 Needs: model-download
 
-Desired user-visible outcome: The typed text turns `zentrabax` into `Zentrabox` as a fuzzy match, the changed-only list drops the exact match, two sources are refused, the fixture meeting shows `budget` turned into `Caivex` with its timestamps and speaker labels kept, and the meeting in the lane app still reads `budget`.
+Desired user-visible outcome: The typed text turns `zentrabax` into `Zentrabox` as a fuzzy match, the changed-only list drops the exact match, two sources are refused, the fixture meeting shows `budget` turned into `Caivex` with its timestamps and speaker labels kept, a piped text with a byte order mark and Windows line breaks keeps its two lines and labels, bytes that are not UTF-8 and a file that is not a library are refused with status 4 and 6, and the meeting in the lane app still reads `budget`.
 
 #### Test Execution
 > **Feature File:** [MUE-262](command-line/dictionary-apply.md)

@@ -28,7 +28,18 @@ public enum MuesliNotifications {
 public enum DictionaryChanges {
     public static let crossProcessDidChange = Notification.Name("com.muesli.dictionaryChanged")
 
-    public static func postAcrossProcesses() {
-        DistributedNotificationCenter.default().post(name: crossProcessDidChange, object: nil)
+    /// The one call the notice goes out through, so a test can read the delivery flag it carries.
+    public protocol Poster {
+        func postNotificationName(_ name: Notification.Name, object: String?, userInfo: [AnyHashable: Any]?, deliverImmediately: Bool)
+    }
+
+    /// Posted for immediate delivery because AppKit suspends distributed delivery while an app is
+    /// inactive, and Muesli sits in the menu bar, inactive while the command runs in Terminal. A
+    /// suspendable notice would wait for the app to activate, and a save in between would write the
+    /// app's older words over the ones the command already reported as written.
+    public static func postAcrossProcesses(through poster: Poster = DistributedNotificationCenter.default()) {
+        poster.postNotificationName(crossProcessDidChange, object: nil, userInfo: nil, deliverImmediately: true)
     }
 }
+
+extension DistributedNotificationCenter: DictionaryChanges.Poster {}

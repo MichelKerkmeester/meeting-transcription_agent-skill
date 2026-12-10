@@ -23,7 +23,7 @@ An agent runs it with `--dry-run` first and runs the write only on the operator'
 
 The caller passes one or more words or ids and may pass `--dry-run`. `DictionaryCLI.removing` finds each one as `dictionary show` finds it. No word fails with `invalid_input`, and an unknown word or id fails with `not_found` and exit 3, with nothing written. The words found leave the list through the same edit as the Dictionary screen's delete.
 
-The write is the one `dictionary add` describes: a dated backup, a swap only of an unchanged file, the notice to the running app and a read back, with `config_changed` and `config_overwritten` as its two refusals. `removed` holds the removed words, and `before` and `after` hold the whole list.
+The write is the one `dictionary add` describes: a dated backup, a swap only of an unchanged file, the notice to the running app and a read back, with `config_changed`, exit 7, and `config_overwritten`, exit 8, as its two refusals. While Muesli runs, the check after the write also confirms that each removed word is gone, and a removal the app saved over twice fails with `config_overwritten`. `removed` holds the removed words, and `before` and `after` hold the whole list. Each refusal exits with its own code, and a call the parser refuses exits 4, as `dictionary list` describes.
 
 ---
 
@@ -33,16 +33,16 @@ The write is the one `dictionary add` describes: a dated backup, a swap only of 
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Handler | line 928: DictionaryRemoveCommand declares the command, its word or id arguments and the dry run flag |
-| `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Shared | line 706: removing finds each word and drops it from the list |
-| `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Shared | line 441: commit writes the change with a backup and checks it stayed |
+| `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Handler | line 1237: DictionaryRemoveCommand declares the command, its word or id arguments and the dry run flag |
+| `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Shared | line 872: removing finds each word and drops it from the list |
+| `native/muesli-native/sources/muesli-cli/dictionary-command.swift` | Shared | line 491: commit writes the change with a backup and checks it stayed |
 | `native/muesli-native/sources/muesli-core/dictionary-browser.swift` | Shared | line 235: removing drops the chosen ids, as the screen's delete does |
 
 ### Validation And Tests
 
 | File | Type | Role |
 |---|---|---|
-| `native/muesli-native/tests/muesli-tests/dictionary-cli-write-tests.swift` | Automated test | `DictionaryCLIWriteTests` checks that remove takes one or many words by id or text, that an unknown word is `not_found` with nothing written and that a dry run leaves the file as it was |
+| `native/muesli-native/tests/muesli-tests/dictionary-cli-write-tests.swift` | Automated test | `DictionaryCLIWriteTests` checks that remove takes one or many words by id or text, that an unknown word is `not_found` with nothing written, that a dry run leaves the file as it was and that a removal a running Muesli saves over twice fails with `config_overwritten` and exit 8 |
 
 ---
 
