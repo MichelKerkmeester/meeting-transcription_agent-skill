@@ -73,26 +73,7 @@ enum SpeakerIdentityCapture {
     }
 
     static func transcriptLabels(in transcript: String) -> Set<String> {
-        var labels: Set<String> = []
-        // The separator is a string, as in SpeakerNameLayer.resolve: a carriage
-        // return and a newline read as one character, so a character split would
-        // treat a CRLF transcript as a single line.
-        for rawLine in transcript.components(separatedBy: "\n") {
-            var line = Substring(rawLine)
-            if line.last == "\r" {
-                line = line.dropLast()
-            }
-            guard line.first == "[" else { continue }
-            guard let bracket = line.firstIndex(of: "]") else { continue }
-            let afterBracket = line[line.index(after: bracket)...]
-            guard afterBracket.hasPrefix(" ") else { continue }
-            let spoken = afterBracket.dropFirst()
-            guard let separator = spoken.range(of: ": ") else { continue }
-            let label = spoken[spoken.startIndex..<separator.lowerBound]
-            guard !label.isEmpty else { continue }
-            labels.insert(String(label))
-        }
-        return labels
+        SpeakerNameLayer.transcriptLabels(in: transcript)
     }
 
     /// The prints of each route whose label the transcript shows, with routes left empty dropped.

@@ -3,13 +3,7 @@
 // ───────────────────────────────────────────────────────────────
 import FluidAudio
 import Foundation
-
-struct SpeakerPrint: Sendable, Equatable {
-    var embedding: [Float]
-    var speechSeconds: Double
-    var longestStart: Double
-    var longestEnd: Double
-}
+import MuesliCore
 
 /// A running voice centroid per speaker. Each segment is folded into one sum
 /// vector, so memory grows with the number of voices and never with the number

@@ -36,7 +36,7 @@ The controller types only the new part of each update. `receiveNemotronStreaming
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/streaming-dictation-controller.swift` | Handler | line 28: StreamingDictationController records audio, transcribes chunks and reports the accumulated transcript |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 14011: receiveNemotronStreamingPartial types the new delta and startNemotronStreamingAsync builds the controller |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 14016: receiveNemotronStreamingPartial types the new delta and startNemotronStreamingAsync builds the controller |
 | `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | Lists nemotron35Multilingual as the streaming backend with the label "Nemotron 3.5 Multilingual" |
 | `native/muesli-native/sources/muesli-native-app/dictation-provider.swift` | Shared | Restricts the streaming path to the local provider |
 | `native/muesli-native/sources/muesli-native-app/paste-controller.swift` | Shared | typeText posts the text as keyboard events |

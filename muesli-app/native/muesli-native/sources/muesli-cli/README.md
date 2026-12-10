@@ -31,6 +31,8 @@ This folder holds the source of the `muesli-cli` executable. Every file here def
 | `captures-command.swift` | Defines `CapturesCommand` with its `list`, `get`, `frames` and `zoom` subcommands, and `CapturesReader`, which reads Vidshot capture bundles through `FeedbackCaptureStore`. |
 | `history-command.swift` | Defines `HistoryCommand` with its `sample` and `read` subcommands, `SkillsCommand` with its `list` and `get` subcommands, `skillCatalog` and `historyDateEncoding`. |
 | `model-terms-command.swift` | Defines `ModelTermsCommand`, which prints the MedASR agreement text and records acceptance when `--accept` is passed. |
+| `speakers-command.swift` | Defines `SpeakersCommand` with its `people`, `show`, `assign`, `rename`, `clear`, `accept` and `reject` subcommands, the payloads `SpeakerShowPayload` and `SpeakerWritePayload`, and `SpeakerCLI`, which reads the people through the store's `searchMeetingPeople`, reads the labels of a meeting through `SpeakerRoster` and writes through `SpeakerAssignmentService`. A write prints `before`, `after` and an `undo` command, and posts the cross-process speaker names notice. |
+| `speakers-review-command.swift` | Defines `SpeakersReviewCommand` with its `run`, `list`, `show`, `accept`, `reject` and `undo` subcommands. `run` drives `SpeakerBackfillService` over the kept recordings of older meetings, prints progress on stderr and removes every row it wrote when Ctrl-C lands during the review. `SpeakerReviewEnvironment` lets a test stand in a fake speaker model. |
 
 ---
 
@@ -65,6 +67,8 @@ The `MuesliCLI` configuration lists the top-level subcommands, and `specPayload(
 
 Every command that reads the store declares a `GlobalOptions` option group and builds a `CLIContext` from it. `MetaBody` carries `schemaVersion`, `generatedAt`, `dbPath`, `warnings`, `nextCursor` and `hasMore`, so the paged commands such as `time-turner search` and `time-turner history` return their continuation token inside the envelope.
 
+Every `speakers` command that writes takes `--dry-run`. A dry run reads the label or the batch and prints what the write would change without writing. The commands are meant to be run with `--dry-run` first and for real only on the operator's yes for that change.
+
 `withMigration` calls `migrationWarnings` and returns the warnings for the envelope. When the store read then fails, the migration message becomes the error's `fix`. `CLIError` has an `exitCode` property that returns 4 for `invalidInput`, 3 for `notFound`, 5 for `databaseUnavailable` and 6 for `databaseError`.
 
 ---
@@ -73,7 +77,7 @@ Every command that reads the store declares a `GlobalOptions` option group and b
 
 | Boundary | Rule |
 |---|---|
-| Imports | Every file imports `ArgumentParser`, `Foundation` and `MuesliCore`. `captures-command.swift` and `transcribe-command.swift` also import `MuesliNativeApp`, and `time-turner-command.swift` adds `AVFoundation`, `ImageIO` and `UniformTypeIdentifiers`. `transcribe-command.swift` adds `AVFoundation`, `FluidAudio` and `WhisperKit`. |
+| Imports | Every file imports `ArgumentParser`, `Foundation` and `MuesliCore`. `captures-command.swift`, `speakers-review-command.swift` and `transcribe-command.swift` also import `MuesliNativeApp`, `speakers-review-command.swift` adds `Dispatch`, and `time-turner-command.swift` adds `AVFoundation`, `ImageIO` and `UniformTypeIdentifiers`. `transcribe-command.swift` adds `AVFoundation`, `FluidAudio` and `WhisperKit`. |
 | Target | The package manifest declares the `MuesliCLI` executable target for this folder, with `MuesliCore`, `MuesliNativeApp`, `ArgumentParser`, `FluidAudio` and `WhisperKit` as dependencies. |
 | Runtime | The target passes a linker rpath of @executable_path/../Frameworks. |
 
@@ -89,6 +93,8 @@ Every command that reads the store declares a `GlobalOptions` option group and b
 | `ModelTermsCommand` | `model-terms` | Prints the MedASR agreement text and records `--accept`. |
 | `TranscribeCommand` | `transcribe` | Transcribes a local audio file. |
 | `MeetingsCommand` | `meetings` | Holds `list`, `get`, `search` and `update-notes`. |
+| `SpeakersCommand` | `speakers` | Holds `people`, `show`, `assign`, `rename`, `clear`, `accept`, `reject` and `review`. |
+| `SpeakersReviewCommand` | `speakers review` | Holds `run`, `list`, `show`, `accept`, `reject` and `undo`. |
 | `DictationsCommand` | `dictations` | Holds `list` and `get`. |
 | `TimeTurnerCommand` | `time-turner` | Holds `history`, `search` and `get`. |
 | `HistoryCommand` | `history` | Holds `sample` and `read`. |

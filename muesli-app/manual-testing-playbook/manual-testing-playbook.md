@@ -3299,7 +3299,7 @@ Desired user-visible outcome: The imported meeting shows **Imported from Granola
 
 ---
 
-## 21. COMMAND LINE (`MUE-183..MUE-203`)
+## 21. COMMAND LINE (`MUE-183..MUE-203`, `MUE-242..MUE-254`)
 
 ### MUE-183 | Show the command spec
 
@@ -3636,6 +3636,214 @@ Desired user-visible outcome: Each known id returns non-empty instructions and t
 #### Test Execution
 > **Feature File:** [MUE-203](command-line/skills-get.md)
 > **Catalog:** [command-line/skills-get.md](../feature-catalog/command-line/skills-get.md)
+
+### MUE-242 | List people for speaker naming
+
+#### Description
+The people of the scratch library come back with their id and sample count, a query narrows them and a bad limit is refused.
+
+#### Scenario Contract
+Prompt: `I want to see which people I can put on a speaker, with the id the command line needs.`
+
+Needs: model-download
+
+Desired user-visible outcome: The two fixture people are listed with an id and a sample count, the query keeps one of them and the limit 0 is refused.
+
+#### Test Execution
+> **Feature File:** [MUE-242](command-line/speakers-people.md)
+> **Catalog:** [command-line/speakers-people.md](../feature-catalog/command-line/speakers-people.md)
+
+### MUE-243 | Show the speakers of a meeting
+
+#### Description
+The speaker labels of the fixture meeting come back with their line counts and an unknown meeting is refused.
+
+#### Scenario Contract
+Prompt: `I want to see who speaks in one meeting and which speakers still have no name.`
+
+Needs: model-download
+
+Desired user-visible outcome: The fixture meeting lists **Speaker 1** and **Speaker 2** with line counts and no name, and the unknown meeting fails with `not_found`.
+
+#### Test Execution
+> **Feature File:** [MUE-243](command-line/speakers-show.md)
+> **Catalog:** [command-line/speakers-show.md](../feature-catalog/command-line/speakers-show.md)
+
+### MUE-244 | Name a speaker label
+
+#### Description
+A dry run predicts the name, the write names the label in the open lane app and the printed undo clears it.
+
+#### Scenario Contract
+Prompt: `I want to name the first speaker of a meeting from the command line and see the name in the app at once.`
+
+Needs: model-download
+
+Desired user-visible outcome: The dry run predicts `Captain Teasel` and writes nothing, the write names **Speaker 1** in the open lane app, a second assign is refused and the printed undo clears the name.
+
+#### Test Execution
+> **Feature File:** [MUE-244](command-line/speakers-assign.md)
+> **Catalog:** [command-line/speakers-assign.md](../feature-catalog/command-line/speakers-assign.md)
+
+### MUE-245 | Rename a speaker label
+
+#### Description
+A named label moves to the other fixture person, an unnamed label is refused and the printed undo restores the first person.
+
+#### Scenario Contract
+Prompt: `I named the wrong person on a speaker and want to change it to the right one from the command line.`
+
+Needs: model-download
+
+Desired user-visible outcome: The dry run predicts `Doctor Bramble` and writes nothing, the write moves **Speaker 1** to `Doctor Bramble`, an unnamed label is refused and the undo restores `Captain Teasel`.
+
+#### Test Execution
+> **Feature File:** [MUE-245](command-line/speakers-rename.md)
+> **Catalog:** [command-line/speakers-rename.md](../feature-catalog/command-line/speakers-rename.md)
+
+### MUE-246 | Clear a speaker name
+
+#### Description
+The name of a label goes, its voice sample stops teaching, a second clear changes nothing and the printed undo names it again.
+
+#### Scenario Contract
+Prompt: `I want to take a speaker name back from the command line.`
+
+Needs: model-download
+
+Desired user-visible outcome: The dry run predicts an empty label and writes nothing, the clear leaves **Speaker 1** without a name and an unconfirmed sample, a second clear changes nothing and the undo names it again.
+
+#### Test Execution
+> **Feature File:** [MUE-246](command-line/speakers-clear.md)
+> **Catalog:** [command-line/speakers-clear.md](../feature-catalog/command-line/speakers-clear.md)
+
+### MUE-247 | Accept a speaker suggestion
+
+#### Description
+The waiting suggestion on one label becomes a locked user name and a second accept changes nothing.
+
+#### Scenario Contract
+Prompt: `I want to accept the name muesli suggests for one speaker from the command line.`
+
+Needs: model-download
+
+Desired user-visible outcome: The dry run predicts `Captain Teasel` and writes nothing, the accept makes a locked user name of the suggestion and a second accept changes nothing.
+
+#### Test Execution
+> **Feature File:** [MUE-247](command-line/speakers-accept.md)
+> **Catalog:** [command-line/speakers-accept.md](../feature-catalog/command-line/speakers-accept.md)
+
+### MUE-248 | Reject a speaker suggestion
+
+#### Description
+The waiting suggestion on one label goes and stays rejected, and the printed assign names the label and clears the rejection.
+
+#### Scenario Contract
+Prompt: `I want to tell muesli that a suggested speaker is not that person, from the command line.`
+
+Needs: model-download
+
+Desired user-visible outcome: The dry run changes nothing, the reject removes the suggestion and lists `Captain Teasel` as rejected, and the printed assign names the label and clears the rejection.
+
+#### Test Execution
+> **Feature File:** [MUE-248](command-line/speakers-reject.md)
+> **Catalog:** [command-line/speakers-reject.md](../feature-catalog/command-line/speakers-reject.md)
+
+### MUE-249 | Run the older meetings speaker review
+
+#### Description
+The dry run counts one older meeting, the run stores one suggestion and names nothing, with one progress line on stderr.
+
+#### Scenario Contract
+Prompt: `I want muesli to check my older meetings for speakers it already knows, from the command line, without naming anyone yet.`
+
+Needs: recording, model-download
+
+Desired user-visible outcome: The dry run counts one meeting and its audio and writes nothing, the run reviews that meeting with one progress line and stores one suggestion of `Captain Teasel`, no label is named and the printed undo removes the batch.
+
+#### Test Execution
+> **Feature File:** [MUE-249](command-line/speakers-review-run.md)
+> **Catalog:** [command-line/speakers-review-run.md](../feature-catalog/command-line/speakers-review-run.md)
+
+### MUE-250 | List speaker review batches
+
+#### Description
+The batch of a command line review is listed first with its meeting and counts.
+
+#### Scenario Contract
+Prompt: `I want to see the speaker reviews that ran on my older meetings and their ids.`
+
+Needs: recording, model-download
+
+Desired user-visible outcome: The batch is listed first with one meeting, voice prints above 0, one suggested row and no applied row.
+
+#### Test Execution
+> **Feature File:** [MUE-250](command-line/speakers-review-list.md)
+> **Catalog:** [command-line/speakers-review-list.md](../feature-catalog/command-line/speakers-review-list.md)
+
+### MUE-251 | Show a speaker review batch
+
+#### Description
+The suggestion of the batch is listed with its meeting, label, person and confidence, and an unknown batch is refused.
+
+#### Scenario Contract
+Prompt: `I want to see what one speaker review suggested before I decide on it.`
+
+Needs: recording, model-download
+
+Desired user-visible outcome: The batch lists one suggested row of `Captain Teasel` with a confidence word, and an unknown id fails with `not_found`.
+
+#### Test Execution
+> **Feature File:** [MUE-251](command-line/speakers-review-show.md)
+> **Catalog:** [command-line/speakers-review-show.md](../feature-catalog/command-line/speakers-review-show.md)
+
+### MUE-252 | Accept a speaker review batch
+
+#### Description
+A dry run names what it would accept, the accept names the label and keeps the batch id, and the review undo takes the name back.
+
+#### Scenario Contract
+Prompt: `I want to accept everything one speaker review suggested.`
+
+Needs: recording, model-download
+
+Desired user-visible outcome: The dry run reports one item it would accept and writes nothing, the accept names the label `Captain Teasel` and the batch then counts one applied row, and the review undo removes that name.
+
+#### Test Execution
+> **Feature File:** [MUE-252](command-line/speakers-review-accept.md)
+> **Catalog:** [command-line/speakers-review-accept.md](../feature-catalog/command-line/speakers-review-accept.md)
+
+### MUE-253 | Reject a speaker review batch
+
+#### Description
+A dry run names what it would reject, the reject records the rejection and the review undo removes it.
+
+#### Scenario Contract
+Prompt: `I want to say no to everything one speaker review suggested.`
+
+Needs: recording, model-download
+
+Desired user-visible outcome: The dry run reports one item it would reject and writes nothing, the reject lists `Captain Teasel` as rejected on the label, and the review undo removes that rejection.
+
+#### Test Execution
+> **Feature File:** [MUE-253](command-line/speakers-review-reject.md)
+> **Catalog:** [command-line/speakers-review-reject.md](../feature-catalog/command-line/speakers-review-reject.md)
+
+### MUE-254 | Undo a speaker review batch
+
+#### Description
+The dry run lists what the undo removes, the undo removes the batch with its rows and the meeting is offered to the next review again.
+
+#### Scenario Contract
+Prompt: `I want to take back one speaker review completely.`
+
+Needs: recording, model-download
+
+Desired user-visible outcome: The dry run lists the rows it would remove and writes nothing, the undo removes the batch, the list no longer shows it and the next review counts the meeting again.
+
+#### Test Execution
+> **Feature File:** [MUE-254](command-line/speakers-review-undo.md)
+> **Catalog:** [command-line/speakers-review-undo.md](../feature-catalog/command-line/speakers-review-undo.md)
 
 ---
 
@@ -4310,3 +4518,16 @@ Each [feature catalog](../feature-catalog/feature-catalog.md) entry names the au
 | MUE-239 | Voice samples of a person | Meetings library | [MUE-239](meetings-library/voice-samples.md) |
 | MUE-240 | Forget stored voices | Meetings library | [MUE-240](meetings-library/forget-voices.md) |
 | MUE-241 | Voice match calibration | Meetings library | [MUE-241](meetings-library/voice-match-calibration.md) |
+| MUE-242 | List people for speaker naming | Command line | [MUE-242](command-line/speakers-people.md) |
+| MUE-243 | Show the speakers of a meeting | Command line | [MUE-243](command-line/speakers-show.md) |
+| MUE-244 | Name a speaker label | Command line | [MUE-244](command-line/speakers-assign.md) |
+| MUE-245 | Rename a speaker label | Command line | [MUE-245](command-line/speakers-rename.md) |
+| MUE-246 | Clear a speaker name | Command line | [MUE-246](command-line/speakers-clear.md) |
+| MUE-247 | Accept a speaker suggestion | Command line | [MUE-247](command-line/speakers-accept.md) |
+| MUE-248 | Reject a speaker suggestion | Command line | [MUE-248](command-line/speakers-reject.md) |
+| MUE-249 | Run the older meetings speaker review | Command line | [MUE-249](command-line/speakers-review-run.md) |
+| MUE-250 | List speaker review batches | Command line | [MUE-250](command-line/speakers-review-list.md) |
+| MUE-251 | Show a speaker review batch | Command line | [MUE-251](command-line/speakers-review-show.md) |
+| MUE-252 | Accept a speaker review batch | Command line | [MUE-252](command-line/speakers-review-accept.md) |
+| MUE-253 | Reject a speaker review batch | Command line | [MUE-253](command-line/speakers-review-reject.md) |
+| MUE-254 | Undo a speaker review batch | Command line | [MUE-254](command-line/speakers-review-undo.md) |

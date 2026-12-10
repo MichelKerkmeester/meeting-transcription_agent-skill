@@ -3290,6 +3290,214 @@ See [`command-line/meetings-update-notes.md`](command-line/meetings-update-notes
 
 ---
 
+### List people for speaker naming
+
+#### Description
+
+The speakers people command lists the people of the meeting library with their person id, their display name and the count of their confirmed voice samples.
+
+#### Current Reality
+
+Added by the fork feature `cli-speaker-assignment`. It starts at `SpeakersPeopleCommand` in `speakers-command.swift`.
+
+#### Source Files
+
+See [`command-line/speakers-people.md`](command-line/speakers-people.md) for full implementation and test file listings.
+
+---
+
+### Show the speakers of a meeting
+
+#### Description
+
+The speakers show command lists the speaker labels of one meeting with the applied name, the suggestions and how sure each one is, and the people ruled out.
+
+#### Current Reality
+
+Added by the fork feature `cli-speaker-assignment`. It starts at `SpeakersShowCommand` in `speakers-command.swift`.
+
+#### Source Files
+
+See [`command-line/speakers-show.md`](command-line/speakers-show.md) for full implementation and test file listings.
+
+---
+
+### Name a speaker label
+
+#### Description
+
+The speakers assign command names a speaker label of one meeting that has no name yet, locks it and makes its voice teaching evidence, as the label menu of the app does.
+
+#### Current Reality
+
+Added by the fork feature `cli-speaker-assignment`. It starts at `SpeakersAssignCommand` in `speakers-command.swift`.
+
+#### Source Files
+
+See [`command-line/speakers-assign.md`](command-line/speakers-assign.md) for full implementation and test file listings.
+
+---
+
+### Rename a speaker label
+
+#### Description
+
+The speakers rename command moves a speaker label of one meeting that already holds a name to another person, with the same lock and teaching rules as a first name.
+
+#### Current Reality
+
+Added by the fork feature `cli-speaker-assignment`. It starts at `SpeakersRenameCommand` in `speakers-command.swift`.
+
+#### Source Files
+
+See [`command-line/speakers-rename.md`](command-line/speakers-rename.md) for full implementation and test file listings.
+
+---
+
+### Clear a speaker name
+
+#### Description
+
+The speakers clear command removes the name from a speaker label of one meeting, and the label's voice print stops teaching. It is the undo of assign and rename.
+
+#### Current Reality
+
+Added by the fork feature `cli-speaker-assignment`. It starts at `SpeakersClearCommand` in `speakers-command.swift`.
+
+#### Source Files
+
+See [`command-line/speakers-clear.md`](command-line/speakers-clear.md) for full implementation and test file listings.
+
+---
+
+### Accept a speaker suggestion
+
+#### Description
+
+The speakers accept command turns the name suggestion on one speaker label into a locked user name and keeps the review batch of that suggestion.
+
+#### Current Reality
+
+Added by the fork feature `cli-speaker-assignment`. It starts at `SpeakersAcceptCommand` in `speakers-command.swift`.
+
+#### Source Files
+
+See [`command-line/speakers-accept.md`](command-line/speakers-accept.md) for full implementation and test file listings.
+
+---
+
+### Reject a speaker suggestion
+
+#### Description
+
+The speakers reject command records that a speaker label of one meeting is not a given person, removes that person's suggestion or name from the label and stops the matcher proposing them there.
+
+#### Current Reality
+
+Added by the fork feature `cli-speaker-assignment`. It starts at `SpeakersRejectCommand` in `speakers-command.swift`.
+
+#### Source Files
+
+See [`command-line/speakers-reject.md`](command-line/speakers-reject.md) for full implementation and test file listings.
+
+---
+
+### Run the older meetings speaker review
+
+#### Description
+
+The speakers review run command listens again to the kept recordings of older meetings and stores name suggestions from stored voices as one review batch. It names nothing.
+
+#### Current Reality
+
+Added by the fork feature `cli-speaker-assignment`. It starts at `SpeakersReviewRunCommand` in `speakers-review-command.swift`.
+
+#### Source Files
+
+See [`command-line/speakers-review-run.md`](command-line/speakers-review-run.md) for full implementation and test file listings.
+
+---
+
+### List speaker review batches
+
+#### Description
+
+The speakers review list command lists the review batches of the library, newest first, with their start time, meetings and counts.
+
+#### Current Reality
+
+Added by the fork feature `cli-speaker-assignment`. It starts at `SpeakersReviewListCommand` in `speakers-review-command.swift`.
+
+#### Source Files
+
+See [`command-line/speakers-review-list.md`](command-line/speakers-review-list.md) for full implementation and test file listings.
+
+---
+
+### Show a speaker review batch
+
+#### Description
+
+The speakers review show command lists the name rows of one review batch with the meeting, the label, the person, the state and how sure each suggestion is.
+
+#### Current Reality
+
+Added by the fork feature `cli-speaker-assignment`. It starts at `SpeakersReviewShowCommand` in `speakers-review-command.swift`.
+
+#### Source Files
+
+See [`command-line/speakers-review-show.md`](command-line/speakers-review-show.md) for full implementation and test file listings.
+
+---
+
+### Accept a speaker review batch
+
+#### Description
+
+The speakers review accept command accepts every suggestion of one review batch that nobody decided yet, one by one, as Accept all on the review sheet of the app does.
+
+#### Current Reality
+
+Added by the fork feature `cli-speaker-assignment`. It starts at `SpeakersReviewAcceptCommand` in `speakers-review-command.swift`.
+
+#### Source Files
+
+See [`command-line/speakers-review-accept.md`](command-line/speakers-review-accept.md) for full implementation and test file listings.
+
+---
+
+### Reject a speaker review batch
+
+#### Description
+
+The speakers review reject command rejects every suggestion of one review batch that nobody decided yet, so the matcher stops proposing those people on those labels.
+
+#### Current Reality
+
+Added by the fork feature `cli-speaker-assignment`. It starts at `SpeakersReviewRejectCommand` in `speakers-review-command.swift`.
+
+#### Source Files
+
+See [`command-line/speakers-review-reject.md`](command-line/speakers-review-reject.md) for full implementation and test file listings.
+
+---
+
+### Undo a speaker review batch
+
+#### Description
+
+The speakers review undo command removes one review batch: its voice prints, the names it suggested or applied and the rejections made on its labels since it began.
+
+#### Current Reality
+
+Added by the fork feature `cli-speaker-assignment`. It starts at `SpeakersReviewUndoCommand` in `speakers-review-command.swift`.
+
+#### Source Files
+
+See [`command-line/speakers-review-undo.md`](command-line/speakers-review-undo.md) for full implementation and test file listings.
+
+---
+
 ### List dictations
 
 #### Description
@@ -3987,3 +4195,16 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `speaker-identification` | [Meeting detail view](meetings-library/meeting-detail.md) | fork-changed |
 | `speaker-identification` | [People directory](meetings-library/people-directory.md) | fork-changed |
 | `speaker-identification` | [Meeting transcript view](meetings-library/transcript-view.md) | fork-changed |
+| `cli-speaker-assignment` | [List people for speaker naming](command-line/speakers-people.md) | fork-added |
+| `cli-speaker-assignment` | [Show the speakers of a meeting](command-line/speakers-show.md) | fork-added |
+| `cli-speaker-assignment` | [Name a speaker label](command-line/speakers-assign.md) | fork-added |
+| `cli-speaker-assignment` | [Rename a speaker label](command-line/speakers-rename.md) | fork-added |
+| `cli-speaker-assignment` | [Clear a speaker name](command-line/speakers-clear.md) | fork-added |
+| `cli-speaker-assignment` | [Accept a speaker suggestion](command-line/speakers-accept.md) | fork-added |
+| `cli-speaker-assignment` | [Reject a speaker suggestion](command-line/speakers-reject.md) | fork-added |
+| `cli-speaker-assignment` | [Run the older meetings speaker review](command-line/speakers-review-run.md) | fork-added |
+| `cli-speaker-assignment` | [List speaker review batches](command-line/speakers-review-list.md) | fork-added |
+| `cli-speaker-assignment` | [Show a speaker review batch](command-line/speakers-review-show.md) | fork-added |
+| `cli-speaker-assignment` | [Accept a speaker review batch](command-line/speakers-review-accept.md) | fork-added |
+| `cli-speaker-assignment` | [Reject a speaker review batch](command-line/speakers-review-reject.md) | fork-added |
+| `cli-speaker-assignment` | [Undo a speaker review batch](command-line/speakers-review-undo.md) | fork-added |

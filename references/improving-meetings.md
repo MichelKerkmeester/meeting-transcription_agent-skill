@@ -4,6 +4,7 @@ description: "How to check a recorded meeting, get a corrected reading of its au
 trigger_phrases:
   - "improve a meeting transcript"
   - "label speakers in muesli"
+  - "name speakers in past meetings"
   - "improve the meeting summary"
   - "best transcription model for muesli"
 importance_tier: important
@@ -118,7 +119,9 @@ Measured on 2026-12-03 on the 14 meetings recorded in the app since 2026-11-30, 
 
 ## 5. SPEAKER NAMES
 
-Muesli labels voices `Speaker N`, `Local speaker N`, `Multiple speakers` or `You`, and the app cannot rename them (upstream roadmap issue #638). Names go into the summary only.
+Muesli labels voices `Speaker N`, `Local speaker N`, `Multiple speakers` or `You`. Upstream Muesli cannot rename them (roadmap issue #638). The fork names a label through the meeting's label menu in the app and through `muesli-cli speakers`, the procedure under Name Speakers In Past Meetings below. A name in the summary still needs the transcript evidence of this section.
+
+### Name Lines In The Summary
 
 Evidence that names a line:
 - Direct address answered in the next turn: "<name>, the problem is X" names the speaker as someone other than <name>, and the earlier point as that person's.
@@ -128,6 +131,20 @@ Evidence that names a line:
 Never evidence: the label number, the order people first speak, the calendar roster, the same label in another meeting, or a guess at a voice. One label often carries several voices, so name lines, not labels: write the name on the points the evidence ties to that person and leave the rest unnamed.
 
 In the summary, add one sentence under Meeting Summary saying names come from the transcript and unproven lines stay unnamed. The Brand Integration meeting (id 141) on 2026-12-01 is the worked example in the history file.
+
+### Name Speakers In Past Meetings
+
+For "name the speakers in my past meetings". The commands, their output and the safety rules are in [`cli-capabilities.md`](./cli-capabilities.md) §3 and §5. A voice match is a suggestion, and the operator decides every name. Until the operator settles open item 2 in [`history-and-open-items.md`](./history-and-open-items.md), a write follows the `AGENTS.md` boundary: Muesli is closed and a dated backup exists.
+
+1. **Check the build.** `muesli-cli speakers --help` must list the commands. Without them the fork build with `cli-speaker-assignment` is not installed: say so and stop.
+2. **List people.** `muesli-cli speakers people --query <first letters>` gives each person's `personID` and `voiceSamples`. A person with no voice sample cannot be suggested, so name one or two of their labels by hand first.
+3. **Show a meeting.** `muesli-cli speakers show ID` lists its labels with line counts, the applied name and the suggestions with their confidence. A label with no suggestion and transcript evidence from this section is named with `speakers assign ID --label L --person P`, after `--dry-run` and on the operator's yes.
+4. **Count the review.** `muesli-cli speakers review run --dry-run --limit N` counts the meetings that hold no voice sample and the seconds of audio it would listen to, and writes nothing. It is refused when voice memory is off in Muesli's settings, and turning it on is the operator's. Report the counts and ask the operator for a yes. Leave out `--limit` only when the operator wants every meeting.
+5. **Run the review.** `muesli-cli speakers review run --limit N` listens to each kept recording, prints one progress line per meeting and stores suggestions as one batch. It names nothing. Keep the `batchID` and the printed `undo`.
+6. **Show the batch.** `muesli-cli speakers review show BATCH` lists every suggestion with its meeting, label, name, score and confidence. Present it grouped by meeting, `high` first, with the line count of each label from `speakers show ID`.
+7. **Decide per label or per batch.** For one label, `speakers accept ID --label L` or `speakers reject ID --label L`, with `--person P` when a label holds several suggestions. For the whole batch, `speakers review accept BATCH` or `speakers review reject BATCH`. Every decision runs with `--dry-run` first, then for real on the operator's yes for that change.
+8. **Undo when wanted.** A label write printed its `undo`: run that line. A rejection is cleared by `speakers assign` to the same person, or by `speakers rename` when the label holds another name. `speakers review undo BATCH` removes the whole batch, its names and the rejections made on its labels since it began, including a later rejection of the operator's on those labels. It has no undo, so dry-run it and say what it would remove first.
+9. **Read back and record.** Run `speakers show ID` for each meeting that changed and compare it with the dry run. Record a dated line in the history file with the batch id and the counts, never the names.
 
 ---
 

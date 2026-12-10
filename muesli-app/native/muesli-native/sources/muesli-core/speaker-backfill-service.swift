@@ -7,43 +7,81 @@ import MuesliCore
 
 // MARK: - 2. CANDIDATE
 /// One saved meeting whose kept recording the review can diarize again.
-struct SpeakerBackfillCandidate: Sendable, Equatable, Identifiable {
-    let meetingID: Int64
-    let title: String
-    let recordingURL: URL
+public struct SpeakerBackfillCandidate: Sendable, Equatable, Identifiable {
+    public let meetingID: Int64
+    public let title: String
+    public let recordingURL: URL
 
-    var id: Int64 { meetingID }
+    public var id: Int64 { meetingID }
+
+    public init(meetingID: Int64, title: String, recordingURL: URL) {
+        self.meetingID = meetingID
+        self.title = title
+        self.recordingURL = recordingURL
+    }
 }
 
 // MARK: - 3. SUGGESTION
 /// One name the review proposes for one transcript label.
-struct SpeakerBackfillSuggestion: Sendable, Equatable, Identifiable {
-    let meetingID: Int64
-    let meetingTitle: String
-    let route: SpeakerAudioRoute
-    let label: String
-    let personID: String
-    let displayName: String
-    let score: Float
+public struct SpeakerBackfillSuggestion: Sendable, Equatable, Identifiable {
+    public let meetingID: Int64
+    public let meetingTitle: String
+    public let route: SpeakerAudioRoute
+    public let label: String
+    public let personID: String
+    public let displayName: String
+    public let score: Float
 
-    var id: String { "\(meetingID)|\(label)" }
+    public var id: String { "\(meetingID)|\(label)" }
+
+    public init(
+        meetingID: Int64,
+        meetingTitle: String,
+        route: SpeakerAudioRoute,
+        label: String,
+        personID: String,
+        displayName: String,
+        score: Float
+    ) {
+        self.meetingID = meetingID
+        self.meetingTitle = meetingTitle
+        self.route = route
+        self.label = label
+        self.personID = personID
+        self.displayName = displayName
+        self.score = score
+    }
 }
 
 // MARK: - 4. REPORT
 /// What one run wrote, which meetings it could not read, and whether it stopped
 /// early. Every row it wrote shares the batch id, so the run is undone as a whole.
-struct SpeakerBackfillReport: Sendable, Equatable {
-    let batchID: String
-    var suggestions: [SpeakerBackfillSuggestion]
-    var reviewedMeetingIDs: [Int64]
-    var skippedMeetingIDs: [Int64]
-    var cancelled: Bool
+public struct SpeakerBackfillReport: Sendable, Equatable {
+    public let batchID: String
+    public var suggestions: [SpeakerBackfillSuggestion]
+    public var reviewedMeetingIDs: [Int64]
+    public var skippedMeetingIDs: [Int64]
+    public var cancelled: Bool
+
+    public init(
+        batchID: String,
+        suggestions: [SpeakerBackfillSuggestion],
+        reviewedMeetingIDs: [Int64],
+        skippedMeetingIDs: [Int64],
+        cancelled: Bool
+    ) {
+        self.batchID = batchID
+        self.suggestions = suggestions
+        self.reviewedMeetingIDs = reviewedMeetingIDs
+        self.skippedMeetingIDs = skippedMeetingIDs
+        self.cancelled = cancelled
+    }
 }
 
 // MARK: - 5. DIARIZATION
 /// The result of diarizing one kept recording: its speaker segments and one voice
 /// print per raw speaker id.
-typealias SpeakerBackfillDiarization = (
+public typealias SpeakerBackfillDiarization = (
     segments: [(speakerID: String, start: Double, end: Double)],
     prints: [String: SpeakerPrint]
 )
@@ -56,23 +94,23 @@ typealias SpeakerBackfillDiarization = (
 /// The pass exists because a meeting saved before voice memory was on has no
 /// print, and its labels therefore can never be named. It only proposes: nothing
 /// it writes renames a transcript until the operator accepts it.
-final class SpeakerBackfillService {
-    static let minimumShare = 0.6
-    static let minimumSeconds = 3.0
+public final class SpeakerBackfillService {
+    public static let minimumShare = 0.6
+    public static let minimumSeconds = 3.0
 
     private let store: DictationStore
-    private let config: () -> AppConfig
+    private let settings: () -> SpeakerIdentitySettings
     private let diarize: @Sendable (URL) async throws -> SpeakerBackfillDiarization
     private let fileExists: (URL) -> Bool
 
-    init(
+    public init(
         store: DictationStore,
-        config: @escaping () -> AppConfig,
+        settings: @escaping () -> SpeakerIdentitySettings,
         diarize: @escaping @Sendable (URL) async throws -> SpeakerBackfillDiarization,
         fileExists: @escaping (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) }
     ) {
         self.store = store
-        self.config = config
+        self.settings = settings
         self.diarize = diarize
         self.fileExists = fileExists
     }
@@ -83,7 +121,7 @@ final class SpeakerBackfillService {
     /// transcript, and never diarized before, so a second pass cannot duplicate
     /// the evidence of a first one. Whether the recording still exists is checked
     /// only when it is read.
-    func candidates() throws -> [SpeakerBackfillCandidate] {
+    public func candidates() throws -> [SpeakerBackfillCandidate] {
         var result: [SpeakerBackfillCandidate] = []
         for meeting in try store.recentMeetings() {
             guard meeting.status == .completed else { continue }
@@ -109,7 +147,7 @@ final class SpeakerBackfillService {
     /// Label and start time of every transcript line that carries a time stamp,
     /// in transcript order. Reserved labels stay, because the alignment uses them
     /// to close the span of the line before them.
-    static func labelLines(
+    public static func labelLines(
         transcript: String,
         timelineStart: Date,
         timeZone: TimeZone = .current
@@ -162,7 +200,7 @@ final class SpeakerBackfillService {
     /// Diarizes each candidate again and reports the names it could propose.
     /// A meeting whose recording, start or transcript cannot be read is skipped
     /// and the run goes on, so one unreadable file never costs the whole review.
-    func run(
+    public func run(
         _ candidates: [SpeakerBackfillCandidate],
         batchID: String = UUID().uuidString,
         progress: (Int, Int) -> Void = { _, _ in }
@@ -188,7 +226,7 @@ final class SpeakerBackfillService {
         batchID: String,
         progress: (Int, Int) -> Void
     ) async throws -> SpeakerBackfillReport {
-        let config = self.config()
+        let settings = self.settings()
         var report = SpeakerBackfillReport(
             batchID: batchID,
             suggestions: [],
@@ -196,9 +234,9 @@ final class SpeakerBackfillService {
             skippedMeetingIDs: [],
             cancelled: false
         )
-        guard config.speakerVoiceMemoryEnabled else { return report }
+        guard settings.voiceMemoryEnabled else { return report }
 
-        let thresholds = SpeakerIdentityCapture.thresholds(from: config)
+        let thresholds = settings.thresholds
         var namesByPersonID: [String: String] = [:]
         for person in try store.peopleWithVoices() where namesByPersonID[person.personID] == nil {
             namesByPersonID[person.personID] = person.displayName
@@ -257,9 +295,10 @@ final class SpeakerBackfillService {
             let assignments = try store.speakerAssignments(meetingID: candidate.meetingID)
             let lockedRows = assignments.filter { $0.locked }
             let lockedLabels = Set(lockedRows.map(\.speakerLabel))
-            let confirmedLabels = try SpeakerIdentityCapture.confirmedLabels(
-                meetingID: candidate.meetingID,
-                store: store
+            let confirmedLabels = Set(
+                try store.speakerVoiceprints(meetingID: candidate.meetingID)
+                    .filter { $0.confirmed }
+                    .map { $0.speakerLabel }
             )
             // A person already fixed to one label of this meeting is not proposed
             // for a second one.
@@ -392,14 +431,14 @@ final class SpeakerBackfillService {
 
     /// Every row a review writes keeps its batch id, including a name the operator
     /// accepted during the review, so one delete removes the whole review.
-    func undo(batchID: String, removing rejections: [(meetingID: Int64, rejection: SpeakerRejection)] = []) throws {
+    public func undo(batchID: String, removing rejections: [(meetingID: Int64, rejection: SpeakerRejection)] = []) throws {
         try store.deleteSpeakerRows(batchID: batchID, removing: rejections)
     }
 
     /// Cancels a run and removes its batch whatever state it is in. A run still going drops
     /// its own rows. A run that already returned keeps its rows until this undo, because its
     /// report never reached the operator.
-    func cancel(run: Task<SpeakerBackfillReport, Error>, batchID: String) async throws {
+    public func cancel(run: Task<SpeakerBackfillReport, Error>, batchID: String) async throws {
         run.cancel()
         _ = try? await run.value
         try undo(batchID: batchID)

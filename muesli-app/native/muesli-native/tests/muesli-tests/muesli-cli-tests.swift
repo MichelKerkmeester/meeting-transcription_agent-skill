@@ -42,6 +42,16 @@ struct MuesliCLITests {
         #expect(names.contains("captures get"))
         #expect(names.contains("captures frames"))
         #expect(names.contains("captures zoom"))
+        for command in [
+            "speakers people", "speakers show", "speakers assign", "speakers rename", "speakers clear",
+            "speakers accept", "speakers reject", "speakers review run", "speakers review list",
+            "speakers review show", "speakers review accept", "speakers review reject", "speakers review undo",
+        ] {
+            #expect(names.contains(command), "CLI spec does not list \(command)")
+        }
+        let reviewSpec = payload.commands.first { $0.name == "speakers review run" }
+        #expect(reviewSpec?.usage.contains("--allow-download") == true)
+        #expect(reviewSpec?.usage.contains("--dry-run") == true)
 
         let transcribeSpec = payload.commands.first { $0.name == "transcribe" }
         #expect(transcribeSpec?.usage.contains("nemotron35") == true)

@@ -5,9 +5,11 @@ import Foundation
 import MuesliCore
 
 /// Why a speaker choice stated by the operator could not be applied.
-enum SpeakerAssignmentError: Error, Equatable {
+public enum SpeakerAssignmentError: Error, Equatable {
     case reservedLabel
     case noSuggestion
+    /// The label's name changed after the caller read it, so the write was not made.
+    case changedMeanwhile
 }
 
 /// Applies the operator's choices about who a meeting speaker is, and reruns the matcher for one meeting.
@@ -15,18 +17,24 @@ enum SpeakerAssignmentError: Error, Equatable {
 /// A stated name outranks the matcher: it locks the label and turns the voice into teaching
 /// evidence. The automatic pass instead re-derives names from the evidence that survives, so a
 /// discarded or rejected voice stops naming a label.
-final class SpeakerAssignmentService {
+public final class SpeakerAssignmentService {
     private let store: DictationStore
-    private let config: () -> AppConfig
+    private let settings: () -> SpeakerIdentitySettings
 
-    init(store: DictationStore, config: @escaping () -> AppConfig) {
+    public init(store: DictationStore, settings: @escaping () -> SpeakerIdentitySettings) {
         self.store = store
-        self.config = config
+        self.settings = settings
     }
 
     /// A reserved label stands for a channel or a group, so it can never carry a person. Any other
     /// label the name layer cannot resolve is refused too, because its name would never show.
-    func assign(meetingID: Int64, route: SpeakerAudioRoute, label: String, personID: String) throws {
+    public func assign(
+        meetingID: Int64,
+        route: SpeakerAudioRoute,
+        label: String,
+        personID: String,
+        expecting: SpeakerNameExpectation? = nil
+    ) throws {
         guard !SpeakerVoiceprintMatcher.reservedLabels.contains(label),
               SpeakerNameLayer.isGenericSpeakerLabel(label) else {
             throw SpeakerAssignmentError.reservedLabel
@@ -36,14 +44,21 @@ final class SpeakerAssignmentService {
             route: route,
             label: label,
             personID: personID,
-            batchID: nil
+            batchID: nil,
+            expecting: expecting
         )
     }
 
     /// Accepting keeps the batch of the suggestion, so undoing that review also undoes this accept.
     /// `personID` names the suggestion the caller showed. When that person already holds the label, an
     /// earlier press of the same button won, so the accept is done rather than refused.
-    func accept(meetingID: Int64, route: SpeakerAudioRoute, label: String, personID: String? = nil) throws {
+    public func accept(
+        meetingID: Int64,
+        route: SpeakerAudioRoute,
+        label: String,
+        personID: String? = nil,
+        expecting: SpeakerNameExpectation? = nil
+    ) throws {
         let assignments = try store.speakerAssignments(meetingID: meetingID)
         guard let suggestion = assignments.first(where: {
             $0.route == route && $0.speakerLabel == label && $0.state == .suggested
@@ -62,12 +77,13 @@ final class SpeakerAssignmentService {
             route: route,
             label: label,
             personID: suggestion.personID,
-            batchID: suggestion.batchID
+            batchID: suggestion.batchID,
+            expecting: expecting
         )
     }
 
     /// A rejection outranks every automatic name, so it also retracts the name and stops the voice teaching.
-    func reject(meetingID: Int64, route: SpeakerAudioRoute, label: String, personID: String) throws {
+    public func reject(meetingID: Int64, route: SpeakerAudioRoute, label: String, personID: String) throws {
         guard !SpeakerVoiceprintMatcher.reservedLabels.contains(label) else {
             throw SpeakerAssignmentError.reservedLabel
         }
@@ -75,13 +91,13 @@ final class SpeakerAssignmentService {
     }
 
     /// Removes the name from one label. The label's own print stops teaching with it.
-    func clear(meetingID: Int64, route: SpeakerAudioRoute, label: String) throws {
-        try store.clearSpeakerName(meetingID: meetingID, route: route, label: label)
+    public func clear(meetingID: Int64, route: SpeakerAudioRoute, label: String, expecting: SpeakerNameExpectation? = nil) throws {
+        try store.clearSpeakerName(meetingID: meetingID, route: route, label: label, expecting: expecting)
     }
 
     /// Rebuilds the voice names of one meeting from the evidence that is current, keeping user names intact.
-    func rerunMatcher(meetingID: Int64) throws {
-        guard config().speakerVoiceMemoryEnabled else { return }
+    public func rerunMatcher(meetingID: Int64) throws {
+        guard settings().voiceMemoryEnabled else { return }
         try store.speakerNameTransaction { transaction in
             try rerunMatcher(meetingID: meetingID, in: transaction)
         }
@@ -89,7 +105,7 @@ final class SpeakerAssignmentService {
 
     /// The caller already holds the name transaction, so every read and every write here belongs to it.
     private func rerunMatcher(meetingID: Int64, in transaction: SpeakerNameTransaction) throws {
-        let config = self.config()
+        let settings = self.settings()
 
         let prints = try transaction.speakerVoiceprints(meetingID: meetingID)
         let assignments = try transaction.speakerAssignments(meetingID: meetingID)
@@ -114,7 +130,7 @@ final class SpeakerAssignmentService {
             }
         guard !candidates.isEmpty else { return }
 
-        let thresholds = SpeakerIdentityCapture.thresholds(from: config)
+        let thresholds = settings.thresholds
         let people = try transaction.personVoiceSamples(minimumSeconds: thresholds.minimumTeachSeconds)
             .filter { !lockedPeople.contains($0.personID) }
         let outcomes = SpeakerVoiceprintMatcher.match(
@@ -123,7 +139,7 @@ final class SpeakerAssignmentService {
             rejectedPersonIDsByLabel: rejections,
             lockedLabels: lockedLabels,
             thresholds: thresholds,
-            autoNamingEnabled: config.speakerAutoNamingEnabled
+            autoNamingEnabled: settings.autoNamingEnabled
         )
 
         for candidate in candidates {
@@ -162,7 +178,7 @@ final class SpeakerAssignmentService {
     /// so those names are rebuilt from what is left. Names a user set stay. The
     /// delete, the reruns and the cleanup share one transaction, so a failure
     /// leaves the samples and the names as they were.
-    func removeVoiceSample(id: Int64, personID: String) throws {
+    public func removeVoiceSample(id: Int64, personID: String) throws {
         try store.speakerNameTransaction { transaction in
             try transaction.deleteVoiceSample(id: id)
             let meetingIDs = try transaction.meetingIDsWithAutomaticNames(personID: personID)
@@ -174,8 +190,8 @@ final class SpeakerAssignmentService {
     /// rows that name the person. Their labels may then match another known voice.
     /// The read, the forget and the reruns share one transaction, so a failure
     /// leaves the samples and the names as they were.
-    func forgetVoices(personID: String) throws {
-        let memoryOn = config().speakerVoiceMemoryEnabled
+    public func forgetVoices(personID: String) throws {
+        let memoryOn = settings().voiceMemoryEnabled
         try store.speakerNameTransaction { transaction in
             let meetingIDs = try transaction.meetingIDsWithAutomaticNames(personID: personID)
             try transaction.forgetVoices(personID: personID)
@@ -237,7 +253,7 @@ final class SpeakerAssignmentService {
         personID: String,
         in transaction: SpeakerNameTransaction
     ) throws {
-        let memoryOn = config().speakerVoiceMemoryEnabled
+        let memoryOn = settings().voiceMemoryEnabled
         for meetingID in meetingIDs {
             if memoryOn {
                 try rerunMatcher(meetingID: meetingID, in: transaction)

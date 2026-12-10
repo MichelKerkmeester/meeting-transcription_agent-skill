@@ -132,10 +132,28 @@ public struct DroppedSpeakerName: Sendable, Equatable, Identifiable {
     }
 }
 
+/// What a writer read about one label before it wrote: the person applied to it, or none. A write
+/// that carries it fails when another writer changed the label in between, so a name the operator
+/// set meanwhile is never replaced or removed without the writer knowing.
+public struct SpeakerNameExpectation: Sendable, Equatable {
+    public var appliedPersonID: String?
+
+    public init(appliedPersonID: String?) {
+        self.appliedPersonID = appliedPersonID
+    }
+}
+
 /// Posted after a write that can change the name a transcript label shows, so an open view reads again.
 public enum SpeakerNameChanges {
     public static let didChange = Notification.Name("MuesliSpeakerNamesDidChange")
     public static func post() { NotificationCenter.default.post(name: didChange, object: nil) }
+
+    /// The notice a second process (the command line) sends after it changed a name, so the running
+    /// app reads again. A write in this process posts `didChange` itself and needs no relay.
+    public static let crossProcessDidChange = Notification.Name("com.muesli.speakerNamesChanged")
+    public static func postAcrossProcesses() {
+        DistributedNotificationCenter.default().post(name: crossProcessDidChange, object: nil)
+    }
 }
 
 // MARK: - 4. SPEAKER NAME TRANSACTION
@@ -722,9 +740,15 @@ extension DictationStore {
     /// A reader resolves a name by label rather than by route, so clearing covers
     /// the whole label: its names go on every route and the label's own print
     /// stops teaching, so the next match cannot put the name back from it.
-    public func clearSpeakerName(meetingID: Int64, route: SpeakerAudioRoute, label: String) throws {
+    public func clearSpeakerName(
+        meetingID: Int64,
+        route: SpeakerAudioRoute,
+        label: String,
+        expecting: SpeakerNameExpectation? = nil
+    ) throws {
         try withChatDatabase { db in
             try MeetingChatSQL.transaction(db: db) {
+                try requireAppliedPerson(expecting, meetingID: meetingID, label: label, db: db)
                 try MeetingChatSQL.execute(
                     """
                     UPDATE meeting_speaker_voiceprints
@@ -763,10 +787,12 @@ extension DictationStore {
         route: SpeakerAudioRoute,
         label: String,
         personID: String,
-        batchID: String? = nil
+        batchID: String? = nil,
+        expecting: SpeakerNameExpectation? = nil
     ) throws {
         try withChatDatabase { db in
             try MeetingChatSQL.transaction(db: db) {
+                try requireAppliedPerson(expecting, meetingID: meetingID, label: label, db: db)
                 let assignment = SpeakerAssignment(
                     meetingID: meetingID,
                     route: route,
@@ -1715,6 +1741,139 @@ private enum SpeakerColumns {
     ].joined(separator: ", ")
 }
 
+// MARK: - 11. REVIEW READS
+/// A review of older meetings as the store holds it: one batch id shared by the prints
+/// the pass stored for the mixed route of a kept recording.
+public struct SpeakerReviewBatch: Sendable, Equatable {
+    public var batchID: String
+    public var meetingIDs: [Int64]
+    public var startedAt: Date
+    public var printCount: Int
+    public var suggestedCount: Int
+    public var appliedCount: Int
+
+    public init(batchID: String, meetingIDs: [Int64], startedAt: Date, printCount: Int, suggestedCount: Int, appliedCount: Int) {
+        self.batchID = batchID
+        self.meetingIDs = meetingIDs
+        self.startedAt = startedAt
+        self.printCount = printCount
+        self.suggestedCount = suggestedCount
+        self.appliedCount = appliedCount
+    }
+}
+
+/// One stored rejection with the time it was made. The row has no batch id, so the time is the
+/// only way to tell a rejection recorded during a review from an older one.
+public struct SpeakerRejectionRecord: Sendable, Equatable {
+    public var route: SpeakerAudioRoute
+    public var speakerLabel: String
+    public var personID: String
+    public var createdAt: Date
+
+    public init(route: SpeakerAudioRoute, speakerLabel: String, personID: String, createdAt: Date) {
+        self.route = route
+        self.speakerLabel = speakerLabel
+        self.personID = personID
+        self.createdAt = createdAt
+    }
+}
+
+extension DictationStore {
+    /// Batches whose every print is on the mixed route, which is what a review of a kept
+    /// recording stores. A capture pass at the end of a live meeting stores system or
+    /// microphone prints, so it never appears here and cannot be undone as a review.
+    public func speakerReviewBatches() throws -> [SpeakerReviewBatch] {
+        try withChatDatabase { db in
+            let batches = try MeetingChatSQL.rows(
+                """
+                SELECT batch_id, MIN(created_at), COUNT(*)
+                FROM meeting_speaker_voiceprints
+                WHERE batch_id IS NOT NULL
+                GROUP BY batch_id
+                HAVING SUM(CASE WHEN route <> 'mixed' THEN 1 ELSE 0 END) = 0
+                ORDER BY MIN(created_at) DESC, batch_id
+                """,
+                db: db
+            ) { statement in
+                (
+                    id: MeetingChatSQL.text(statement, 0),
+                    started: sqlite3_column_double(statement, 1),
+                    prints: Int(sqlite3_column_int64(statement, 2))
+                )
+            }
+            return try batches.map { batch in
+                let meetings = try MeetingChatSQL.rows(
+                    "SELECT DISTINCT meeting_id FROM meeting_speaker_voiceprints WHERE batch_id = ? ORDER BY meeting_id",
+                    [.text(batch.id)],
+                    db: db
+                ) { sqlite3_column_int64($0, 0) }
+                let counts = try MeetingChatSQL.rows(
+                    "SELECT state, COUNT(*) FROM meeting_speaker_assignments WHERE batch_id = ? GROUP BY state",
+                    [.text(batch.id)],
+                    db: db
+                ) { (MeetingChatSQL.text($0, 0), Int(sqlite3_column_int64($0, 1))) }
+                let byState = Dictionary(uniqueKeysWithValues: counts)
+                return SpeakerReviewBatch(
+                    batchID: batch.id,
+                    meetingIDs: meetings,
+                    startedAt: Date(timeIntervalSince1970: batch.started),
+                    printCount: batch.prints,
+                    suggestedCount: byState["suggested"] ?? 0,
+                    appliedCount: byState["applied"] ?? 0
+                )
+            }
+        }
+    }
+
+    public func speakerBatchAssignments(batchID: String) throws -> [SpeakerAssignment] {
+        try withChatDatabase { db in
+            try MeetingChatSQL.rows(
+                """
+                SELECT \(SpeakerColumns.assignments)
+                FROM meeting_speaker_assignments
+                WHERE batch_id = ?
+                ORDER BY meeting_id, route, speaker_label
+                """,
+                [.text(batchID)],
+                db: db,
+                map: { speakerAssignmentRow($0) }
+            )
+        }
+    }
+
+    public func speakerRejectionRecords(meetingID: Int64) throws -> [SpeakerRejectionRecord] {
+        try withChatDatabase { db in
+            try MeetingChatSQL.rows(
+                """
+                SELECT route, speaker_label, person_id, created_at
+                FROM meeting_speaker_rejections
+                WHERE meeting_id = ?
+                ORDER BY speaker_label, person_id
+                """,
+                [.integer(meetingID)],
+                db: db
+            ) { statement in
+                SpeakerRejectionRecord(
+                    route: SpeakerAudioRoute(rawValue: MeetingChatSQL.text(statement, 0)) ?? .mixed,
+                    speakerLabel: MeetingChatSQL.text(statement, 1),
+                    personID: MeetingChatSQL.text(statement, 2),
+                    createdAt: Date(timeIntervalSince1970: sqlite3_column_double(statement, 3))
+                )
+            }
+        }
+    }
+
+    /// Every known person's display name by id, for output that names a person.
+    public func personDisplayNames() throws -> [String: String] {
+        try withChatDatabase { db in
+            let rows = try MeetingChatSQL.rows("SELECT id, display_name FROM meeting_people", db: db) {
+                (MeetingChatSQL.text($0, 0), MeetingChatSQL.text($0, 1))
+            }
+            return Dictionary(rows, uniquingKeysWith: { first, _ in first })
+        }
+    }
+}
+
 /// Tables that hold identity rows. The journal is internal bookkeeping and is
 /// cleared with everything else.
 private enum SpeakerTables {
@@ -1736,4 +1895,28 @@ private enum SpeakerSQLValue {
     case real(Double)
     case null
     case blob([Float])
+}
+
+extension DictationStore {
+    /// Fails with `changedMeanwhile` unless the person applied to the label, on any route, is the one
+    /// the caller read. It runs inside the writer's own transaction, so the check and the write
+    /// cannot be separated by another process.
+    fileprivate func requireAppliedPerson(
+        _ expected: SpeakerNameExpectation?,
+        meetingID: Int64,
+        label: String,
+        db: OpaquePointer?
+    ) throws {
+        guard let expected else { return }
+        let current = try MeetingChatSQL.rows(
+            """
+            SELECT person_id FROM meeting_speaker_assignments
+            WHERE meeting_id = ? AND speaker_label = ? AND state = 'applied'
+            ORDER BY route LIMIT 1
+            """,
+            [.integer(meetingID), .text(label)],
+            db: db
+        ) { MeetingChatSQL.text($0, 0) }.first
+        guard current == expected.appliedPersonID else { throw SpeakerAssignmentError.changedMeanwhile }
+    }
 }

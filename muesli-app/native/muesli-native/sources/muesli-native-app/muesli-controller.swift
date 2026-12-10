@@ -945,6 +945,7 @@ public final class MuesliController: NSObject {
     private var settingsAvailabilityPath: String?
     private var settingsAvailabilityNeedsRefresh = false
     private var dataDidChangeObserver: NSObjectProtocol?
+    private var speakerNameChangeRelay: SpeakerNameChangeRelay?
     private var iCloudAppActiveObserver: NSObjectProtocol?
     private var iCloudWakeObserver: NSObjectProtocol?
     private var permissionSettingsActivationObserver: NSObjectProtocol?
@@ -1355,6 +1356,8 @@ public final class MuesliController: NSObject {
                 self.syncAppState()
             }
         }
+        speakerNameChangeRelay?.stop()
+        speakerNameChangeRelay = SpeakerNameChangeRelay()
         installICloudPersistentSyncObservers()
         cleanupSwapRecoveryTask = recoverInterruptedCleanupModelSwaps()
         refreshSettingsModelAvailability()
@@ -1547,6 +1550,8 @@ public final class MuesliController: NSObject {
             DistributedNotificationCenter.default().removeObserver(dataDidChangeObserver)
             self.dataDidChangeObserver = nil
         }
+        speakerNameChangeRelay?.stop()
+        speakerNameChangeRelay = nil
         if let iCloudAppActiveObserver {
             NotificationCenter.default.removeObserver(iCloudAppActiveObserver)
             self.iCloudAppActiveObserver = nil

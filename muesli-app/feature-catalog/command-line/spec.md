@@ -35,7 +35,7 @@ When a caller passes an argument that the parser rejects, `MuesliCLI.exit(withEr
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 459: SpecCommand declares the `spec` command and emits the payload |
+| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 351: SpecCommand declares the `spec` command and emits the payload |
 | `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Shared | line 350: CommandSpecPayload shapes the payload and its per-command entries |
 
 ### Validation And Tests

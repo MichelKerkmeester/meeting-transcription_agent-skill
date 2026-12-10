@@ -110,6 +110,35 @@ public enum SpeakerNameLayer {
         }
     }
 
+    /// Every label that starts a timestamped line of a transcript, in any form the transcript shows.
+    public static func transcriptLabels(in transcript: String) -> Set<String> {
+        Set(transcriptLabelCounts(in: transcript).keys)
+    }
+
+    /// The same labels with the number of timestamped lines each one speaks.
+    public static func transcriptLabelCounts(in transcript: String) -> [String: Int] {
+        var labels: [String: Int] = [:]
+        // The separator is a string, as in SpeakerNameLayer.resolve: a carriage
+        // return and a newline read as one character, so a character split would
+        // treat a CRLF transcript as a single line.
+        for rawLine in transcript.components(separatedBy: "\n") {
+            var line = Substring(rawLine)
+            if line.last == "\r" {
+                line = line.dropLast()
+            }
+            guard line.first == "[" else { continue }
+            guard let bracket = line.firstIndex(of: "]") else { continue }
+            let afterBracket = line[line.index(after: bracket)...]
+            guard afterBracket.hasPrefix(" ") else { continue }
+            let spoken = afterBracket.dropFirst()
+            guard let separator = spoken.range(of: ": ") else { continue }
+            let label = spoken[spoken.startIndex..<separator.lowerBound]
+            guard !label.isEmpty else { continue }
+            labels[String(label), default: 0] += 1
+        }
+        return labels
+    }
+
     private static func cleanedName(_ name: String) -> String {
         // A name must never be able to start a new transcript line.
         let singleLine = name.components(separatedBy: .newlines).joined(separator: " ")

@@ -184,6 +184,12 @@ readonly TEST_FILTERS=(
   SpeakerNameLayerTests
   SpeakerAssignmentServiceTests
   SpeakerBackfillAlignmentTests
+  SpeakerRosterTests
+  SpeakerReviewStoreReadTests
+  SpeakerCLIReadTests
+  SpeakerCLIWriteTests
+  SpeakerCLIReviewTests
+  SpeakerCrossProcessTests
   SpeakerSamplePlayerTests
   SpeakerThresholdCalibrationTests
   SpeakerNameSummaryInputTests

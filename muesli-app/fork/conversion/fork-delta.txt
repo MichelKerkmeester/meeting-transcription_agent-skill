@@ -39,8 +39,15 @@ native/MuesliNative/Tests/MuesliTests/MeetingTemplatesDefaultFallbackTests.swift
 native/MuesliNative/Tests/MuesliTests/ModelsTests.swift
 native/MuesliNative/Tests/MuesliTests/MuesliCLITests.swift
 native/MuesliNative/Tests/MuesliTests/StreamingVadControllerTests.swift
+only-new native/muesli-native/sources/muesli-cli/speakers-command.swift
+only-new native/muesli-native/sources/muesli-cli/speakers-review-command.swift
 only-new native/muesli-native/sources/muesli-core/custom-meeting-template-codec.swift
 only-new native/muesli-native/sources/muesli-core/custom-word-metadata.swift
+only-new native/muesli-native/sources/muesli-core/speaker-assignment-service.swift
+only-new native/muesli-native/sources/muesli-core/speaker-backfill-service.swift
+only-new native/muesli-native/sources/muesli-core/speaker-identity-settings.swift
+only-new native/muesli-native/sources/muesli-core/speaker-print.swift
+only-new native/muesli-native/sources/muesli-core/speaker-roster.swift
 only-new native/muesli-native/sources/muesli-native-app/agent-terminal-folder-preparer.swift
 only-new native/muesli-native/sources/muesli-native-app/agent-terminal-launch-plan.swift
 only-new native/muesli-native/sources/muesli-native-app/agent-terminal-screen.swift
@@ -50,6 +57,9 @@ only-new native/muesli-native/sources/muesli-native-app/dictionary-browser-views
 only-new native/muesli-native/sources/muesli-native-app/dictionary-browser.swift
 only-new native/muesli-native/sources/muesli-native-app/meeting-template-file-operations.swift
 only-new native/muesli-native/sources/muesli-native-app/meeting-vocabulary.swift
+only-new native/muesli-native/sources/muesli-native-app/native-recording-diarizer.swift
+only-new native/muesli-native/sources/muesli-native-app/speaker-core-bridge.swift
+only-new native/muesli-native/sources/muesli-native-app/speaker-name-change-relay.swift
 only-new native/muesli-native/sources/muesli-native-app/system-diarization-failure-log.swift
 only-new native/muesli-native/tests/muesli-tests/agent-terminal-folder-preparer-tests.swift
 only-new native/muesli-native/tests/muesli-tests/agent-terminal-launch-plan-tests.swift
@@ -62,3 +72,9 @@ only-new native/muesli-native/tests/muesli-tests/fork-query-plan-tests.swift
 only-new native/muesli-native/tests/muesli-tests/meeting-template-file-operations-tests.swift
 only-new native/muesli-native/tests/muesli-tests/meeting-vocabulary-corpus-tests.swift
 only-new native/muesli-native/tests/muesli-tests/meeting-vocabulary-tests.swift
+only-new native/muesli-native/tests/muesli-tests/speaker-cli-read-tests.swift
+only-new native/muesli-native/tests/muesli-tests/speaker-cli-review-tests.swift
+only-new native/muesli-native/tests/muesli-tests/speaker-cli-support.swift
+only-new native/muesli-native/tests/muesli-tests/speaker-cli-write-tests.swift
+only-new native/muesli-native/tests/muesli-tests/speaker-cross-process-tests.swift
+only-new native/muesli-native/tests/muesli-tests/speaker-roster-tests.swift

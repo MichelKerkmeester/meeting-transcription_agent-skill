@@ -19,3 +19,4 @@ speaker-identification	0017	feature
 people-page	0018	feature
 local-build-settings	-	feature
 agent-terminal	-	feature
+cli-speaker-assignment	-	feature
