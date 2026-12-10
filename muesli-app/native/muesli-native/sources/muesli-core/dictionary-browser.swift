@@ -3,15 +3,14 @@
 // ───────────────────────────────────────────────────────────────
 // MARK: - 1. IMPORTS
 import Foundation
-import MuesliCore
 
 // MARK: - 2. DICTIONARY SORT
-enum DictionarySort: String, CaseIterable, Identifiable, Sendable {
+public enum DictionarySort: String, CaseIterable, Identifiable, Sendable {
     case newest, oldest, alphabetical, reverseAlphabetical
 
-    var id: String { rawValue }
+    public var id: String { rawValue }
 
-    var title: String {
+    public var title: String {
         switch self {
         case .newest: return "Recently added"
         case .oldest: return "Oldest first"
@@ -22,12 +21,12 @@ enum DictionarySort: String, CaseIterable, Identifiable, Sendable {
 }
 
 // MARK: - 3. DICTIONARY REPLACEMENT FILTER
-enum DictionaryReplacementFilter: String, CaseIterable, Identifiable, Sendable {
+public enum DictionaryReplacementFilter: String, CaseIterable, Identifiable, Sendable {
     case all, withReplacement, plain
 
-    var id: String { rawValue }
+    public var id: String { rawValue }
 
-    var title: String {
+    public var title: String {
         switch self {
         case .all: return "All words"
         case .withReplacement: return "With replacement"
@@ -37,12 +36,12 @@ enum DictionaryReplacementFilter: String, CaseIterable, Identifiable, Sendable {
 }
 
 // MARK: - 4. DICTIONARY THRESHOLD FILTER
-enum DictionaryThresholdFilter: String, CaseIterable, Identifiable, Sendable {
+public enum DictionaryThresholdFilter: String, CaseIterable, Identifiable, Sendable {
     case all, strict, standard, loose
 
-    var id: String { rawValue }
+    public var id: String { rawValue }
 
-    var title: String {
+    public var title: String {
         switch self {
         case .all: return "Any threshold"
         case .strict: return "Strict, above 85%"
@@ -53,39 +52,46 @@ enum DictionaryThresholdFilter: String, CaseIterable, Identifiable, Sendable {
 }
 
 // MARK: - 5. DICTIONARY TAG FILTER
-enum DictionaryTagFilter: Hashable, Sendable {
+public enum DictionaryTagFilter: Hashable, Sendable {
     case all
     case untagged
     case tag(String)
 }
 
 // MARK: - 6. DICTIONARY TAG COUNT
-struct DictionaryTagCount: Equatable, Sendable {
-    let tag: String
-    let count: Int
+public struct DictionaryTagCount: Equatable, Sendable {
+    public let tag: String
+    public let count: Int
+
+    public init(tag: String, count: Int) {
+        self.tag = tag
+        self.count = count
+    }
 }
 
 // MARK: - 7. DICTIONARY QUERY
-struct DictionaryQuery: Equatable, Sendable {
-    var search = ""
-    var sort: DictionarySort = .newest
-    var replacement: DictionaryReplacementFilter = .all
-    var threshold: DictionaryThresholdFilter = .all
-    var tag: DictionaryTagFilter = .all
+public struct DictionaryQuery: Equatable, Sendable {
+    public var search = ""
+    public var sort: DictionarySort = .newest
+    public var replacement: DictionaryReplacementFilter = .all
+    public var threshold: DictionaryThresholdFilter = .all
+    public var tag: DictionaryTagFilter = .all
 
-    var isFiltering: Bool {
+    public init() {}
+
+    public var isFiltering: Bool {
         !search.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             || replacement != .all || threshold != .all || tag != .all
     }
 
-    mutating func clearFilters() {
+    public mutating func clearFilters() {
         search = ""
         replacement = .all
         threshold = .all
         tag = .all
     }
 
-    func resolved(against words: [CustomWord]) -> DictionaryQuery {
+    public func resolved(against words: [CustomWord]) -> DictionaryQuery {
         guard case let .tag(name) = tag else { return self }
         let key = name.lowercased()
         guard !words.contains(where: { $0.tags.contains { $0.lowercased() == key } }) else { return self }
@@ -96,14 +102,14 @@ struct DictionaryQuery: Equatable, Sendable {
 }
 
 // MARK: - 8. DICTIONARY BROWSER
-enum DictionaryBrowser {
-    static let defaultThresholdPercent = 85
+public enum DictionaryBrowser {
+    public static let defaultThresholdPercent = 85
 
-    static func foldedKey(_ text: String) -> String {
+    public static func foldedKey(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
     }
 
-    static func matches(_ word: CustomWord, query: DictionaryQuery) -> Bool {
+    public static func matches(_ word: CustomWord, query: DictionaryQuery) -> Bool {
         let needle = foldedKey(query.search.trimmingCharacters(in: .whitespacesAndNewlines))
         if !needle.isEmpty,
            !foldedKey(word.word).contains(needle),
@@ -133,7 +139,7 @@ enum DictionaryBrowser {
         return true
     }
 
-    static func sorted(_ words: [CustomWord], by sort: DictionarySort) -> [CustomWord] {
+    public static func sorted(_ words: [CustomWord], by sort: DictionarySort) -> [CustomWord] {
         let indexed = Array(words.enumerated())
         switch sort {
         case .oldest, .newest:
@@ -156,12 +162,12 @@ enum DictionaryBrowser {
         }
     }
 
-    static func visible(_ words: [CustomWord], query: DictionaryQuery) -> [CustomWord] {
+    public static func visible(_ words: [CustomWord], query: DictionaryQuery) -> [CustomWord] {
         let resolved = query.resolved(against: words)
         return sorted(words.filter { matches($0, query: resolved) }, by: resolved.sort)
     }
 
-    static func tagCounts(in words: [CustomWord]) -> [DictionaryTagCount] {
+    public static func tagCounts(in words: [CustomWord]) -> [DictionaryTagCount] {
         var spelling: [String: String] = [:]
         var counts: [String: Int] = [:]
         for word in words {
@@ -176,36 +182,36 @@ enum DictionaryBrowser {
             .map { DictionaryTagCount(tag: spelling[$0] ?? $0, count: counts[$0] ?? 0) }
     }
 
-    static func displayedTagFilter(_ filter: DictionaryTagFilter, tagCounts: [DictionaryTagCount]) -> DictionaryTagFilter {
+    public static func displayedTagFilter(_ filter: DictionaryTagFilter, tagCounts: [DictionaryTagCount]) -> DictionaryTagFilter {
         guard case let .tag(name) = filter else { return filter }
         let key = name.lowercased()
         guard let match = tagCounts.first(where: { $0.tag.lowercased() == key }) else { return .all }
         return .tag(match.tag)
     }
 
-    static func canonicalTag(_ raw: String, existing: [String]) -> String? {
+    public static func canonicalTag(_ raw: String, existing: [String]) -> String? {
         guard let cleaned = CustomWord.normalizedTags([raw]).first else { return nil }
         let key = cleaned.lowercased()
         return existing.first { $0.lowercased() == key } ?? cleaned
     }
 
-    static func countLabel(visible: Int, total: Int) -> String {
+    public static func countLabel(visible: Int, total: Int) -> String {
         let noun = total == 1 ? "word" : "words"
         return visible == total ? "\(total) \(noun)" : "\(visible) of \(total) \(noun)"
     }
 
-    static func effectiveSelection(_ selection: Set<UUID>, visible: [CustomWord]) -> Set<UUID> {
+    public static func effectiveSelection(_ selection: Set<UUID>, visible: [CustomWord]) -> Set<UUID> {
         selection.intersection(visible.map(\.id))
     }
 
-    static func deleteTitle(count: Int) -> String {
+    public static func deleteTitle(count: Int) -> String {
         count == 1 ? "Delete 1 word?" : "Delete \(count) words?"
     }
 }
 
 // MARK: - 9. DICTIONARY EDITS
-enum DictionaryEdits {
-    static func adding(tag: String, to ids: Set<UUID>, in words: [CustomWord]) -> [CustomWord] {
+public enum DictionaryEdits {
+    public static func adding(tag: String, to ids: Set<UUID>, in words: [CustomWord]) -> [CustomWord] {
         let existing = DictionaryBrowser.tagCounts(in: words).map(\.tag)
         guard let canonical = DictionaryBrowser.canonicalTag(tag, existing: existing) else { return words }
         return words.map { word in
@@ -216,7 +222,7 @@ enum DictionaryEdits {
         }
     }
 
-    static func removing(tag: String, from ids: Set<UUID>, in words: [CustomWord]) -> [CustomWord] {
+    public static func removing(tag: String, from ids: Set<UUID>, in words: [CustomWord]) -> [CustomWord] {
         let key = tag.lowercased()
         return words.map { word in
             guard ids.contains(word.id) else { return word }
@@ -226,7 +232,7 @@ enum DictionaryEdits {
         }
     }
 
-    static func removing(ids: Set<UUID>, from words: [CustomWord]) -> [CustomWord] {
+    public static func removing(ids: Set<UUID>, from words: [CustomWord]) -> [CustomWord] {
         words.filter { !ids.contains($0.id) }
     }
 }

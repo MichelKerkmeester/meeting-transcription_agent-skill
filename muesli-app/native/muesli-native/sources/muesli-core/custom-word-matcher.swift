@@ -79,14 +79,18 @@ public struct CustomWord: Codable, Equatable, Identifiable, Sendable {
 public struct CustomWordMatcher {
 
     struct Entry {
+        let id: UUID
+        let word: String
         let replacement: String
         let matchingThreshold: Double
         let tokens: [String]
         let normalizedPhrase: String
 
-        init?(word: String, replacement: String, matchingThreshold: Double) {
+        init?(id: UUID, word: String, replacement: String, matchingThreshold: Double) {
             let tokens = Self.normalizedTokens(in: word)
             guard !tokens.isEmpty else { return nil }
+            self.id = id
+            self.word = word
             self.replacement = replacement
             self.matchingThreshold = matchingThreshold
             self.tokens = tokens
@@ -101,17 +105,24 @@ public struct CustomWordMatcher {
 
     /// Apply custom word replacements to transcribed text.
     public static func apply(text: String, customWords: [CustomWord]) -> String {
-        guard !text.isEmpty, !customWords.isEmpty else { return text }
+        applyReporting(text: text, customWords: customWords).text
+    }
+
+    /// Apply custom word replacements and report each match in reading order, so a
+    /// caller can show what the dictionary changed without a second matcher.
+    public static func applyReporting(text: String, customWords: [CustomWord]) -> CustomWordReport {
+        guard !text.isEmpty, !customWords.isEmpty else { return CustomWordReport(text: text, replacements: []) }
 
         let entries = customWords.compactMap {
-            Entry(word: $0.word, replacement: $0.targetWord, matchingThreshold: $0.matchingThreshold)
+            Entry(id: $0.id, word: $0.word, replacement: $0.targetWord, matchingThreshold: $0.matchingThreshold)
         }
-        guard !entries.isEmpty else { return text }
+        guard !entries.isEmpty else { return CustomWordReport(text: text, replacements: []) }
 
         let entriesByTokenCount = Dictionary(grouping: entries, by: { $0.tokens.count })
         let tokenCounts = entriesByTokenCount.keys.sorted(by: >)
         let words = text.components(separatedBy: " ")
         var result: [String] = []
+        var replacements: [CustomWordReplacement] = []
         var index = 0
 
         while index < words.count {
@@ -122,10 +133,18 @@ public struct CustomWordMatcher {
             }
 
             result.append(match.text)
+            replacements.append(CustomWordReplacement(
+                heard: words[index..<(index + match.consumed)].joined(separator: " "),
+                entryID: match.entry.id,
+                entry: match.entry.word,
+                written: match.text,
+                similarity: match.similarity,
+                kind: match.kind
+            ))
             index += match.consumed
         }
 
-        return result.joined(separator: " ")
+        return CustomWordReport(text: result.joined(separator: " "), replacements: replacements)
     }
 
     private struct TokenParts {
@@ -137,6 +156,9 @@ public struct CustomWordMatcher {
     private struct Match {
         let text: String
         let consumed: Int
+        let entry: Entry
+        let similarity: Double
+        let kind: CustomWordReplacement.Kind
     }
 
     private static let boundaryPunctuation = CharacterSet(charactersIn: ".,!?;:\"'()[]{}")
@@ -159,7 +181,10 @@ public struct CustomWordMatcher {
             if let exact = entries.first(where: { $0.normalizedPhrase == candidate }) {
                 return Match(
                     text: parts[0].prefix + exact.replacement + parts[count - 1].suffix,
-                    consumed: count
+                    consumed: count,
+                    entry: exact,
+                    similarity: 1.0,
+                    kind: .exact
                 )
             }
 
@@ -176,7 +201,10 @@ public struct CustomWordMatcher {
             if let bestEntry {
                 return Match(
                     text: parts[0].prefix + bestEntry.replacement + parts[count - 1].suffix,
-                    consumed: count
+                    consumed: count,
+                    entry: bestEntry,
+                    similarity: bestScore,
+                    kind: .fuzzy
                 )
             }
         }

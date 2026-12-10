@@ -69,6 +69,8 @@ Muesli applies `custom_words` to dictation and to `muesli-cli transcribe --dicti
 
 The snapshot in [`../assets/config-snapshot/custom-words.json`](../assets/config-snapshot/custom-words.json) holds the 15 product and brand entries. The 20 entries for colleagues' names stay out of the repository, and the names in this file are stand-ins. Add one the same way as a template change, with a new UUID, then update the snapshot. An entry changes future dictation and CLI output only; it never rewrites a stored transcript. An entry may carry `added_at`, an ISO 8601 UTC time such as `2026-12-05T16:00:00Z`, and `tags`, a list of labels, and Muesli's Dictionary screen sets both.
 
+With the fork build's `muesli-cli dictionary` commands, an agent checks a word with `muesli-cli dictionary list --query T` and tries it on a text or a meeting with `muesli-cli dictionary apply`, which saves nothing. It changes words only through the rule of [`cli-capabilities.md`](./cli-capabilities.md) §6: `--dry-run` first, then the write on the operator's yes for that change.
+
 ---
 
 ## 5. VOCABULARY REVIEW

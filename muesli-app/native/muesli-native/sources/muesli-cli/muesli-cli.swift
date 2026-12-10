@@ -86,6 +86,11 @@ enum CLIError: Error {
     case notFound(String, fix: String? = nil)
     case databaseUnavailable(String, fix: String? = nil)
     case databaseError(String, fix: String? = nil)
+    // A dictionary write refused because config.json changed after it was read,
+    // and one that a running app overwrote twice. Each has its own exit code, so
+    // a caller can tell them from a database failure without reading the body.
+    case configChanged(String, fix: String? = nil)
+    case configOverwritten(String, fix: String? = nil)
 
     var errorBody: ErrorBody {
         switch self {
@@ -97,6 +102,10 @@ enum CLIError: Error {
             return ErrorBody(code: "database_unavailable", message: message, fix: fix)
         case .databaseError(let message, let fix):
             return ErrorBody(code: "database_error", message: message, fix: fix)
+        case .configChanged(let message, let fix):
+            return ErrorBody(code: "config_changed", message: message, fix: fix)
+        case .configOverwritten(let message, let fix):
+            return ErrorBody(code: "config_overwritten", message: message, fix: fix)
         }
     }
 
@@ -106,6 +115,8 @@ enum CLIError: Error {
         case .notFound: return 3
         case .databaseUnavailable: return 5
         case .databaseError: return 6
+        case .configChanged: return 7
+        case .configOverwritten: return 8
         }
     }
 }
@@ -365,7 +376,7 @@ struct MuesliCLI: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "muesli-cli",
         abstract: "Agent-friendly CLI for local muesli meetings, dictations, screen history, and captures.",
-        subcommands: [SpecCommand.self, InfoCommand.self, ModelTermsCommand.self, TranscribeCommand.self, MeetingsCommand.self, SpeakersCommand.self, DictationsCommand.self, TimeTurnerCommand.self, HistoryCommand.self, SkillsCommand.self, CapturesCommand.self]
+        subcommands: [SpecCommand.self, InfoCommand.self, ModelTermsCommand.self, TranscribeCommand.self, MeetingsCommand.self, SpeakersCommand.self, DictionaryCommand.self, DictationsCommand.self, TimeTurnerCommand.self, HistoryCommand.self, SkillsCommand.self, CapturesCommand.self]
     )
 
     static func main() async {
@@ -460,6 +471,14 @@ struct MuesliCLI: AsyncParsableCommand {
             .init(name: "speakers review accept", usage: "muesli-cli speakers review accept <batch-id> [--dry-run] [--db-path <path>] [--support-dir <dir>]", summary: "Accept every undecided suggestion of a review batch. The accepted names keep the batch, so review undo removes them too.", examples: ["muesli-cli speakers review accept <batch-id> --dry-run"]),
             .init(name: "speakers review reject", usage: "muesli-cli speakers review reject <batch-id> [--dry-run] [--db-path <path>] [--support-dir <dir>]", summary: "Reject every undecided suggestion of a review batch and remember each rejection.", examples: ["muesli-cli speakers review reject <batch-id> --dry-run"]),
             .init(name: "speakers review undo", usage: "muesli-cli speakers review undo <batch-id> [--dry-run] [--db-path <path>] [--support-dir <dir>]", summary: "Remove the rows of a review, the names it applied and the rejections made on its labels since it began. This undo has no undo.", examples: ["muesli-cli speakers review undo <batch-id> --dry-run"]),
+            .init(name: "dictionary list", usage: "muesli-cli dictionary list [--query <text>] [--tag <tag> | --untagged] [--replacement with|plain] [--threshold strict|standard|loose] [--sort newest|oldest|az|za] [--limit <n>] [--support-dir <dir>]", summary: "List the dictionary words with the Dictionary screen's search, filters, sort, counts and tag counts. Read-only.", examples: ["muesli-cli dictionary list --query kube", "muesli-cli dictionary list --tag client --sort az"]),
+            .init(name: "dictionary show", usage: "muesli-cli dictionary show <word-or-id> [--support-dir <dir>]", summary: "Show one dictionary word by its id or its text. Read-only.", examples: ["muesli-cli dictionary show Kubernetes"]),
+            .init(name: "dictionary add", usage: "muesli-cli dictionary add <word>... [--replacement <text>] [--threshold <70-95>] [--tag <tag>]... [--dry-run] [--support-dir <dir>]", summary: "Add words to config.json. Refuses a word already present and a threshold outside 70 to 95. Makes a dated backup, tells a running Muesli and prints before, after and verified.", examples: ["muesli-cli dictionary add Kubernetes --dry-run", "muesli-cli dictionary add Kubernetes --replacement Kubernetes --tag work"]),
+            .init(name: "dictionary edit", usage: "muesli-cli dictionary edit <word-or-id>... [--replacement <text> | --clear-replacement] [--threshold <70-95>] [--add-tag <tag>]... [--remove-tag <tag>]... [--rename <text>] [--dry-run] [--support-dir <dir>]", summary: "Change words in config.json, keeping their ids. --rename takes one word. Makes a dated backup and prints before, after and verified.", examples: ["muesli-cli dictionary edit Kubernetes --threshold 90 --dry-run"]),
+            .init(name: "dictionary remove", usage: "muesli-cli dictionary remove <word-or-id>... [--dry-run] [--support-dir <dir>]", summary: "Remove words from config.json. Makes a dated backup and prints before, after and verified.", examples: ["muesli-cli dictionary remove Kubernetes --dry-run"]),
+            .init(name: "dictionary import", usage: "muesli-cli dictionary import <file> [--dry-run] [--support-dir <dir>]", summary: "Merge a portable dictionary file or a Muesli config.json as the Dictionary screen's import does, with added, updated, skipped and adjusted counts.", examples: ["muesli-cli dictionary import words.json --dry-run"]),
+            .init(name: "dictionary export", usage: "muesli-cli dictionary export [--output <new-file>] [--dry-run] [--support-dir <dir>]", summary: "Write the Dictionary screen's portable JSON file to a new path, or return its words in data.words. Never changes config.json.", examples: ["muesli-cli dictionary export", "muesli-cli dictionary export --output words.json"]),
+            .init(name: "dictionary apply", usage: "muesli-cli dictionary apply (--text <text> | --stdin | --meeting <id>) [--only-changed] [--db-path <path>] [--support-dir <dir>]", summary: "List what the dictionary would replace in a text or a meeting transcript, line by line. Saves nothing.", examples: ["muesli-cli dictionary apply --text \"we deployed kubernetes\"", "muesli-cli dictionary apply --meeting 42 --only-changed"]),
             .init(name: "captures list", usage: "muesli-cli captures list [--limit N] [--db-path <path>] [--support-dir <dir>]", summary: "List recent Vidshot captures.", examples: ["muesli-cli captures list --limit 10"]),
             .init(name: "captures get", usage: "muesli-cli captures get <id|latest> [--manifest] [--db-path <path>] [--support-dir <dir>]", summary: "Read a Vidshot summary, paths, and failures.", examples: ["muesli-cli captures get latest --manifest"]),
             .init(name: "captures frames", usage: "muesli-cli captures frames <id|latest> [--db-path <path>] [--support-dir <dir>]", summary: "Read available Vidshot screenshots.", examples: ["muesli-cli captures frames latest"]),

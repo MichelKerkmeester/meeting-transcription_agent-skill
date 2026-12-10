@@ -3498,6 +3498,134 @@ See [`command-line/speakers-review-undo.md`](command-line/speakers-review-undo.m
 
 ---
 
+### List the dictionary words
+
+#### Description
+
+The dictionary list command lists the words of the Muesli dictionary with the Dictionary screen's search, filters and sort, the shown and total counts and the tag counts.
+
+#### Current Reality
+
+Added by the fork feature `cli-dictionary`. It starts at `DictionaryListCommand` in `dictionary-command.swift`.
+
+#### Source Files
+
+See [`command-line/dictionary-list.md`](command-line/dictionary-list.md) for full implementation and test file listings.
+
+---
+
+### Show a dictionary word
+
+#### Description
+
+The dictionary show command prints one word of the Muesli dictionary, found by its id or by its text.
+
+#### Current Reality
+
+Added by the fork feature `cli-dictionary`. It starts at `DictionaryShowCommand` in `dictionary-command.swift`.
+
+#### Source Files
+
+See [`command-line/dictionary-show.md`](command-line/dictionary-show.md) for full implementation and test file listings.
+
+---
+
+### Add dictionary words
+
+#### Description
+
+The dictionary add command adds one or more words to the dictionary in config.json, safe while Muesli runs, with a dated backup and a check that the words stayed.
+
+#### Current Reality
+
+Added by the fork feature `cli-dictionary`. It starts at `DictionaryAddCommand` in `dictionary-command.swift`.
+
+#### Source Files
+
+See [`command-line/dictionary-add.md`](command-line/dictionary-add.md) for full implementation and test file listings.
+
+---
+
+### Edit dictionary words
+
+#### Description
+
+The dictionary edit command changes the replacement, threshold, tags or text of one or more dictionary words in config.json and keeps their ids and added dates.
+
+#### Current Reality
+
+Added by the fork feature `cli-dictionary`. It starts at `DictionaryEditCommand` in `dictionary-command.swift`.
+
+#### Source Files
+
+See [`command-line/dictionary-edit.md`](command-line/dictionary-edit.md) for full implementation and test file listings.
+
+---
+
+### Remove dictionary words
+
+#### Description
+
+The dictionary remove command removes one or more words, found by id or text, from the dictionary in config.json.
+
+#### Current Reality
+
+Added by the fork feature `cli-dictionary`. It starts at `DictionaryRemoveCommand` in `dictionary-command.swift`.
+
+#### Source Files
+
+See [`command-line/dictionary-remove.md`](command-line/dictionary-remove.md) for full implementation and test file listings.
+
+---
+
+### Import a dictionary file
+
+#### Description
+
+The dictionary import command merges a portable dictionary file or a Muesli config.json into the dictionary in config.json, as the Dictionary screen's import does, and counts what it added, updated, skipped and adjusted.
+
+#### Current Reality
+
+Added by the fork feature `cli-dictionary`. It starts at `DictionaryImportCommand` in `dictionary-command.swift`.
+
+#### Source Files
+
+See [`command-line/dictionary-import.md`](command-line/dictionary-import.md) for full implementation and test file listings.
+
+---
+
+### Export the dictionary
+
+#### Description
+
+The dictionary export command writes the dictionary as the Dictionary screen's portable JSON file to a new path, or returns its words, and never changes config.json.
+
+#### Current Reality
+
+Added by the fork feature `cli-dictionary`. It starts at `DictionaryExportCommand` in `dictionary-command.swift`.
+
+#### Source Files
+
+See [`command-line/dictionary-export.md`](command-line/dictionary-export.md) for full implementation and test file listings.
+
+---
+
+### Try the dictionary on a text
+
+#### Description
+
+The dictionary apply command runs the dictionary over a text or a meeting transcript, line by line as the app does, and lists each replacement. It saves nothing.
+
+#### Current Reality
+
+Added by the fork feature `cli-dictionary`. It starts at `DictionaryApplyCommand` in `dictionary-command.swift`.
+
+#### Source Files
+
+See [`command-line/dictionary-apply.md`](command-line/dictionary-apply.md) for full implementation and test file listings.
+
+---
+
 ### List dictations
 
 #### Description
@@ -4208,3 +4336,11 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `cli-speaker-assignment` | [Accept a speaker review batch](command-line/speakers-review-accept.md) | fork-added |
 | `cli-speaker-assignment` | [Reject a speaker review batch](command-line/speakers-review-reject.md) | fork-added |
 | `cli-speaker-assignment` | [Undo a speaker review batch](command-line/speakers-review-undo.md) | fork-added |
+| `cli-dictionary` | [List the dictionary words](command-line/dictionary-list.md) | fork-added |
+| `cli-dictionary` | [Show a dictionary word](command-line/dictionary-show.md) | fork-added |
+| `cli-dictionary` | [Add dictionary words](command-line/dictionary-add.md) | fork-added |
+| `cli-dictionary` | [Edit dictionary words](command-line/dictionary-edit.md) | fork-added |
+| `cli-dictionary` | [Remove dictionary words](command-line/dictionary-remove.md) | fork-added |
+| `cli-dictionary` | [Import a dictionary file](command-line/dictionary-import.md) | fork-added |
+| `cli-dictionary` | [Export the dictionary](command-line/dictionary-export.md) | fork-added |
+| `cli-dictionary` | [Try the dictionary on a text](command-line/dictionary-apply.md) | fork-added |

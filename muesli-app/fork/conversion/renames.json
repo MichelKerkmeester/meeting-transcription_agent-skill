@@ -295,7 +295,7 @@
   "native/MuesliNative/Sources/MuesliNativeApp/DictationStartupWatchdog.swift": "native/muesli-native/sources/muesli-native-app/dictation-startup-watchdog.swift",
   "native/MuesliNative/Sources/MuesliNativeApp/DictationWordAnalytics.swift": "native/muesli-native/sources/muesli-native-app/dictation-word-analytics.swift",
   "native/MuesliNative/Sources/MuesliNativeApp/DictationsView.swift": "native/muesli-native/sources/muesli-native-app/dictations-view.swift",
-  "native/MuesliNative/Sources/MuesliNativeApp/DictionaryBrowser.swift": "native/muesli-native/sources/muesli-native-app/dictionary-browser.swift",
+  "native/MuesliNative/Sources/MuesliNativeApp/DictionaryBrowser.swift": "native/muesli-native/sources/muesli-core/dictionary-browser.swift",
   "native/MuesliNative/Sources/MuesliNativeApp/DictionaryBrowserViews.swift": "native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift",
   "native/MuesliNative/Sources/MuesliNativeApp/DictionaryFileOperations.swift": "native/muesli-native/sources/muesli-native-app/dictionary-file-operations.swift",
   "native/MuesliNative/Sources/MuesliNativeApp/DictionarySuggestionPromptController.swift": "native/muesli-native/sources/muesli-native-app/dictionary-suggestion-prompt-controller.swift",

@@ -13,5 +13,6 @@
   "speaker-identification": "Voice memory can only be changed manually in Settings.",
   "people-page": "Name a voice from its speaker label in the meeting.",
   "agent-terminal": "A shell in your agent folder for claude, opencode or pi.",
-  "cli-speaker-assignment": "speakers review: meeting "
+  "cli-speaker-assignment": "speakers review: meeting ",
+  "cli-dictionary": "Muesli saved its own copy of the dictionary over this change"
 }

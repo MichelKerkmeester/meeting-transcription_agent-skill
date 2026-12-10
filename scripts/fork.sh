@@ -251,6 +251,11 @@ readonly TEST_FILTERS=(
   SpeakerIdentifierNameTests
   SpeakerBackfillLastReviewTests
   SpeakerSurfaceStateTests
+  DictionaryConfigFileTests
+  DictionaryApplyReportTests
+  DictionaryExternalChangeTests
+  DictionaryCLIReadTests
+  DictionaryCLIWriteTests
 )
 
 run_tests() {

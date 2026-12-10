@@ -3299,7 +3299,7 @@ Desired user-visible outcome: The imported meeting shows **Imported from Granola
 
 ---
 
-## 21. COMMAND LINE (`MUE-183..MUE-203`, `MUE-242..MUE-254`)
+## 21. COMMAND LINE (`MUE-183..MUE-203`, `MUE-242..MUE-262`)
 
 ### MUE-183 | Show the command spec
 
@@ -3844,6 +3844,134 @@ Desired user-visible outcome: The dry run lists the rows it would remove and wri
 #### Test Execution
 > **Feature File:** [MUE-254](command-line/speakers-review-undo.md)
 > **Catalog:** [command-line/speakers-review-undo.md](../feature-catalog/command-line/speakers-review-undo.md)
+
+### MUE-255 | List dictionary words
+
+#### Description
+Three invented words of a lane dictionary come back in the Dictionary screen's order with its counts, each filter narrows them, and a bad limit and a missing folder are refused.
+
+#### Scenario Contract
+Prompt: `I want to see the words in my muesli dictionary from the command line, filtered and sorted the way the Dictionary screen does it.`
+
+Needs: none
+
+Desired user-visible outcome: The three invented words come back with the tag filter in the screen's order and count label, each other filter and sort gives the screen's rows, an unknown tag is dropped with a warning, and the bad limit and the missing folder are refused.
+
+#### Test Execution
+> **Feature File:** [MUE-255](command-line/dictionary-list.md)
+> **Catalog:** [command-line/dictionary-list.md](../feature-catalog/command-line/dictionary-list.md)
+
+### MUE-256 | Show a dictionary word
+
+#### Description
+One invented word of a lane dictionary comes back by its id or by its text with case and runs of spaces ignored, and an unknown word is refused.
+
+#### Scenario Contract
+Prompt: `I want to look up one word in my muesli dictionary from the command line and see its replacement, threshold and tags.`
+
+Needs: none
+
+Desired user-visible outcome: `Caivex` comes back by its id and by `  CAIVEX `, `Zentrabox Arch` comes back by `zentrabox   arch`, and `Quillmere` fails with `not_found`.
+
+#### Test Execution
+> **Feature File:** [MUE-256](command-line/dictionary-show.md)
+> **Catalog:** [command-line/dictionary-show.md](../feature-catalog/command-line/dictionary-show.md)
+
+### MUE-257 | Add dictionary words
+
+#### Description
+A dry run predicts two new words, the write adds them with a dated backup and the open lane app shows them without a reload, three bad adds are refused, and the words survive a save of another setting.
+
+#### Scenario Contract
+Prompt: `I want to add words to my muesli dictionary from the command line, even while muesli is open, without losing my other settings.`
+
+Needs: none
+
+Desired user-visible outcome: The dry run predicts `Caivex` and `Plinthwick` and writes nothing, the write adds them with `verified` set to `true` and a dated backup, the open lane app shows them without a reload, three bad adds are refused, and `Caivex` is still found after the lane app saved another setting.
+
+#### Test Execution
+> **Feature File:** [MUE-257](command-line/dictionary-add.md)
+> **Catalog:** [command-line/dictionary-add.md](../feature-catalog/command-line/dictionary-add.md)
+
+### MUE-258 | Edit dictionary words
+
+#### Description
+A dry run predicts a new threshold and tag, the write keeps the word's id with a dated backup, an edit that changes nothing writes nothing, six bad edits are refused and a rename keeps the id.
+
+#### Scenario Contract
+Prompt: `I want to change the threshold, tags and spelling of a word in my muesli dictionary from the command line.`
+
+Needs: none
+
+Desired user-visible outcome: The dry run predicts `Caivex` at 90 percent with the tag `orchard` and writes nothing, the write keeps its id with `verified` set to `true` and a dated backup, the open lane app shows the new tag, a repeated edit writes nothing, six bad edits are refused and a rename keeps the id.
+
+#### Test Execution
+> **Feature File:** [MUE-258](command-line/dictionary-edit.md)
+> **Catalog:** [command-line/dictionary-edit.md](../feature-catalog/command-line/dictionary-edit.md)
+
+### MUE-259 | Remove dictionary words
+
+#### Description
+A dry run predicts the removal, the write removes two words by id and by text with a dated backup and the open lane app drops them, an unknown word is refused and an add brings them back.
+
+#### Scenario Contract
+Prompt: `I want to remove words from my muesli dictionary from the command line and know I can get them back.`
+
+Needs: none
+
+Desired user-visible outcome: The dry run predicts the removal of `Zentrabox` and `Plinthwick` and writes nothing, the write leaves `Caivex` alone with `verified` set to `true` and a dated backup, the open lane app drops both rows, the unknown word fails with `not_found` and an add brings both words back.
+
+#### Test Execution
+> **Feature File:** [MUE-259](command-line/dictionary-remove.md)
+> **Catalog:** [command-line/dictionary-remove.md](../feature-catalog/command-line/dictionary-remove.md)
+
+### MUE-260 | Import a dictionary file
+
+#### Description
+A file exported from the lane imports back with one added, one updated and the rest skipped, the dry run writes nothing, the write makes a dated backup, and a missing or bad file is refused.
+
+#### Scenario Contract
+Prompt: `I want to import a list of words into my muesli dictionary from the command line and see what it adds and changes first.`
+
+Needs: none
+
+Desired user-visible outcome: The exported file imports back with one added, one updated and every other word skipped, the dry run writes nothing, the write merges them with `verified` set to `true` and a dated backup, a second import changes nothing, and the missing and bad files are refused.
+
+#### Test Execution
+> **Feature File:** [MUE-260](command-line/dictionary-import.md)
+> **Catalog:** [command-line/dictionary-import.md](../feature-catalog/command-line/dictionary-import.md)
+
+### MUE-261 | Export the dictionary
+
+#### Description
+The lane's words come back as the Dictionary screen's portable list, a new file is written only without the dry run, an existing file is never replaced and the dictionary stays as it was.
+
+#### Scenario Contract
+Prompt: `I want to export my muesli dictionary to a file from the command line without changing anything in muesli.`
+
+Needs: none
+
+Desired user-visible outcome: The export returns the lane's words as portable entries without ids, the dry run names the new file without writing it, the write makes it, a second write to the same file is refused, the exported file imports back as all skipped and the dictionary keeps its words.
+
+#### Test Execution
+> **Feature File:** [MUE-261](command-line/dictionary-export.md)
+> **Catalog:** [command-line/dictionary-export.md](../feature-catalog/command-line/dictionary-export.md)
+
+### MUE-262 | Try the dictionary on a text
+
+#### Description
+Each replacement of a typed text and of the lane's fixture meeting comes back with its line, the words heard, the entry and whether it changes the text, and nothing is saved.
+
+#### Scenario Contract
+Prompt: `I want to see what my muesli dictionary would change in a piece of text before I rely on it in a meeting.`
+
+Needs: model-download
+
+Desired user-visible outcome: The typed text turns `zentrabax` into `Zentrabox` as a fuzzy match, the changed-only list drops the exact match, two sources are refused, the fixture meeting shows `budget` turned into `Caivex` with its timestamps and speaker labels kept, and the meeting in the lane app still reads `budget`.
+
+#### Test Execution
+> **Feature File:** [MUE-262](command-line/dictionary-apply.md)
+> **Catalog:** [command-line/dictionary-apply.md](../feature-catalog/command-line/dictionary-apply.md)
 
 ---
 
@@ -4531,3 +4659,11 @@ Each [feature catalog](../feature-catalog/feature-catalog.md) entry names the au
 | MUE-252 | Accept a speaker review batch | Command line | [MUE-252](command-line/speakers-review-accept.md) |
 | MUE-253 | Reject a speaker review batch | Command line | [MUE-253](command-line/speakers-review-reject.md) |
 | MUE-254 | Undo a speaker review batch | Command line | [MUE-254](command-line/speakers-review-undo.md) |
+| MUE-255 | List dictionary words | Command line | [MUE-255](command-line/dictionary-list.md) |
+| MUE-256 | Show a dictionary word | Command line | [MUE-256](command-line/dictionary-show.md) |
+| MUE-257 | Add dictionary words | Command line | [MUE-257](command-line/dictionary-add.md) |
+| MUE-258 | Edit dictionary words | Command line | [MUE-258](command-line/dictionary-edit.md) |
+| MUE-259 | Remove dictionary words | Command line | [MUE-259](command-line/dictionary-remove.md) |
+| MUE-260 | Import a dictionary file | Command line | [MUE-260](command-line/dictionary-import.md) |
+| MUE-261 | Export the dictionary | Command line | [MUE-261](command-line/dictionary-export.md) |
+| MUE-262 | Try the dictionary on a text | Command line | [MUE-262](command-line/dictionary-apply.md) |

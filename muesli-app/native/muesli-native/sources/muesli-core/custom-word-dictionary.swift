@@ -230,7 +230,9 @@ public enum CustomWordDictionaryCodec {
         }
     }
 
-    private static func normalizedWordKey(_ word: String) -> String {
+    /// The key two entries share when they are the same word: case and runs of spaces ignored.
+    /// The command line finds a word by text with it, so it finds what an import would merge.
+    public static func normalizedWordKey(_ word: String) -> String {
         word
             .split(whereSeparator: { $0.isWhitespace })
             .joined(separator: " ")

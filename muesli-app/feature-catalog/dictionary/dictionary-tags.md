@@ -38,8 +38,8 @@ Adding trims whitespace and drops duplicates that differ only by case. `normaliz
 | `native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift` | Handler | line 172: DictionaryTagsCell shows the chips and opens the tag editor |
 | `native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift` | Handler | line 225: DictionaryTagEditor adds and removes tags on one word |
 | `native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift` | Handler | line 30: addTag writes a tag to the selected words through the controller |
-| `native/muesli-native/sources/muesli-native-app/dictionary-browser.swift` | Shared | line 164: tagCounts spells each tag once and counts its words |
-| `native/muesli-native/sources/muesli-native-app/dictionary-browser.swift` | Shared | line 186: canonicalTag reuses an existing tag spelling |
+| `native/muesli-native/sources/muesli-core/dictionary-browser.swift` | Shared | line 170: tagCounts spells each tag once and counts its words |
+| `native/muesli-native/sources/muesli-core/dictionary-browser.swift` | Shared | line 192: canonicalTag reuses an existing tag spelling |
 | `native/muesli-native/sources/muesli-core/custom-word-metadata.swift` | Shared | line 7: normalizedTags cleans and deduplicates tags |
 | `native/muesli-native/sources/muesli-native-app/dictionary-view.swift` | Handler | line 519: DictionaryWordEditorRow places the tag cell in each row |
 

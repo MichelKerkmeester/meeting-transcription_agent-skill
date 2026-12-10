@@ -38,7 +38,7 @@ An unknown ID fails with "Capture not found: ...". The global `--support-dir` op
 | `native/muesli-native/sources/muesli-cli/time-turner-command.swift` | Handler | line 136: TimeTurnerGet declares the get subcommand, the output option and the image export |
 | `native/muesli-native/sources/muesli-core/visual-memory-store.swift` | Shared | line 548: moment reads one capture record by ID |
 | `native/muesli-native/sources/muesli-core/visual-memory-store.swift` | Shared | line 364: url resolves a relative media path and rejects paths outside the store root |
-| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 364: MuesliCLI declares the root command and registers `TimeTurnerCommand` in its subcommand list |
+| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Handler | line 375: MuesliCLI declares the root command and registers `TimeTurnerCommand` in its subcommand list |
 
 ### Validation And Tests
 

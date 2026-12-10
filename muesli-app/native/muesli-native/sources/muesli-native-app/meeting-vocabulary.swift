@@ -5,10 +5,8 @@ import Foundation
 import MuesliCore
 
 enum MeetingVocabulary {
-    struct Replacement: Equatable, Sendable {
-        let text: String
-        let changedLineCount: Int
-    }
+    // The line rule lives in MuesliCore so the command line changes a transcript the same way.
+    typealias Replacement = MeetingTranscriptDictionary.Replacement
 
     static let hintTokenBudget = 32
     static let hintTermLimit = 256
@@ -16,32 +14,11 @@ enum MeetingVocabulary {
     @TaskLocal static var activeHintTerms: [String] = []
 
     static func splitSpeakerPrefix(_ line: Substring) -> (prefix: Substring, body: Substring) {
-        guard let range = line.range(
-            of: #"^\[[0-9]{2}:[0-9]{2}(:[0-9]{2})?\] [^:]{1,40}: "#,
-            options: .regularExpression
-        ) else {
-            return (line.prefix(0), line)
-        }
-
-        return (line[range], line[range.upperBound...])
+        MeetingTranscriptDictionary.splitSpeakerPrefix(line)
     }
 
     static func apply(to text: String, customWords: [CustomWord]) -> Replacement {
-        guard !text.isEmpty, !customWords.isEmpty else {
-            return Replacement(text: text, changedLineCount: 0)
-        }
-
-        var changedLineCount = 0
-        let lines: [String] = text.split(separator: "\n", omittingEmptySubsequences: false).map { line in
-            let (prefix, body) = splitSpeakerPrefix(line)
-            let replaced = CustomWordMatcher.apply(text: String(body), customWords: customWords)
-            if replaced != body {
-                changedLineCount += 1
-            }
-            return String(prefix) + replaced
-        }
-
-        return Replacement(text: lines.joined(separator: "\n"), changedLineCount: changedLineCount)
+        MeetingTranscriptDictionary.apply(to: text, customWords: customWords)
     }
 
     static func applyOffMain(to text: String, customWords: [CustomWord]) async -> Replacement {

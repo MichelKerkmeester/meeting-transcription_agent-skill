@@ -35,9 +35,9 @@ The "Delete" button opens a confirmation dialog. `deleteTitle` gives the dialog 
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/dictionary-browser.swift` | Shared | line 207: DictionaryEdits applies tag additions, tag removals and deletions to a set of words |
-| `native/muesli-native/sources/muesli-native-app/dictionary-browser.swift` | Shared | line 197: effectiveSelection limits the selection to the visible words |
-| `native/muesli-native/sources/muesli-native-app/dictionary-browser.swift` | Shared | line 201: deleteTitle builds the confirmation title from the selected count |
+| `native/muesli-native/sources/muesli-core/dictionary-browser.swift` | Shared | line 213: DictionaryEdits applies tag additions, tag removals and deletions to a set of words |
+| `native/muesli-native/sources/muesli-core/dictionary-browser.swift` | Shared | line 203: effectiveSelection limits the selection to the visible words |
+| `native/muesli-native/sources/muesli-core/dictionary-browser.swift` | Shared | line 207: deleteTitle builds the confirmation title from the selected count |
 | `native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift` | Handler | line 25: removeCustomWords writes the removal through the controller |
 | `native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift` | Handler | line 42: DictionaryBrowserBar shows the selection bar with Add tag, Delete and Clear selection |
 | `native/muesli-native/sources/muesli-native-app/dictionary-view.swift` | Handler | line 381: columnHeader selects or clears all shown words |

@@ -47,7 +47,7 @@ The "Suggested Corrections" section lists the stored `dictionarySuggestions` wit
 | `native/muesli-native/sources/muesli-native-app/dictation-correction-monitor.swift` | Handler | line 975: DictationCorrectionMonitor polls focused text and emits suggestions |
 | `native/muesli-native/sources/muesli-native-app/dictation-correction-monitor.swift` | Handler | line 30: DictionaryCorrectionDetector selects the correction pairs |
 | `native/muesli-native/sources/muesli-native-app/dictionary-view.swift` | Handler | line 176: handleDictionaryCorrectionPromptsToggle routes the switch through the controller |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 5238: addDictionarySuggestion stores a suggestion and queues the prompt |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 5243: addDictionarySuggestion stores a suggestion and queues the prompt |
 | `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 1826: DictionarySuggestion carries the observed and replacement text |
 
 ### Validation And Tests

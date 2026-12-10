@@ -37,7 +37,7 @@ A CSV must carry the expected Granola header. The parser requires `document_id`,
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/granola-import-view.swift` | Handler | line 8: GranolaImportView shows the guide, the file picker and the preview |
 | `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 827: browserHeaderActions opens the sheet from the "Import" menu |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 1651: importGranolaMeetings stores the records and schedules a sync |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 1656: importGranolaMeetings stores the records and schedules a sync |
 | `native/muesli-native/sources/muesli-core/granola-import.swift` | Shared | line 38: GranolaImport parses CSV and ZIP exports and bounds their size |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 6935: importGranola writes the meetings, reuses the "Granola" folder and skips known documents |
 

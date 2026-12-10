@@ -53,7 +53,7 @@ A name belongs to the speaker label, so an applied name from one audio route nam
 | `native/muesli-native/sources/muesli-native-app/speaker-name-citation-text.swift` | Shared | line 14: displayedExcerpt shows the named excerpt only while the cited text sits in the current transcript |
 | `native/muesli-native/sources/muesli-native-app/speaker-name-history-sql.swift` | Shared | line 13: SpeakerNameHistorySQL names the meeting rows the history query tool exposes |
 | `native/muesli-native/sources/muesli-native-app/chat-history-sql.swift` | Handler | line 274: nameMeetingSpeakers replaces the meeting text rows before the model SQL runs |
-| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Script | line 267: MeetingDetailPayload resolves the names into the transcript the command line prints |
+| `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Script | line 278: MeetingDetailPayload resolves the names into the transcript the command line prints |
 | `native/muesli-native/sources/muesli-cli/transcribe-command.swift` | Script | line 437: summaryTranscript names the summary input only when the transcription already has a saved meeting |
 
 ### Validation And Tests

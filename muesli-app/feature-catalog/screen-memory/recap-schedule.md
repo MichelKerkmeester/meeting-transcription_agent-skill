@@ -42,7 +42,7 @@ You set it in the recap settings under "Automatic recap" and "Generate at".
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/time-turner-daily-schedule.swift` | Shared | line 7: TimeTurnerDailySchedule decides the due slot and the target day |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 11058: configureRecapClock runs the minute loop and checkDailyRecap |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 11063: configureRecapClock runs the minute loop and checkDailyRecap |
 | `native/muesli-native/sources/muesli-native-app/time-turner-todos-view.swift` | Handler | line 167: RecapScheduleSettings presents the schedule controls |
 | `native/muesli-native/sources/muesli-native-app/time-turner-recap-view.swift` | Handler | TimeTurnerRecapView hosts the "Daily recap settings" popover |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | declares the "Automatic recap" choices and the "Generate at" menu |
