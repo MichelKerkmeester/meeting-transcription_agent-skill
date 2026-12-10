@@ -28,7 +28,7 @@ Preconditions:
 
 - Feature ID: MUE-129
 - Feature Name: Word suggestions from corrections
-- Scenario Objective: A correction made after one dictation shows on the card and in **Suggested Corrections**, and **Add correction** stores it as the newest word.
+- Scenario Objective: A correction made after one dictation shows on the card and in **Suggested Corrections**, and **Add** stores it as the newest word.
 - Exact Prompt: `I want muesli to notice the word I keep fixing after a dictation and add it to my dictionary in one click.`
 
 ### Exact Command Sequence
@@ -39,14 +39,14 @@ Preconditions:
 4. Use your dictation shortcut, say `We keep the Velmoor lanterns` and end the dictation.
 5. In TextEdit, correct the word muesli wrote for `Velmoor` so the sentence reads `We keep the Velmoor lanterns`.
 6. Watch for the card near the recording indicator and wait until it fades.
-7. Return to Muesli, click **Dictionary**, choose **Recently added** in the **Sort** picker and click **Add correction** in the **Suggested Corrections** section.
+7. Return to Muesli, click **Dictionary**, choose **Recently added** in the **Sort** picker and click **Add** on that pair in the **Suggested Corrections** section.
 
 ### Expected Signals
 
 - Step 2: the switch shows on.
 - Step 4: the dictated sentence appears in the TextEdit document.
 - Step 6: a small card titled **Add correction?** shows the text muesli heard and `Velmoor`, with **Add** and **Ignore**, then fades after a short countdown.
-- Step 7: the accepted pair leaves the **Suggested Corrections** section and a new word list row holds `Velmoor` in its **Replace** column at the top of the list.
+- Step 7: the accepted pair leaves the **Suggested Corrections** section and a new word list row holds `Velmoor` in its **Replace with** column at the top of the list.
 
 ### Evidence
 
@@ -54,7 +54,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the card offers the corrected pair, the section lists that pair and **Add correction** leaves a new row with `Velmoor` in **Replace** at the top of **Recently added**.
+- PASS when the card offers the corrected pair, the section lists that pair and **Add** leaves a new row with `Velmoor` in **Replace with** at the top of **Recently added**.
 - FAIL when no card appears after the correction, or the pair is missing from **Suggested Corrections**, or the accepted row is absent, or that row does not sort as the newest word.
 
 ### Failure Triage
@@ -69,7 +69,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example Accessibility access is not granted to muesli.
-- Undo: click the checkbox of the new row, click **Delete** in the selection bar and click **Delete** in the dialog, then click **Dismiss correction** if the pair is still listed and switch **Dictionary suggestions** off if it was off before step 2.
+- Undo: click the checkbox of the new row, click **Delete** in the selection bar and click **Delete** in the dialog, then click **Dismiss** on the pair if the pair is still listed and switch **Dictionary suggestions** off if it was off before step 2.
 
 ---
 

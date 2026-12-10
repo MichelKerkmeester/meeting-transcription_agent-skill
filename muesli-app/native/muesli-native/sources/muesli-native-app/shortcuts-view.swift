@@ -134,7 +134,7 @@ struct ShortcutsView: View {
                 id: "dictation_activation",
                 onShortcutCapture: prepareRecordingModeShortcut
             )
-            .frame(width: 200)
+            .frame(width: rem(200))
             .help("Choose Press to toggle to record a modifier + key shortcut when needed.")
         }
         .id(FeatureTourTarget.dictationRecordingMode.rawValue)
@@ -266,9 +266,9 @@ struct ShortcutsView: View {
     private var feedbackCaptureShortcutSection: some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing16) {
             HStack {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: rem(4)) {
                     HStack(spacing: MuesliTheme.spacing8) {
-                        VidshotIcon().frame(width: 18, height: 18).foregroundStyle(MuesliTheme.accentText)
+                        VidshotIcon().frame(width: rem(18), height: rem(18)).foregroundStyle(MuesliTheme.accentText)
                         Text("Vidshot").font(MuesliTheme.headline())
                     }
                     Text("Select a window or region to record. Press again to finish.")
@@ -350,7 +350,7 @@ struct ShortcutsView: View {
                             .renderingMode(.template)
                             .resizable()
                             .scaledToFit()
-                            .frame(width: 16, height: 16)
+                            .frame(width: rem(16), height: rem(16))
                             .foregroundStyle(MuesliTheme.accent)
                         Text("Quill")
                             .font(MuesliTheme.headline())
@@ -455,10 +455,10 @@ struct ShortcutsView: View {
 
             ActivationDelayField(value: value, resetRevision: $activationDelayResetRevision, onCommit: onChange)
             .textFieldStyle(.plain)
-            .font(.system(size: 13, weight: .semibold, design: .monospaced))
+            .font(.system(size: rem(13), weight: .semibold, design: .monospaced))
             .foregroundStyle(MuesliTheme.textPrimary)
             .multilineTextAlignment(.trailing)
-            .frame(width: 64)
+            .frame(width: rem(64))
             .padding(.horizontal, MuesliTheme.spacing8)
             .padding(.vertical, MuesliTheme.spacing4)
             .background(MuesliTheme.surfacePrimary)
@@ -507,7 +507,7 @@ struct ShortcutsView: View {
         } label: {
             HStack(spacing: MuesliTheme.spacing8) {
                 if pendingShortcut?.target == target {
-                    ProgressView().controlSize(.small)
+                    ProgressView().controlSize(MuesliTheme.controlSize(.small))
                 }
                 Text(pendingShortcut?.target == target ? "Saving…"
                      : recordingTarget == target ? recordingPrompt(for: target) : "Change…")
@@ -515,7 +515,7 @@ struct ShortcutsView: View {
                     .foregroundStyle(MuesliTheme.accentText)
             }
             .padding(.horizontal, MuesliTheme.spacing8)
-            .frame(minHeight: 30)
+            .frame(minHeight: rem(30))
         }
         .buttonStyle(.muesli(.quiet))
         // The text keeps its column; the invisible padding extends the target into the gap.
@@ -637,7 +637,7 @@ struct ShortcutsView: View {
                 .font(MuesliTheme.body())
                 .foregroundStyle(MuesliTheme.textSecondary)
                 .padding(.horizontal, MuesliTheme.spacing8)
-                .frame(minHeight: 30)
+                .frame(minHeight: rem(30))
         }
         .buttonStyle(.muesli(.quiet))
         .padding(.leading, -MuesliTheme.spacing8)

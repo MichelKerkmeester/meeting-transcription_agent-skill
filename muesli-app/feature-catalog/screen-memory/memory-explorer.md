@@ -35,7 +35,7 @@ The scrub track draws a bar per capture and an app icon where the app changes, l
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/time-turner-view.swift` | Handler | line 203: MemoryExplorerView draws the day, the scrub track and the capture panel |
+| `native/muesli-native/sources/muesli-native-app/time-turner-view.swift` | Handler | line 211: MemoryExplorerView draws the day, the scrub track and the capture panel |
 | `native/muesli-native/sources/muesli-native-app/time-turner-day-snapshot.swift` | Shared | line 8: TimeTurnerDaySnapshot holds the captures loaded for one day |
 | `native/muesli-native/sources/muesli-core/visual-memory-store.swift` | Shared | line 653: VisualMemoryDayTimeline picks the capture nearest to a playhead time |
 | `native/muesli-native/sources/muesli-core/visual-memory-store.swift` | Shared | line 683: VisualMemoryScrubScale maps times onto the track and compresses long gaps |

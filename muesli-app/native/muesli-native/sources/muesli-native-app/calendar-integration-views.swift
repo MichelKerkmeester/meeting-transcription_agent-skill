@@ -111,7 +111,7 @@ struct CalendarAccessControl: View {
     @State private var permission = CalendarPermissionState()
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: rem(8)) {
             if permission.granted {
                 Label("Calendar access allowed", systemImage: "checkmark.circle.fill")
                     .foregroundStyle(MuesliTheme.success)

@@ -17,7 +17,7 @@ private struct TimeTurnerEmptyState: View {
     var body: some View {
         VStack(spacing: MuesliTheme.spacing12) {
             Image(systemName: symbol)
-                .font(.system(size: 28, weight: .regular))
+                .font(.system(size: rem(28), weight: .regular))
                 .foregroundStyle(MuesliTheme.textSecondary)
             Text(title).font(MuesliTheme.title2()).foregroundStyle(MuesliTheme.textPrimary)
             Text(detail).font(MuesliTheme.body()).foregroundStyle(MuesliTheme.textSecondary)
@@ -44,6 +44,7 @@ private struct TimeTurnerEmptyState: View {
 struct MemoryImageView: View {
     let item: VisualMemoryItem
     let memory: VisualMemoryController
+    // Decode budget in pixels and part of the cache key, not a layout length, so it stays fixed.
     var maximumSize: CGFloat = 400
     var compact = false
     @State private var image: NSImage?
@@ -55,15 +56,15 @@ struct MemoryImageView: View {
                     .font(MuesliTheme.caption()).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }
             else if item.mediaDeletedAt != nil {
-                VStack(spacing: 12) {
+                VStack(spacing: rem(12)) {
                     Label("Screenshot expired", systemImage: "text.page")
                     Text(item.text.isEmpty ? "App history is still available." : item.text)
                         .lineLimit(12).textSelection(.enabled)
-                }.font(MuesliTheme.body()).padding(20)
+                }.font(MuesliTheme.body()).padding(rem(20))
             }
             else if let image { Image(nsImage: image).resizable().scaledToFit() }
             else if unavailable { Label("Capture unavailable or incomplete", systemImage: "photo.badge.exclamationmark").font(MuesliTheme.font(.caption)).multilineTextAlignment(.center) }
-            else { ProgressView().controlSize(.small) }
+            else { ProgressView().controlSize(MuesliTheme.controlSize(.small)) }
         }
         .task(id: item.id + item.path + String(describing: item.mediaDeletedAt)) {
             image = nil; unavailable = false
@@ -110,14 +111,21 @@ struct TimeTurnerControls: View {
     @State private var showsSetup = false
     @State private var setupInitialStep = TimeTurnerSetupStep.introduction
     private var memory: VisualMemoryController { controller.visualMemory }
+    /// The sheet grows with the zoom as a window does, but stays inside the screen, so a laptop at
+    /// 200% still shows all of it. The base is in unzoomed points and is the size at actual size.
+    private var settingsSheetSize: CGSize {
+        MuesliZoomWindowSizing.contentSize(base: CGSize(width: 680, height: 650),
+                                           factor: MuesliTheme.zoom.factor,
+                                           visible: NSScreen.main?.visibleFrame.size)
+    }
     var body: some View {
         HStack {
             if !standalone {
             Button { isExpanded.toggle() } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: rem(8)) {
                     Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                        .font(.caption.weight(.semibold)).frame(width: 12)
-                    Label { Text("Time Turner") } icon: { Image(nsImage: TimeTurnerIcon.image()) }.font(MuesliTheme.font(.headline))
+                        .font(MuesliTheme.textStyle(.caption).weight(.semibold)).frame(width: rem(12))
+                    Label { Text("Time Turner") } icon: { Image(nsImage: TimeTurnerIcon.image(scale: MuesliTheme.zoom.factor)) }.font(MuesliTheme.font(.headline))
                 }.contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -146,8 +154,8 @@ struct TimeTurnerControls: View {
         .task {
             memory.configureAmbient(appState.config, audioFallbackActive: appState.isMeetingRecording && !appState.config.useCoreAudioTap)
         }
-        .padding(standalone ? 0 : 12)
-        .background(standalone ? Color.clear : MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: 10))
+        .padding(standalone ? 0 : rem(12))
+        .background(standalone ? Color.clear : MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: rem(10)))
         .sheet(isPresented: $showsSettings) {
             VStack(spacing: 0) {
                 HStack {
@@ -159,9 +167,9 @@ struct TimeTurnerControls: View {
                         controller.openSettingsTab()
                     }
                     Button("Done") { showsSettings = false }.keyboardShortcut(.cancelAction)
-                }.padding(20)
-                ScrollView { TimeTurnerSettingsView(controller: controller, appState: appState).padding(20) }
-            }.frame(width: 680, height: 650)
+                }.padding(rem(20))
+                ScrollView { TimeTurnerSettingsView(controller: controller, appState: appState).padding(rem(20)) }
+            }.frame(width: settingsSheetSize.width, height: settingsSheetSize.height)
         }
         .sheet(isPresented: $showsSetup) {
             TimeTurnerSetupView(controller: controller, appState: appState, initialStep: setupInitialStep)
@@ -253,10 +261,11 @@ struct MemoryExplorerView: View {
     private func moveDay(_ amount: Int) {
         if let next = Calendar.current.date(byAdding: .day, value: amount, to: day) { day = max(earliestDay, min(Date(), next)) }
     }
-    private func appIcon(_ item: VisualMemoryItem, size: CGFloat = 22) -> some View {
+    private func appIcon(_ item: VisualMemoryItem, size: CGFloat = rem(22)) -> some View {
         TargetApplicationIconView(appName: item.source, bundleIdentifier: item.bundleID, size: size)
             .accessibilityLabel(item.source).help(item.source)
     }
+    // Placeholder until the GeometryReader reports the measured width, which is already in real points.
     @State private var trackWidth: CGFloat = 800
     private struct AppMarker: Identifiable {
         let item: VisualMemoryItem
@@ -273,17 +282,19 @@ struct MemoryExplorerView: View {
         for item in ordered {
             defer { previousBundle = item.bundleID }
             guard item.bundleID != previousBundle else { continue }
-            let x = min(max(14, width - 14), max(14, scale.fraction(for: item.capturedAt) * width))
-            guard markers.last.map({ x - $0.x >= 30 }) ?? true else { continue }
+            let x = min(max(rem(14), width - rem(14)), max(rem(14), scale.fraction(for: item.capturedAt) * width))
+            guard markers.last.map({ x - $0.x >= rem(30) }) ?? true else { continue }
             markers.append(AppMarker(item: item, x: x, lane: 0))
         }
         return markers
     }
-    private var trackHeight: CGFloat { 34 }
+    private var trackHeight: CGFloat { rem(34) }
     private var selected: VisualMemoryItem? { ordered.indices.contains(index) ? ordered[index] : nil }
     private var dayScrubber: some View {
         let scale = scrubScale
-        return VStack(spacing: 8) {
+        // Read here so Observation tracks the zoom; a read inside the Canvas closure alone is not tracked.
+        let m = MuesliTheme.metrics
+        return VStack(spacing: rem(8)) {
             HStack {
                 Text(playhead.formatted(date: .omitted, time: .standard)).monospacedDigit()
                 if let selected, abs(selected.capturedAt.timeIntervalSince(playhead)) > 120 {
@@ -299,25 +310,25 @@ struct MemoryExplorerView: View {
             }.font(MuesliTheme.font(.caption))
             GeometryReader { geometry in
                 ZStack(alignment: .topLeading) {
-                    Capsule().fill(.primary.opacity(0.07)).frame(height: 4).offset(y: 14)
+                    Capsule().fill(.primary.opacity(0.07)).frame(height: rem(4)).offset(y: rem(14))
                     Canvas { context, size in
                         for (offset, item) in ordered.enumerated() {
-                            let x = min(max(0, size.width - 2), scale.fraction(for: item.capturedAt) * size.width)
+                            let x = min(max(0, size.width - m.rem(2)), scale.fraction(for: item.capturedAt) * size.width)
                             let next = offset + 1 < ordered.count ? ordered[offset + 1].capturedAt : item.capturedAt.addingTimeInterval(1)
                             let duration = min(120, max(1, next.timeIntervalSince(item.capturedAt)))
-                            let width = max(2, (scale.fraction(for: item.capturedAt.addingTimeInterval(duration)) - scale.fraction(for: item.capturedAt)) * size.width)
-                            context.fill(Path(roundedRect: CGRect(x: x, y: 14, width: min(width, size.width - x), height: 4), cornerRadius: 3), with: .color(.primary.opacity(0.25)))
+                            let width = max(m.rem(2), (scale.fraction(for: item.capturedAt.addingTimeInterval(duration)) - scale.fraction(for: item.capturedAt)) * size.width)
+                            context.fill(Path(roundedRect: CGRect(x: x, y: m.rem(14), width: min(width, size.width - x), height: m.rem(4)), cornerRadius: m.rem(3)), with: .color(.primary.opacity(0.25)))
                         }
                     }
                     ForEach(iconMarkers(width: geometry.size.width)) { marker in
                         appIcon(marker.item)
-                            .padding(3)
-                            .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: 7))
-                            .offset(x: marker.x - 14, y: CGFloat(marker.lane) * 30)
+                            .padding(rem(3))
+                            .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: rem(7)))
+                            .offset(x: marker.x - rem(14), y: CGFloat(marker.lane) * rem(30))
                             .allowsHitTesting(false)
                     }
-                    RoundedRectangle(cornerRadius: 2).fill(Color.accentColor).frame(width: 3, height: trackHeight)
-                        .offset(x: max(0, min(geometry.size.width - 3, scale.fraction(for: playhead) * geometry.size.width)))
+                    RoundedRectangle(cornerRadius: rem(2)).fill(Color.accentColor).frame(width: rem(3), height: trackHeight)
+                        .offset(x: max(0, min(geometry.size.width - rem(3), scale.fraction(for: playhead) * geometry.size.width)))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 .onAppear { trackWidth = geometry.size.width }
@@ -348,29 +359,29 @@ struct MemoryExplorerView: View {
                     if tick > 0 { Spacer() }
                     Text((scale.date(at: Double(tick) / 4) ?? scrubInterval.start).formatted(date: .omitted, time: scrubInterval.duration < 300 ? .standard : .shortened))
                 }
-            }.font(.system(size: 10, design: .monospaced)).foregroundStyle(.secondary)
+            }.font(.system(size: rem(10), design: .monospaced)).foregroundStyle(.secondary)
         }
     }
     var body: some View { explorerContent }
     private var explorerContent: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
+            HStack(spacing: rem(12)) {
                 if !inline {
                     Image(systemName: "clock.arrow.circlepath").foregroundStyle(Color.accentColor)
                     Text("Time Turner").font(MuesliTheme.font(size: 16, weight: .semibold))
                 } else if let selected {
-                    appIcon(selected, size: 20)
+                    appIcon(selected, size: rem(20))
                     Text(selected.source.trimmingCharacters(in: CharacterSet(charactersIn: " ·")))
-                        .font(MuesliTheme.font(.caption)).lineLimit(1).frame(maxWidth: 220, alignment: .leading)
+                        .font(MuesliTheme.font(.caption)).lineLimit(1).frame(maxWidth: rem(220), alignment: .leading)
                 }
                 Spacer()
                 if externalDay == nil {
-                HStack(spacing: 8) {
+                HStack(spacing: rem(8)) {
                 Button { moveDay(-1) } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Previous day").disabled(Calendar.current.startOfDay(for: day) <= earliestDay)
                 DatePicker("Day", selection: $day, in: earliestDay...Date(), displayedComponents: .date).labelsHidden().fixedSize()
                 Button { moveDay(1) } label: { Image(systemName: "chevron.right") }.accessibilityLabel("Next day").disabled(Calendar.current.isDateInToday(day))
                 }
-                .padding(inline ? 0 : 6)
+                .padding(inline ? 0 : rem(6))
                 .modifier(TimeTurnerControlSurface(enabled: !inline))
                 }
                 Spacer()
@@ -389,42 +400,43 @@ struct MemoryExplorerView: View {
                     }
                 Label("On this Mac", systemImage: "lock").font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
                 if inline {
-                    Button { expandExplorer() } label: { Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: 26, height: 26) }
+                    Button { expandExplorer() } label: { Image(systemName: "arrow.up.left.and.arrow.down.right").frame(width: rem(26), height: rem(26)) }
                         .buttonStyle(.plain).accessibilityLabel("Expand screen history").disabled(selected == nil)
                 } else {
-                    Button { closeExplorer() } label: { Image(systemName: "xmark").frame(width: 26, height: 26) }
+                    Button { closeExplorer() } label: { Image(systemName: "xmark").frame(width: rem(26), height: rem(26)) }
                         .modifier(TimeTurnerGlassButtons(enabled: true)).accessibilityLabel("Close screen history").keyboardShortcut(.cancelAction)
                 }
             }.modifier(TimeTurnerGlassButtons(enabled: !inline))
-                .padding(.horizontal, 24).padding(.vertical, 16)
+                .padding(.horizontal, rem(24)).padding(.vertical, rem(16))
             if let selected {
                 HStack(alignment: .top, spacing: 0) {
                     ZStack(alignment: .bottom) {
-                        RoundedRectangle(cornerRadius: 14).fill(.black.opacity(0.08))
+                        RoundedRectangle(cornerRadius: rem(14)).fill(.black.opacity(0.08))
+                        // The maximum size is decoded image pixels, not a layout length, so it stays fixed.
                         MemoryImageView(item: selected, memory: memory, maximumSize: inline ? 1800 : 3000)
-                            .padding(12).frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .padding(rem(12)).frame(maxWidth: .infinity, maxHeight: .infinity)
                         if !inline {
-                        HStack(spacing: 12) {
+                        HStack(spacing: rem(12)) {
                             Image(systemName: "macwindow")
-                            VStack(alignment: .leading, spacing: 3) {
+                            VStack(alignment: .leading, spacing: rem(3)) {
                                 Text(selected.source.trimmingCharacters(in: CharacterSet(charactersIn: " ·"))).lineLimit(1).font(MuesliTheme.font(size: 12, weight: .medium))
-                                Text(selected.capturedAt.formatted(date: .abbreviated, time: .standard)).font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                                Text(selected.capturedAt.formatted(date: .abbreviated, time: .standard)).font(.system(size: rem(11), design: .monospaced)).foregroundStyle(.secondary)
                             }
-                            Spacer(minLength: 8)
-                            Button { if inline { expandExplorer() } else { showsText.toggle() } } label: { Image(systemName: "text.viewfinder").frame(width: 28, height: 28) }
+                            Spacer(minLength: rem(8))
+                            Button { if inline { expandExplorer() } else { showsText.toggle() } } label: { Image(systemName: "text.viewfinder").frame(width: rem(28), height: rem(28)) }
                                 .help("Show captured text").accessibilityLabel("Show captured text")
                             Menu {
                                 Button("Forget this chunk…", role: .destructive) { confirmForget = true }
-                            } label: { Image(systemName: "ellipsis").frame(width: 20) }.menuStyle(.borderlessButton).fixedSize()
+                            } label: { MuesliTheme.menuLabelSymbol("ellipsis").frame(width: rem(20)) }.menuStyle(.borderlessButton).fixedSize()
                         }
-                        .padding(12).modifier(TimeTurnerControlSurface(enabled: true))
+                        .padding(rem(12)).modifier(TimeTurnerControlSurface(enabled: true))
                         .modifier(TimeTurnerGlassButtons(enabled: true))
-                        .padding(18)
+                        .padding(rem(18))
                         }
                     }
                     .onTapGesture(count: 2) { if inline { expandExplorer() } }
                     if showsText {
-                        VStack(alignment: .leading, spacing: 12) {
+                        VStack(alignment: .leading, spacing: rem(12)) {
                             HStack {
                                 Text("Captured text").font(MuesliTheme.font(.headline))
                                 Spacer()
@@ -434,13 +446,13 @@ struct MemoryExplorerView: View {
                             if !selected.text.isEmpty {
                                 Button("Copy text") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(selected.text, forType: .string) }
                             }
-                        }.padding(18).frame(width: 260)
+                        }.padding(rem(18)).frame(width: rem(260))
                     }
                 }
-                .padding(.horizontal, 20).frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.horizontal, rem(20)).frame(maxWidth: .infinity, maxHeight: .infinity)
                 dayScrubber
                     .buttonStyle(.plain)
-                    .padding(.horizontal, 20).padding(.vertical, 12)
+                    .padding(.horizontal, rem(20)).padding(.vertical, rem(12))
             } else {
                 TimeTurnerEmptyState(title: "No captures on this day", symbol: "calendar",
                                      detail: "Choose another day to browse your screen history.")
@@ -465,9 +477,9 @@ struct MemoryExplorerView: View {
             }
         }
         .onChange(of: playhead) { _, value in onNavigate?(day, value) }
-        .frame(width: inline ? nil : (focusedSize?.width ?? 1000), height: inline ? (ordered.isEmpty ? nil : 520) : (focusedSize?.height ?? 760))
-        .frame(minHeight: inline && ordered.isEmpty ? 220 : nil)
-        .modifier(TimeTurnerGlass(cornerRadius: inline ? 18 : 24))
+        .frame(width: inline ? nil : (focusedSize?.width ?? rem(1000)), height: inline ? (ordered.isEmpty ? nil : rem(520)) : (focusedSize?.height ?? rem(760)))
+        .frame(minHeight: inline && ordered.isEmpty ? rem(220) : nil)
+        .modifier(TimeTurnerGlass(cornerRadius: inline ? rem(18) : rem(24)))
         .confirmationDialog("Forget this recording chunk?", isPresented: $confirmForget) {
             Button("Delete chunk, history and recaps", role: .destructive) { if let selected { memory.delete(selected) }; closeExplorer() }
         } message: { Text("All moments sharing this archive chunk, their captured text and associated recaps will be deleted together.") }
@@ -493,9 +505,16 @@ private struct TimeTurnerSearchView: View {
 
     private var apps: [VisualMemoryController.HistoryApp] { memory.historyApps }
     private var request: String { "\(query)|\(app)|\(restrictDate)|\(restrictDate ? date.timeIntervalSince1970 : 0)" }
+    /// The popover grows with the zoom as a window does, but stays inside the screen, so a laptop at
+    /// 200% still shows all of it. The base is in unzoomed points and is the size at actual size.
+    private var popoverSize: CGSize {
+        MuesliZoomWindowSizing.contentSize(base: CGSize(width: 580, height: 460),
+                                           factor: MuesliTheme.zoom.factor,
+                                           visible: NSScreen.main?.visibleFrame.size)
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: rem(12)) {
             Text("Search screen history").font(MuesliTheme.font(.headline))
             TextField("Search captured text or window titles", text: $query)
                 .textFieldStyle(.roundedBorder).accessibilityLabel("Search captured text")
@@ -503,7 +522,7 @@ private struct TimeTurnerSearchView: View {
                 Picker("App", selection: $app) {
                     Text("All apps").tag("")
                     ForEach(apps, id: \.id) { entry in Text(entry.name).tag(entry.id) }
-                }.frame(maxWidth: 260)
+                }.frame(maxWidth: rem(260))
                 Toggle("On date", isOn: $restrictDate).toggleStyle(.checkbox)
                 if restrictDate {
                     DatePicker("Capture date", selection: $date, in: ...Date(), displayedComponents: .date)
@@ -520,13 +539,14 @@ private struct TimeTurnerSearchView: View {
                                      detail: "Try different words, another app, or a wider date range.")
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 8) {
+                    LazyVStack(alignment: .leading, spacing: rem(8)) {
                         ForEach(results) { item in
                             Button { onSelect(item) } label: {
-                                HStack(spacing: 12) {
+                                HStack(spacing: rem(12)) {
+                                    // The maximum size is decoded image pixels, not a layout length, so it stays fixed.
                                     MemoryImageView(item: item, memory: memory, maximumSize: 200)
-                                        .frame(width: 100, height: 64).clipped()
-                                    VStack(alignment: .leading, spacing: 4) {
+                                        .frame(width: rem(100), height: rem(64)).clipped()
+                                    VStack(alignment: .leading, spacing: rem(4)) {
                                         Text(item.source).font(MuesliTheme.font(.callout).weight(.medium)).lineLimit(1)
                                         Text(item.capturedAt.formatted(date: .abbreviated, time: .standard))
                                             .font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
@@ -534,7 +554,7 @@ private struct TimeTurnerSearchView: View {
                                     }
                                     Spacer(minLength: 0)
                                     Image(systemName: "arrow.up.right")
-                                }.padding(8).frame(maxWidth: .infinity, alignment: .leading)
+                                }.padding(rem(8)).frame(maxWidth: .infinity, alignment: .leading)
                                     .contentShape(Rectangle())
                             }.buttonStyle(.plain)
                             .accessibilityLabel("Open \(item.source), \(item.capturedAt.formatted())")
@@ -545,11 +565,11 @@ private struct TimeTurnerSearchView: View {
                     }
                 }
             }
-            if loading { ProgressView().controlSize(.small).frame(maxWidth: .infinity) }
+            if loading { ProgressView().controlSize(MuesliTheme.controlSize(.small)).frame(maxWidth: .infinity) }
             Text("Matches captured words and phrases · newest first")
                 .font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
         }
-        .padding(18).frame(width: 580, height: 460)
+        .padding(rem(18)).frame(width: popoverSize.width, height: popoverSize.height)
         .onAppear { date = initialDay }
         .task(id: request) {
             generation = UUID()
@@ -656,13 +676,13 @@ private struct TimeTurnerControlSurface: ViewModifier {
     func body(content: Content) -> some View {
         if !enabled { content }
         else if reduceTransparency {
-            content.background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: 14))
+            content.background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: rem(14)))
         } else if #available(macOS 26.0, *) {
-            GlassEffectContainer(spacing: 12) {
-                content.glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 14))
+            GlassEffectContainer(spacing: rem(12)) {
+                content.glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: rem(14)))
             }
         } else {
-            content.background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+            content.background(.regularMaterial, in: RoundedRectangle(cornerRadius: rem(14)))
         }
     }
 }

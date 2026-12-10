@@ -69,20 +69,20 @@ struct FeedbackCaptureView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: rem(12)) {
                 if loading { ProgressView("Loading captures…") }
                 if let selected {
                     if let onBack {
                         Button(action: onBack) {
                             Label(backLabel, systemImage: "chevron.left")
-                                .padding(.horizontal, 8)
-                                .frame(minHeight: 32)
+                                .padding(.horizontal, rem(8))
+                                .frame(minHeight: rem(32))
                                 .contentShape(Rectangle())
                         }.buttonStyle(.plain)
                             .accessibilityLabel("Back to \(backLabel)")
                     } else {
-                        HStack(spacing: 8) {
-                            VidshotIcon().frame(width: 16, height: 16).foregroundStyle(MuesliTheme.accentText)
+                        HStack(spacing: rem(8)) {
+                            VidshotIcon().frame(width: rem(16), height: rem(16)).foregroundStyle(MuesliTheme.accentText)
                             Picker("Capture", selection: Binding(get: { selected.id }, set: { selectedID = $0 })) {
                                 ForEach(controller.records) { record in
                                     Text("\(record.title) · \(Date(timeIntervalSince1970: record.createdAt).formatted())").tag(record.id)
@@ -98,28 +98,35 @@ struct FeedbackCaptureView: View {
                     }
                     ViewThatFits(in: .horizontal) {
                         HStack { copyButtons(selected) }
-                        VStack(alignment: .leading, spacing: 8) { copyButtons(selected) }
+                        VStack(alignment: .leading, spacing: rem(8)) { copyButtons(selected) }
                     }
                     .foregroundStyle(MuesliTheme.accentText)
                     if let copyMessage { Text(copyMessage).font(MuesliTheme.font(size: 12)).foregroundStyle(.secondary) }
                     Text("Paste support varies by destination app.")
                         .font(MuesliTheme.font(size: 12)).foregroundStyle(.secondary)
                     if videoURL != nil && audioURL != nil {
-                        Picker("Media", selection: $mode) {
-                            Text("Video").tag("Screen")
-                            Text("Audio").tag("Audio")
+                        // Tinted and compact: a media view option below the copy buttons.
+                        HStack(spacing: MuesliTheme.spacing8) {
+                            Text("Media").accessibilityHidden(true)
+                            MuesliSegmentedSwitch(
+                                options: ["Screen", "Audio"],
+                                selection: $mode,
+                                accessibilityLabel: "Media",
+                                selectedKind: .tinted,
+                                size: .compact,
+                                title: { $0 == "Screen" ? "Video" : "Audio" }
+                            )
                         }
-                        .pickerStyle(.segmented).frame(width: 180)
                     }
                     if videoURL != nil && (mode == "Screen" || audioURL == nil) {
-                        if let player { MeetingVideoPlayerView(player: player).frame(minHeight: 220, maxHeight: .infinity) }
+                        if let player { MeetingVideoPlayerView(player: player).frame(minHeight: rem(220), maxHeight: .infinity) }
                     } else if let audioURL {
                         MeetingRecordingPlayerView(recordingPath: audioURL.path).id(audioURL)
                     } else if manifest?.strokes.isEmpty != false {
                         ContentUnavailableView("Media unavailable", systemImage: "video.slash", description: Text("The saved media may be missing or still recording."))
                     }
                     if let manifest {
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: rem(6)) {
                             HStack {
                                 Text("Narration").font(MuesliTheme.font(size: 15, weight: .semibold))
                                 if manifest.audio != nil && (manifest.transcript == nil || manifest.transcript?.missing != nil) {
@@ -149,25 +156,25 @@ struct FeedbackCaptureView: View {
                     if let manifest, !manifest.keyframes.isEmpty {
                         DisclosureGroup("Frames and timestamps") {
                             ScrollView {
-                                LazyVStack(alignment: .leading, spacing: 12) {
+                                LazyVStack(alignment: .leading, spacing: rem(12)) {
                                     ForEach(manifest.keyframes, id: \.index) { frame in
-                                        HStack(alignment: .top, spacing: 12) {
+                                        HStack(alignment: .top, spacing: rem(12)) {
                                             if let image = frames[frame.file] {
-                                                Image(nsImage: image).resizable().scaledToFit().frame(width: 220)
+                                                Image(nsImage: image).resizable().scaledToFit().frame(width: rem(220))
                                                     .accessibilityLabel("Frame \(frame.index)")
-                                            } else { Label("Frame unavailable", systemImage: "photo").frame(width: 220) }
-                                            VStack(alignment: .leading, spacing: 6) {
+                                            } else { Label("Frame unavailable", systemImage: "photo").frame(width: rem(220)) }
+                                            VStack(alignment: .leading, spacing: rem(6)) {
                                                 Text(String(format: "#%d · %d:%02d", frame.index, frame.t / 60_000, (frame.t / 1000) % 60)).font(MuesliTheme.font(size: 15, weight: .semibold))
                                                 Text(frame.said.isEmpty ? "No narration for this frame" : frame.said)
                                             }.frame(maxWidth: .infinity, alignment: .leading)
                                         }
                                     }
                                 }.textSelection(.enabled)
-                            }.frame(maxHeight: 220)
+                            }.frame(maxHeight: rem(220))
                         }
                     }
                     if let manifest, !manifest.marks.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: rem(6)) {
                             ForEach(manifest.marks, id: \.id) { mark in
                                 Text("✎ \(mark.description)")
                             }
@@ -191,7 +198,7 @@ struct FeedbackCaptureView: View {
 
                 } else if !loading {
                     ContentUnavailableView {
-                        Label { Text("No Vidshots") } icon: { VidshotIcon().frame(width: 36, height: 36) }
+                        Label { Text("No Vidshots") } icon: { VidshotIcon().frame(width: rem(36), height: rem(36)) }
                     } description: {
                         Text("Enable Vidshot in Experimental settings, then select a window or region to record.")
                     }
@@ -200,7 +207,7 @@ struct FeedbackCaptureView: View {
                 if let message { Text(message).foregroundStyle(.orange) }
                 if let error = controller.errorMessage { Text(error).font(MuesliTheme.font(size: 12)).foregroundStyle(.orange) }
             }
-            .padding(24)
+            .padding(rem(24))
         }
         .font(MuesliTheme.font(size: 14))
         .task(id: "\(selected?.id ?? "none")-\(selected?.state.rawValue ?? "none")-\(controller.hasAttempt)-\(controller.recoveryRevision)") {

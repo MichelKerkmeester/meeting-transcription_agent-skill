@@ -6,13 +6,14 @@ import SwiftUI
 /// Shared Settings layout. Roles and sizes are documented in docs/typography.md.
 enum SettingsLayout {
     /// Bounded column for menus, text fields and compound controls. Switches use their intrinsic width.
-    static let controlWidth: CGFloat = 275
+    static var controlWidth: CGFloat { rem(275) }
     /// Height of a row's first line. Labels and controls are centred in it, so controls
     /// line up with the label rather than with the label and its description.
-    static let firstLineHeight: CGFloat = 28
-    static let columnSpacing: CGFloat = 20
+    static var firstLineHeight: CGFloat { rem(28) }
+    static var columnSpacing: CGFloat { rem(20) }
     /// Content narrower than this stacks bounded controls beneath their labels.
-    static let stackedContentWidth: CGFloat = 540
+    /// Scales with zoom, so the breakpoint compares in unzoomed points like a CSS media query.
+    static var stackedContentWidth: CGFloat { rem(540) }
 }
 
 private struct SettingsStacksControlsKey: EnvironmentKey {
@@ -34,13 +35,13 @@ struct SettingsSectionHeading: View {
     var newFeature: NewFeature? = nil
 
     var body: some View {
-        HStack(spacing: 5) {
+        HStack(spacing: rem(5)) {
             if let icon {
                 Image(nsImage: icon)
                     .renderingMode(.template)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: 12, height: 12)
+                    .frame(width: rem(12), height: rem(12))
             }
             Text(title)
                 .font(MuesliTheme.sectionHeading())
@@ -48,7 +49,7 @@ struct SettingsSectionHeading: View {
             if let newFeature { NewFeatureBadge(feature: newFeature) }
         }
         .foregroundStyle(MuesliTheme.textSecondary)
-        .padding(.leading, 2)
+        .padding(.leading, rem(2))
         .accessibilityAddTraits(.isHeader)
     }
 }
@@ -122,7 +123,7 @@ struct SettingsRow<Control: View>: View {
     private var labelColumn: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !label.isEmpty {
-                HStack(spacing: 5) {
+                HStack(spacing: rem(5)) {
                     Text(label)
                         .font(MuesliTheme.body())
                         .foregroundStyle(MuesliTheme.textPrimary)

@@ -73,11 +73,11 @@ struct MeetingNotesView: View {
                 Text(numbered.marker)
                     .font(MuesliTheme.reading())
                     .foregroundStyle(MuesliTheme.textTertiary)
-                    .frame(width: 22, alignment: .trailing)
+                    .frame(width: rem(22), alignment: .trailing)
                 Text(Self.inline(numbered.text))
                     .font(MuesliTheme.reading())
                     .foregroundStyle(MuesliTheme.textPrimary)
-                    .lineSpacing(5)
+                    .lineSpacing(rem(5))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.leading, CGFloat(indentLevel) * MuesliTheme.spacing20)
@@ -86,7 +86,7 @@ struct MeetingNotesView: View {
             Text(Self.inline(line))
                 .font(MuesliTheme.reading())
                 .foregroundStyle(MuesliTheme.textPrimary)
-                .lineSpacing(5)
+                .lineSpacing(rem(5))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -101,20 +101,20 @@ struct MeetingNotesView: View {
         HStack(alignment: .firstTextBaseline, spacing: MuesliTheme.spacing8) {
             if let systemImage {
                 Image(systemName: systemImage)
-                    .font(.system(size: 12))
+                    .font(.system(size: rem(12)))
                     .foregroundStyle(iconColor)
-                    .frame(width: 14, alignment: .center)
+                    .frame(width: rem(14), alignment: .center)
             } else {
                 Circle()
                     .fill(MuesliTheme.textTertiary)
-                    .frame(width: 4, height: 4)
-                    .offset(y: -2)
-                    .frame(width: 14, alignment: .center)
+                    .frame(width: rem(4), height: rem(4))
+                    .offset(y: rem(-2))
+                    .frame(width: rem(14), alignment: .center)
             }
             Text(Self.inline(text))
                 .font(MuesliTheme.reading())
                 .foregroundStyle(MuesliTheme.textPrimary)
-                .lineSpacing(5)
+                .lineSpacing(rem(5))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.leading, CGFloat(indentLevel) * MuesliTheme.spacing20)

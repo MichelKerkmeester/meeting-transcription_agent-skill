@@ -1,6 +1,8 @@
 // ───────────────────────────────────────────────────────────────
 // MODULE: Notch Indicator Controller
 // ───────────────────────────────────────────────────────────────
+// Stays at actual size under the main window zoom: lengths here are plain points and theme sizes
+// come from `MuesliTheme.fixed`.
 // MARK: - 1. IMPORTS
 import AppKit
 import SwiftUI
@@ -726,7 +728,7 @@ private struct NotchStatusView: View {
 
     var body: some View {
         Text(message)
-            .font(MuesliTheme.font(size: 13, weight: .medium))
+            .font(MuesliTheme.fixed.font(size: 13, weight: .medium))
             .foregroundStyle(.white)
             .lineLimit(2)
             .help(message)
@@ -756,13 +758,13 @@ struct NotchLiveInstructionView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 if let appIcon { Image(nsImage: appIcon).resizable().frame(width: 18, height: 18) }
-                Text(appName.isEmpty ? "Instruction" : appName).font(MuesliTheme.font(.caption)).foregroundStyle(.white.opacity(0.65))
+                Text(appName.isEmpty ? "Instruction" : appName).font(MuesliTheme.fixed.caption()).foregroundStyle(.white.opacity(0.65))
                 Spacer()
                 Button(action: onCollapse) { Image(systemName: "chevron.up") }
                     .accessibilityLabel("Collapse instruction")
             }
             ScrollView {
-                Text(instruction).font(MuesliTheme.font(size: 13, weight: .medium))
+                Text(instruction).font(MuesliTheme.fixed.font(size: 13, weight: .medium))
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             Divider()
@@ -770,7 +772,7 @@ struct NotchLiveInstructionView: View {
                 if outcome != nil || requiresReview {
                     Image(systemName: "exclamationmark.bubble").foregroundStyle(accent)
                 } else { ProgressView().controlSize(.small).tint(accent) }
-                Text(status).font(MuesliTheme.font(.caption)).lineLimit(2)
+                Text(status).font(MuesliTheme.fixed.caption()).lineLimit(2)
                 Spacer()
                 Button(outcome != nil || requiresReview ? "Dismiss" : "Cancel", action: onCancel).buttonStyle(.bordered)
             }
@@ -785,7 +787,7 @@ struct NotchLiveInstructionView: View {
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .font(MuesliTheme.font(size: 10))
+                    .font(MuesliTheme.fixed.font(size: 10))
                     .foregroundStyle(.white.opacity(0.75))
                     .frame(minHeight: 28, alignment: .top)
                     .help("Full response available in Timeline")
@@ -793,7 +795,7 @@ struct NotchLiveInstructionView: View {
             }
             if requiresReview {
                 Text("Your attention is needed. Review the details in muesli.")
-                    .font(MuesliTheme.caption()).foregroundStyle(.white.opacity(0.65))
+                    .font(MuesliTheme.fixed.caption()).foregroundStyle(.white.opacity(0.65))
                 Button("Review in app", action: onReview).buttonStyle(.borderedProminent)
             }
         }
@@ -805,8 +807,10 @@ struct NotchLiveInstructionView: View {
             UnevenRoundedRectangle(bottomLeadingRadius: 18, bottomTrailingRadius: 18)
                 .strokeBorder(accent.opacity(0.5), lineWidth: 0.75).allowsHitTesting(false)
         }
-        .font(MuesliTheme.callout())
+        .font(MuesliTheme.fixed.callout())
         .foregroundStyle(.white).tint(accent).preferredColorScheme(.dark)
+        // Shared types inside the panel read this to stay at actual size.
+        .environment(\.muesliZoomExempt, true)
     }
 }
 
@@ -871,13 +875,13 @@ private struct NotchIndicatorView: View {
                     HStack(spacing: 5) {
                         Image(nsImage: icon).resizable().scaledToFit().frame(width: 16, height: 16)
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(title).font(MuesliTheme.font(size: 10, weight: .semibold))
+                            Text(title).font(MuesliTheme.fixed.font(size: 10, weight: .semibold))
                                 .foregroundStyle(cursorInsertionStopped ? Color.yellow : Color.primary)
                             if cursorInsertionStopped {
-                                Text("Still recording").font(MuesliTheme.font(size: 9))
+                                Text("Still recording").font(MuesliTheme.fixed.font(size: 9))
                             } else if let meetingStatus {
                                 Text(meetingStatus == "Meeting recording" ? "Meeting on" : meetingStatus)
-                                    .font(MuesliTheme.font(size: 9)).foregroundStyle(.secondary)
+                                    .font(MuesliTheme.fixed.font(size: 9)).foregroundStyle(.secondary)
                             }
                         }.lineLimit(1).minimumScaleFactor(0.8)
                     }

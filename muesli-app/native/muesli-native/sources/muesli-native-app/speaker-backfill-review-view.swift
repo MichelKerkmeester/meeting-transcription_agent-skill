@@ -514,7 +514,7 @@ struct SpeakerBackfillReviewView: View {
 
     private func row(_ suggestion: SpeakerBackfillSuggestion) -> some View {
         HStack(spacing: MuesliTheme.spacing12) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: rem(2)) {
                 Text(suggestion.meetingTitle)
                     .font(MuesliTheme.body())
                     .foregroundStyle(MuesliTheme.textPrimary)
@@ -612,7 +612,7 @@ struct SpeakerBackfillReviewView: View {
             .font(MuesliTheme.callout())
             .lineLimit(1)
             .padding(.horizontal, MuesliTheme.spacing12)
-            .frame(minHeight: 28)
+            .frame(minHeight: rem(28))
     }
 
     private static func summary(_ count: Int) -> String {

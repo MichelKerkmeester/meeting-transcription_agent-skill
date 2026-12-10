@@ -6,7 +6,7 @@ trigger_phrases:
   - "muesli app features"
   - "fork features of the muesli app"
   - "feature catalog"
-last_updated: "2026-12-09"
+last_updated: "2026-12-10"
 version: 1.0.0.0
 ---
 
@@ -4252,6 +4252,22 @@ See [`app-shell/clear-history.md`](app-shell/clear-history.md) for full implemen
 
 ---
 
+### Main window zoom
+
+#### Description
+
+The View menu zooms the main window like a browser, from 67 to 200 percent, and the app remembers the level.
+
+#### Current Reality
+
+Added by the fork feature `main-window-zoom`. It starts at `addZoomItems` in `app-delegate.swift`.
+
+#### Source Files
+
+See [`app-shell/zoom.md`](app-shell/zoom.md) for full implementation and test file listings.
+
+---
+
 ## 18. FORK FEATURES
 
 The entries below are the fork's. Each line names the fork feature, the entry and whether the fork added or changed it.
@@ -4344,3 +4360,4 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `cli-dictionary` | [Import a dictionary file](command-line/dictionary-import.md) | fork-added |
 | `cli-dictionary` | [Export the dictionary](command-line/dictionary-export.md) | fork-added |
 | `cli-dictionary` | [Try the dictionary on a text](command-line/dictionary-apply.md) | fork-added |
+| `main-window-zoom` | [Main window zoom](app-shell/zoom.md) | fork-added |

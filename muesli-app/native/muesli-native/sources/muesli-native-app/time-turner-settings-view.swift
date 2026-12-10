@@ -188,6 +188,13 @@ struct TimeTurnerSetupView: View {
     @State private var error: String?
     @State private var permissionRefresh = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
     private var ready: Bool { screen && accessibility }
+    /// The sheet grows with the zoom as a window does, but stays inside the screen, so a laptop at
+    /// 200% still shows all of it. The base is in unzoomed points and is the size at actual size.
+    private var sheetSize: CGSize {
+        MuesliZoomWindowSizing.contentSize(base: CGSize(width: 560, height: 490),
+                                           factor: MuesliTheme.zoom.factor,
+                                           visible: NSScreen.main?.visibleFrame.size)
+    }
 
     init(controller: MuesliController, appState: AppState, initialStep: TimeTurnerSetupStep = .introduction) {
         self.controller = controller
@@ -196,9 +203,9 @@ struct TimeTurnerSetupView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: rem(20)) {
             HStack {
-                Label { Text("Time Turner") } icon: { Image(nsImage: TimeTurnerIcon.image()) }.font(MuesliTheme.font(.title2).bold())
+                Label { Text("Time Turner") } icon: { Image(nsImage: TimeTurnerIcon.image(scale: MuesliTheme.zoom.factor)) }.font(MuesliTheme.font(.title2).bold())
                 Spacer()
                 Text("\(step + 1) of 3").font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
             }
@@ -272,7 +279,7 @@ struct TimeTurnerSetupView: View {
                         .buttonStyle(.borderedProminent).disabled(!ready || enabling)
                 }
             }
-        }.padding(28).frame(width: 560, height: 490)
+        }.padding(rem(28)).frame(width: sheetSize.width, height: sheetSize.height)
         .environment(\.muesliSettingDefinitions, presentationCatalog.definitions(for: controller))
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in refresh() }
         .onReceive(permissionRefresh) { _ in refresh() }
@@ -291,7 +298,7 @@ struct TimeTurnerSetupView: View {
             else {
                 Button("Allow…", action: request)
             }
-        }.padding(14).background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+        }.padding(rem(14)).background(.quaternary, in: RoundedRectangle(cornerRadius: rem(12)))
     }
     private func enable() {
         refresh(); guard ready else {

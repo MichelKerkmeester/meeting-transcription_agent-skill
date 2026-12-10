@@ -11,8 +11,11 @@ import MuesliCore
 
 // MARK: - 2. APP DELEGATE
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, NSMenuDelegate {
     private var controller: MuesliController?
+    /// The process-wide zoom. Tests inject an isolated model so they never change it.
+    var zoom: MuesliZoom = MuesliTheme.zoom
+    static let zoomLevelTag = 0x5A4F
     private var terminationTask: Task<Void, Never>?
     private(set) var updaterController: SPUStandardUpdaterController?
     private let sparkleUpdateDelegate = SparkleUpdateDelegate()
@@ -169,7 +172,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if menuItem.action == #selector(AppDelegate.checkForUpdates(_:)) {
             return updaterController != nil
         }
+        // AppKit validates key equivalents too, so the shortcuts stop at the ends of the ladder.
+        if menuItem.action == #selector(AppDelegate.zoomIn(_:)) { return zoom.canZoomIn }
+        if menuItem.action == #selector(AppDelegate.zoomOut(_:)) { return zoom.canZoomOut }
+        if menuItem.action == #selector(AppDelegate.resetZoom(_:)) { return !zoom.isActualSize }
         return true
+    }
+
+    static func zoomLevelTitle(_ step: MuesliZoomStep) -> String { "Zoom Level: \(step.rawValue)%" }
+
+    @objc func zoomIn(_ sender: Any?) {
+        zoom.zoomIn()
+    }
+
+    @objc func zoomOut(_ sender: Any?) {
+        zoom.zoomOut()
+    }
+
+    @objc func resetZoom(_ sender: Any?) {
+        zoom.reset()
+    }
+
+    /// Refreshes the zoom level line each time the View menu opens.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.item(withTag: Self.zoomLevelTag)?.title = Self.zoomLevelTitle(zoom.step)
     }
 
     @objc func showDictations(_ sender: Any?) {
@@ -298,6 +324,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         )
         meetingsItem.target = self
         viewMenu.addItem(meetingsItem)
+        addZoomItems(to: viewMenu)
         viewMenuItem.submenu = viewMenu
         mainMenu.addItem(viewMenuItem)
 
@@ -348,6 +375,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         windowMenuItem.submenu = windowMenu
         mainMenu.addItem(windowMenuItem)
         return (mainMenu, windowMenu)
+    }
+
+    /// Browser zoom commands. None is titled "Zoom", which stays the Window menu's resize command.
+    private func addZoomItems(to viewMenu: NSMenu) {
+        viewMenu.addItem(.separator())
+
+        // Shown as Command +, typed as Command Shift = on a US layout.
+        let zoomInItem = NSMenuItem(title: "Zoom In", action: #selector(AppDelegate.zoomIn(_:)), keyEquivalent: "+")
+        zoomInItem.keyEquivalentModifierMask = [.command]
+        zoomInItem.target = self
+        viewMenu.addItem(zoomInItem)
+
+        // Command = without Shift, the way browsers accept it, through a hidden alternate.
+        let zoomInPlainItem = NSMenuItem(title: "Zoom In", action: #selector(AppDelegate.zoomIn(_:)), keyEquivalent: "=")
+        zoomInPlainItem.keyEquivalentModifierMask = [.command]
+        zoomInPlainItem.isHidden = true
+        zoomInPlainItem.allowsKeyEquivalentWhenHidden = true
+        zoomInPlainItem.target = self
+        viewMenu.addItem(zoomInPlainItem)
+
+        let zoomOutItem = NSMenuItem(title: "Zoom Out", action: #selector(AppDelegate.zoomOut(_:)), keyEquivalent: "-")
+        zoomOutItem.keyEquivalentModifierMask = [.command]
+        zoomOutItem.target = self
+        viewMenu.addItem(zoomOutItem)
+
+        let actualSizeItem = NSMenuItem(title: "Actual Size", action: #selector(AppDelegate.resetZoom(_:)), keyEquivalent: "0")
+        actualSizeItem.keyEquivalentModifierMask = [.command]
+        actualSizeItem.target = self
+        viewMenu.addItem(actualSizeItem)
+
+        let levelItem = NSMenuItem(title: Self.zoomLevelTitle(zoom.step), action: nil, keyEquivalent: "")
+        levelItem.isEnabled = false
+        levelItem.tag = Self.zoomLevelTag
+        viewMenu.addItem(levelItem)
+        viewMenu.delegate = self
     }
 }
 

@@ -1,6 +1,8 @@
 // ───────────────────────────────────────────────────────────────
 // MODULE: Feedback Capture Pill View
 // ───────────────────────────────────────────────────────────────
+// Stays at actual size under the main window zoom: lengths here are plain points and theme sizes
+// come from `MuesliTheme.fixed`.
 import SwiftUI
 
 struct FeedbackCapturePillView: View {
@@ -54,7 +56,7 @@ struct FeedbackCapturePillView: View {
                 }
             }
         }
-        .font(MuesliTheme.font(size: 12, weight: .medium)).buttonStyle(.plain)
+        .font(MuesliTheme.fixed.font(size: 12, weight: .medium)).buttonStyle(.plain)
         .padding(.horizontal, 14).padding(.vertical, 10)
         .foregroundStyle(.white)
         .background(.black, in: Capsule())

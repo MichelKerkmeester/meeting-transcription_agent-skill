@@ -182,16 +182,16 @@ struct ClaudeCodeSignInButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 7) {
+            HStack(spacing: rem(7)) {
                 ClaudeLogoShape()
                     .fill(ClaudeLogoShape.color)
-                    .frame(width: compact ? 14 : 17, height: compact ? 14 : 17)
+                    .frame(width: rem(compact ? 14 : 17), height: rem(compact ? 14 : 17))
                 Text("Sign in with Claude Code")
                     .font(MuesliTheme.font(size: compact ? 11 : 13, weight: .medium))
                     .foregroundStyle(MuesliTheme.textPrimary)
             }
-            .padding(.horizontal, compact ? 12 : 16)
-            .padding(.vertical, compact ? 5 : 8)
+            .padding(.horizontal, rem(compact ? 12 : 16))
+            .padding(.vertical, rem(compact ? 5 : 8))
             .background(ClaudeLogoShape.color.opacity(0.13))
             .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
             .overlay {

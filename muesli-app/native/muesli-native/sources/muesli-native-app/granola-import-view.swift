@@ -17,14 +17,14 @@ struct GranolaImportView: View {
     @State private var report: GranolaImportReport?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: rem(16)) {
             HStack {
                 Text("Import from Granola").font(MuesliTheme.title2())
                 Spacer()
                 Button(report == nil ? "Cancel" : "Done") { dismiss() }.disabled(busy)
             }
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: rem(16)) {
                     if let report {
                         Label(report.imported > 0 ? "Your meetings have been imported." : "These meetings are already in muesli.", systemImage: "checkmark.circle")
                             .font(MuesliTheme.font(.headline))
@@ -32,7 +32,7 @@ struct GranolaImportView: View {
                         if showsExportGuide {
                             Button { showsLargeGuide = true } label: {
                                 GranolaExportGuideImage()
-                                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                                    .clipShape(RoundedRectangle(cornerRadius: rem(8)))
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel("Expand illustrated Granola export guide")
@@ -41,7 +41,7 @@ struct GranolaImportView: View {
                             .disabled(busy)
                         if !records.isEmpty {
                             ForEach(Array(records.prefix(50).enumerated()), id: \.offset) { _, record in
-                                VStack(alignment: .leading, spacing: 3) {
+                                VStack(alignment: .leading, spacing: rem(3)) {
                                     Text(record.title.isEmpty ? "Untitled document" : record.title).fontWeight(.medium)
                                     Text("Created \(record.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(record.workspace)")
                                         .font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.textSecondary)
@@ -55,7 +55,7 @@ struct GranolaImportView: View {
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack {
-                if busy { ProgressView().controlSize(.small); Text("Processing export…") }
+                if busy { ProgressView().controlSize(MuesliTheme.controlSize(.small)); Text("Processing export…") }
                 Spacer()
                 if report == nil && !records.isEmpty {
                     Button("Import \(records.count) meetings") { importRecords() }
@@ -64,8 +64,8 @@ struct GranolaImportView: View {
                 }
             }
         }
-        .padding(24)
-        .frame(width: 620, height: report != nil ? 160 : (records.isEmpty ? 360 : 620))
+        .padding(rem(24))
+        .frame(width: sheetSize.width, height: sheetSize.height)
         .foregroundStyle(MuesliTheme.textPrimary)
         .background(MuesliTheme.backgroundBase)
         .interactiveDismissDisabled(busy)
@@ -86,6 +86,15 @@ struct GranolaImportView: View {
         }
     }
 
+    /// The zoomed sheet, capped to the screen so a laptop at 200% still shows all of it. The base
+    /// is the size at actual size and below, so those steps lay out exactly as before.
+    private var sheetSize: CGSize {
+        MuesliZoomWindowSizing.contentSize(
+            base: CGSize(width: 620, height: report != nil ? 160 : (records.isEmpty ? 360 : 620)),
+            factor: MuesliTheme.zoom.factor, visible: NSScreen.main?.visibleFrame.size
+        )
+    }
+
     private func importRecords() {
         busy = true; errorMessage = nil
         Task { @MainActor in
@@ -101,20 +110,28 @@ private struct GranolaExportGuideView: View {
 
     var body: some View {
         GranolaExportGuideImage()
-            .padding(16)
-            .frame(width: 1048)
+            .padding(rem(16))
+            .frame(width: guideWidth)
             .background(MuesliTheme.backgroundBase)
             .overlay(alignment: .topTrailing) {
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
-                        .padding(8)
+                        .padding(rem(8))
                         .background(.regularMaterial, in: Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close guide")
                 .keyboardShortcut(.cancelAction)
-                .padding(8)
+                .padding(rem(8))
             }
+    }
+
+    /// The zoomed guide, capped to the screen width like the import sheet. Actual size keeps 1048.
+    private var guideWidth: CGFloat {
+        MuesliZoomWindowSizing.contentSize(
+            base: CGSize(width: 1048, height: 0), factor: MuesliTheme.zoom.factor,
+            visible: NSScreen.main?.visibleFrame.size
+        ).width
     }
 }
 

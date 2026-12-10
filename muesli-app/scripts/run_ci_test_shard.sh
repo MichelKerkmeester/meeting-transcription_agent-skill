@@ -73,6 +73,14 @@ case "${shard}" in
       MuesliColorRolesTests
       OpenAILogoShapeTests
       StandardMenuShortcutTests
+      ZoomMenuTests
+      ZoomDashboardWindowTests
+      SpeakerPickerKeyboardTests
+      MuesliZoomStepTests
+      MuesliZoomPersistenceTests
+      MuesliMetricsTests
+      MarkdownEditorZoomTests
+      MuesliZoomGlobalTests
       FeedbackCaptureInkTests
       FeedbackCaptureInkOverlayTests
       FeedbackCaptureInkPersistenceTests
@@ -343,6 +351,20 @@ export MUESLI_MLX_EVAL_METALLIB="${metallib}"
 swift test "${args[@]}" --skip-build
 
 # 5. SHARD SPECIFIC CHECKS
+if [[ "${shard}" == core ]]; then
+  # These suites change the process-wide zoom, so they run alone after the parallel run, where
+  # they would race every pixel and size assertion that expects actual size. Their dashboard
+  # pages scan folders under the home directory, so they run against an empty synthetic home.
+  zoom_home="$(mktemp -d)"
+  zoom_status=0
+  CFFIXED_USER_HOME="${zoom_home}" MUESLI_ZOOM_GLOBAL_TESTS=1 \
+    swift test "${build_args[@]}" --skip-build --filter MuesliZoomGlobalTests || zoom_status=$?
+  # The folder goes whether the run passed or failed; set -e would otherwise leave it behind.
+  rm -rf "${zoom_home}"
+  if [[ "${zoom_status}" -ne 0 ]]; then
+    exit "${zoom_status}"
+  fi
+fi
 if [[ "${shard}" == meetings ]]; then
   python3 scripts/test_meeting_video_encoding.py
 fi

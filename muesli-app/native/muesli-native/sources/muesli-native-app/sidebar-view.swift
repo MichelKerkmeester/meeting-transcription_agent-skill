@@ -19,9 +19,9 @@ struct SidebarToggleButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "sidebar.left")
-                .font(.system(size: 16, weight: .medium))
+                .font(.system(size: rem(16), weight: .medium))
                 .foregroundStyle(MuesliTheme.textSecondary)
-                .frame(width: 36, height: 36)
+                .frame(width: rem(36), height: rem(36))
         }
         .buttonStyle(MuesliFloatingGlassButtonStyle(shape: .circle))
         .help(accessibilityTitle)
@@ -32,20 +32,20 @@ struct SidebarToggleButton: View {
 
 // MARK: - 3. SIDEBAR VIEW
 struct SidebarView: View {
-    private let sidebarIconColumnWidth: CGFloat = 20
-    private let meetingsTrailingColumnWidth: CGFloat = 24
+    private var sidebarIconColumnWidth: CGFloat { rem(20) }
+    private var meetingsTrailingColumnWidth: CGFloat { rem(24) }
     /// Meetings header actions are full-height 36pt targets; the new-folder target also owns
     /// the 4pt trailing inset, so the icons keep the former 24pt column centers.
-    private let meetingsHeaderActionWidth: CGFloat = 36
-    private let meetingsHeaderTrailingInset: CGFloat = 4
+    private var meetingsHeaderActionWidth: CGFloat { rem(36) }
+    private var meetingsHeaderTrailingInset: CGFloat { rem(4) }
     /// Matches the search field's inner padding so the row icon column sits
     /// exactly under the magnifier instead of 6pt to its right.
-    private let sidebarRowHorizontalPadding: CGFloat = 10
-    private let sidebarRowOuterPadding: CGFloat = 8
+    private var sidebarRowHorizontalPadding: CGFloat { rem(10) }
+    private var sidebarRowOuterPadding: CGFloat { rem(8) }
     /// Indent for nested Meetings section rows. The sidebar is narrow (260pt by
     /// default), so show nesting by indent, but economically.
-    private let meetingsChildIndent: CGFloat = 24
-    private let folderDepthIndent: CGFloat = 16
+    private var meetingsChildIndent: CGFloat { rem(24) }
+    private var folderDepthIndent: CGFloat { rem(16) }
 
     let appState: AppState
     let controller: MuesliController
@@ -121,7 +121,7 @@ struct SidebarView: View {
                 .padding(.bottom, MuesliTheme.spacing12)
 
             Button { appState.globalSearchPresented = true } label: {
-                Image(systemName: "magnifyingglass").frame(width: 36, height: 32)
+                Image(systemName: "magnifyingglass").frame(width: rem(36), height: rem(32))
             }.buttonStyle(.muesli(.quiet)).help("Search all history (⌘F)")
                 .accessibilityLabel("Search all history")
                 .featureTourTarget(.searchSidebar)
@@ -141,8 +141,8 @@ struct SidebarView: View {
                     if let modelsUpdateCTA {
                         Circle()
                             .fill(MuesliTheme.accent)
-                            .frame(width: 7, height: 7)
-                            .offset(x: -6, y: 6)
+                            .frame(width: rem(7), height: rem(7))
+                            .offset(x: rem(-6), y: rem(6))
                             .accessibilityLabel(modelsUpdateCTA.accessibilityLabel)
                             // Decorative: clicks belong to the Models button underneath.
                             .allowsHitTesting(false)
@@ -191,13 +191,13 @@ struct SidebarView: View {
             }
         } label: {
             Group {
-                if tab == .vidshots { VidshotIcon().frame(width: 16, height: 16) }
-                else if tab == .timeTurner { Image(nsImage: TimeTurnerIcon.image()) }
+                if tab == .vidshots { VidshotIcon().frame(width: rem(16), height: rem(16)) }
+                else if tab == .timeTurner { Image(nsImage: TimeTurnerIcon.image(scale: MuesliTheme.zoom.factor)) }
                 else { Image(systemName: icon) }
             }
-                .font(.system(size: 16, weight: .medium))
+                .font(.system(size: rem(16), weight: .medium))
                 .foregroundStyle(appState.selectedTab == tab ? MuesliTheme.accentText : MuesliTheme.textSecondary)
-                .frame(width: 40, height: 36)
+                .frame(width: rem(40), height: rem(36))
                 .background(Color.clear)
                 .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
                 .modifier(SidebarDragSourceModifier(tab: tab, label: label))
@@ -314,7 +314,7 @@ struct SidebarView: View {
                             Image(systemName: appState.config.menuBarIcon)
                         }
                     }
-                    .frame(width: 22, height: 22)
+                    .frame(width: rem(22), height: rem(22))
                     .foregroundStyle(MuesliTheme.accent)
                     Text("muesli")
                         .font(MuesliTheme.title2())
@@ -324,7 +324,7 @@ struct SidebarView: View {
                     Text("Hi, \(userName)")
                         .font(MuesliTheme.caption())
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .padding(.leading, 34)
+                        .padding(.leading, rem(34))
                 }
             }
             Spacer(minLength: MuesliTheme.spacing8)
@@ -338,7 +338,7 @@ struct SidebarView: View {
     @ViewBuilder
     private var searchBar: some View {
         Button { appState.globalSearchPresented = true } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: rem(12)) {
                 Image(systemName: "magnifyingglass")
                     .frame(width: sidebarIconColumnWidth)
                 Text("Search…").font(MuesliTheme.callout())
@@ -347,7 +347,7 @@ struct SidebarView: View {
             }
             .foregroundStyle(MuesliTheme.textSecondary)
             .padding(.horizontal, sidebarRowHorizontalPadding)
-            .frame(height: 32)
+            .frame(height: rem(32))
             .frame(maxWidth: .infinity)
             .contentShape(Rectangle())
         }
@@ -360,7 +360,7 @@ struct SidebarView: View {
 
     @ViewBuilder
     private var meetingsSection: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: rem(2)) {
             let isSelected = appState.selectedTab == .meetings
             // The primary button owns the row's leading padding and full height; the two
             // trailing actions are separate full-height targets. One row fill reflects
@@ -374,7 +374,7 @@ struct SidebarView: View {
                 } label: {
                     HStack(spacing: MuesliTheme.spacing12) {
                         Image(systemName: "person.wave.2")
-                            .font(.system(size: 14, weight: .medium))
+                            .font(.system(size: rem(14), weight: .medium))
                             .foregroundStyle(isSelected ? MuesliTheme.accentText : MuesliTheme.textSecondary)
                             .frame(width: sidebarIconColumnWidth)
                         Text("Meetings")
@@ -398,7 +398,7 @@ struct SidebarView: View {
                     }
                 } label: {
                     Image(systemName: meetingsExpanded ? "chevron.down" : "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: rem(11), weight: .semibold))
                         .foregroundStyle(isSelected ? MuesliTheme.textSecondary : MuesliTheme.textTertiary)
                         .frame(width: meetingsHeaderActionWidth)
                         .frame(maxHeight: .infinity)
@@ -409,7 +409,7 @@ struct SidebarView: View {
 
                 Button(action: createNewFolder) {
                     Image(systemName: "folder.badge.plus")
-                        .font(.system(size: 11, weight: .medium))
+                        .font(.system(size: rem(11), weight: .medium))
                         .foregroundStyle(isSelected ? MuesliTheme.textSecondary : MuesliTheme.textTertiary)
                         .frame(width: meetingsHeaderActionWidth)
                         // The trailing inset belongs to this target rather than a dead margin;
@@ -431,7 +431,7 @@ struct SidebarView: View {
                 let folderTree = folderTreePresentation
                 // Section children are indented as a group: previously they had zero
                 // indent and nesting only read via the smaller icon size.
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: rem(2)) {
                     // No drag or context menu here, so this row can be a real button with press feedback.
                     allMeetingsRow(isSelected: appState.selectedTab == .meetings && appState.selectedFolderID == nil)
 
@@ -503,22 +503,22 @@ struct SidebarView: View {
                 Group {
                     if appState.modelPreparationIsComplete {
                         Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(size: rem(15), weight: .semibold))
                             .foregroundStyle(MuesliTheme.success)
                     } else if appState.isModelPreparingAfterDownload || appState.modelPreparationProgress == nil {
                         ProgressView()
-                            .controlSize(.small)
-                            .frame(width: 16, height: 16)
+                            .controlSize(MuesliTheme.controlSize(.small))
+                            .frame(width: rem(16), height: rem(16))
                     } else {
                         ProgressView(value: appState.modelPreparationProgress ?? 0, total: 1)
                             .progressViewStyle(.circular)
-                            .controlSize(.small)
-                            .frame(width: 16, height: 16)
+                            .controlSize(MuesliTheme.controlSize(.small))
+                            .frame(width: rem(16), height: rem(16))
                     }
                 }
                 .frame(width: sidebarIconColumnWidth, height: sidebarIconColumnWidth)
 
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: rem(1)) {
                     Text(title)
                         .font(MuesliTheme.font(size: 11, weight: .semibold, design: .rounded))
                         .foregroundStyle(MuesliTheme.textSecondary)
@@ -576,11 +576,11 @@ struct SidebarView: View {
         } label: {
             HStack(spacing: MuesliTheme.spacing12) {
                 Group {
-                    if tab == .vidshots { VidshotIcon().frame(width: 14, height: 14) }
-                    else if tab == .timeTurner { Image(nsImage: TimeTurnerIcon.image()) }
+                    if tab == .vidshots { VidshotIcon().frame(width: rem(14), height: rem(14)) }
+                    else if tab == .timeTurner { Image(nsImage: TimeTurnerIcon.image(scale: MuesliTheme.zoom.factor)) }
                     else { Image(systemName: icon) }
                 }
-                    .font(.system(size: 14, weight: .medium))
+                    .font(.system(size: rem(14), weight: .medium))
                     .foregroundStyle(isSelected ? MuesliTheme.accentText : MuesliTheme.textSecondary)
                     .frame(width: sidebarIconColumnWidth, height: sidebarIconColumnWidth, alignment: .center)
                 Text(label)
@@ -591,19 +591,19 @@ struct SidebarView: View {
                     NewFeatureBadge(feature: feature)
                 }
                 if let updateCTA {
-                    HStack(spacing: 4) {
+                    HStack(spacing: rem(4)) {
                         Image(systemName: updateCTA.icon)
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.system(size: rem(9), weight: .bold))
                         Text(updateCTA.label)
                             .font(MuesliTheme.font(size: 11, weight: .bold))
                             .lineLimit(1)
                     }
                     .foregroundStyle(MuesliTheme.onAccent)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
+                    .padding(.horizontal, rem(8))
+                    .padding(.vertical, rem(4))
                     .background(MuesliTheme.accent)
                     .clipShape(Capsule())
-                    .shadow(color: MuesliTheme.accent.opacity(0.35), radius: 8, x: 0, y: 2)
+                    .shadow(color: MuesliTheme.accent.opacity(0.35), radius: rem(8), x: 0, y: rem(2))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(updateCTA.accessibilityLabel)
                     .help(updateCTA.tooltip)
@@ -639,7 +639,7 @@ struct SidebarView: View {
     private func meetingFilterRowContent(icon: String, label: String, count: Int, isSelected: Bool) -> some View {
         HStack(spacing: MuesliTheme.spacing12) {
             Image(systemName: icon)
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: rem(14), weight: .medium))
                 .foregroundStyle(isSelected ? MuesliTheme.accentText : MuesliTheme.textTertiary)
                 .frame(width: sidebarIconColumnWidth)
             Text(label)
@@ -654,7 +654,7 @@ struct SidebarView: View {
                 .frame(minWidth: meetingsTrailingColumnWidth, alignment: .center)
         }
         .padding(.horizontal, sidebarRowHorizontalPadding)
-        .padding(.vertical, 6)
+        .padding(.vertical, rem(6))
     }
 
     private func allMeetingsRow(isSelected: Bool) -> some View {
@@ -696,13 +696,13 @@ struct SidebarView: View {
                     // Fills the indent left of the row; it never overlaps the row's own target.
                     Button(action: disclosureAction) {
                         Image(systemName: disclosureIcon)
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.system(size: rem(9), weight: .semibold))
                             .foregroundStyle(MuesliTheme.textTertiary)
-                            .frame(width: 22, height: 28)
+                            .frame(width: rem(22), height: rem(28))
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(SidebarRowButtonStyle())
-                    .offset(x: -22)
+                    .offset(x: rem(-22))
                     .help(disclosureIcon == "chevron.right" ? "Show subfolders" : "Hide subfolders")
                     .accessibilityLabel(disclosureIcon == "chevron.right" ? "Show subfolders of \(label)" : "Hide subfolders of \(label)")
                 }
@@ -713,7 +713,7 @@ struct SidebarView: View {
     private func folderRenameField(folder: MeetingFolder) -> some View {
         HStack(spacing: MuesliTheme.spacing8) {
             Image(systemName: "folder")
-                .font(.system(size: 11, weight: .medium))
+                .font(.system(size: rem(11), weight: .medium))
                 .foregroundStyle(MuesliTheme.accentText)
                 .frame(width: sidebarIconColumnWidth)
             TextField("Folder name", text: $renamingFolderName)
@@ -728,7 +728,7 @@ struct SidebarView: View {
                 }
         }
         .padding(.horizontal, sidebarRowHorizontalPadding)
-        .padding(.vertical, 6)
+        .padding(.vertical, rem(6))
         .background(
             RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
                 .fill(MuesliTheme.surfaceSelected.opacity(0.6))
@@ -969,7 +969,7 @@ private struct SidebarHeaderButtonBody: View {
             .overlay {
                 if isFocused {
                     RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
-                        .strokeBorder(MuesliTheme.accentText, lineWidth: 2)
+                        .strokeBorder(MuesliTheme.accentText, lineWidth: rem(2))
                         .allowsHitTesting(false)
                 }
             }
@@ -1005,7 +1005,7 @@ private struct SidebarRowFeedback: ViewModifier {
             .overlay {
                 if isFocused && isEnabled {
                     RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
-                        .strokeBorder(MuesliTheme.accentText, lineWidth: 2)
+                        .strokeBorder(MuesliTheme.accentText, lineWidth: rem(2))
                         .allowsHitTesting(false)
                 }
             }

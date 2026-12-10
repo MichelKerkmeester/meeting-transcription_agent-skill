@@ -21,17 +21,17 @@ struct LocalStorageUsageView: View {
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: rem(16)) {
             HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: rem(4)) {
                     Text(usage.map { formatted($0.totalBytes) } ?? "Calculating…")
                         .font(MuesliTheme.font(size: 26, weight: .semibold, design: .rounded)).monospacedDigit()
                     Text("muesli data and downloaded models").font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
                 }
                 Spacer()
-                if isScanning { ProgressView().controlSize(.small) }
+                if isScanning { ProgressView().controlSize(MuesliTheme.controlSize(.small)) }
                 Button { refreshID = UUID() } label: {
-                    Image(systemName: "arrow.clockwise").frame(width: 28, height: 28)
+                    Image(systemName: "arrow.clockwise").frame(width: rem(28), height: rem(28))
                 }
                     .buttonStyle(.muesli(.quiet)).disabled(isScanning).help("Refresh storage usage")
                     .accessibilityLabel("Refresh storage usage")
@@ -44,22 +44,22 @@ struct LocalStorageUsageView: View {
                         }
                     }
                 }
-                .frame(height: 8).background(.quaternary).clipShape(Capsule())
+                .frame(height: rem(8)).background(.quaternary).clipShape(Capsule())
                 .accessibilityHidden(true)
 
                 ForEach(categories, id: \.0) { category, title, icon, color in
-                    VStack(spacing: 10) {
-                        HStack(spacing: 10) {
+                    VStack(spacing: rem(10)) {
+                        HStack(spacing: rem(10)) {
                             if category == .feedbackCaptures {
-                                VidshotIcon().frame(width: 16, height: 16).foregroundStyle(color).frame(width: 20)
+                                VidshotIcon().frame(width: rem(16), height: rem(16)).foregroundStyle(color).frame(width: rem(20))
                             } else {
-                                Image(systemName: icon).foregroundStyle(color).frame(width: 20)
+                                Image(systemName: icon).foregroundStyle(color).frame(width: rem(20))
                             }
                             if category == .models && !usage.models.isEmpty {
                                 Button { showModels.toggle() } label: {
-                                    HStack(spacing: 6) {
+                                    HStack(spacing: rem(6)) {
                                         Text(title)
-                                        Image(systemName: showModels ? "chevron.down" : "chevron.right").font(.caption2)
+                                        Image(systemName: showModels ? "chevron.down" : "chevron.right").font(MuesliTheme.textStyle(.caption2))
                                     }
                                     .contentShape(Rectangle())
                                 }.buttonStyle(.plain)
@@ -74,7 +74,7 @@ struct LocalStorageUsageView: View {
                                     Text(model.name).lineLimit(1).help(model.name)
                                     Spacer()
                                     Text(formatted(model.bytes)).monospacedDigit()
-                                }.font(MuesliTheme.font(.caption)).foregroundStyle(.secondary).padding(.leading, 30)
+                                }.font(MuesliTheme.font(.caption)).foregroundStyle(.secondary).padding(.leading, rem(30))
                             }
                         }
                     }

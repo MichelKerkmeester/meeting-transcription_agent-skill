@@ -59,7 +59,7 @@ struct MeetingTemplatesManagerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing20) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: rem(4)) {
                     Text(initialDraft == nil ? "Manage Templates" : (initialDraft?.editID == nil ? "New skill" : "Edit skill"))
                         .font(MuesliTheme.title2())
                         .foregroundStyle(MuesliTheme.textPrimary)
@@ -134,7 +134,7 @@ struct MeetingTemplatesManagerView: View {
             }
         }
         .padding(MuesliTheme.spacing24)
-        .frame(minWidth: initialDraft == nil ? 760 : 480, minHeight: initialDraft == nil ? 520 : 420)
+        .frame(minWidth: sheetMinimum.width, minHeight: sheetMinimum.height)
         .onAppear {
             if let initialDraft {
                 editingTemplateID = initialDraft.editID
@@ -168,18 +168,27 @@ struct MeetingTemplatesManagerView: View {
         }
     }
 
+    /// The sheet's minimum grows with the zoom as a window's does, but stays inside the screen,
+    /// so a laptop at 200% still shows the whole sheet. The bases are in unzoomed points.
+    private var sheetMinimum: CGSize {
+        MuesliZoomWindowSizing.contentSize(
+            base: CGSize(width: initialDraft == nil ? 760 : 480, height: initialDraft == nil ? 520 : 420),
+            factor: MuesliTheme.zoom.factor,
+            visible: NSScreen.main?.visibleFrame.size)
+    }
+
     @ViewBuilder
     private var emptyState: some View {
         HStack(spacing: MuesliTheme.spacing8) {
             Image(systemName: MeetingTemplates.customIconFallback)
-                .font(.system(size: 11))
+                .font(.system(size: rem(11)))
                 .foregroundStyle(MuesliTheme.textTertiary)
             Text("No custom templates yet.")
                 .font(MuesliTheme.callout())
                 .foregroundStyle(MuesliTheme.textTertiary)
         }
         .padding(.horizontal, MuesliTheme.spacing12)
-        .padding(.vertical, 10)
+        .padding(.vertical, rem(10))
         .background(MuesliTheme.backgroundRaised)
         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
         .overlay(
@@ -192,10 +201,10 @@ struct MeetingTemplatesManagerView: View {
     private func customTemplateRow(_ template: CustomMeetingTemplate) -> some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
             HStack(alignment: .top, spacing: MuesliTheme.spacing12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: rem(4)) {
+                    HStack(spacing: rem(6)) {
                         Image(systemName: template.icon)
-                            .font(.system(size: 10))
+                            .font(.system(size: rem(10)))
                             .foregroundStyle(MuesliTheme.accentText)
                         Text(template.name)
                             .font(MuesliTheme.captionMedium())
@@ -234,14 +243,14 @@ struct MeetingTemplatesManagerView: View {
                 .foregroundStyle(MuesliTheme.textPrimary)
 
             }
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: rem(6)) {
                 Text("Name")
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textSecondary)
                 TextField("Customer follow-up", text: $draftTemplateName)
                     .textFieldStyle(.roundedBorder)
                     .overlay {
-                        RoundedRectangle(cornerRadius: 6)
+                        RoundedRectangle(cornerRadius: rem(6))
                             .strokeBorder(
                                 showNameValidationError ? MuesliTheme.recording.opacity(0.75) : .clear,
                                 lineWidth: 1
@@ -262,7 +271,7 @@ struct MeetingTemplatesManagerView: View {
             DisclosureGroup("Icon") { customIconPicker }
                 .font(MuesliTheme.caption())
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: rem(6)) {
                 Text("Prompt")
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textSecondary)
@@ -270,7 +279,7 @@ struct MeetingTemplatesManagerView: View {
                     .font(MuesliTheme.font(size: 12))
                     .foregroundStyle(MuesliTheme.textPrimary)
                     .scrollContentBackground(.hidden)
-                    .frame(minHeight: 140)
+                    .frame(minHeight: rem(140))
                     .padding(MuesliTheme.spacing8)
                     .background(MuesliTheme.backgroundBase)
                     .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
@@ -377,15 +386,15 @@ struct MeetingTemplatesManagerView: View {
     @ViewBuilder
     private var customIconPicker: some View {
         let columns = [
-            GridItem(.adaptive(minimum: 36, maximum: 36), spacing: 6)
+            GridItem(.adaptive(minimum: rem(36), maximum: rem(36)), spacing: rem(6))
         ]
 
         VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
             HStack(spacing: MuesliTheme.spacing8) {
                 Image(systemName: draftTemplateIcon)
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: rem(13), weight: .medium))
                     .foregroundStyle(MuesliTheme.accentText)
-                    .frame(width: 24, height: 24)
+                    .frame(width: rem(24), height: rem(24))
                     .background(MuesliTheme.accentSubtle)
                     .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
                 Text(selectedIconLabel)
@@ -393,19 +402,19 @@ struct MeetingTemplatesManagerView: View {
                     .foregroundStyle(MuesliTheme.textSecondary)
             }
 
-            LazyVGrid(columns: columns, alignment: .leading, spacing: 6) {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: rem(6)) {
                 ForEach(MeetingTemplates.customIconOptions) { icon in
                     Button {
                         draftTemplateIcon = icon.symbolName
                     } label: {
                         Image(systemName: icon.symbolName)
-                            .font(.system(size: 14, weight: .medium))
+                            .font(.system(size: rem(14), weight: .medium))
                             .foregroundStyle(
                                 draftTemplateIcon == icon.symbolName
                                     ? MuesliTheme.accentText
                                     : MuesliTheme.textSecondary
                             )
-                            .frame(maxWidth: .infinity, minHeight: 28)
+                            .frame(maxWidth: .infinity, minHeight: rem(28))
                             .background(
                                 RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
                                     .fill(
@@ -494,14 +503,14 @@ struct MeetingTemplatesManagerView: View {
     ) -> some View {
         let isDestructive = role == .destructive
         Button(action: action) {
-            HStack(spacing: 6) {
+            HStack(spacing: rem(6)) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: rem(11), weight: .semibold))
                 Text(title)
                     .font(MuesliTheme.font(size: 13, weight: .medium))
             }
             .padding(.horizontal, MuesliTheme.spacing12)
-            .padding(.vertical, 7)
+            .padding(.vertical, rem(7))
         }
         .buttonStyle(.muesli(isDestructive ? .destructiveTinted : .secondary))
     }

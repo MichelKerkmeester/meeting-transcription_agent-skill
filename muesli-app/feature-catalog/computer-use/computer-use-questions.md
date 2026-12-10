@@ -35,7 +35,7 @@ The presenter's `ask` method suspends the tool call with a continuation. It dism
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/computer-use-question.swift` | Handler | line 50: ComputerUseQuestionPresenter suspends a tool call until the user answers or cancels. |
+| `native/muesli-native/sources/muesli-native-app/computer-use-question.swift` | Handler | line 52: ComputerUseQuestionPresenter suspends a tool call until the user answers or cancels. |
 | `native/muesli-native/sources/muesli-native-app/computer-use-settings.swift` | Handler | Handles the ask_user_question call and waits for the answer. |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | Sets the waiting status and presents the question through the indicator. |
 | `native/muesli-native/sources/muesli-native-app/floating-indicator-controller.swift` | Handler | Renders the question in the floating pill and restores its earlier position. |

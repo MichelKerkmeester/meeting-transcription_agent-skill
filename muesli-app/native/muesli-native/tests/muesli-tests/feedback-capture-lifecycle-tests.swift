@@ -324,17 +324,15 @@ struct FeedbackCaptureLifecycleTests {
                 fixture.accessibilityElements(hosting).contains { $0.accessibilityLabel() == "Delete…" && $0.isAccessibilityEnabled() }
             }
             let audio = fixture.accessibilityElements(hosting).first { $0.accessibilityLabel() == "Audio" }
-            #expect((audio != nil) == samples, "Both retained media need a native segmented choice, including partial AAC")
-            if audio != nil {
-                let picker = try #require(fixture.views(hosting).compactMap { $0 as? NSSegmentedControl }
-                    .first { $0.segmentCount == 2 && $0.label(forSegment: 0) == "Video" && $0.label(forSegment: 1) == "Audio" })
-                picker.selectedSegment = 1
-                #expect(picker.sendAction(picker.action, to: picker.target))
+            #expect((audio != nil) == samples, "Both retained media need a Video and Audio choice, including partial AAC")
+            if let audio {
+                // Pressed through accessibility, the way VoiceOver selects a segment.
+                let video = try #require(fixture.accessibilityElements(hosting).first { $0.accessibilityLabel() == "Video" })
+                #expect(audio.accessibilityPerformPress())
                 try await waitUntil {
                     fixture.accessibilityElements(hosting).contains { $0.accessibilityLabel() == "Recording waveform" }
                 }
-                picker.selectedSegment = 0
-                #expect(picker.sendAction(picker.action, to: picker.target))
+                #expect(video.accessibilityPerformPress())
                 try await waitUntil {
                     !fixture.accessibilityElements(hosting).contains { $0.accessibilityLabel() == "Recording waveform" }
                 }

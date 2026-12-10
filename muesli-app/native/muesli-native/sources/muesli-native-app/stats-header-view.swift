@@ -84,7 +84,7 @@ private struct StatCard: View {
         Button(action: action) {
             VStack(spacing: MuesliTheme.spacing8) {
                 Image(systemName: icon)
-                    .font(.system(size: 20))
+                    .font(.system(size: rem(20)))
                     .foregroundStyle(iconColor)
                 Text(value)
                     .font(MuesliTheme.title2())

@@ -32,7 +32,7 @@ struct DictationRowView: View {
         let action: RowAction
     }
 
-    private let actionSize: CGFloat = 28
+    private var actionSize: CGFloat { rem(28) }
 
     private var copiedAction: RowAction? { copyConfirmation?.action }
 
@@ -76,38 +76,38 @@ struct DictationRowView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: MuesliTheme.spacing20) {
                 Text(timeOnly)
-                    .font(.system(size: 13, weight: .medium, design: .monospaced))
+                    .font(.system(size: rem(13), weight: .medium, design: .monospaced))
                     .foregroundStyle(MuesliTheme.textTertiary)
-                    .frame(width: 80, alignment: .leading)
-                    .padding(.top, 2)
+                    .frame(width: rem(80), alignment: .leading)
+                    .padding(.top, rem(2))
 
                 VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
                     HStack(alignment: .firstTextBaseline, spacing: MuesliTheme.spacing8) {
                         if isComputerUseCommand {
                             Text("CUA")
-                                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                .font(.system(size: rem(10), weight: .bold, design: .monospaced))
                                 .foregroundStyle(MuesliTheme.accentText)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
+                                .padding(.horizontal, rem(5))
+                                .padding(.vertical, rem(2))
                                 .background(MuesliTheme.accentSubtle)
-                                .clipShape(RoundedRectangle(cornerRadius: 4))
+                                .clipShape(RoundedRectangle(cornerRadius: rem(4)))
                         }
 
                         if isQuilTransformation {
-                            HStack(spacing: 3) {
+                            HStack(spacing: rem(3)) {
                                 Image(nsImage: QuillIcon.image())
                                     .renderingMode(.template)
                                     .resizable()
                                     .scaledToFit()
-                                    .frame(width: 10, height: 10)
+                                    .frame(width: rem(10), height: rem(10))
                                 Text("QUILL")
-                                    .font(.system(size: 10, weight: .bold, design: .monospaced))
+                                    .font(.system(size: rem(10), weight: .bold, design: .monospaced))
                             }
                                 .foregroundStyle(MuesliTheme.accentText)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 2)
+                                .padding(.horizontal, rem(5))
+                                .padding(.vertical, rem(2))
                                 .background(MuesliTheme.accentSubtle)
-                                .clipShape(RoundedRectangle(cornerRadius: 4))
+                                .clipShape(RoundedRectangle(cornerRadius: rem(4)))
                         }
 
                         if let syncOriginBadgeLabel {
@@ -118,7 +118,7 @@ struct DictationRowView: View {
                             .font(MuesliTheme.reading())
                             .foregroundStyle(MuesliTheme.textPrimary)
                             .lineLimit(showsFullText || !canExpandText ? nil : 3)
-                            .lineSpacing(3)
+                            .lineSpacing(rem(3))
                             .muesliRowActivation {
                                 if hasExpandableDetails {
                                     withAnimation(rowAnimation) { isExpanded.toggle() }
@@ -134,7 +134,7 @@ struct DictationRowView: View {
                             HStack(spacing: MuesliTheme.spacing8) {
                                 if trace.finalStatus.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "running" {
                                     ProgressView()
-                                        .controlSize(.small)
+                                        .controlSize(MuesliTheme.controlSize(.small))
                                         .accessibilityLabel("Computer use in progress")
                                 }
                                 Text(Self.displayFinalStatus(trace.finalStatus))
@@ -151,14 +151,14 @@ struct DictationRowView: View {
                             Text(showsFullText ? "Show less" : "Show more")
                                 .font(MuesliTheme.captionMedium())
                                 .foregroundStyle(MuesliTheme.accentText)
-                                .padding(.horizontal, 6)
-                                .frame(minHeight: 28)
+                                .padding(.horizontal, rem(6))
+                                .frame(minHeight: rem(28))
                         }
                         .buttonStyle(.muesli(.quiet))
                         // Text stays aligned with the dictation and keeps its row spacing;
                         // the invisible padding only extends the target.
-                        .padding(.leading, -6)
-                        .padding(.vertical, -6)
+                        .padding(.leading, rem(-6))
+                        .padding(.vertical, rem(-6))
                         .accessibilityLabel(showsFullText ? "Collapse dictation text" : "Show full dictation text")
                         .accessibilityIdentifier("dictation.expand.\(record.id)")
                     }
@@ -177,12 +177,12 @@ struct DictationRowView: View {
                 }
 
                 // 28pt targets so near-misses land on the action rather than the row's copy tap.
-                HStack(spacing: 2) {
+                HStack(spacing: rem(2)) {
                     if let copiedAction {
                         Text(copiedAction == .copyTrace ? "Trace copied" : "Copied")
                             .font(MuesliTheme.captionMedium())
                             .foregroundStyle(MuesliTheme.successText)
-                            .padding(.trailing, 4)
+                            .padding(.trailing, rem(4))
                             .transition(.opacity)
                     }
 
@@ -193,7 +193,7 @@ struct DictationRowView: View {
                             }
                         } label: {
                             Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: rem(12), weight: .semibold))
                                 .foregroundStyle(MuesliTheme.textTertiary)
                                 .frame(width: actionSize, height: actionSize)
                         }
@@ -206,7 +206,7 @@ struct DictationRowView: View {
                     if !isQuilTransformation, record.computerUseTrace != nil, let onCopyTrace {
                         Button { copy(.copyTrace, using: onCopyTrace) } label: {
                             Image(systemName: copiedAction == .copyTrace ? "checkmark" : "list.bullet.clipboard")
-                                .font(.system(size: 12))
+                                .font(.system(size: rem(12)))
                                 .foregroundStyle(copiedAction == .copyTrace ? MuesliTheme.successText : MuesliTheme.textTertiary)
                                 .frame(width: actionSize, height: actionSize)
                         }
@@ -232,7 +232,7 @@ struct DictationRowView: View {
                     }
                 }
                 // Glyphs keep their former vertical position beside the first text line.
-                .padding(.vertical, -(actionSize - 14) / 2)
+                .padding(.vertical, -(actionSize - rem(14)) / 2)
                 .opacity(isHovered || isExpanded || hasExpandableDetails || focusedAction != nil || copiedAction != nil ? 1 : 0)
             }
         }
@@ -284,9 +284,9 @@ struct DictationRowView: View {
                         HStack(spacing: MuesliTheme.spacing8) {
                             if !isQuilTransformation {
                                 Text(event.step.map { "Step \($0)" } ?? "Run")
-                                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                                    .font(.system(size: rem(11), weight: .medium, design: .monospaced))
                                     .foregroundStyle(MuesliTheme.textTertiary)
-                                    .frame(width: 48, alignment: .leading)
+                                    .frame(width: rem(48), alignment: .leading)
                             }
 
                             Text(event.title)
@@ -295,7 +295,7 @@ struct DictationRowView: View {
 
                             if let status = ComputerUseTraceFormatter.displayStatus(for: event) {
                                 Text(status)
-                                    .font(.system(size: 10, weight: .medium, design: .monospaced))
+                                    .font(.system(size: rem(10), weight: .medium, design: .monospaced))
                                     .foregroundStyle(statusColor(status))
                             }
                         }
@@ -310,7 +310,7 @@ struct DictationRowView: View {
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.leading, isQuilTransformation ? 0 : 56)
+                            .padding(.leading, isQuilTransformation ? 0 : rem(56))
                     }
                 }
             }
@@ -367,9 +367,9 @@ struct TimelineRowActionButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 12))
+                .font(.system(size: rem(12)))
                 .foregroundStyle(color)
-                .frame(width: 28, height: 28)
+                .frame(width: rem(28), height: rem(28))
         }
         .buttonStyle(.muesli(.quiet))
         .help(help)

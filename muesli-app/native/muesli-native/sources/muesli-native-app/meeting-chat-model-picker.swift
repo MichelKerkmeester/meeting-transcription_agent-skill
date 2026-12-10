@@ -36,20 +36,20 @@ struct MeetingChatModelPicker: View {
                             choice.id == providers.current || controller.canUseSummaryProvider(.resolved(choice.id))
                         }, id: \.id) { choice in
                             Button { apply("summary_source", value: choice.id) } label: {
-                                if choice.id == providers.current { Label { Text(choice.label) } icon: { AIIcon(.check, size: 12) } }
+                                if choice.id == providers.current { Label { Text(choice.label) } icon: { AIIcon(.check, size: rem(12)) } }
                                 else { Text(choice.label) }
                             }.disabled(providers.unavailable[choice.id] != nil)
                         }
                         Divider()
                         Button("Connect a provider…") { openSettings() }
                     } label: {
-                        HStack(spacing: 4) {
+                        HStack(spacing: rem(4)) {
                             Text(MeetingSummaryBackendOption.resolved(appState.config.meetingSummaryBackend).label)
-                            AIIcon(.chevronDown, size: 10)
+                            AIIcon(.chevronDown, size: rem(10))
                         }.font(MuesliTheme.font(.caption))
                     }.menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Meeting AI provider")
                 }
-            }.padding(12)
+            }.padding(rem(12))
             if let id = modelSettingID, let state = snapshot(id) {
                 AIModelSelector(
                     choices: state.choices.map { .init(id: $0.id, title: $0.label, disabledReason: state.unavailable[$0.id]) },
@@ -57,7 +57,7 @@ struct MeetingChatModelPicker: View {
                     currentTitle: state.current.isEmpty ? MeetingTextGenerationClient.model(appState.config) : state.current
                 ) { value in apply(id, value: value) }
             } else {
-                Text(MeetingTextGenerationClient.model(appState.config)).font(MuesliTheme.font(.callout)).padding(.horizontal, 16).padding(.bottom, 12)
+                Text(MeetingTextGenerationClient.model(appState.config)).font(MuesliTheme.font(.callout)).padding(.horizontal, rem(16)).padding(.bottom, rem(12))
             }
             if let thinking = snapshot("summary_thinking"), !thinking.choices.isEmpty {
                 Divider()
@@ -66,17 +66,17 @@ struct MeetingChatModelPicker: View {
                     selectedID: thinking.current
                 ) { value in apply("summary_thinking", value: value) }
                     .id(appState.config.meetingSummaryBackend + ":" + MeetingTextGenerationClient.model(appState.config))
-                    .padding(12)
+                    .padding(rem(12))
             }
             Divider()
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: rem(7)) {
                 Text("Shared with meeting summaries")
                     .font(MuesliTheme.font(size: 10)).foregroundStyle(.secondary)
                 Button {
                     openSettings()
-                } label: { Label { Text("AI Settings…") } icon: { AIIcon(.slidersHorizontal) } }.buttonStyle(.borderless).font(MuesliTheme.font(.caption))
-            }.padding(12)
-        }.frame(width: 280)
+                } label: { Label { Text("AI Settings…") } icon: { AIIcon(.slidersHorizontal, size: rem(16)) } }.buttonStyle(.borderless).font(MuesliTheme.font(.caption))
+            }.padding(rem(12))
+        }.frame(width: rem(280))
     }
 
     private func openSettings() {

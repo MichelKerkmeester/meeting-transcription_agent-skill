@@ -34,9 +34,12 @@ struct MarkdownRichTextEditor: NSViewRepresentable {
     var placeholder: String = "Write notes here..."
     var onTextChange: ((String) -> Void)?
     var onSelectionChange: ((Bool) -> Void)? = nil
+    // A stored property, read when the parent builds this value, so Observation rebuilds the
+    // editor when the zoom changes. A read only inside updateNSView would not be tracked.
+    var zoom: CGFloat = MuesliTheme.zoom.factor
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(text: $text, command: $command, onTextChange: onTextChange)
+        Coordinator(text: $text, command: $command, onTextChange: onTextChange, scale: zoom)
     }
 
     func makeNSView(context: Context) -> NSScrollView {
@@ -47,6 +50,7 @@ struct MarkdownRichTextEditor: NSViewRepresentable {
 
         let textView = PlaceholderTextView()
         textView.placeholder = placeholder
+        textView.fontScale = zoom
         textView.delegate = context.coordinator
         textView.isRichText = true
         textView.importsGraphics = false
@@ -59,7 +63,7 @@ struct MarkdownRichTextEditor: NSViewRepresentable {
         textView.allowsUndo = true
         textView.drawsBackground = false
         textView.insertionPointColor = NSColor.controlAccentColor
-        textView.textContainerInset = NSSize(width: 34, height: 30)
+        textView.textContainerInset = NSSize(width: 34 * zoom, height: 30 * zoom)
         textView.minSize = NSSize(width: 0, height: 0)
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         textView.isVerticallyResizable = true
@@ -82,6 +86,7 @@ struct MarkdownRichTextEditor: NSViewRepresentable {
         textView.isSelectable = true
         context.coordinator.onTextChange = onTextChange
         context.coordinator.onSelectionChange = onSelectionChange
+        context.coordinator.applyZoom(zoom, to: textView)
         if context.coordinator.shouldApplyExternalMarkdown(text) {
             context.coordinator.apply(markdown: text, to: textView)
         }
@@ -106,6 +111,7 @@ struct MarkdownRichTextEditor: NSViewRepresentable {
 
         func textViewDidChangeSelection(_ notification: Notification) {
             guard let textView = notification.object as? NSTextView else { return }
+            applyPendingZoomIfNeeded(to: textView)
             // AppKit can change selection during SwiftUI updates; publish after that pass.
             DispatchQueue.main.async { [weak self, weak textView] in
                 guard let self, let textView else { return }
@@ -126,17 +132,27 @@ struct MarkdownRichTextEditor: NSViewRepresentable {
         private var pendingLocalMarkdown: String?
         private var bindingPublishWorkItem: DispatchWorkItem?
         private var scheduledCommandID: UUID?
+        /// The zoom factor the text storage is styled at. The base sizes below are at 100%.
+        private(set) var scale: CGFloat
+        /// A zoom that arrived while an input method was composing; applied once composition ends.
+        private var pendingScale: CGFloat?
 
-        private let bodyFont = AppFonts.font(size: 16)
-        private let boldFont = AppFonts.bold(16)
-        private let headingFont = AppFonts.font(size: 26, weight: .bold)
+        private var bodyFont: NSFont { AppFonts.font(size: 16 * scale) }
+        private var boldFont: NSFont { AppFonts.bold(16 * scale) }
+        private var headingFont: NSFont { AppFonts.font(size: 26 * scale, weight: .bold) }
         private let bodyColor = NSColor.labelColor
         private let secondaryColor = NSColor.secondaryLabelColor
 
-        init(text: Binding<String>, command: Binding<MarkdownEditorCommand?>, onTextChange: ((String) -> Void)?) {
+        init(
+            text: Binding<String>,
+            command: Binding<MarkdownEditorCommand?>,
+            onTextChange: ((String) -> Void)?,
+            scale: CGFloat = 1
+        ) {
             _text = text
             _command = command
             self.onTextChange = onTextChange
+            self.scale = scale
         }
 
         func textDidChange(_ notification: Notification) {
@@ -147,7 +163,87 @@ struct MarkdownRichTextEditor: NSViewRepresentable {
             pendingLocalMarkdown = markdown
             onTextChange?(markdown)
             scheduleBindingPublish(markdown)
+            applyPendingZoomIfNeeded(to: textView)
             textView.needsDisplay = true
+        }
+
+        /// Restyles the editor for a new zoom factor without touching its text, selection or
+        /// undo stack. Headings are recognized by point size and the markdown is serialized from
+        /// the attributes, so every run moves by the same ratio and the round trip stays the same.
+        func applyZoom(_ newScale: CGFloat, to textView: NSTextView) {
+            guard newScale != scale else {
+                pendingScale = nil
+                return
+            }
+            // Rewriting attributes under an active input method composition would break it.
+            guard !textView.hasMarkedText() else {
+                pendingScale = newScale
+                return
+            }
+            pendingScale = nil
+            let oldScale = scale
+            scale = newScale
+            if let placeholderView = textView as? PlaceholderTextView {
+                placeholderView.fontScale = newScale
+            }
+            textView.textContainerInset = NSSize(width: 34 * newScale, height: 30 * newScale)
+
+            let selectedRanges = textView.selectedRanges
+            let undoManager = textView.undoManager
+            undoManager?.disableUndoRegistration()
+            defer { undoManager?.enableUndoRegistration() }
+            isApplying = true
+            if let storage = textView.textStorage, storage.length > 0 {
+                let fullRange = NSRange(location: 0, length: storage.length)
+                storage.beginEditing()
+                storage.enumerateAttribute(.font, in: fullRange) { value, range, _ in
+                    guard let font = value as? NSFont else { return }
+                    storage.addAttribute(.font, value: rescaled(font, from: oldScale, to: newScale), range: range)
+                }
+                storage.enumerateAttribute(.paragraphStyle, in: fullRange) { value, range, _ in
+                    guard let style = value as? NSParagraphStyle else { return }
+                    storage.addAttribute(.paragraphStyle, value: rescaled(style, from: oldScale, to: newScale), range: range)
+                }
+                storage.endEditing()
+            }
+            var typing = textView.typingAttributes
+            if let font = typing[.font] as? NSFont {
+                typing[.font] = rescaled(font, from: oldScale, to: newScale)
+            }
+            if let style = typing[.paragraphStyle] as? NSParagraphStyle {
+                typing[.paragraphStyle] = rescaled(style, from: oldScale, to: newScale)
+            }
+            textView.typingAttributes = typing
+            textView.selectedRanges = selectedRanges.clamped(to: (textView.string as NSString).length)
+            isApplying = false
+            textView.needsDisplay = true
+        }
+
+        private func applyPendingZoomIfNeeded(to textView: NSTextView) {
+            guard let pendingScale, !textView.hasMarkedText() else { return }
+            applyZoom(pendingScale, to: textView)
+        }
+
+        /// Recovers the 100% length and applies the new factor to it. Rounding the 100% value to
+        /// a hundredth of a point keeps rescaled runs equal to freshly rendered ones (16 at 100%
+        /// becomes exactly `16 * scale`), so heading detection and line re-rendering stay exact
+        /// across repeated zoom steps.
+        private func rescaledLength(_ length: CGFloat, from oldScale: CGFloat, to newScale: CGFloat) -> CGFloat {
+            guard oldScale > 0 else { return length }
+            let base = ((length / oldScale) * 100).rounded() / 100
+            return base * newScale
+        }
+
+        private func rescaled(_ font: NSFont, from oldScale: CGFloat, to newScale: CGFloat) -> NSFont {
+            let size = rescaledLength(font.pointSize, from: oldScale, to: newScale)
+            return NSFont(descriptor: font.fontDescriptor, size: size) ?? font
+        }
+
+        private func rescaled(_ style: NSParagraphStyle, from oldScale: CGFloat, to newScale: CGFloat) -> NSParagraphStyle {
+            guard let copy = style.mutableCopy() as? NSMutableParagraphStyle else { return style }
+            copy.lineSpacing = rescaledLength(style.lineSpacing, from: oldScale, to: newScale)
+            copy.paragraphSpacing = rescaledLength(style.paragraphSpacing, from: oldScale, to: newScale)
+            return copy
         }
 
         func shouldApplyExternalMarkdown(_ markdown: String) -> Bool {
@@ -651,8 +747,8 @@ struct MarkdownRichTextEditor: NSViewRepresentable {
 
         private func paragraphStyle(spacing: CGFloat, lineHeightMultiple: CGFloat) -> NSParagraphStyle {
             let style = NSMutableParagraphStyle()
-            style.lineSpacing = 4
-            style.paragraphSpacing = spacing
+            style.lineSpacing = 4 * scale
+            style.paragraphSpacing = spacing * scale
             style.lineHeightMultiple = lineHeightMultiple
             return style
         }
@@ -664,16 +760,20 @@ private final class PlaceholderTextView: NSTextView {
     var placeholder: String = "" {
         didSet { needsDisplay = true }
     }
+    var fontScale: CGFloat = 1 {
+        didSet { needsDisplay = true }
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         guard string.isEmpty, !placeholder.isEmpty else { return }
+        // 5 matches the text container's lineFragmentPadding, which stays at its AppKit default.
         let origin = NSPoint(
             x: textContainerInset.width + 5,
             y: textContainerInset.height
         )
         let attributes: [NSAttributedString.Key: Any] = [
-            .font: AppFonts.font(size: 16),
+            .font: AppFonts.font(size: 16 * fontScale),
             .foregroundColor: NSColor.placeholderTextColor
         ]
         placeholder.draw(at: origin, withAttributes: attributes)

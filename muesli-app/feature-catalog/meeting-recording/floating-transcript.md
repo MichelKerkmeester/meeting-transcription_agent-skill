@@ -35,9 +35,9 @@ The panel uses a 360 by 320 point frame from `panelSize`. `FirstMouseHostingView
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/floating-meeting-transcript-panel.swift` | Handler | line 120: FloatingMeetingTranscriptPanelController hosts the panel and routes its clicks |
+| `native/muesli-native/sources/muesli-native-app/floating-meeting-transcript-panel.swift` | Handler | line 122: FloatingMeetingTranscriptPanelController hosts the panel and routes its clicks |
 | `native/muesli-native/sources/muesli-native-app/floating-indicator-controller.swift` | Handler | line 312: meetingTranscriptPanel shows the panel beside the floating indicator |
-| `native/muesli-native/sources/muesli-native-app/notch-indicator-controller.swift` | Handler | line 229: meetingTranscript hosts the notch variant of the panel |
+| `native/muesli-native/sources/muesli-native-app/notch-indicator-controller.swift` | Handler | line 231: meetingTranscript hosts the notch variant of the panel |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Handler | Defines the `meeting_hover_transcript` toggle |
 
 ### Validation And Tests

@@ -40,8 +40,8 @@ The "Delete" button opens a confirmation dialog. `deleteTitle` gives the dialog 
 | `native/muesli-native/sources/muesli-core/dictionary-browser.swift` | Shared | line 207: deleteTitle builds the confirmation title from the selected count |
 | `native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift` | Handler | line 25: removeCustomWords writes the removal through the controller |
 | `native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift` | Handler | line 42: DictionaryBrowserBar shows the selection bar with Add tag, Delete and Clear selection |
-| `native/muesli-native/sources/muesli-native-app/dictionary-view.swift` | Handler | line 381: columnHeader selects or clears all shown words |
-| `native/muesli-native/sources/muesli-native-app/dictionary-view.swift` | Handler | line 20: DictionaryView holds the selection and the delete confirmation |
+| `native/muesli-native/sources/muesli-native-app/dictionary-view.swift` | Handler | line 439: columnHeader selects or clears all shown words |
+| `native/muesli-native/sources/muesli-native-app/dictionary-view.swift` | Handler | line 24: DictionaryView holds the selection and the delete confirmation |
 
 ### Validation And Tests
 

@@ -1,6 +1,8 @@
 // ───────────────────────────────────────────────────────────────
 // MODULE: Floating Meeting Transcript Panel
 // ───────────────────────────────────────────────────────────────
+// Stays at actual size under the main window zoom: lengths here are plain points and theme sizes
+// come from `MuesliTheme.fixed`.
 // MARK: - 1. IMPORTS
 import AppKit
 import Observation
@@ -298,16 +300,18 @@ private struct FloatingMeetingTranscriptPanelView: View {
                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
             }
-            .font(MuesliTheme.body())
+            .font(MuesliTheme.fixed.body())
             .onHover(perform: onHoverChanged)
+            // The shared live transcript feed reads this to stay at actual size.
+            .environment(\.muesliZoomExempt, true)
         }
     }
 
     private var header: some View {
-        HStack(spacing: MuesliTheme.spacing8) {
+        HStack(spacing: MuesliTheme.fixed.spacing8) {
             Button(action: onOpenNotes) {
                 Text("Live transcript")
-                    .font(MuesliTheme.callout().weight(.semibold))
+                    .font(MuesliTheme.fixed.callout().weight(.semibold))
                     .foregroundStyle(MuesliTheme.textPrimary)
             }
             .buttonStyle(.plain)
@@ -317,7 +321,7 @@ private struct FloatingMeetingTranscriptPanelView: View {
                 .fill(model.isPaused ? MuesliTheme.textTertiary : MuesliTheme.success)
                 .frame(width: 6, height: 6)
             Text(model.isPaused ? "Paused" : "Live")
-                .font(MuesliTheme.caption())
+                .font(MuesliTheme.fixed.caption())
                 .foregroundStyle(MuesliTheme.textSecondary)
             Button(action: onTogglePause) {
                 Image(systemName: model.isPaused ? "play.fill" : "pause.fill")
@@ -349,7 +353,7 @@ private struct FloatingMeetingTranscriptPanelView: View {
             .disabled(copyText.isEmpty)
             .help("Copy transcript")
         }
-        .padding(.horizontal, MuesliTheme.spacing16)
+        .padding(.horizontal, MuesliTheme.fixed.spacing16)
         .frame(height: 42)
     }
 
@@ -359,9 +363,9 @@ private struct FloatingMeetingTranscriptPanelView: View {
                 messages: messages,
                 partialYou: partialYou,
                 partialOthers: partialOthers,
-                horizontalPadding: MuesliTheme.spacing12,
-                topPadding: MuesliTheme.spacing8,
-                bottomPadding: MuesliTheme.spacing8,
+                horizontalPadding: MuesliTheme.fixed.spacing12,
+                topPadding: MuesliTheme.fixed.spacing8,
+                bottomPadding: MuesliTheme.fixed.spacing8,
                 onOpen: onOpenNotes
             )
         }

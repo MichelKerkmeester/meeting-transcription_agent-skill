@@ -37,7 +37,7 @@ The user can rescan with the "Refresh storage usage" button. When models are pre
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/local-storage-usage-view.swift` | Handler | line 7: LocalStorageUsageView renders the totals, bar and category rows |
 | `native/muesli-native/sources/muesli-core/local-storage-usage.swift` | Shared | line 23: scan walks the support directory and model roots and classifies sizes |
-| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 723: generalSettingsPane hosts the Local storage section |
+| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 725: generalSettingsPane hosts the Local storage section |
 
 ### Validation And Tests
 

@@ -296,7 +296,14 @@ final class VisualMemoryController {
                     throw ScreenVideoRecorder.error("Close the current dialog, then try Record Screen again.")
                 }
                 isAwaitingConfirmation = true
-                let sheet = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 748, height: 588),
+                // The picker opens from the main window, so it starts at that window's zoom,
+                // clamped to the screen like the dashboard minimum. The base keeps the window size
+                // the picker has always opened with, so actual size looks exactly as before.
+                let pickerSize = MuesliZoomWindowSizing.contentSize(
+                    base: CGSize(width: 748, height: 588), factor: MuesliTheme.zoom.factor,
+                    visible: (presentationWindow.screen ?? NSScreen.main)?.visibleFrame.size
+                )
+                let sheet = NSWindow(contentRect: NSRect(origin: .zero, size: pickerSize),
                                      styleMask: [.titled, .fullSizeContentView], backing: .buffered, defer: false)
                 sheet.title = "Record meeting screen"
                 sheet.isReleasedWhenClosed = false

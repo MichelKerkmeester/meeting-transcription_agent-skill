@@ -32,7 +32,7 @@ struct FailedDictationsView: View {
                                     .buttonStyle(.plain)
                                     Spacer()
                                     if appState.recoveringDictationID == record.id {
-                                        ProgressView().controlSize(.small)
+                                        ProgressView().controlSize(MuesliTheme.controlSize(.small))
                                         Button("Cancel") { controller.cancelDictationRecovery() }
                                     } else {
                                         Button("Retry locally") { controller.retryFailedDictation(record) }
@@ -64,7 +64,7 @@ struct FailedDictationsView: View {
                         contentHeight = height
                     }
                 }
-                .frame(height: min(contentHeight, 200))
+                .frame(height: min(contentHeight, rem(200)))
             }
             .font(MuesliTheme.body())
             .padding(MuesliTheme.spacing12)

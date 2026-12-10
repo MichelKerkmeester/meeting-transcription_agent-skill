@@ -18,27 +18,57 @@ struct PersonVoiceDetailView: View {
     @State private var confirmForget = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: MuesliTheme.spacing16) {
-            Button {
-                player.stop()
-                onBack()
-            } label: {
-                Label("People", systemImage: "chevron.left")
+        VStack(alignment: .leading, spacing: MuesliTheme.spacing24) {
+            VStack(alignment: .leading, spacing: MuesliTheme.spacing12) {
+                Button {
+                    player.stop()
+                    onBack()
+                } label: {
+                    HStack(spacing: MuesliTheme.spacing4) {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: rem(11), weight: .semibold))
+                        Text("People")
+                            .font(MuesliTheme.captionMedium())
+                    }
+                    .foregroundStyle(MuesliTheme.textSecondary)
+                    .padding(.horizontal, MuesliTheme.spacing8)
+                    .frame(minHeight: rem(28))
+                }
+                .buttonStyle(.muesli(.quiet))
+                .padding(.leading, -MuesliTheme.spacing8)
+
+                HStack(alignment: .center, spacing: MuesliTheme.spacing12) {
+                    PeopleMonogram(name: person.displayName, size: PeopleMonogram.headerSize)
+                    VStack(alignment: .leading, spacing: rem(2)) {
+                        Text(person.displayName)
+                            .font(MuesliTheme.title2())
+                            .foregroundStyle(MuesliTheme.textPrimary)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(sampleSummary)
+                            .font(MuesliTheme.callout())
+                            .foregroundStyle(MuesliTheme.textSecondary)
+                    }
+                }
             }
-            .buttonStyle(.muesli(.quiet))
 
-            Text(person.displayName)
-                .font(MuesliTheme.title2())
-                .foregroundStyle(MuesliTheme.textPrimary)
+            // After a failed read the pinned page error speaks, so no heading stands over nothing.
+            if !(model.samples.isEmpty && model.samplesFailed) {
+                VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
+                    SettingsSectionHeading(title: "Voice samples")
+                    sampleList
+                }
+            }
 
-            Text(sampleSummary)
-                .font(MuesliTheme.callout())
-                .foregroundStyle(MuesliTheme.textSecondary)
-
-            sampleList
-
-            Button("Forget this voice") { confirmForget = true }
-                .buttonStyle(.muesli(.destructive))
+            PeopleCard {
+                SettingsRow(
+                    label: "Stored voice",
+                    description: "Every voice sample of this person, with the automatic names and rejections that came with them. Names you confirmed and transcripts stay when you forget it.",
+                    controlWidth: nil
+                ) {
+                    Button { confirmForget = true } label: { PeopleActionLabel("Forget this voice") }
+                        .buttonStyle(.muesli(.destructive))
+                }
+            }
         }
         .onDisappear { player.stop() }
         .confirmationDialog(
@@ -90,11 +120,12 @@ struct PersonVoiceDetailView: View {
     }
 
     // A failed read leaves the message to the parent page, and an unfinished read keeps the
-    // spinner, so neither state claims the person has no samples.
+    // spinner, so neither state claims the person has no samples. Every state sits in the same card,
+    // so the page keeps its shape while the read lands.
     @ViewBuilder
     private var sampleList: some View {
         if !model.samples.isEmpty {
-            VStack(alignment: .leading, spacing: 0) {
+            PeopleCard {
                 ForEach(model.samples) { sample in
                     // Rules separate rows only, so no rule closes the card.
                     if sample.id != model.samples.first?.id {
@@ -103,22 +134,21 @@ struct PersonVoiceDetailView: View {
                     sampleRow(sample)
                 }
             }
-            .padding(MuesliTheme.spacing16)
-            .background(MuesliTheme.backgroundRaised)
-            .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
-            .overlay {
-                RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
-                    .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
-            }
         } else if model.samplesFailed {
             EmptyView()
         } else if model.hasLoadedSamples {
-            Text("No voice samples are stored for this person.")
-                .font(MuesliTheme.callout())
-                .foregroundStyle(MuesliTheme.textSecondary)
+            PeopleCard {
+                Text("No voice samples are stored for this person.")
+                    .font(MuesliTheme.callout())
+                    .foregroundStyle(MuesliTheme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         } else {
-            ProgressView()
-                .controlSize(.small)
+            PeopleCard {
+                ProgressView()
+                    .controlSize(MuesliTheme.controlSize(.small))
+                    .accessibilityLabel("Loading voice samples")
+            }
         }
     }
 
@@ -158,8 +188,8 @@ struct PersonVoiceDetailView: View {
             }
         } label: {
             Image(systemName: isPlaying ? "stop.fill" : "play.fill")
-                .font(.system(size: 12, weight: .semibold))
-                .frame(width: 28, height: 28)
+                .font(.system(size: rem(12), weight: .semibold))
+                .frame(width: rem(28), height: rem(28))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.muesli(.quiet))
@@ -172,8 +202,8 @@ struct PersonVoiceDetailView: View {
             sampleToDelete = sample
         } label: {
             Image(systemName: "trash")
-                .font(.system(size: 12, weight: .semibold))
-                .frame(width: 28, height: 28)
+                .font(.system(size: rem(12), weight: .semibold))
+                .frame(width: rem(28), height: rem(28))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.muesli(.quiet))
@@ -230,7 +260,7 @@ struct ForgetAllVoicesButton: View {
     }
 
     var body: some View {
-        Button("Forget all voices") { confirm = true }
+        Button { confirm = true } label: { PeopleActionLabel("Forget all voices") }
             .buttonStyle(.muesli(.destructive))
             .disabled(Self.isDisabled(
                 loadFailed: model.loadFailed,

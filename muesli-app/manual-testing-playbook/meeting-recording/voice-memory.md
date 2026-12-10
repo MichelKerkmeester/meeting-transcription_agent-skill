@@ -52,7 +52,7 @@ Preconditions:
 - Step 3: the lines carry numbered labels, and `Speaker 1` and `Speaker 2` sit above them.
 - Step 4: a popover headed **Who is Speaker 1?** opens with a **Search people** field, and the label then reads `Captain Teasel`.
 - Step 5: a popover headed **Who is Speaker 2?** opens in the same way and the label then reads `Doctor Bramble`.
-- Step 6: **Voices** lists `Captain Teasel` and `Doctor Bramble`, each with a line that holds "1 voice sample", the words **last heard** and a date. The page shows no **Unnamed voices** section.
+- Step 6: **Voices** lists `Captain Teasel` and `Doctor Bramble`, each with a line under the name that holds the words **Last heard** and a date, and "1 voice sample" at the right edge of the row. The page shows no **Unnamed voices** section.
 - Step 7: the heading reads `Captain Teasel`, the page reads "1 voice sample" and one row shows the meeting title above `Speaker 1`, the seconds of speech and the date.
 - Step 8: the **Remember voices** switch turns off and **Voices** keeps its two rows.
 - Step 9: the second meeting opens and its **Transcript** again carries `Speaker 1` and `Speaker 2`.

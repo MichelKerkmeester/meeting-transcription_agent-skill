@@ -38,6 +38,40 @@ Keep native keyboard navigation, focus, IME, selection and undo intact. Honor
 Reduce Motion. Font and palette changes must not rebuild view identity or
 introduce background work.
 
+### Zoom and rem tokens
+
+The main window zooms like a browser through **View**, **Zoom In** (Command =
+or Command Shift =), **Zoom Out** (Command -) and **Actual Size** (Command 0),
+in the steps 67, 75, 80, 90, 100, 110, 125, 150, 175 and 200 percent. The
+level is local presentation, kept in UserDefaults under `dashboard.zoom.v1`.
+
+Every size in the tables above is a rem token: a base value in points at 100
+percent, multiplied by the zoom factor. `MuesliMetrics` holds the type,
+spacing, corner and reading-width tokens once, and `MuesliTheme` reads them
+through `MuesliMetrics.live`. At 100 percent the factor is exactly 1, so every
+token keeps its listed value bit for bit.
+
+- Use the theme tokens and `MuesliTheme.font(size:)`; they already scale.
+  Wrap any other point literal of a main window view in `rem(_:)`, and never
+  wrap a token or a theme font size a second time.
+- Do not scale hairlines (0.5 and 1 point), opacities, durations, counts or
+  weights. `rem` is for lengths only.
+- Use `MuesliTheme.textStyle(_:)` for a system text style and
+  `MuesliTheme.controlSize(_:)` for a native control, which steps through the
+  control sizes instead of scaling.
+- Compare a layout breakpoint in unzoomed points: scale the threshold with
+  `rem`, as a CSS media query in rem would.
+- The menu bar menu, the notch, the floating indicators, the floating
+  transcript panel and the permission guides stay at 100 percent. Their hosts
+  set `muesliZoomExempt`, and shared controls inside them read
+  `MuesliMetrics.fixed`. The Insights share card always renders with
+  `MuesliTheme.fixed`, so its exported image does not change with the zoom.
+- A zoom change must not rebuild a view: drafts, scroll offsets, open sheets,
+  focus, IME composition and undo survive it.
+- The main window minimum is 520 by 600 points at 100 percent and grows with
+  the zoom up to 90 percent of the visible screen. Check new layouts at 200
+  percent with the window at its minimum.
+
 ### Settings and copy
 
 Use `SettingsSectionHeading`, `SettingsRow` and `SettingsNote`. Standard
@@ -276,6 +310,7 @@ The native implementation owns behavior and token values. Browser specimens illu
 | Pattern | Native source under `native/muesli-native/sources/muesli-native-app/` |
 | --- | --- |
 | Adaptive colors, typography, spacing, reading width | `muesli-theme.swift` |
+| Main window zoom steps, rem scale, exempt surfaces, zoomed window minimum | `muesli-zoom.swift`, `muesli-theme.swift` |
 | Accent-derived foreground roles and contrast math | `muesli-accent-palette.swift` |
 | Shared button feedback, resting depth, motion policy, gesture-row activation | `muesli-control-styles.swift` |
 | Sidebar width, compact layout, global tint | `dashboard-root-view.swift`, `sidebar-view.swift` |

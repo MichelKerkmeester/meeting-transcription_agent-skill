@@ -21,3 +21,4 @@ local-build-settings	-	feature
 agent-terminal	-	feature
 cli-speaker-assignment	-	feature
 cli-dictionary	-	feature
+main-window-zoom	-	feature

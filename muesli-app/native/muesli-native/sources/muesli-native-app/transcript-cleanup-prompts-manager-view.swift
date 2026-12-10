@@ -64,7 +64,7 @@ struct TranscriptCleanupPromptsManagerView: View {
             }
         }
         .padding(MuesliTheme.spacing24)
-        .frame(minWidth: 760, minHeight: 560)
+        .frame(minWidth: sheetMinimum.width, minHeight: sheetMinimum.height)
         .background(MuesliTheme.backgroundBase)
         .alert(
             "Delete \"\(promptToDelete?.name ?? "")\"?",
@@ -89,9 +89,17 @@ struct TranscriptCleanupPromptsManagerView: View {
         }
     }
 
+    /// The sheet's minimum grows with the zoom as a window's does, but stays inside the screen,
+    /// so a laptop at 200% still shows the whole sheet. The base is in unzoomed points.
+    private var sheetMinimum: CGSize {
+        MuesliZoomWindowSizing.contentSize(base: CGSize(width: 760, height: 560),
+                                           factor: MuesliTheme.zoom.factor,
+                                           visible: NSScreen.main?.visibleFrame.size)
+    }
+
     private var header: some View {
         HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: rem(4)) {
                 Text("Manage Cleanup Presets")
                     .font(MuesliTheme.title2())
                     .foregroundStyle(MuesliTheme.textPrimary)
@@ -134,14 +142,14 @@ struct TranscriptCleanupPromptsManagerView: View {
     private var emptyState: some View {
         HStack(spacing: MuesliTheme.spacing8) {
             Image(systemName: "text.badge.plus")
-                .font(.system(size: 11))
+                .font(.system(size: rem(11)))
                 .foregroundStyle(MuesliTheme.textTertiary)
             Text("No custom cleanup presets yet.")
                 .font(MuesliTheme.callout())
                 .foregroundStyle(MuesliTheme.textTertiary)
         }
         .padding(.horizontal, MuesliTheme.spacing12)
-        .padding(.vertical, 10)
+        .padding(.vertical, rem(10))
         .background(MuesliTheme.backgroundRaised)
         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
         .overlay(
@@ -199,10 +207,10 @@ struct TranscriptCleanupPromptsManagerView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
             HStack(alignment: .top, spacing: MuesliTheme.spacing12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: rem(4)) {
+                    HStack(spacing: rem(6)) {
                         Image(systemName: systemImage)
-                            .font(.system(size: 10))
+                            .font(.system(size: rem(10)))
                             .foregroundStyle(MuesliTheme.accentText)
                         Text(name)
                             .font(MuesliTheme.captionMedium())
@@ -211,8 +219,8 @@ struct TranscriptCleanupPromptsManagerView: View {
                             Text("Active")
                                 .font(MuesliTheme.font(size: 10, weight: .semibold))
                                 .foregroundStyle(MuesliTheme.accentText)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
+                                .padding(.horizontal, rem(6))
+                                .padding(.vertical, rem(2))
                                 .background(MuesliTheme.accentSubtle)
                                 .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
                         }
@@ -243,14 +251,14 @@ struct TranscriptCleanupPromptsManagerView: View {
                 .font(MuesliTheme.captionMedium())
                 .foregroundStyle(MuesliTheme.textPrimary)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: rem(6)) {
                 Text("Name")
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textSecondary)
                 TextField("Context-aware cleanup", text: $draftPromptName)
                     .textFieldStyle(.roundedBorder)
                     .overlay {
-                        RoundedRectangle(cornerRadius: 6)
+                        RoundedRectangle(cornerRadius: rem(6))
                             .strokeBorder(
                                 nameValidationMessage == nil ? .clear : MuesliTheme.recording.opacity(0.75),
                                 lineWidth: 1
@@ -268,15 +276,15 @@ struct TranscriptCleanupPromptsManagerView: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: rem(6)) {
                 Text("Prompt")
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textSecondary)
                 TextEditor(text: $draftPrompt)
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(.system(size: rem(12), design: .monospaced))
                     .foregroundStyle(MuesliTheme.textPrimary)
                     .scrollContentBackground(.hidden)
-                    .frame(minHeight: 180)
+                    .frame(minHeight: rem(180))
                     .padding(MuesliTheme.spacing8)
                     .background(MuesliTheme.backgroundBase)
                     .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
@@ -425,16 +433,16 @@ struct TranscriptCleanupPromptsManagerView: View {
     ) -> some View {
         let isDestructive = role == .destructive
         return Button(role: role, action: action) {
-            HStack(spacing: 6) {
+            HStack(spacing: rem(6)) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: rem(11), weight: .semibold))
                 }
                 Text(title)
                     .font(MuesliTheme.font(size: 12, weight: .semibold))
             }
             .padding(.horizontal, MuesliTheme.spacing12)
-            .frame(height: 28)
+            .frame(height: rem(28))
         }
         .buttonStyle(.muesli(isDestructive ? .destructiveTinted : .secondary))
     }

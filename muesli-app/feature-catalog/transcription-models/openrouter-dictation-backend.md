@@ -39,8 +39,8 @@ A response must carry text, and an empty transcript raises `emptyTranscript` on 
 | `native/muesli-native/sources/muesli-native-app/hosted-dictation-session.swift` | Shared | line 45: OpenRouterHostedDictationSession transcribes the finished WAV and reports `openrouter-stt` |
 | `native/muesli-native/sources/muesli-native-app/dictation-provider.swift` | Shared | line 10: DictationProvider declares the provider choice labeled "OpenRouter" |
 | `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 1420: transcriptionPresets keeps the catalog models that produce transcription |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 3868: selectOpenRouterDictationModel saves the trimmed model id |
-| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 1075: openRouterDictationSettingsRows lays out the "Account", "Model" and "Custom model ID" rows |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 3874: selectOpenRouterDictationModel saves the trimmed model id |
+| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 1077: openRouterDictationSettingsRows lays out the "Account", "Model" and "Custom model ID" rows |
 
 ### Validation And Tests
 

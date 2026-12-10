@@ -10,11 +10,11 @@ struct MeetingPreparationBanner: View {
     var body: some View {
         HStack(spacing: MuesliTheme.spacing12) {
             ProgressView()
-                .controlSize(.small)
-                .frame(width: 18, height: 18)
+                .controlSize(MuesliTheme.controlSize(.small))
+                .frame(width: rem(18), height: rem(18))
                 .accessibilityLabel("Preparing transcription")
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: rem(2)) {
                 Text("Preparing transcription")
                     .font(MuesliTheme.font(size: 13, weight: .semibold))
                     .foregroundStyle(MuesliTheme.textPrimary)
@@ -30,8 +30,8 @@ struct MeetingPreparationBanner: View {
                 Label("Cancel", systemImage: "xmark.circle")
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textSecondary)
-                    .padding(.horizontal, 8)
-                    .frame(minHeight: 28)
+                    .padding(.horizontal, rem(8))
+                    .frame(minHeight: rem(28))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.muesli(.quiet))

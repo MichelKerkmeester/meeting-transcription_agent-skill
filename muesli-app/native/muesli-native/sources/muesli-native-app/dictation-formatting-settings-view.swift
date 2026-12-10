@@ -27,29 +27,29 @@ struct DictationFormattingSettingsView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: rem(16)) {
             Text("Set a writing style for each app.")
                 .font(MuesliTheme.callout())
                 .foregroundStyle(MuesliTheme.textSecondary)
 
             ForEach(visibleRules) { rule in
                 DisclosureGroup(isExpanded: expansion(for: rule.bundleID)) {
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: rem(12)) {
                         control("Template", id: "dictation_format_preset_" + rule.bundleID)
                         Text(templateDescription(rule.formatting))
                             .font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.textSecondary)
-                        VStack(alignment: .leading, spacing: 6) {
+                        VStack(alignment: .leading, spacing: rem(6)) {
                             Text("Preview").font(MuesliTheme.metadata()).foregroundStyle(MuesliTheme.textSecondary)
                             Text(rule.formatting.apply(to: DictationFormattingTemplate.previewText))
                                 .font(MuesliTheme.callout())
                                 .textSelection(.enabled)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
+                        .padding(rem(12))
+                        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: rem(8)))
 
                         DisclosureGroup("Customize style") {
-                            VStack(alignment: .leading, spacing: 12) {
+                            VStack(alignment: .leading, spacing: rem(12)) {
                                 control("Capitalization", id: "dictation_format_case_" + rule.bundleID,
                                     description: "Lowercase includes names, acronyms and links.")
                                 control("Final period", id: "dictation_format_period_" + rule.bundleID,
@@ -57,17 +57,17 @@ struct DictationFormattingSettingsView: View {
                                 Button("Save as Template…") { templateToSave = rule }
                                     .disabled(rule.formatting == .unchanged)
                             }
-                            .padding(.top, 12)
+                            .padding(.top, rem(12))
                         }
 
                         Button("Remove App", role: .destructive) {
                             controller.removeDictationFormattingApp(bundleID: rule.bundleID)
                         }.accessibilityLabel("Remove formatting for " + rule.appName)
                     }
-                    .padding(.top, 12)
+                    .padding(.top, rem(12))
                 } label: {
-                    HStack(spacing: 10) {
-                        TargetApplicationIconView(appName: rule.appName, bundleIdentifier: rule.bundleID, size: 28)
+                    HStack(spacing: rem(10)) {
+                        TargetApplicationIconView(appName: rule.appName, bundleIdentifier: rule.bundleID, size: rem(28))
                             .accessibilityHidden(true)
                         Text(rule.appName).font(MuesliTheme.body())
                         Spacer()
@@ -81,7 +81,7 @@ struct DictationFormattingSettingsView: View {
             }
 
             if !suggestions.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: rem(4)) {
                     Text("Most-used apps")
                         .font(MuesliTheme.callout())
                         .foregroundStyle(MuesliTheme.textSecondary)
@@ -90,9 +90,9 @@ struct DictationFormattingSettingsView: View {
                 }
                 ForEach(suggestions) { suggestion in
                     HStack(alignment: .top) {
-                        TargetApplicationIconView(appName: suggestion.appName, bundleIdentifier: suggestion.bundleID, size: 28)
+                        TargetApplicationIconView(appName: suggestion.appName, bundleIdentifier: suggestion.bundleID, size: rem(28))
                             .accessibilityHidden(true)
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: rem(4)) {
                             Text(suggestion.appName).font(MuesliTheme.body())
                             Text("\(suggestion.sessions) dictations" + (suggestion.suggestsLowercaseChat
                                 ? " · Try lowercase chat" : ""))
@@ -109,9 +109,9 @@ struct DictationFormattingSettingsView: View {
                             NewFeatureDiscovery.shared.markUsed(.appFormatting)
                         } label: {
                             Image(systemName: "xmark")
-                                .font(.system(size: 11, weight: .medium))
+                                .font(.system(size: rem(11), weight: .medium))
                                 .foregroundStyle(MuesliTheme.textSecondary)
-                                .frame(width: 24, height: 24)
+                                .frame(width: rem(24), height: rem(24))
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -131,12 +131,12 @@ struct DictationFormattingSettingsView: View {
 
             if !appState.config.dictationFormattingTemplates.isEmpty {
                 DisclosureGroup("My templates (\(appState.config.dictationFormattingTemplates.count))") {
-                    VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: rem(12)) {
                         Text("Removing a template keeps the formatting already applied to apps.")
                             .font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.textSecondary)
                         ForEach(appState.config.dictationFormattingTemplates) { template in
                             HStack {
-                                VStack(alignment: .leading, spacing: 4) {
+                                VStack(alignment: .leading, spacing: rem(4)) {
                                     Text(template.name).font(MuesliTheme.font(.body).weight(.medium))
                                     Text(template.formatting.apply(to: DictationFormattingTemplate.previewText))
                                         .font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.textSecondary)
@@ -148,7 +148,7 @@ struct DictationFormattingSettingsView: View {
                             }
                         }
                     }
-                    .padding(.top, 12)
+                    .padding(.top, rem(12))
                 }
             }
 
@@ -220,7 +220,7 @@ private struct DictationFormattingTemplateSheet: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: rem(16)) {
             Text("Save a writing template").font(MuesliTheme.font(.title2).bold())
             Text("Reuse this style in other apps. Each app keeps its own copy of the formatting.")
                 .font(MuesliTheme.font(.callout)).foregroundStyle(MuesliTheme.textSecondary)
@@ -230,8 +230,8 @@ private struct DictationFormattingTemplateSheet: View {
             Text(rule.formatting.apply(to: DictationFormattingTemplate.previewText))
                 .font(MuesliTheme.font(.callout))
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-                .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 8))
+                .padding(rem(12))
+                .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: rem(8)))
             if let errorMessage {
                 SettingsNote(errorMessage, tone: .error)
             }
@@ -248,8 +248,8 @@ private struct DictationFormattingTemplateSheet: View {
                 .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
-        .padding(24)
-        .frame(width: 440)
+        .padding(rem(24))
+        .frame(width: rem(440))
     }
 }
 
@@ -264,7 +264,7 @@ struct DictationFormattingSetupCard: View {
         if !appState.config.dictationFormattingSetupDismissed,
            appState.config.dictationAppFormattingRules.isEmpty,
            appState.config.resolvedOnboardingUseCase.includesDictation {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: rem(8)) {
                 Text("Your words, formatted for each app").font(MuesliTheme.font(.headline))
                 Text("Prefer lowercase messages or fewer final periods? Set up formatting for your most-used apps.")
                     .font(MuesliTheme.font(.callout)).foregroundStyle(MuesliTheme.textSecondary)
@@ -275,8 +275,8 @@ struct DictationFormattingSetupCard: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .background(Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 12))
+            .padding(rem(16))
+            .background(Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: rem(12)))
             .padding(.horizontal, MuesliTheme.pageInset)
             .padding(.bottom, MuesliTheme.spacing12)
         }

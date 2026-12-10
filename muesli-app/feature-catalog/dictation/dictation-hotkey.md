@@ -36,7 +36,7 @@ The controller starts the monitor with the saved `dictationHotkey` through `star
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/hotkey-monitor.swift` | Handler | line 108: HotkeyMonitor installs the event monitors and runs the hold and toggle gestures |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 10898: startDictationHotkeyMonitorIfNeeded applies the saved shortcut and starts the monitor when the gate allows it |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 10904: startDictationHotkeyMonitorIfNeeded applies the saved shortcut and starts the monitor when the gate allows it |
 | `native/muesli-native/sources/muesli-native-app/shortcuts-view.swift` | Handler | Provides the "Dictation" section with the shortcut badge, the "Change…" button and the "Activation delay" field |
 | `native/muesli-native/sources/muesli-native-app/push-to-talk-enablement-policy.swift` | Shared | Decides whether the dictation monitor may start |
 | `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | Stores `dictationHotkey` and `hotkeyTriggerThresholdMS`, and declares the default shortcut as the Right Option key |

@@ -38,18 +38,15 @@ struct RecordOriginPicker: View {
     @Binding var selection: RecordOriginFilter
 
     var body: some View {
-        Picker("Record source", selection: $selection) {
-            ForEach(RecordOriginFilter.allCases, id: \.self) { origin in
-                Text(origin.label).tag(origin)
-            }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        // The segmented control's intrinsic width is wider than a hardcoded frame, and the extra
-        // width bleeds out of it — which pushed the filter row past the page's leading padding.
-        .fixedSize()
+        // Tinted, not primary: this filter sits under a page's own primary action. The labels
+        // already name the devices, so the segments carry no icons.
+        MuesliSegmentedSwitch(
+            selection: $selection,
+            accessibilityLabel: "Record source",
+            selectedKind: .tinted,
+            title: \.label
+        )
         .help("Filter by the device where the recording was created")
-        .accessibilityLabel("Record source")
     }
 }
 
@@ -59,12 +56,12 @@ struct SyncOriginBadge: View {
 
     var body: some View {
         Text(label)
-            .font(.system(size: 10, weight: .bold, design: .monospaced))
+            .font(.system(size: rem(10), weight: .bold, design: .monospaced))
             .foregroundStyle(MuesliTheme.accentText)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 2)
+            .padding(.horizontal, rem(5))
+            .padding(.vertical, rem(2))
             .background(MuesliTheme.accentSubtle)
-            .clipShape(RoundedRectangle(cornerRadius: 4))
+            .clipShape(RoundedRectangle(cornerRadius: rem(4)))
             .help(help)
             .accessibilityLabel(help)
     }

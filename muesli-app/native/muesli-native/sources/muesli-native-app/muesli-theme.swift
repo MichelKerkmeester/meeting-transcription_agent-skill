@@ -10,9 +10,143 @@ final class MuesliThemeAppearance {
     var ultraDark = false
 }
 
+/// The size scale of one surface. `live` follows the main window zoom; `fixed` is the unzoomed
+/// scale for the menu bar, notch, floating indicators and exported images.
+struct MuesliMetrics: Equatable {
+    let factor: CGFloat
+
+    static let fixed = MuesliMetrics(factor: 1)
+    static var live: MuesliMetrics { MuesliMetrics(factor: MuesliTheme.zoom.factor) }
+
+    /// Scales a length. Not for hairlines (0.5 and 1 point), opacities, durations, counts,
+    /// weights or any other number that is not a length.
+    func rem(_ points: CGFloat) -> CGFloat { points * factor }
+    func rem(_ size: CGSize) -> CGSize { CGSize(width: rem(size.width), height: rem(size.height)) }
+
+    // Typography
+    func font(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        MuesliTheme.unscaledFont(size: size * factor, weight: weight, design: design)
+    }
+    func title1() -> Font { font(size: 26, weight: .bold) }
+    func title2() -> Font { font(size: 20, weight: .semibold) }
+    func title3() -> Font { font(size: 18, weight: .semibold) }
+    func headline() -> Font { font(size: 15, weight: .semibold) }
+    func reading() -> Font { font(size: 15) }
+    func body() -> Font { font(size: 14) }
+    func callout() -> Font { font(size: 13) }
+    func caption() -> Font { font(size: 12) }
+    func captionMedium() -> Font { font(size: 12, weight: .medium) }
+    func sectionHeading() -> Font { font(size: 12, weight: .semibold) }
+    func metadata() -> Font { font(size: 11, weight: .medium) }
+
+    /// System text styles. At actual size this returns the very style value the call site used,
+    /// so a `.caption` stays a `.caption`. Other sizes use the style's own AppKit font, resized.
+    func textStyle(_ style: Font.TextStyle) -> Font {
+        guard factor != 1 else { return Self.styleFont(style) }
+        let base = NSFont.preferredFont(forTextStyle: style.appKitStyle)
+        return Font(base.withSize(base.pointSize * factor) as CTFont)
+    }
+
+    /// Native controls cannot scale continuously, so they step through the control sizes.
+    func controlSize(_ base: ControlSize) -> ControlSize {
+        guard factor != 1 else { return base }
+        let ladder: [ControlSize] = [.mini, .small, .regular, .large, .extraLarge]
+        let shift = factor >= 1.75 ? 2 : factor >= 1.25 ? 1 : factor <= 0.75 ? -1 : 0
+        let index = ladder.firstIndex(of: base) ?? 2
+        return ladder[min(max(index + shift, 0), ladder.count - 1)]
+    }
+
+    /// An SF Symbol for the label of a menu that AppKit draws (`.menuStyle(.borderlessButton)`).
+    /// AppKit ignores a SwiftUI font on that image and draws it at its control's system font
+    /// size, which stops growing at the regular control size. At actual size this is the plain
+    /// symbol, so AppKit draws it as before; at other sizes the symbol carries its own size.
+    func menuLabelSymbol(_ name: String) -> Image {
+        guard factor != 1,
+              let symbol = NSImage(systemSymbolName: name, accessibilityDescription: nil),
+              let sized = symbol.withSymbolConfiguration(
+                  NSImage.SymbolConfiguration(pointSize: NSFont.systemFontSize * factor, weight: .regular))
+        else { return Image(systemName: name) }
+        return Image(nsImage: sized)
+    }
+
+    // Layout
+    var pageTop: CGFloat { rem(8) }
+    var pageInset: CGFloat { rem(32) }
+    var readingWidth: CGFloat { rem(720) }
+    var spacing4: CGFloat { rem(4) }
+    var spacing8: CGFloat { rem(8) }
+    var spacing12: CGFloat { rem(12) }
+    var spacing16: CGFloat { rem(16) }
+    var spacing20: CGFloat { rem(20) }
+    var spacing24: CGFloat { rem(24) }
+    var spacing32: CGFloat { rem(32) }
+    var cornerSmall: CGFloat { rem(6) }
+    var cornerMedium: CGFloat { rem(10) }
+    var cornerLarge: CGFloat { rem(14) }
+    var cornerXL: CGFloat { rem(20) }
+
+    private static func styleFont(_ style: Font.TextStyle) -> Font {
+        switch style {
+        case .largeTitle: return .largeTitle
+        case .title: return .title
+        case .title2: return .title2
+        case .title3: return .title3
+        case .headline: return .headline
+        case .subheadline: return .subheadline
+        case .callout: return .callout
+        case .footnote: return .footnote
+        case .caption: return .caption
+        case .caption2: return .caption2
+        default: return .body
+        }
+    }
+}
+
+private extension Font.TextStyle {
+    var appKitStyle: NSFont.TextStyle {
+        switch self {
+        case .largeTitle: return .largeTitle
+        case .title: return .title1
+        case .title2: return .title2
+        case .title3: return .title3
+        case .headline: return .headline
+        case .subheadline: return .subheadline
+        case .callout: return .callout
+        case .footnote: return .footnote
+        case .caption: return .caption1
+        case .caption2: return .caption2
+        default: return .body
+        }
+    }
+}
+
+/// Scales a point literal by the main window zoom. Not for hairlines (0.5 and 1 point),
+/// opacities, durations, counts, weights or any other number that is not a length. Never wrap a
+/// theme token or a `MuesliTheme.font(size:)` size: those already scale.
+func rem(_ points: CGFloat) -> CGFloat { points * MuesliTheme.zoom.factor }
+
+private struct MuesliZoomExemptKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// True under the notch, floating panels and other surfaces that stay at actual size. Types
+    /// shared with zoomed pages read it and use `MuesliMetrics.fixed` instead of the live scale.
+    var muesliZoomExempt: Bool {
+        get { self[MuesliZoomExemptKey.self] }
+        set { self[MuesliZoomExemptKey.self] = newValue }
+    }
+}
+
 enum MuesliTheme {
     // Observable palette selection refreshes views without replacing their identity or focus.
     static let appearance = MuesliThemeAppearance()
+    /// Observable like `appearance`: a zoom change re-runs only the bodies that read a size, and
+    /// keeps view identity, focus, drafts, sheets and scroll offsets.
+    static let zoom = MuesliZoom()
+    static var metrics: MuesliMetrics { .live }
+    /// The unzoomed scale, for surfaces that must stay at actual size.
+    static let fixed = MuesliMetrics.fixed
     // MARK: - 1. COLORS — BACKGROUNDS (LAYERED)
 
     static let backgroundDeepDarkHex = 0x0B0C0E
@@ -154,12 +288,26 @@ enum MuesliTheme {
 
     // MARK: - 6. TYPOGRAPHY — NUNITO SANS, MATCHING MUESLI.WORKS
 
-    /// Text only. SF Symbols retain system fonts; code retains its monospaced design.
+    /// Text only, scaled by the main window zoom. SF Symbols retain system fonts; code retains
+    /// its monospaced design.
     static func font(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
+        metrics.font(size: size, weight: weight, design: design)
+    }
+
+    /// The only place that builds a theme font. `size` is already final: never pass a size here
+    /// that should follow the zoom.
+    static func unscaledFont(size: CGFloat, weight: Font.Weight, design: Font.Design) -> Font {
         if design == .monospaced { return .system(size: size, weight: weight, design: .monospaced) }
         AppFonts.registerForRenderingIfNeeded()
         return .custom(AppFonts.postScriptName(weight: nsWeight(weight)), size: size)
     }
+
+    /// A system text style that follows the zoom. Keep chained modifiers such as `.weight`.
+    static func textStyle(_ style: Font.TextStyle) -> Font { metrics.textStyle(style) }
+    /// A native control size that steps with the zoom.
+    static func controlSize(_ base: ControlSize) -> ControlSize { metrics.controlSize(base) }
+    /// An SF Symbol for an AppKit-drawn menu label that follows the zoom.
+    static func menuLabelSymbol(_ name: String) -> Image { metrics.menuLabelSymbol(name) }
 
     static func font(_ style: Font.TextStyle) -> Font {
         switch style {
@@ -189,44 +337,46 @@ enum MuesliTheme {
         }
     }
 
-    static func title1() -> Font { font(size: 26, weight: .bold) }
-    static func title2() -> Font { font(size: 20, weight: .semibold) }
-    static func title3() -> Font { font(size: 18, weight: .semibold) }
-    static func headline() -> Font { font(size: 15, weight: .semibold) }
+    // Type, spacing and corner tokens are computed so they follow the observable zoom; the
+    // sizes themselves live once, in `MuesliMetrics`.
+    static func title1() -> Font { metrics.title1() }
+    static func title2() -> Font { metrics.title2() }
+    static func title3() -> Font { metrics.title3() }
+    static func headline() -> Font { metrics.headline() }
     /// Comfortable long-form text, separate from compact control labels.
-    static func reading() -> Font { font(size: 15) }
-    static let readingWidth: CGFloat = 720
-    static let pageInset: CGFloat = 32
+    static func reading() -> Font { metrics.reading() }
+    static var readingWidth: CGFloat { metrics.readingWidth }
+    static var pageInset: CGFloat { metrics.pageInset }
 
-    static func body() -> Font { font(size: 14) }
-    static func callout() -> Font { font(size: 13) }
-    static func caption() -> Font { font(size: 12) }
-    static func captionMedium() -> Font { font(size: 12, weight: .medium) }
+    static func body() -> Font { metrics.body() }
+    static func callout() -> Font { metrics.callout() }
+    static func caption() -> Font { metrics.caption() }
+    static func captionMedium() -> Font { metrics.captionMedium() }
     /// Settings and Models group headings, above their cards.
-    static func sectionHeading() -> Font { font(size: 12, weight: .semibold) }
+    static func sectionHeading() -> Font { metrics.sectionHeading() }
     /// Badges, keyboard hints and secondary metadata. Not for instructions, warnings or errors.
-    static func metadata() -> Font { font(size: 11, weight: .medium) }
+    static func metadata() -> Font { metrics.metadata() }
 
     // MARK: - 7. SPACING (4PT GRID)
 
     /// Top padding for page content and for the sidebar header, so a page's heading lines up
     /// with the app name in the sidebar.
-    static let pageTop: CGFloat = 8
+    static var pageTop: CGFloat { metrics.pageTop }
 
-    static let spacing4: CGFloat = 4
-    static let spacing8: CGFloat = 8
-    static let spacing12: CGFloat = 12
-    static let spacing16: CGFloat = 16
-    static let spacing20: CGFloat = 20
-    static let spacing24: CGFloat = 24
-    static let spacing32: CGFloat = 32
+    static var spacing4: CGFloat { metrics.spacing4 }
+    static var spacing8: CGFloat { metrics.spacing8 }
+    static var spacing12: CGFloat { metrics.spacing12 }
+    static var spacing16: CGFloat { metrics.spacing16 }
+    static var spacing20: CGFloat { metrics.spacing20 }
+    static var spacing24: CGFloat { metrics.spacing24 }
+    static var spacing32: CGFloat { metrics.spacing32 }
 
     // MARK: - 8. CORNER RADII
 
-    static let cornerSmall: CGFloat = 6
-    static let cornerMedium: CGFloat = 10
-    static let cornerLarge: CGFloat = 14
-    static let cornerXL: CGFloat = 20
+    static var cornerSmall: CGFloat { metrics.cornerSmall }
+    static var cornerMedium: CGFloat { metrics.cornerMedium }
+    static var cornerLarge: CGFloat { metrics.cornerLarge }
+    static var cornerXL: CGFloat { metrics.cornerXL }
 }
 
 // MARK: - 9. COLOR HELPERS

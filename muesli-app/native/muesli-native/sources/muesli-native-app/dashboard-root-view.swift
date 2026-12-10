@@ -9,12 +9,23 @@ import MuesliCore
 enum DashboardWindowLayout {
     /// Narrow enough to sit beside a call window while preserving a useful
     /// notes editor when the sidebar is collapsed or hidden.
+    ///
+    /// Unzoomed: the SwiftUI root and the tests use these as they are, and the AppKit window
+    /// minimum scales them through `minimumContentSize(factor:visible:)`.
     static let minimumContentWidth: CGFloat = 520
     static let minimumContentHeight: CGFloat = 600
     static let compactQuickNotesThreshold: CGFloat = 600
+    static var baseContentSize: CGSize { CGSize(width: minimumContentWidth, height: minimumContentHeight) }
 
+    /// The zoomed minimum, clamped to the screen. Never below the base, so it is the base at
+    /// actual size and at every smaller step, on any screen.
+    static func minimumContentSize(factor: CGFloat, visible: CGSize?) -> CGSize {
+        MuesliZoomWindowSizing.contentSize(base: baseContentSize, factor: factor, visible: visible)
+    }
+
+    /// The breakpoint scales like a CSS media query in rem, so it compares in unzoomed points.
     static func usesCompactQuickNotes(width: CGFloat, hasOpenMeeting: Bool) -> Bool {
-        hasOpenMeeting && width < compactQuickNotesThreshold
+        hasOpenMeeting && width < rem(compactQuickNotesThreshold)
     }
 }
 
@@ -100,7 +111,7 @@ struct DashboardRootView: View {
 
             DashboardContentLayout(usesCompactQuickNotes: usesCompactQuickNotes) {
                 sidebarView
-                .frame(width: sidebarPresentation.isCollapsed ? 68 : 240)
+                .frame(width: sidebarPresentation.isCollapsed ? rem(68) : rem(240))
             } detail: {
                 VStack(spacing: 0) {
                     detailContent.frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -232,6 +243,8 @@ struct DashboardRootView: View {
             )
         }
         .font(MuesliTheme.body())
+        // At actual size this is `.regular`, the environment default, so nothing changes there.
+        .controlSize(MuesliTheme.controlSize(.regular))
     }
 
     private var showsPersistentChat: Bool {

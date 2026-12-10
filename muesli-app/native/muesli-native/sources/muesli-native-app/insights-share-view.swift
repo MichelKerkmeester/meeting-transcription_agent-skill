@@ -8,9 +8,21 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 // MARK: - 2. INSIGHTS SHARE SHEET
+/// Adds the width bound only when there is one, so a sheet at actual size has no extra layout node.
+private struct PreviewWidthCap: ViewModifier {
+    let maxWidth: CGFloat?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let maxWidth { content.frame(maxWidth: maxWidth) } else { content }
+    }
+}
+
 struct InsightsShareSheet: View {
     let snapshot: InsightsSnapshot
     let rangeLabel: String
+    /// The screen area the sheet must fit, read when the parent builds the sheet.
+    var visible: CGSize? = NSScreen.main?.visibleFrame.size
 
     @Environment(\.dismiss) private var dismiss
     @State private var image: NSImage?
@@ -18,12 +30,12 @@ struct InsightsShareSheet: View {
     @State private var saveErrorMessage: String?
 
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: rem(20)) {
             HStack {
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: rem(3)) {
                     Text("Share your activity")
                         .font(MuesliTheme.font(size: 20, weight: .semibold))
-                        .tracking(-0.4)
+                        .tracking(rem(-0.4))
                     Text("A private snapshot with no transcripts or account details")
                         .font(MuesliTheme.font(size: 12))
                         .foregroundStyle(.secondary)
@@ -38,23 +50,25 @@ struct InsightsShareSheet: View {
                     Image(nsImage: image)
                         .resizable()
                         .aspectRatio(1200 / 630, contentMode: .fit)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(0.12)))
-                        .shadow(color: .black.opacity(0.22), radius: 24, y: 12)
+                        .clipShape(RoundedRectangle(cornerRadius: rem(12)))
+                        .overlay(RoundedRectangle(cornerRadius: rem(12)).strokeBorder(.white.opacity(0.12)))
+                        .shadow(color: .black.opacity(0.22), radius: rem(24), y: rem(12))
                 } else {
-                    RoundedRectangle(cornerRadius: 12)
+                    RoundedRectangle(cornerRadius: rem(12))
                         .fill(.quaternary)
                         .aspectRatio(1200 / 630, contentMode: .fit)
-                        .overlay { ProgressView().controlSize(.small) }
+                        .overlay { ProgressView().controlSize(MuesliTheme.controlSize(.small)) }
                 }
             }
+            // A zoomed preview is bounded so the buttons below it stay on a laptop screen.
+            .modifier(PreviewWidthCap(maxWidth: Self.previewMaxWidth(factor: MuesliTheme.zoom.factor, visible: visible)))
             .accessibilityLabel("Preview of your muesli activity image")
 
             if let saveErrorMessage {
-                HStack(alignment: .top, spacing: 10) {
+                HStack(alignment: .top, spacing: rem(10)) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.red)
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: rem(2)) {
                         Text("The image couldn’t be saved")
                             .font(MuesliTheme.font(size: 12, weight: .semibold))
                         Text(saveErrorMessage)
@@ -67,18 +81,18 @@ struct InsightsShareSheet: View {
                         self.saveErrorMessage = nil
                     } label: {
                         Image(systemName: "xmark")
-                            .frame(width: 28, height: 28)
+                            .frame(width: rem(28), height: rem(28))
                     }
                     .buttonStyle(.muesli(.quiet))
                     .accessibilityLabel("Dismiss save error")
                 }
-                .padding(10)
+                .padding(rem(10))
                 .background(Color.red.opacity(0.08))
-                .clipShape(RoundedRectangle(cornerRadius: 9))
-                .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Color.red.opacity(0.18)))
+                .clipShape(RoundedRectangle(cornerRadius: rem(9)))
+                .overlay(RoundedRectangle(cornerRadius: rem(9)).strokeBorder(Color.red.opacity(0.18)))
             }
 
-            HStack(spacing: 10) {
+            HStack(spacing: rem(10)) {
                 Button {
                     copyImage()
                 } label: {
@@ -110,12 +124,35 @@ struct InsightsShareSheet: View {
             }
             .disabled(image == nil)
         }
-        .padding(24)
-        .frame(minWidth: 760, idealWidth: 880, minHeight: 530)
+        .padding(rem(24))
+        .frame(minWidth: sheetSize(760, 530).width, idealWidth: sheetSize(880, 530).width,
+               minHeight: sheetSize(760, 530).height)
         .background(.regularMaterial)
         .task {
             image = InsightsShareRenderer.render(snapshot: snapshot, rangeLabel: rangeLabel)
         }
+    }
+
+    /// The sheet grows with the zoom as a window does, but stays inside the screen, so a laptop at
+    /// 200% still shows all of it. The base is in unzoomed points and is the size at actual size.
+    /// The share card inside keeps its fixed size at every zoom.
+    private func sheetSize(_ width: CGFloat, _ height: CGFloat) -> CGSize {
+        MuesliZoomWindowSizing.contentSize(base: CGSize(width: width, height: height),
+                                           factor: MuesliTheme.zoom.factor,
+                                           visible: visible)
+    }
+
+    /// The sheet's height follows the preview, which follows the sheet's width, so a clamped
+    /// minimum alone cannot keep a zoomed sheet on the screen. Above actual size the preview is
+    /// bounded to what is left of the screen share after the title row, the buttons, the gaps and
+    /// the padding, which take about 160 points at actual size. Never narrower than the preview of
+    /// an unzoomed sheet, and unbounded (nil) at actual size and below, where the sheet is as before.
+    static func previewMaxWidth(factor: CGFloat, visible: CGSize?) -> CGFloat? {
+        guard factor > 1, let visible else { return nil }
+        let chrome: CGFloat = 160 * factor
+        let room = visible.height * MuesliZoomWindowSizing.screenShare - chrome
+        let unzoomedPreview: CGFloat = 880 - 48
+        return max(room * (1200.0 / 630.0), unzoomedPreview)
     }
 
     private func copyImage() {
@@ -185,6 +222,7 @@ enum InsightsShareFileWriter {
 // MARK: - 5. INSIGHTS SHARE RENDERER
 @MainActor
 enum InsightsShareRenderer {
+    // The exported PNG has one pixel size at every zoom step.
     static let size = CGSize(width: 1200, height: 630)
 
     static func render(snapshot: InsightsSnapshot, rangeLabel: String) -> NSImage? {
@@ -230,6 +268,8 @@ enum InsightsShareRenderer {
 }
 
 // MARK: - 6. INSIGHTS SHARE CARD
+// Rendered into the exported PNG, so its lengths stay fixed points and its fonts read
+// `MuesliTheme.fixed`: the image must not change with the window zoom.
 private struct InsightsShareCard: View {
     let snapshot: InsightsSnapshot
     let rangeLabel: String
@@ -263,7 +303,7 @@ private struct InsightsShareCard: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
                     Text(rangeLabel.uppercased())
-                        .font(MuesliTheme.font(size: 14, weight: .semibold))
+                        .font(MuesliTheme.fixed.font(size: 14, weight: .semibold))
                         .tracking(1.9)
                         .foregroundStyle(pale.opacity(0.82))
                     Spacer()
@@ -278,17 +318,17 @@ private struct InsightsShareCard: View {
                 Spacer(minLength: 34)
 
                 Text(showsNumbers ? snapshot.selected.dictationWords.formatted() : "—")
-                    .font(MuesliTheme.font(size: 108, weight: .bold, design: .rounded))
+                    .font(MuesliTheme.fixed.font(size: 108, weight: .bold, design: .rounded))
                     .tracking(-5)
                     .monospacedDigit()
                     .foregroundStyle(pale)
                 Text("WORDS DICTATED")
-                    .font(MuesliTheme.font(size: 18, weight: .bold))
+                    .font(MuesliTheme.fixed.font(size: 18, weight: .bold))
                     .tracking(2.8)
                     .foregroundStyle(muted)
 
                 Text(showsNumbers ? "\(snapshot.selected.meetingWords.formatted()) words transcribed in meetings" : "— words transcribed in meetings")
-                    .font(MuesliTheme.font(size: 18, weight: .medium))
+                    .font(MuesliTheme.fixed.font(size: 18, weight: .medium))
                     .foregroundStyle(muted)
 
                 Spacer(minLength: 36)
@@ -311,12 +351,12 @@ private struct InsightsShareCard: View {
 
                 HStack {
                     Text("Private by design. Made on this Mac.")
-                        .font(MuesliTheme.font(size: 15, weight: .medium))
+                        .font(MuesliTheme.fixed.font(size: 15, weight: .medium))
                         .foregroundStyle(pale.opacity(0.88))
                         .shadow(color: Color.black.opacity(0.48), radius: 3, y: 1)
                     Spacer()
                     Text("muesli.works")
-                        .font(MuesliTheme.font(size: 15, weight: .semibold))
+                        .font(MuesliTheme.fixed.font(size: 15, weight: .semibold))
                         .foregroundStyle(cyan)
                         .shadow(color: Color.black.opacity(0.48), radius: 3, y: 1)
                 }
@@ -328,12 +368,12 @@ private struct InsightsShareCard: View {
     private func shareDatum(value: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(value)
-                .font(MuesliTheme.font(size: 30, weight: .semibold, design: .rounded))
+                .font(MuesliTheme.fixed.font(size: 30, weight: .semibold, design: .rounded))
                 .tracking(-0.8)
                 .monospacedDigit()
                 .foregroundStyle(pale)
             Text(label)
-                .font(MuesliTheme.font(size: 12, weight: .bold))
+                .font(MuesliTheme.fixed.font(size: 12, weight: .bold))
                 .tracking(1.7)
                 .foregroundStyle(muted)
         }
@@ -351,6 +391,7 @@ private struct InsightsShareCard: View {
 }
 
 // MARK: - 7. MUESLI SHARE MARK
+// Drawn only inside the exported share card, so it stays at fixed points like the card.
 private struct MuesliShareMark: View {
     let color: Color
 
@@ -364,7 +405,7 @@ private struct MuesliShareMark: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
             }
             Text("muesli")
-                .font(MuesliTheme.font(size: 30, weight: .bold))
+                .font(MuesliTheme.fixed.font(size: 30, weight: .bold))
                 .tracking(-1.1)
                 .foregroundStyle(color)
         }

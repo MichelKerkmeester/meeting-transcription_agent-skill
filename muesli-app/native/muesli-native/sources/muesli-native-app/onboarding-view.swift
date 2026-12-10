@@ -182,31 +182,55 @@ struct OnboardingView: View {
         _systemAudioGranted = State(initialValue: initialSystemAudioGranted)
     }
 
+    /// Above actual size the window can be capped by the screen while its content keeps growing, so the
+    /// step scrolls and the bottom bar stays reachable. The model step already scrolls its own list.
+    static func stepContentScrolls(zoomFactor: CGFloat, step: Int) -> Bool {
+        zoomFactor > 1 && step != OnboardingFlow.Step.model.rawValue
+    }
+
+    @ViewBuilder
+    private var currentStepContent: some View {
+        switch currentStep {
+        case 0: welcomeStep
+        case 1: modelStep
+        case 2: hotkeyStep
+        case 3: permissionsStep
+        case 4: dictationTestStep
+        case 5: meetingSummaryStep
+        case 6: calendarAccessStep
+        default: EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var stepArea: some View {
+        if Self.stepContentScrolls(zoomFactor: MuesliTheme.zoom.factor, step: currentStep) {
+            GeometryReader { proxy in
+                ScrollView {
+                    currentStepContent
+                        .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        } else {
+            currentStepContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            Group {
-                switch currentStep {
-                case 0: welcomeStep
-                case 1: modelStep
-                case 2: hotkeyStep
-                case 3: permissionsStep
-                case 4: dictationTestStep
-                case 5: meetingSummaryStep
-                case 6: calendarAccessStep
-                default: EmptyView()
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            stepArea
 
             Divider().background(MuesliTheme.surfaceBorder)
 
             // Bottom bar
             HStack {
-                HStack(spacing: 6) {
+                HStack(spacing: rem(6)) {
                     ForEach(Array(orderedSteps.enumerated()), id: \.offset) { _, step in
                         Circle()
                             .fill(step == currentStep ? MuesliTheme.accent : MuesliTheme.textTertiary)
-                            .frame(width: 7, height: 7)
+                            .frame(width: rem(7), height: rem(7))
                     }
                 }
 
@@ -420,32 +444,32 @@ struct OnboardingView: View {
 
     private var modelDownloadIndicator: some View {
         let progress = modelDownloadProgress.map { min(max($0, 0), 1) }
-        return HStack(spacing: 8) {
+        return HStack(spacing: rem(8)) {
             ZStack {
                 Circle()
                     .fill(MuesliTheme.surfaceBorder)
-                    .frame(width: 24, height: 24)
+                    .frame(width: rem(24), height: rem(24))
 
                 if isModelPreparingAfterDownload {
                     ProgressView()
-                        .controlSize(.mini)
-                        .frame(width: 24, height: 24)
+                        .controlSize(MuesliTheme.controlSize(.mini))
+                        .frame(width: rem(24), height: rem(24))
                 } else if let progress {
                     ModelDownloadProgressShape(progress: progress)
                         .fill(MuesliTheme.accent)
-                        .frame(width: 24, height: 24)
+                        .frame(width: rem(24), height: rem(24))
 
                     Circle()
                         .stroke(MuesliTheme.accent.opacity(0.7), lineWidth: 1)
-                        .frame(width: 24, height: 24)
+                        .frame(width: rem(24), height: rem(24))
                 } else {
                     ProgressView()
-                        .controlSize(.mini)
-                        .frame(width: 24, height: 24)
+                        .controlSize(MuesliTheme.controlSize(.mini))
+                        .frame(width: rem(24), height: rem(24))
                 }
             }
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: rem(1)) {
                 Text(modelDownloadIndicatorTitle)
                     .font(MuesliTheme.font(size: 11, weight: .semibold, design: .rounded))
                     .foregroundStyle(modelDownloadError == nil ? MuesliTheme.textSecondary : MuesliTheme.recording)
@@ -456,16 +480,16 @@ struct OnboardingView: View {
                     .lineLimit(1)
             }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
+        .padding(.horizontal, rem(10))
+        .padding(.vertical, rem(7))
         .background(MuesliTheme.backgroundRaised.opacity(0.94))
         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
         .overlay(
             RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
                 .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
         )
-        .shadow(color: .black.opacity(0.28), radius: 12, x: 0, y: 6)
-        .frame(width: 260, alignment: .leading)
+        .shadow(color: .black.opacity(0.28), radius: rem(12), x: 0, y: rem(6))
+        .frame(width: rem(260), alignment: .leading)
         .transition(.opacity.combined(with: .move(edge: .top)))
         .animation(MuesliMotion.animation(.easeInOut(duration: 0.2), reduceMotion: reduceMotion), value: shouldShowModelDownloadIndicator)
     }
@@ -603,7 +627,7 @@ struct OnboardingView: View {
                 .resizable()
                 .interpolation(.high)
                 .scaledToFit()
-                .frame(width: 64, height: 64)
+                .frame(width: rem(64), height: rem(64))
                 .accessibilityLabel("muesli")
 
             VStack(spacing: MuesliTheme.spacing8) {
@@ -626,7 +650,7 @@ struct OnboardingView: View {
                         goToNextStep()
                     }
                 })
-                    .frame(width: 280, height: 32)
+                    .frame(width: rem(280), height: rem(32))
             }
 
             VStack(spacing: MuesliTheme.spacing8) {
@@ -636,8 +660,8 @@ struct OnboardingView: View {
 
                 LazyVGrid(
                     columns: [
-                        GridItem(.fixed(132), spacing: MuesliTheme.spacing8),
-                        GridItem(.fixed(132), spacing: MuesliTheme.spacing8),
+                        GridItem(.fixed(rem(132)), spacing: MuesliTheme.spacing8),
+                        GridItem(.fixed(rem(132)), spacing: MuesliTheme.spacing8),
                     ],
                     spacing: MuesliTheme.spacing8
                 ) {
@@ -692,9 +716,9 @@ struct OnboardingView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(spacing: 5) {
+            VStack(spacing: rem(5)) {
                 Image(systemName: icon)
-                    .font(.system(size: 20, weight: .medium))
+                    .font(.system(size: rem(20), weight: .medium))
                 Text(title)
                     .font(MuesliTheme.font(size: 12, weight: .semibold))
                 Text(subtitle)
@@ -704,7 +728,7 @@ struct OnboardingView: View {
                     .minimumScaleFactor(0.8)
             }
             .foregroundStyle(selected ? MuesliTheme.onAccent : MuesliTheme.textSecondary)
-            .frame(width: 132, height: 74)
+            .frame(width: rem(132), height: rem(74))
             .background(selected ? MuesliTheme.accent : MuesliTheme.backgroundRaised)
             .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
             .overlay(
@@ -714,9 +738,9 @@ struct OnboardingView: View {
             .overlay(alignment: .topLeading) {
                 if selected {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.system(size: rem(14), weight: .semibold))
                         .foregroundStyle(MuesliTheme.onAccent)
-                        .padding(7)
+                        .padding(rem(7))
                         .transition(.scale.combined(with: .opacity))
                 }
             }
@@ -751,15 +775,15 @@ struct OnboardingView: View {
                             showMoreModels.toggle()
                         }
                     } label: {
-                        HStack(spacing: 4) {
+                        HStack(spacing: rem(4)) {
                             Text("Other models")
                                 .font(MuesliTheme.caption())
                             Image(systemName: showMoreModels ? "chevron.up" : "chevron.down")
-                                .font(.system(size: 9, weight: .semibold))
+                                .font(.system(size: rem(9), weight: .semibold))
                         }
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .padding(.horizontal, 8)
-                        .frame(minHeight: 28)
+                        .padding(.horizontal, rem(8))
+                        .frame(minHeight: rem(28))
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.muesli(.quiet))
@@ -806,7 +830,7 @@ struct OnboardingView: View {
                 guard let language = CohereTranscribeLanguage.allCases.first(where: { $0.label == label }) else { return }
                 selectedCohereLanguage = language
             }
-            .frame(height: 24)
+            .frame(height: rem(24))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(MuesliTheme.spacing12)
@@ -829,14 +853,14 @@ struct OnboardingView: View {
             HStack(spacing: MuesliTheme.spacing12) {
                 Circle()
                     .fill(isSelected ? MuesliTheme.accent : Color.clear)
-                    .frame(width: 16, height: 16)
+                    .frame(width: rem(16), height: rem(16))
                     .overlay(
                         Circle()
-                            .strokeBorder(isSelected ? MuesliTheme.accent : MuesliTheme.textTertiary, lineWidth: 1.5)
+                            .strokeBorder(isSelected ? MuesliTheme.accent : MuesliTheme.textTertiary, lineWidth: rem(1.5))
                     )
 
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
+                VStack(alignment: .leading, spacing: rem(2)) {
+                    HStack(spacing: rem(6)) {
                         Text(option.label)
                             .font(MuesliTheme.headline())
                             .foregroundStyle(incompatibilityReason == nil ? MuesliTheme.textPrimary : MuesliTheme.textTertiary)
@@ -844,10 +868,10 @@ struct OnboardingView: View {
                             Text("Recommended")
                                 .font(MuesliTheme.font(size: 9, weight: .semibold))
                                 .foregroundStyle(MuesliTheme.onAccent)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1)
+                                .padding(.horizontal, rem(5))
+                                .padding(.vertical, rem(1))
                                 .background(MuesliTheme.accent)
-                                .clipShape(RoundedRectangle(cornerRadius: 3))
+                                .clipShape(RoundedRectangle(cornerRadius: rem(3)))
                         }
                         Text(option.sizeLabel)
                             .font(MuesliTheme.caption())
@@ -870,7 +894,7 @@ struct OnboardingView: View {
             .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
             .overlay(
                 RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
-                    .strokeBorder(isSelected ? MuesliTheme.accent : MuesliTheme.surfaceBorder, lineWidth: isSelected ? 1.5 : 1)
+                    .strokeBorder(isSelected ? MuesliTheme.accent : MuesliTheme.surfaceBorder, lineWidth: isSelected ? rem(1.5) : 1)
             )
         }
         .buttonStyle(.plain)
@@ -975,9 +999,9 @@ struct OnboardingView: View {
                 }
 
                 Image(systemName: step.icon)
-                    .font(.system(size: 48, weight: .light))
+                    .font(.system(size: rem(48), weight: .light))
                     .foregroundStyle(isConfirmingGrant ? MuesliTheme.success : MuesliTheme.accent)
-                    .frame(height: 64)
+                    .frame(height: rem(64))
 
                 Button {
                     if grantingPermissionName == step.name && !isConfirmingGrant {
@@ -990,10 +1014,10 @@ struct OnboardingView: View {
                         step.action()
                     }
                 } label: {
-                    HStack(spacing: 6) {
+                    HStack(spacing: rem(6)) {
                         if isConfirmingGrant {
                             Image(systemName: "checkmark")
-                                .font(.system(size: 12, weight: .bold))
+                                .font(.system(size: rem(12), weight: .bold))
                         }
                         Text(permissionButtonTitle(for: step.name, isConfirmingGrant: isConfirmingGrant))
                             .font(MuesliTheme.font(size: 14, weight: .semibold))
@@ -1010,7 +1034,7 @@ struct OnboardingView: View {
                 .disabled(isConfirmingGrant || isWaitingForNativePermissionPrompt(step.name))
                 .animation(MuesliMotion.animation(.easeInOut(duration: 0.2), reduceMotion: reduceMotion), value: isConfirmingGrant)
 
-                HStack(spacing: 6) {
+                HStack(spacing: rem(6)) {
                     ForEach(0..<total, id: \.self) { i in
                         Circle()
                             .fill(progressDotColor(
@@ -1018,7 +1042,7 @@ struct OnboardingView: View {
                                 currentIndex: displayIndex,
                                 isConfirmingGrant: isConfirmingGrant
                             ))
-                            .frame(width: 8, height: 8)
+                            .frame(width: rem(8), height: rem(8))
                     }
                 }
 
@@ -1063,7 +1087,7 @@ struct OnboardingView: View {
                     Button {
                         switchToVoiceNotesOnly()
                     } label: {
-                        VStack(spacing: 2) {
+                        VStack(spacing: rem(2)) {
                             Text("Use Voice Notes instead")
                                 .font(MuesliTheme.font(size: 12, weight: .semibold))
                             Text("Keeps the hotkey, skips paste permission")
@@ -1075,12 +1099,12 @@ struct OnboardingView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .padding(.top, 2)
+                    .padding(.top, rem(2))
                 }
             } else {
                 VStack(spacing: MuesliTheme.spacing8) {
                     Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 48))
+                        .font(.system(size: rem(48)))
                         .foregroundStyle(MuesliTheme.success)
 
                     Text("All permissions granted")
@@ -1180,11 +1204,11 @@ struct OnboardingView: View {
     private func permissionRow(icon: String, name: String, description: String, granted: Bool, action: @escaping () -> Void) -> some View {
         HStack(spacing: MuesliTheme.spacing12) {
             Image(systemName: icon)
-                .font(.system(size: 16, weight: .medium))
+                .font(.system(size: rem(16), weight: .medium))
                 .foregroundStyle(MuesliTheme.accent)
-                .frame(width: 28)
+                .frame(width: rem(28))
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: rem(1)) {
                 Text(name)
                     .font(MuesliTheme.headline())
                     .foregroundStyle(MuesliTheme.textPrimary)
@@ -1197,7 +1221,7 @@ struct OnboardingView: View {
 
             if granted {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 18))
+                    .font(.system(size: rem(18)))
                     .foregroundStyle(MuesliTheme.success)
                     .transition(.scale.combined(with: .opacity))
             } else {
@@ -1205,7 +1229,7 @@ struct OnboardingView: View {
                     Text("Grant")
                         .font(MuesliTheme.font(size: 12, weight: .medium))
                         .padding(.horizontal, MuesliTheme.spacing12)
-                        .padding(.vertical, 4)
+                        .padding(.vertical, rem(4))
                 }
                 .buttonStyle(.muesli(.tinted))
             }
@@ -1544,7 +1568,7 @@ struct OnboardingView: View {
                     Text("Try saying: \"testing this one out\"")
                         .font(MuesliTheme.font(size: 13, weight: .medium, design: .rounded))
                         .foregroundStyle(MuesliTheme.accentText)
-                        .padding(.top, 2)
+                        .padding(.top, rem(2))
                 }
             }
 
@@ -1552,7 +1576,7 @@ struct OnboardingView: View {
                 VStack(spacing: MuesliTheme.spacing8) {
                     if isModelPreparingAfterDownload {
                         IndeterminatePreparationBar()
-                            .frame(width: 260, height: 7)
+                            .frame(width: rem(260), height: rem(7))
                         Text(modelDownloadStatus ?? "Preparing \(selectedBackend.label)...")
                             .font(MuesliTheme.font(size: 11, weight: .medium, design: .rounded))
                             .foregroundStyle(MuesliTheme.textTertiary)
@@ -1560,16 +1584,16 @@ struct OnboardingView: View {
                             .font(MuesliTheme.font(size: 10, weight: .medium, design: .rounded))
                             .foregroundStyle(MuesliTheme.textTertiary)
                         RotatingPreparationHint(messages: modelPreparationHints)
-                            .padding(.top, 2)
+                            .padding(.top, rem(2))
                     } else if let modelDownloadProgress {
                         ProgressView(value: modelDownloadProgress, total: 1.0)
-                            .frame(width: 260)
+                            .frame(width: rem(260))
                         Text(modelDownloadStatus ?? "\(Int((modelDownloadProgress * 100).rounded()))% complete")
                             .font(MuesliTheme.font(size: 11, weight: .medium, design: .rounded))
                             .foregroundStyle(MuesliTheme.textTertiary)
                     } else {
                         ProgressView()
-                            .controlSize(.regular)
+                            .controlSize(MuesliTheme.controlSize(.regular))
                         Text(modelDownloadStatus ?? "Preparing \(selectedBackend.label)...")
                             .font(MuesliTheme.font(size: 11, weight: .medium, design: .rounded))
                             .foregroundStyle(MuesliTheme.textTertiary)
@@ -1598,10 +1622,10 @@ struct OnboardingView: View {
             } else {
                 VStack(spacing: MuesliTheme.spacing16) {
                     Text(dictationTestResult ?? "Your transcription will appear here...")
-                        .font(dictationTestResult != nil ? .system(size: 14, design: .monospaced) : MuesliTheme.font(size: 13, design: .rounded))
+                        .font(dictationTestResult != nil ? .system(size: rem(14), design: .monospaced) : MuesliTheme.font(size: 13, design: .rounded))
                         .foregroundStyle(dictationTestResult != nil ? MuesliTheme.textPrimary : MuesliTheme.textTertiary)
                         .italic(dictationTestResult == nil)
-                        .frame(maxWidth: 400, minHeight: 60, alignment: .topLeading)
+                        .frame(maxWidth: rem(400), minHeight: rem(60), alignment: .topLeading)
                         .padding(MuesliTheme.spacing16)
                         .background(MuesliTheme.backgroundRaised)
                         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
@@ -1611,9 +1635,9 @@ struct OnboardingView: View {
                         )
 
                     if isDictationTesting {
-                        HStack(spacing: 8) {
+                        HStack(spacing: rem(8)) {
                             ProgressView()
-                                .controlSize(.small)
+                                .controlSize(MuesliTheme.controlSize(.small))
                             Text(isSelectedHotkeyToggle
                                 ? "Listening... press \(selectedHotkey.label) again when done"
                                 : "Listening... release \(selectedHotkey.label) when done")
@@ -1621,9 +1645,9 @@ struct OnboardingView: View {
                                 .foregroundStyle(MuesliTheme.textSecondary)
                         }
                     } else if dictationTestResult == nil {
-                        HStack(spacing: 6) {
+                        HStack(spacing: rem(6)) {
                             Image(systemName: "keyboard")
-                                .font(.system(size: 14))
+                                .font(.system(size: rem(14)))
                             Text("\(isSelectedHotkeyToggle ? "Press" : "Hold") \(selectedHotkey.label) to start")
                                 .font(MuesliTheme.body())
                         }
@@ -1638,7 +1662,7 @@ struct OnboardingView: View {
                     }
 
                     if dictationTestResult != nil {
-                        HStack(spacing: 6) {
+                        HStack(spacing: rem(6)) {
                             Image(systemName: "checkmark.circle.fill")
                                 .foregroundStyle(MuesliTheme.success)
                             Text("Dictation is working!")
@@ -1746,7 +1770,7 @@ struct OnboardingView: View {
                 RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
                     .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
             )
-            .frame(width: ClaudeCodeSummarizer.executableURL(configuredPath: appState.config.claudeCodeExecutablePath) == nil ? 400 : 480)
+            .frame(width: ClaudeCodeSummarizer.executableURL(configuredPath: appState.config.claudeCodeExecutablePath) == nil ? rem(400) : rem(480))
 
             if summaryBackend == .chatGPT {
                 Text("Use your ChatGPT Plus or Pro subscription.")
@@ -1754,29 +1778,29 @@ struct OnboardingView: View {
                     .foregroundStyle(MuesliTheme.textSecondary)
 
                 if appState.isChatGPTAuthenticated || chatGPTSignInDone {
-                    HStack(spacing: 6) {
+                    HStack(spacing: rem(6)) {
                         OpenAILogoShape()
                             .fill(MuesliTheme.onSuccess)
-                            .frame(width: 14, height: 14)
+                            .frame(width: rem(14), height: rem(14))
                         Text("Signed in with ChatGPT")
                             .font(MuesliTheme.font(size: 13, weight: .medium))
                             .foregroundStyle(MuesliTheme.onSuccess)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, rem(16))
+                    .padding(.vertical, rem(8))
                     .background(MuesliTheme.success)
                     .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
                 } else if isSigningInChatGPT {
-                    HStack(spacing: 8) {
+                    HStack(spacing: rem(8)) {
                         ProgressView()
-                            .controlSize(.small)
+                            .controlSize(MuesliTheme.controlSize(.small))
                         Text("Signing in...")
                             .font(MuesliTheme.font(size: 12))
                             .foregroundStyle(MuesliTheme.textSecondary)
                     }
                     // Matches the sign-in button's padding so the step does not jump.
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, rem(16))
+                    .padding(.vertical, rem(8))
                 } else {
                     Button {
                         isSigningInChatGPT = true
@@ -1788,15 +1812,15 @@ struct OnboardingView: View {
                             chatGPTSignInError = error
                         }
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: rem(6)) {
                             OpenAILogoShape()
                                 .fill(.foreground)
-                                .frame(width: 14, height: 14)
+                                .frame(width: rem(14), height: rem(14))
                             Text("Sign in with ChatGPT")
                                 .font(MuesliTheme.font(size: 13, weight: .medium))
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
+                        .padding(.horizontal, rem(16))
+                        .padding(.vertical, rem(8))
                     }
                     .buttonStyle(.muesli(.primary))
 
@@ -1821,8 +1845,8 @@ struct OnboardingView: View {
                                 .foregroundStyle(MuesliTheme.success)
                         case .signedOut:
                             if isWaitingForClaudeCodeSignIn {
-                                HStack(spacing: 6) {
-                                    ProgressView().controlSize(.small)
+                                HStack(spacing: rem(6)) {
+                                    ProgressView().controlSize(MuesliTheme.controlSize(.small))
                                     Text("Finish sign-in in Terminal or your browser")
                                 }
                                 .foregroundStyle(MuesliTheme.textSecondary)
@@ -1874,10 +1898,10 @@ struct OnboardingView: View {
                         .font(MuesliTheme.font(size: 11))
                         .foregroundStyle(MuesliTheme.textTertiary)
 
-                    HStack(spacing: 4) {
+                    HStack(spacing: rem(4)) {
                         Circle()
                             .fill(MuesliTheme.success)
-                            .frame(width: 6, height: 6)
+                            .frame(width: rem(6), height: rem(6))
                         Text("No authentication required")
                             .font(MuesliTheme.font(size: 11))
                             .foregroundStyle(MuesliTheme.success)
@@ -1890,27 +1914,27 @@ struct OnboardingView: View {
                     .multilineTextAlignment(.center)
 
                 if appState.isOpenRouterAuthenticated || openRouterSignInDone {
-                    HStack(spacing: 6) {
+                    HStack(spacing: rem(6)) {
                         Image(systemName: "network")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.system(size: rem(13), weight: .semibold))
                         Text("OpenRouter connected")
                             .font(MuesliTheme.font(size: 13, weight: .medium))
                     }
                     .foregroundStyle(MuesliTheme.onSuccess)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, rem(16))
+                    .padding(.vertical, rem(8))
                     .background(MuesliTheme.success)
                     .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
                 } else if isSigningInOpenRouter {
-                    HStack(spacing: 8) {
+                    HStack(spacing: rem(8)) {
                         ProgressView()
-                            .controlSize(.small)
+                            .controlSize(MuesliTheme.controlSize(.small))
                         Text("Connecting...")
                             .font(MuesliTheme.font(size: 12))
                             .foregroundStyle(MuesliTheme.textSecondary)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
+                    .padding(.horizontal, rem(16))
+                    .padding(.vertical, rem(8))
                 } else {
                     Button {
                         isSigningInOpenRouter = true
@@ -1924,14 +1948,14 @@ struct OnboardingView: View {
                             openRouterSignInError = error
                         }
                     } label: {
-                        HStack(spacing: 6) {
+                        HStack(spacing: rem(6)) {
                             Image(systemName: "network")
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.system(size: rem(13), weight: .semibold))
                             Text("Connect OpenRouter")
                                 .font(MuesliTheme.font(size: 13, weight: .medium))
                         }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 8)
+                        .padding(.horizontal, rem(16))
+                        .padding(.vertical, rem(8))
                     }
                     .buttonStyle(.muesli(.primary))
 
@@ -1949,7 +1973,7 @@ struct OnboardingView: View {
                             placeholder: "sk-or-...",
                             onChange: { apiKey = $0 }
                         )
-                        .frame(width: 320, height: 28)
+                        .frame(width: rem(320), height: rem(28))
                     }
 
                     if let openRouterSignInError {
@@ -1975,7 +1999,7 @@ struct OnboardingView: View {
                         placeholder: summaryBackend == .anthropic ? "sk-ant-api..." : "sk-...",
                         onChange: { apiKey = $0 }
                     )
-                    .frame(width: 320, height: 28)
+                    .frame(width: rem(320), height: rem(28))
 
                     if summaryBackend == .anthropic {
                         Text("Workspace ID (only for keys not scoped to one workspace)")
@@ -1986,13 +2010,13 @@ struct OnboardingView: View {
                             placeholder: "Optional workspace ID",
                             onChange: { anthropicWorkspaceID = $0 }
                         )
-                        .frame(width: 320, height: 28)
+                        .frame(width: rem(320), height: rem(28))
                     }
 
-                    HStack(spacing: 4) {
+                    HStack(spacing: rem(4)) {
                         Circle()
                             .fill(apiKey.isEmpty ? MuesliTheme.textTertiary : MuesliTheme.success)
-                            .frame(width: 6, height: 6)
+                            .frame(width: rem(6), height: rem(6))
                         Text(apiKey.isEmpty ? "No API key" : "Key entered")
                             .font(MuesliTheme.font(size: 11))
                             .foregroundStyle(apiKey.isEmpty ? MuesliTheme.textTertiary : MuesliTheme.success)
@@ -2010,7 +2034,7 @@ struct OnboardingView: View {
             Text(title)
                 .font(MuesliTheme.font(size: 12, weight: selected ? .semibold : .regular))
                 .foregroundStyle(selected ? MuesliTheme.textPrimary : MuesliTheme.textSecondary)
-                .frame(width: 80)
+                .frame(width: rem(80))
                 .padding(.vertical, MuesliTheme.spacing8)
                 .background(selected ? MuesliTheme.surfacePrimary : Color.clear)
                 .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
@@ -2411,7 +2435,7 @@ struct OnboardingView: View {
             Spacer()
             Image(nsImage: CalendarIntegration.calendarIcon)
                 .resizable()
-                .frame(width: 80, height: 80)
+                .frame(width: rem(80), height: rem(80))
                 .accessibilityHidden(true)
             Text("Bring your meetings into muesli")
                 .font(MuesliTheme.title1())
@@ -2507,7 +2531,7 @@ private struct IndeterminatePreparationBar: View {
     var body: some View {
         GeometryReader { geometry in
             let trackWidth = geometry.size.width
-            let segmentWidth = max(trackWidth * 0.32, 64)
+            let segmentWidth = max(trackWidth * 0.32, rem(64))
             let travel = max(trackWidth - segmentWidth, 0)
 
             ZStack(alignment: .leading) {
@@ -2591,11 +2615,15 @@ struct OnboardingTextField: NSViewRepresentable {
     @Binding var text: String
     let placeholder: String
     var onSubmit: (() -> Void)?
+    // A stored property, read when the parent builds this value, so Observation rebuilds it when
+    // the zoom changes. Reading the zoom only inside updateNSView would not be tracked.
+    var zoom: CGFloat = MuesliTheme.zoom.factor
 
     func makeNSView(context: Context) -> EditableNSTextField {
         let field = EditableNSTextField()
         field.placeholderString = placeholder
-        field.font = AppFonts.font(size: 14)
+        field.font = AppFonts.font(size: 14 * zoom)
+        context.coordinator.appliedZoom = zoom
         field.isBordered = true
         field.isBezeled = true
         field.bezelStyle = .roundedBezel
@@ -2605,6 +2633,10 @@ struct OnboardingTextField: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: EditableNSTextField, context: Context) {
+        if context.coordinator.appliedZoom != zoom {
+            nsView.font = AppFonts.font(size: 14 * zoom)
+            context.coordinator.appliedZoom = zoom
+        }
         if nsView.stringValue != text {
             nsView.stringValue = text
         }
@@ -2617,6 +2649,7 @@ struct OnboardingTextField: NSViewRepresentable {
     class Coordinator: NSObject, NSTextFieldDelegate {
         @Binding var text: String
         let onSubmit: (() -> Void)?
+        var appliedZoom: CGFloat?
 
         init(text: Binding<String>, onSubmit: (() -> Void)?) {
             _text = text

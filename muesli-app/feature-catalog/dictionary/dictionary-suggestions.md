@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 After a dictation the app reads focused app text and offers to add a noticed correction to the dictionary.
 
-You meet the feature on the "Dictionary" screen, which holds the switch "Dictionary suggestions" and, when suggestions exist, a "Suggested Corrections" list. The app also shows a small card after a dictation when it sees you fix a word.
+You meet the feature in the "Suggestions" section of the "Dictionary" screen, which holds the switch "Dictionary suggestions" and, when suggestions exist, a "Suggested Corrections" list. The app also shows a small card after a dictation when it sees you fix a word.
 
 ---
 
@@ -31,7 +31,7 @@ A suggestion appears as a floating card titled "Add correction?" with the observ
 
 ### The list
 
-The "Suggested Corrections" section lists the stored `dictionarySuggestions` with the observed text, the replacement, how often it was seen and the app name. Each row has "Add correction" and "Dismiss correction". The list pages through the suggestions when more exist.
+The "Suggested Corrections" section lists the stored `dictionarySuggestions` with the observed text, the replacement, how often it was seen and the app name. Each row has the buttons "Add" and "Dismiss", which VoiceOver reads as "Add correction" and "Dismiss correction". The list pages through the suggestions when more exist.
 
 `addDictionarySuggestion` stores a new pair at the front of the list or increments the count of an existing pair. `acceptDictionarySuggestion` appends the pair as a dictionary entry unless the dictionary already holds it. In this fork the new entry carries an added date. A dismissed pair goes to `dismissedDictionarySuggestionKeys` and is not offered again while it is among the newest `maxDismissedDictionarySuggestionKeys` keys. The stored list is cut to `maxDictionarySuggestions` entries.
 
@@ -46,8 +46,8 @@ The "Suggested Corrections" section lists the stored `dictionarySuggestions` wit
 | `native/muesli-native/sources/muesli-native-app/dictionary-suggestion-prompt-controller.swift` | Handler | line 10: DictionarySuggestionPromptController shows the floating card and runs its countdown |
 | `native/muesli-native/sources/muesli-native-app/dictation-correction-monitor.swift` | Handler | line 975: DictationCorrectionMonitor polls focused text and emits suggestions |
 | `native/muesli-native/sources/muesli-native-app/dictation-correction-monitor.swift` | Handler | line 30: DictionaryCorrectionDetector selects the correction pairs |
-| `native/muesli-native/sources/muesli-native-app/dictionary-view.swift` | Handler | line 176: handleDictionaryCorrectionPromptsToggle routes the switch through the controller |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 5243: addDictionarySuggestion stores a suggestion and queues the prompt |
+| `native/muesli-native/sources/muesli-native-app/dictionary-view.swift` | Handler | line 178: handleDictionaryCorrectionPromptsToggle routes the switch through the controller |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 5249: addDictionarySuggestion stores a suggestion and queues the prompt |
 | `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 1826: DictionarySuggestion carries the observed and replacement text |
 
 ### Validation And Tests

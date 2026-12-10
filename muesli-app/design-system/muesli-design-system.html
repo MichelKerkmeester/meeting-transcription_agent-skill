@@ -622,6 +622,18 @@
     <div class="radius-demo"><div class="box" style="border-radius:20px"></div><div class="val">20pt</div><div class="lbl">XL</div></div>
     <div class="radius-demo"><div class="box" style="border-radius:32px"></div><div class="val">h/2</div><div class="lbl">Pill</div></div>
   </div>
+
+  <h3 id="zoom">Zoom and rem tokens</h3>
+  <p class="pattern-note">Every type, spacing, corner and reading-width value on this page is a rem token: its base in points at 100%, multiplied by the main window zoom. <code>MuesliMetrics</code> holds the tokens once and <code>MuesliTheme</code> reads them live, so at 100% every value is exactly the one shown here. Wrap any other point literal of a main window view in <code>rem(_:)</code>; never wrap a token or a theme font size again, and never scale hairlines, opacities, durations, counts or weights. Native controls step through the control sizes with <code>MuesliTheme.controlSize(_:)</code> instead of scaling.</p>
+  <table>
+    <tr><th>Zoom</th><th>Steps and shortcuts</th></tr>
+    <tr><td>Steps</td><td>67, 75, 80, 90, 100, 110, 125, 150, 175, 200%</td></tr>
+    <tr><td>View menu</td><td>Zoom In (Cmd = or Cmd Shift =), Zoom Out (Cmd -), Actual Size (Cmd 0), and a disabled Zoom Level line</td></tr>
+    <tr><td>Stored level</td><td>UserDefaults <code>dashboard.zoom.v1</code>, local presentation only</td></tr>
+    <tr><td>Native controls</td><td>One control size up from 125%, two from 175%, one down at 75% and below</td></tr>
+    <tr><td>Stays at 100%</td><td>Menu bar menu, notch, floating indicators, floating transcript panel, permission guides (<code>muesliZoomExempt</code> and <code>MuesliMetrics.fixed</code>), and the exported Insights share card</td></tr>
+  </table>
+  <p class="pattern-note">A zoom change rebuilds no view: drafts, scroll offsets, open sheets, focus, IME composition and undo survive it. Check new layouts at 200% with the window at its minimum.</p>
 </section>
 
 <!-- 4. ICONOGRAPHY -->
@@ -1002,6 +1014,7 @@
     <tr><th>Property</th><th>Value</th></tr>
     <tr><td>Default size</td><td>1120 &times; 790</td></tr>
     <tr><td>Minimum size</td><td>520 &times; 600pt</td></tr>
+    <tr><td>Minimum size when zoomed</td><td>520 &times; 600pt times the zoom, at most 90% of the visible screen, never below 520 &times; 600pt</td></tr>
     <tr><td>Sidebar width</td><td>240pt expanded / 68pt collapsed</td></tr>
     <tr><td>Meeting list pane</td><td>280&ndash;380pt</td></tr>
     <tr><td>Detail pane</td><td>Flexible (fills remaining)</td></tr>

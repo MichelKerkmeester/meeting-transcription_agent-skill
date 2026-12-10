@@ -403,13 +403,15 @@ private final class DictionarySuggestionPromptView: NSView {
         let button = NSButton(title: title, target: self, action: action)
         button.font = AppFonts.font(size: 12, weight: .medium)
         button.wantsLayer = true
+        // The card is always dark, so the primary action takes the app's dark-appearance accent
+        // fill with a dark label, the way the primary buttons in the dashboard look.
         button.layer?.backgroundColor = isPrimary
-            ? NSColor(red: 0.2, green: 0.5, blue: 1.0, alpha: 1.0).cgColor
+            ? NSColor.muesliHex(MuesliTheme.defaultAccentDarkHex).cgColor
             : NSColor.white.withAlphaComponent(0.12).cgColor
         button.layer?.cornerRadius = 6
         button.isBordered = false
         button.focusRingType = .none
-        button.contentTintColor = .white
+        button.contentTintColor = isPrimary ? NSColor.muesliHex(MuesliTheme.darkInkHex) : .white
         return button
     }
 

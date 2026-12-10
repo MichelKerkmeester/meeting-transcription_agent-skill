@@ -52,7 +52,7 @@ Preconditions:
 - Step 6: the label **Speaker 2** then reads `Doctor Bramble`.
 - Step 7: the panel titled **Import Audio File for Transcription** opens again and a second meeting opens.
 - Step 8: after you pick each name on its label, **Voices** on the **People** page shows two samples for each person, because only a pick confirms a sample.
-- Step 9: the **Calibration** card counts the confirmed samples and the meetings they come from. That meeting count is at least two. Under the line sits a grid whose columns are **Threshold**, **Right**, **Wrong** and **No name**. The grid holds eight rows from `0.40` to `0.75` in steps of `0.05`. Each rate column shows a whole percentage and one row is drawn in the accent color. Under the grid the card reads "The highlighted row is the current automatic naming threshold. Rates count samples, never names." No name appears anywhere in the card.
+- Step 9: the **Calibration** card counts the confirmed samples and the meetings they come from. That meeting count is at least two. Under the line sits a grid whose columns are **Threshold**, **Right**, **Wrong** and **No name**. The grid holds eight rows from `0.40` to `0.75` in steps of `0.05`. Each rate column shows a whole percentage and one row is drawn in the accent color with the word **Current** beside it. Under the grid the card reads "The row marked Current is the automatic naming threshold. Rates count samples, never names." No name appears anywhere in the card.
 - Step 9 columns: **Right** counts the samples named with the person they were taught as, **Wrong** counts the samples named with another person and **No name** counts the samples the replay left unnamed.
 
 ### Evidence

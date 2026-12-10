@@ -43,7 +43,7 @@ While the model is not ready the section shows its size or what went wrong, with
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/cotypist-setup.swift` | Handler | line 16: CotypistSetup selects the input source, retries the selection and downloads the model |
 | `native/muesli-native/sources/muesli-native-app/cotypist-service.swift` | Handler | line 93: installInputSource copies the bundled helper and registers the copy |
-| `native/muesli-native/sources/muesli-native-app/cotypist-setup-guide-controller.swift` | Handler | line 9: CotypistSetupGuideLayout places the guide panel beside the System Settings window |
+| `native/muesli-native/sources/muesli-native-app/cotypist-setup-guide-controller.swift` | Handler | line 11: CotypistSetupGuideLayout places the guide panel beside the System Settings window |
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | Draws the switch, the "Show setup guide" button and the model row |
 | `native/muesli-native/sources/muesli-native-app/models-view.swift` | Handler | Downloads, pauses and deletes the typeahead models in the model list |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | Declares `cotypist_enabled` so the switch and voice share one validated setter |

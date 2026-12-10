@@ -7,8 +7,8 @@ import MuesliCore
 
 // MARK: - 2. DICTIONARY BROWSER METRICS
 enum DictionaryBrowserMetrics {
-    static let selectionWidth: CGFloat = 22
-    static let tagsWidth: CGFloat = 150
+    static var selectionWidth: CGFloat { rem(22) }
+    static var tagsWidth: CGFloat { rem(150) }
     static let visibleChipLimit = 2
 }
 
@@ -58,22 +58,61 @@ struct DictionaryBrowserBar: View {
         )
     }
 
-    private func barButton(_ title: String, tint: Color = MuesliTheme.textPrimary, action: @escaping () -> Void) -> some View {
+    private func barButton(_ title: String, kind: MuesliButtonStyle.Kind = .secondary, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(MuesliTheme.caption())
-                .foregroundStyle(tint)
+                .font(MuesliTheme.captionMedium())
+                .lineLimit(1)
+                .fixedSize()
                 .padding(.horizontal, MuesliTheme.spacing8)
                 .padding(.vertical, MuesliTheme.spacing4)
         }
-        .buttonStyle(.muesli(.secondary))
+        .buttonStyle(.muesli(kind))
+    }
+
+    @ViewBuilder
+    private var filterControls: some View {
+        Picker("Replacement", selection: $query.replacement) {
+            ForEach(DictionaryReplacementFilter.allCases) { filter in
+                Text(filter.title).tag(filter)
+            }
+        }
+        .labelsHidden()
+        .fixedSize()
+        Picker("Threshold", selection: $query.threshold) {
+            ForEach(DictionaryThresholdFilter.allCases) { filter in
+                Text(filter.title).tag(filter)
+            }
+        }
+        .labelsHidden()
+        .fixedSize()
+        Picker("Tag", selection: tagSelection) {
+            Text("All tags").tag(DictionaryTagFilter.all)
+            Text("Untagged").tag(DictionaryTagFilter.untagged)
+            ForEach(tagCounts, id: \.tag) { entry in
+                Text("\(entry.tag) (\(entry.count))").tag(DictionaryTagFilter.tag(entry.tag))
+            }
+        }
+        .labelsHidden()
+        .fixedSize()
+        if query.isFiltering {
+            barButton("Clear filters") { query.clearFilters() }
+        }
+    }
+
+    private var countLabel: some View {
+        Text(DictionaryBrowser.countLabel(visible: visibleCount, total: totalCount))
+            .font(MuesliTheme.caption())
+            .foregroundStyle(MuesliTheme.textSecondary)
+            .lineLimit(1)
+            .fixedSize()
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
             HStack(spacing: MuesliTheme.spacing8) {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: rem(12), weight: .medium))
                     .foregroundStyle(MuesliTheme.textTertiary)
                     .accessibilityHidden(true)
                 TextField("Search words and replacements", text: $query.search)
@@ -86,38 +125,20 @@ struct DictionaryBrowserBar: View {
                 }
                 .fixedSize()
             }
-            HStack(spacing: MuesliTheme.spacing8) {
-                Picker("Replacement", selection: $query.replacement) {
-                    ForEach(DictionaryReplacementFilter.allCases) { filter in
-                        Text(filter.title).tag(filter)
+            // Filters and the count share a line until the pane is too narrow for both.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: MuesliTheme.spacing8) {
+                    filterControls
+                    Spacer(minLength: MuesliTheme.spacing8)
+                    countLabel
+                }
+                VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
+                    HStack(spacing: MuesliTheme.spacing8) {
+                        filterControls
+                        Spacer(minLength: 0)
                     }
+                    countLabel
                 }
-                .labelsHidden()
-                .fixedSize()
-                Picker("Threshold", selection: $query.threshold) {
-                    ForEach(DictionaryThresholdFilter.allCases) { filter in
-                        Text(filter.title).tag(filter)
-                    }
-                }
-                .labelsHidden()
-                .fixedSize()
-                Picker("Tag", selection: tagSelection) {
-                    Text("All tags").tag(DictionaryTagFilter.all)
-                    Text("Untagged").tag(DictionaryTagFilter.untagged)
-                    ForEach(tagCounts, id: \.tag) { entry in
-                        Text("\(entry.tag) (\(entry.count))").tag(DictionaryTagFilter.tag(entry.tag))
-                    }
-                }
-                .labelsHidden()
-                .fixedSize()
-                if query.isFiltering {
-                    barButton("Clear filters") { query.clearFilters() }
-                }
-                Spacer(minLength: MuesliTheme.spacing8)
-                Text(DictionaryBrowser.countLabel(visible: visibleCount, total: totalCount))
-                    .font(MuesliTheme.caption())
-                    .foregroundStyle(MuesliTheme.textSecondary)
-                    .lineLimit(1)
             }
             if selectedCount > 0 {
                 HStack(spacing: MuesliTheme.spacing8) {
@@ -136,7 +157,7 @@ struct DictionaryBrowserBar: View {
                                 onRemove: { _ in }
                             )
                         }
-                    barButton("Delete", tint: MuesliTheme.recording, action: onDeleteSelection)
+                    barButton("Delete", kind: .destructive, action: onDeleteSelection)
                     barButton("Clear selection", action: onClearSelection)
                     Spacer(minLength: 0)
                 }
@@ -156,8 +177,8 @@ struct DictionarySelectionToggle: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: isOn ? "checkmark.square.fill" : "square")
-                .font(.system(size: 14))
-                .foregroundStyle(isOn ? MuesliTheme.accent : MuesliTheme.textTertiary)
+                .font(.system(size: rem(14)))
+                .foregroundStyle(isOn ? MuesliTheme.accentText : MuesliTheme.textTertiary)
                 .frame(width: DictionaryBrowserMetrics.selectionWidth, height: DictionaryBrowserMetrics.selectionWidth)
                 .contentShape(Rectangle())
         }
@@ -184,7 +205,7 @@ struct DictionaryTagsCell: View {
             HStack(spacing: MuesliTheme.spacing4) {
                 if tags.isEmpty {
                     Image(systemName: "tag")
-                        .font(.system(size: 11))
+                        .font(.system(size: rem(11)))
                         .foregroundStyle(MuesliTheme.textTertiary)
                 } else {
                     ForEach(Array(tags.prefix(DictionaryBrowserMetrics.visibleChipLimit)), id: \.self) { tag in
@@ -193,8 +214,8 @@ struct DictionaryTagsCell: View {
                             .foregroundStyle(MuesliTheme.textSecondary)
                             .lineLimit(1)
                             .truncationMode(.tail)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
+                            .padding(.horizontal, rem(6))
+                            .padding(.vertical, rem(3))
                             .background(MuesliTheme.surfacePrimary)
                             .clipShape(Capsule())
                     }
@@ -208,7 +229,7 @@ struct DictionaryTagsCell: View {
                 Spacer(minLength: 0)
             }
             .frame(width: DictionaryBrowserMetrics.tagsWidth, alignment: .leading)
-            .frame(minHeight: 28)
+            .frame(minHeight: rem(28))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -256,15 +277,15 @@ struct DictionaryTagEditor: View {
                                 onRemove(tag)
                             } label: {
                                 Image(systemName: "xmark")
-                                    .font(.system(size: 9, weight: .bold))
+                                    .font(.system(size: rem(9), weight: .bold))
                                     .foregroundStyle(MuesliTheme.textTertiary)
                             }
                             .buttonStyle(.plain)
                             .help("Remove tag \(tag)")
                             .accessibilityLabel("Remove tag \(tag)")
                         }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
+                        .padding(.horizontal, rem(8))
+                        .padding(.vertical, rem(4))
                         .background(MuesliTheme.surfacePrimary)
                         .clipShape(Capsule())
                     }
@@ -278,7 +299,7 @@ struct DictionaryTagEditor: View {
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textTertiary)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: rem(2)) {
                         ForEach(unusedTags, id: \.self) { tag in
                             Button {
                                 onAdd(tag)
@@ -288,7 +309,7 @@ struct DictionaryTagEditor: View {
                                     .foregroundStyle(MuesliTheme.textPrimary)
                                     .lineLimit(1)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.vertical, 3)
+                                    .padding(.vertical, rem(3))
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -296,11 +317,11 @@ struct DictionaryTagEditor: View {
                         }
                     }
                 }
-                .frame(height: min(CGFloat(unusedTags.count) * 24, 168))
+                .frame(height: min(CGFloat(unusedTags.count) * rem(24), rem(168)))
             }
         }
         .padding(MuesliTheme.spacing16)
-        .frame(width: 240)
+        .frame(width: rem(240))
     }
 }
 
@@ -309,26 +330,32 @@ struct DictionaryFilterEmptyState: View {
     let onClear: () -> Void
 
     var body: some View {
-        VStack(spacing: MuesliTheme.spacing8) {
-            Image(systemName: "line.3.horizontal.decrease.circle")
-                .font(.system(size: 28))
-                .foregroundStyle(MuesliTheme.textTertiary)
-            Text("No words match")
-                .font(MuesliTheme.body())
+        VStack(spacing: MuesliTheme.spacing16) {
+            Image(systemName: "line.3.horizontal.decrease")
+                .font(.system(size: rem(18), weight: .medium))
                 .foregroundStyle(MuesliTheme.textSecondary)
-            Text("Change the search or clear the filters.")
-                .font(MuesliTheme.caption())
-                .foregroundStyle(MuesliTheme.textTertiary)
+                .frame(width: rem(40), height: rem(40))
+                .background(MuesliTheme.surfacePrimary)
+                .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
+                .accessibilityHidden(true)
+            VStack(spacing: MuesliTheme.spacing4) {
+                Text("No words match")
+                    .font(MuesliTheme.headline())
+                    .foregroundStyle(MuesliTheme.textPrimary)
+                Text("Change the search or clear the filters.")
+                    .font(MuesliTheme.caption())
+                    .foregroundStyle(MuesliTheme.textSecondary)
+            }
             Button(action: onClear) {
                 Text("Clear filters")
-                    .font(MuesliTheme.caption())
-                    .foregroundStyle(MuesliTheme.textPrimary)
-                    .padding(.horizontal, MuesliTheme.spacing8)
-                    .padding(.vertical, MuesliTheme.spacing4)
+                    .font(MuesliTheme.font(size: 12, weight: .medium))
+                    .padding(.horizontal, MuesliTheme.spacing12)
+                    .frame(height: rem(28))
             }
             .buttonStyle(.muesli(.secondary))
         }
         .frame(maxWidth: .infinity)
-        .padding(MuesliTheme.spacing32)
+        .padding(.horizontal, MuesliTheme.spacing32)
+        .padding(.vertical, MuesliTheme.spacing32 + MuesliTheme.spacing16)
     }
 }

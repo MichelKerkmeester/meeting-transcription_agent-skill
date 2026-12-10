@@ -9,11 +9,15 @@ import UniformTypeIdentifiers
 
 // MARK: - 2. DICTIONARY ROW METRICS
 private enum DictionaryRowMetrics {
-    static let arrowWidth: CGFloat = 14
-    static let thresholdWidth: CGFloat = 76
-    static let actionButtonSize: CGFloat = 28
-    static let actionsWidth: CGFloat = actionButtonSize * 2 + MuesliTheme.spacing8
+    static var arrowWidth: CGFloat { rem(14) }
+    static var thresholdWidth: CGFloat { rem(76) }
+    static var actionButtonSize: CGFloat { rem(28) }
+    static var actionsWidth: CGFloat { actionButtonSize * 2 + MuesliTheme.spacing8 }
     static let suggestionPageSize = 10
+    /// The page reads as one column: past this width extra space becomes margin, so a row's
+    /// fields, threshold and actions stay within one glance instead of spreading apart.
+    static var contentWidth: CGFloat { rem(960) }
+    static var compactControlHeight: CGFloat { rem(28) }
 }
 
 // MARK: - 3. DICTIONARY VIEW
@@ -30,19 +34,19 @@ struct DictionaryView: View {
     @ObservedObject private var browser = DictionaryBrowserState.shared
     @State private var selection: Set<UUID> = []
     @State private var isConfirmingBulkDelete = false
+    @FocusState private var isNewWordFocused: Bool
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MuesliTheme.spacing24) {
                 header
-                if !appState.config.dictionarySuggestions.isEmpty {
-                    suggestionList
-                }
-                wordList
+                section("Suggestions") { suggestionCard }
+                section("Words") { wordList }
             }
-            .padding(.horizontal, MuesliTheme.spacing32)
+            .frame(maxWidth: DictionaryRowMetrics.contentWidth, alignment: .leading)
+            .padding(.horizontal, MuesliTheme.pageInset)
             .padding(.top, MuesliTheme.pageTop)
             .padding(.bottom, MuesliTheme.spacing32)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
         .background(MuesliTheme.backgroundBase)
         .onAppear {
@@ -102,28 +106,17 @@ struct DictionaryView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
-            HStack {
+            HStack(spacing: MuesliTheme.spacing8) {
                 Text("Dictionary")
                     .font(MuesliTheme.title1())
                     .foregroundStyle(MuesliTheme.textPrimary)
-                Spacer()
-                Toggle(
-                    "Dictionary suggestions",
-                    isOn: Binding(
-                        get: { appState.config.enableDictionaryCorrectionPrompts },
-                        set: { handleDictionaryCorrectionPromptsToggle($0) }
-                    )
-                )
-                .toggleStyle(.switch)
-                .tint(MuesliTheme.toggleAccent)
-                .font(MuesliTheme.caption())
-                .foregroundStyle(MuesliTheme.textSecondary)
-                .help("Briefly reads focused app text after dictation to detect corrections.")
-                .featureTourTarget(.dictionarySuggestions)
+                    .fixedSize()
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: MuesliTheme.spacing16)
                 Button {
                     importDictionary()
                 } label: {
-                    fileActionLabel("Import", systemImage: "square.and.arrow.down", busy: appState.dictionaryFileOperation == .importing)
+                    compactLabel("Import", systemImage: "square.and.arrow.down", busy: appState.dictionaryFileOperation == .importing)
                 }
                 .buttonStyle(.muesli(.secondary))
                 .disabled(appState.dictionaryFileOperation != nil)
@@ -131,46 +124,55 @@ struct DictionaryView: View {
                 Button {
                     exportDictionary()
                 } label: {
-                    fileActionLabel("Export", systemImage: "square.and.arrow.up", busy: appState.dictionaryFileOperation == .exporting)
+                    compactLabel("Export", systemImage: "square.and.arrow.up", busy: appState.dictionaryFileOperation == .exporting)
                 }
                 .buttonStyle(.muesli(.secondary))
                 .disabled(appState.dictionaryFileOperation != nil)
                 .help("Export the current dictionary as JSON")
-                Button {
-                    isAdding = true
-                    newWord = ""
-                    newReplacement = ""
-                    newThreshold = 0.85
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 11, weight: .bold))
-                        Text("Add new")
-                            .font(MuesliTheme.font(size: 13, weight: .medium))
-                    }
-                    .padding(.horizontal, MuesliTheme.spacing12)
-                    .padding(.vertical, MuesliTheme.spacing8)
-                }
-                .buttonStyle(.muesli(.secondary))
+                addNewButton
             }
             Text("Add custom words for names, brands, and domain terms, and tune how aggressively each entry should fuzzy-match transcription errors.")
                 .font(MuesliTheme.body())
                 .foregroundStyle(MuesliTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private func fileActionLabel(_ title: String, systemImage: String, busy: Bool) -> some View {
-        HStack(spacing: 6) {
+    private var addNewButton: some View {
+        Button(action: startAdding) {
+            compactLabel("Add new", systemImage: "plus")
+        }
+        .buttonStyle(DictionaryPrimaryButtonStyle())
+    }
+
+    private func startAdding() {
+        isAdding = true
+        newWord = ""
+        newReplacement = ""
+        newThreshold = 0.85
+    }
+
+    private func compactLabel(_ title: String, systemImage: String, busy: Bool = false) -> some View {
+        HStack(spacing: rem(6)) {
             if busy {
-                ProgressView().controlSize(.mini)
+                ProgressView().controlSize(MuesliTheme.controlSize(.mini))
             } else {
                 Image(systemName: systemImage)
+                    .font(.system(size: rem(11), weight: .semibold))
+                    .accessibilityHidden(true)
             }
             Text(title)
         }
         .font(MuesliTheme.font(size: 12, weight: .medium))
         .padding(.horizontal, MuesliTheme.spacing12)
-        .padding(.vertical, MuesliTheme.spacing8)
+        .frame(height: DictionaryRowMetrics.compactControlHeight)
+    }
+
+    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
+            SettingsSectionHeading(title: title)
+            content()
+        }
     }
 
     private func handleDictionaryCorrectionPromptsToggle(_ enabled: Bool) {
@@ -218,31 +220,37 @@ struct DictionaryView: View {
         }
     }
 
-    private var suggestionList: some View {
+    private var suggestionCard: some View {
         VStack(spacing: 0) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Suggested Corrections")
-                        .font(MuesliTheme.headline())
+            HStack(spacing: MuesliTheme.spacing16) {
+                VStack(alignment: .leading, spacing: rem(2)) {
+                    Text("Dictionary suggestions")
+                        .font(MuesliTheme.body())
                         .foregroundStyle(MuesliTheme.textPrimary)
-                    Text("Corrections muesli noticed by briefly reading focused app text after dictation.")
+                    Text("Briefly reads focused app text after dictation to detect corrections.")
                         .font(MuesliTheme.caption())
-                        .foregroundStyle(MuesliTheme.textTertiary)
+                        .foregroundStyle(MuesliTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer()
+                .accessibilityHidden(true)
+                Spacer(minLength: 0)
+                Toggle(
+                    "Dictionary suggestions",
+                    isOn: Binding(
+                        get: { appState.config.enableDictionaryCorrectionPrompts },
+                        set: { handleDictionaryCorrectionPromptsToggle($0) }
+                    )
+                )
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .tint(MuesliTheme.toggleAccent)
+                .accessibilityHint("Briefly reads focused app text after dictation to detect corrections.")
+                .featureTourTarget(.dictionarySuggestions)
             }
-            .padding(.horizontal, MuesliTheme.spacing16)
-            .padding(.vertical, MuesliTheme.spacing12)
+            .padding(MuesliTheme.spacing16)
 
-            Divider().background(MuesliTheme.surfaceBorder)
-
-            ForEach(visibleDictionarySuggestions) { suggestion in
-                DictionarySuggestionRow(suggestion: suggestion, controller: controller)
-                Divider().background(MuesliTheme.surfaceBorder)
-            }
-
-            if suggestionPageCount > 1 {
-                suggestionPaginationControls
+            if !appState.config.dictionarySuggestions.isEmpty {
+                suggestionList
             }
         }
         .background(MuesliTheme.backgroundRaised)
@@ -251,6 +259,42 @@ struct DictionaryView: View {
             RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
                 .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
         )
+    }
+
+    private var suggestionList: some View {
+        VStack(spacing: 0) {
+            Divider().background(MuesliTheme.surfaceBorder)
+
+            HStack {
+                VStack(alignment: .leading, spacing: rem(2)) {
+                    Text("Suggested Corrections")
+                        .font(MuesliTheme.headline())
+                        .foregroundStyle(MuesliTheme.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Corrections muesli noticed by briefly reading focused app text after dictation.")
+                        .font(MuesliTheme.caption())
+                        .foregroundStyle(MuesliTheme.textSecondary)
+                }
+                Spacer()
+            }
+            .padding(.horizontal, MuesliTheme.spacing16)
+            .padding(.top, MuesliTheme.spacing16)
+            .padding(.bottom, MuesliTheme.spacing8)
+
+            ForEach(Array(visibleDictionarySuggestions.enumerated()), id: \.element.id) { index, suggestion in
+                if index > 0 {
+                    Divider().background(MuesliTheme.surfaceBorder)
+                        .padding(.horizontal, MuesliTheme.spacing16)
+                }
+                DictionarySuggestionRow(suggestion: suggestion, controller: controller)
+            }
+
+            if suggestionPageCount > 1 {
+                Divider().background(MuesliTheme.surfaceBorder)
+                suggestionPaginationControls
+            }
+        }
+        .padding(.bottom, MuesliTheme.spacing8)
     }
 
     private var visibleDictionarySuggestions: [DictionarySuggestion] {
@@ -329,8 +373,10 @@ struct DictionaryView: View {
                 )
                 Divider().background(MuesliTheme.surfaceBorder)
             }
-            columnHeader(shown: shown, chosen: chosen)
-            Divider().background(MuesliTheme.surfaceBorder)
+            if !words.isEmpty || isAdding {
+                columnHeader(shown: shown, chosen: chosen)
+                Divider().background(MuesliTheme.surfaceBorder)
+            }
 
             if isAdding {
                 addWordRow
@@ -363,19 +409,31 @@ struct DictionaryView: View {
     }
 
     private var emptyState: some View {
-        VStack(spacing: MuesliTheme.spacing8) {
+        VStack(spacing: MuesliTheme.spacing16) {
             Image(systemName: "character.book.closed")
-                .font(.system(size: 28))
-                .foregroundStyle(MuesliTheme.textTertiary)
-            Text("No custom words yet")
-                .font(MuesliTheme.body())
+                .font(.system(size: rem(18), weight: .medium))
                 .foregroundStyle(MuesliTheme.textSecondary)
-            Text("Add words that transcription frequently gets wrong")
-                .font(MuesliTheme.caption())
-                .foregroundStyle(MuesliTheme.textTertiary)
+                .frame(width: rem(40), height: rem(40))
+                .background(MuesliTheme.surfacePrimary)
+                .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
+                .accessibilityHidden(true)
+            VStack(spacing: MuesliTheme.spacing4) {
+                Text("No custom words yet")
+                    .font(MuesliTheme.headline())
+                    .foregroundStyle(MuesliTheme.textPrimary)
+                Text("Add words that transcription frequently gets wrong")
+                    .font(MuesliTheme.caption())
+                    .foregroundStyle(MuesliTheme.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
+            Button(action: startAdding) {
+                compactLabel("Add new", systemImage: "plus")
+            }
+            .buttonStyle(.muesli(.secondary))
         }
         .frame(maxWidth: .infinity)
-        .padding(MuesliTheme.spacing32)
+        .padding(.horizontal, MuesliTheme.spacing32)
+        .padding(.vertical, MuesliTheme.spacing32 + MuesliTheme.spacing16)
     }
 
     private func columnHeader(shown: [CustomWord], chosen: Set<UUID>) -> some View {
@@ -387,12 +445,14 @@ struct DictionaryView: View {
                 selection = chosen.count == shown.count ? [] : Set(shown.map(\.id))
             }
             .disabled(shown.isEmpty)
-            Text("Match")
-                .frame(maxWidth: .infinity, alignment: .leading)
+            // The fixed columns can take the whole width when the card is narrow; a floor keeps
+            // these labels from collapsing to zero width and stacking one letter per line.
+            Text("Word")
+                .frame(minWidth: rem(32), maxWidth: .infinity, alignment: .leading)
             Color.clear
                 .frame(width: DictionaryRowMetrics.arrowWidth)
-            Text("Replace")
-                .frame(maxWidth: .infinity, alignment: .leading)
+            Text("Replace with")
+                .frame(minWidth: rem(32), maxWidth: .infinity, alignment: .leading)
             Text("Threshold")
                 .frame(width: DictionaryRowMetrics.thresholdWidth, alignment: .leading)
             Text("Tags")
@@ -412,51 +472,64 @@ struct DictionaryView: View {
             TextField("Word", text: $newWord)
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: .infinity)
+                .focused($isNewWordFocused)
+                .onSubmit(commitNewWord)
             Image(systemName: "arrow.right")
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: rem(10), weight: .semibold))
                 .foregroundStyle(MuesliTheme.textTertiary)
                 .frame(width: DictionaryRowMetrics.arrowWidth)
+                .accessibilityHidden(true)
             TextField("Replace with", text: $newReplacement)
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: .infinity)
+                .onSubmit(commitNewWord)
             ThresholdEditor(value: $newThreshold)
             Color.clear.frame(width: DictionaryBrowserMetrics.tagsWidth)
             DictionaryIconButton(
                 systemName: "checkmark",
                 label: "Add word",
-                tint: MuesliTheme.accent,
-                isDisabled: newWord.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ) {
-                let trimmedWord = newWord.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !trimmedWord.isEmpty else { return }
-                let replacement = newReplacement.trimmingCharacters(in: .whitespacesAndNewlines)
-                controller.addCustomWord(
-                    CustomWord(
-                        word: trimmedWord,
-                        replacement: replacement.isEmpty ? nil : replacement,
-                        matchingThreshold: newThreshold,
-                        addedAt: Date()
-                    )
-                )
-                browser.query.clearFilters()
-                isAdding = false
-                newWord = ""
-                newReplacement = ""
-                newThreshold = 0.85
-            }
+                tint: MuesliTheme.accentText,
+                isDisabled: newWord.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                action: commitNewWord
+            )
             DictionaryIconButton(
                 systemName: "xmark",
                 label: "Cancel",
-                tint: MuesliTheme.textTertiary
-            ) {
-                isAdding = false
-                newWord = ""
-                newReplacement = ""
-                newThreshold = 0.85
-            }
+                tint: MuesliTheme.textSecondary,
+                action: cancelAdding
+            )
         }
         .padding(.horizontal, MuesliTheme.spacing16)
         .padding(.vertical, MuesliTheme.spacing12)
+        .background(MuesliTheme.accentSubtle)
+        .onExitCommand(perform: cancelAdding)
+        .onAppear {
+            // The field exists only after this row is inserted, so focus waits one turn.
+            DispatchQueue.main.async { isNewWordFocused = true }
+        }
+    }
+
+    private func commitNewWord() {
+        let trimmedWord = newWord.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedWord.isEmpty else { return }
+        let replacement = newReplacement.trimmingCharacters(in: .whitespacesAndNewlines)
+        controller.addCustomWord(
+            CustomWord(
+                word: trimmedWord,
+                replacement: replacement.isEmpty ? nil : replacement,
+                matchingThreshold: newThreshold,
+                addedAt: Date()
+            )
+        )
+        browser.query.clearFilters()
+        cancelAdding()
+    }
+
+    private func cancelAdding() {
+        isAdding = false
+        newWord = ""
+        newReplacement = ""
+        newThreshold = 0.85
     }
 }
 
@@ -467,43 +540,58 @@ private struct DictionarySuggestionRow: View {
 
     var body: some View {
         HStack(spacing: MuesliTheme.spacing8) {
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: rem(3)) {
                 HStack(spacing: MuesliTheme.spacing8) {
                     Text(suggestion.observed)
                         .font(MuesliTheme.body())
-                        .foregroundStyle(MuesliTheme.textPrimary)
+                        .foregroundStyle(MuesliTheme.textSecondary)
                         .lineLimit(1)
                     Image(systemName: "arrow.right")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: rem(10), weight: .semibold))
                         .foregroundStyle(MuesliTheme.textTertiary)
+                        .accessibilityLabel("becomes")
                     Text(suggestion.replacement)
-                        .font(MuesliTheme.body())
+                        .font(MuesliTheme.font(size: 14, weight: .semibold))
                         .foregroundStyle(MuesliTheme.textPrimary)
                         .lineLimit(1)
                 }
                 Text(detailText)
                     .font(MuesliTheme.caption())
-                    .foregroundStyle(MuesliTheme.textTertiary)
+                    .foregroundStyle(MuesliTheme.textSecondary)
                     .lineLimit(1)
             }
-            Spacer()
-            DictionaryIconButton(
-                systemName: "checkmark",
-                label: "Add correction",
-                tint: MuesliTheme.accent
-            ) {
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: MuesliTheme.spacing16)
+            Button {
                 controller.acceptDictionarySuggestion(id: suggestion.id)
+            } label: {
+                suggestionActionLabel("Add", systemImage: "checkmark")
             }
-            DictionaryIconButton(
-                systemName: "xmark",
-                label: "Dismiss correction",
-                tint: MuesliTheme.textTertiary
-            ) {
+            .buttonStyle(.muesli(.tinted))
+            .help("Add correction")
+            .accessibilityLabel("Add correction")
+            Button {
                 controller.dismissDictionarySuggestion(id: suggestion.id)
+            } label: {
+                suggestionActionLabel("Dismiss", systemImage: "xmark")
             }
+            .buttonStyle(.muesli(.secondary))
+            .help("Dismiss correction")
+            .accessibilityLabel("Dismiss correction")
         }
         .padding(.horizontal, MuesliTheme.spacing16)
         .padding(.vertical, MuesliTheme.spacing12)
+    }
+
+    private func suggestionActionLabel(_ title: String, systemImage: String) -> some View {
+        HStack(spacing: rem(6)) {
+            Image(systemName: systemImage)
+                .font(.system(size: rem(10), weight: .bold))
+            Text(title)
+        }
+        .font(MuesliTheme.font(size: 12, weight: .medium))
+        .padding(.horizontal, MuesliTheme.spacing12)
+        .frame(height: DictionaryRowMetrics.compactControlHeight)
     }
 
     private var detailText: String {
@@ -558,13 +646,16 @@ private struct DictionaryWordEditorRow: View {
             TextField("Word", text: $draftWord)
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: .infinity)
+                .onSubmit(save)
             Image(systemName: "arrow.right")
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: rem(10), weight: .semibold))
                 .foregroundStyle(MuesliTheme.textTertiary)
                 .frame(width: DictionaryRowMetrics.arrowWidth)
+                .accessibilityHidden(true)
             TextField("Replace with", text: $draftReplacement)
                 .textFieldStyle(.roundedBorder)
                 .frame(maxWidth: .infinity)
+                .onSubmit(save)
             ThresholdEditor(value: $draftThreshold)
             DictionaryTagsCell(
                 tags: word.tags,
@@ -575,31 +666,41 @@ private struct DictionaryWordEditorRow: View {
             DictionaryIconButton(
                 systemName: "checkmark",
                 label: "Save word",
-                tint: hasChanges && !trimmedWord.isEmpty ? MuesliTheme.accent : MuesliTheme.textTertiary,
-                isDisabled: trimmedWord.isEmpty || !hasChanges
-            ) {
-                controller.updateCustomWord(
-                    CustomWord(
-                        id: word.id,
-                        word: trimmedWord,
-                        replacement: trimmedReplacement.isEmpty ? nil : trimmedReplacement,
-                        matchingThreshold: draftThreshold,
-                        addedAt: word.addedAt,
-                        tags: word.tags
-                    )
-                )
-            }
+                tint: canSave ? MuesliTheme.accentText : MuesliTheme.textTertiary,
+                isDisabled: !canSave,
+                action: save
+            )
+            // Neutral at rest: a red glyph on every row would make delete the loudest thing in a
+            // long list. The trash shape carries the meaning.
             DictionaryIconButton(
                 systemName: "trash",
                 label: "Delete word",
-                tint: MuesliTheme.recording,
+                tint: MuesliTheme.textSecondary,
                 weight: .regular
             ) {
                 controller.removeCustomWord(id: word.id)
             }
         }
         .padding(.horizontal, MuesliTheme.spacing16)
-        .padding(.vertical, MuesliTheme.spacing12)
+        .padding(.vertical, MuesliTheme.spacing8)
+    }
+
+    private var canSave: Bool {
+        !trimmedWord.isEmpty && hasChanges
+    }
+
+    private func save() {
+        guard canSave else { return }
+        controller.updateCustomWord(
+            CustomWord(
+                id: word.id,
+                word: trimmedWord,
+                replacement: trimmedReplacement.isEmpty ? nil : trimmedReplacement,
+                matchingThreshold: draftThreshold,
+                addedAt: word.addedAt,
+                tags: word.tags
+            )
+        )
     }
 }
 
@@ -618,15 +719,15 @@ private struct ThresholdEditor: View {
             draftPercent = Self.percentString(for: value)
             isPresented = true
         } label: {
-            HStack(spacing: 3) {
+            HStack(spacing: rem(3)) {
                 Text(Self.label(for: value))
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(.system(size: rem(8), weight: .semibold))
             }
-                .font(.system(size: 11, weight: .medium, design: .monospaced))
+                .font(.system(size: rem(11), weight: .medium, design: .monospaced))
                 .foregroundStyle(MuesliTheme.textSecondary)
-                .padding(.horizontal, 8)
-                .frame(minHeight: 28)
+                .padding(.horizontal, rem(8))
+                .frame(minHeight: rem(28))
         }
         .buttonStyle(.muesli(.secondary))
         .frame(width: DictionaryRowMetrics.thresholdWidth, alignment: .leading)
@@ -657,11 +758,11 @@ private struct ThresholdEditor: View {
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textTertiary)
                 Spacer()
-                HStack(spacing: 4) {
+                HStack(spacing: rem(4)) {
                     TextField("85", text: $draftPercent)
                         .textFieldStyle(.roundedBorder)
-                        .font(.system(size: 12, weight: .medium, design: .monospaced))
-                        .frame(width: 48)
+                        .font(.system(size: rem(12), weight: .medium, design: .monospaced))
+                        .frame(width: rem(48))
                         .onSubmit(commitDraftPercent)
                     Text("%")
                         .font(MuesliTheme.font(size: 12, weight: .medium))
@@ -686,11 +787,11 @@ private struct ThresholdEditor: View {
                 Spacer()
                 Text("\(Int(round(CustomWord.thresholdRange.upperBound * 100)))%")
             }
-            .font(.system(size: 10, weight: .medium, design: .monospaced))
+            .font(.system(size: rem(10), weight: .medium, design: .monospaced))
             .foregroundStyle(MuesliTheme.textTertiary)
         }
         .padding(MuesliTheme.spacing16)
-        .frame(width: 240)
+        .frame(width: rem(240))
         .onAppear {
             draftPercent = Self.percentString(for: value)
         }
@@ -718,8 +819,8 @@ private struct ThresholdSlider: View {
     let bounds: ClosedRange<Double>
     let tint: Color
 
-    private let trackHeight: CGFloat = 6
-    private let thumbSize: CGFloat = 18
+    private var trackHeight: CGFloat { rem(6) }
+    private var thumbSize: CGFloat { rem(18) }
 
     var body: some View {
         GeometryReader { proxy in
@@ -740,7 +841,7 @@ private struct ThresholdSlider: View {
                     .fill(tint)
                     .frame(width: thumbSize, height: thumbSize)
                     .offset(x: min(max(thumbX - thumbSize / 2, 0), width - thumbSize))
-                    .shadow(color: .black.opacity(0.18), radius: 2, x: 0, y: 1)
+                    .shadow(color: .black.opacity(0.18), radius: rem(2), x: 0, y: rem(1))
             }
             .frame(height: thumbSize)
             .contentShape(Rectangle())
@@ -794,7 +895,7 @@ private struct DictionaryIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: 11, weight: weight))
+                .font(.system(size: rem(11), weight: weight))
                 .foregroundStyle(tint)
                 .frame(
                     width: DictionaryRowMetrics.actionButtonSize,
@@ -805,5 +906,25 @@ private struct DictionaryIconButton: View {
         .disabled(isDisabled)
         .help(label)
         .accessibilityLabel(label)
+    }
+}
+
+// MARK: - 9. DICTIONARY PRIMARY BUTTON STYLE
+/// The page's one primary action. Dark appearances use the app's primary fill, a light blue with a
+/// dark label. In Light that fill is a deep blue that only a white label clears 4.5:1 on, so the
+/// action takes the tinted kind there instead: a light blue fill with a dark blue label.
+private struct DictionaryPrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        DictionaryPrimaryButtonChrome(configuration: configuration)
+    }
+}
+
+private struct DictionaryPrimaryButtonChrome: View {
+    let configuration: ButtonStyleConfiguration
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        MuesliButtonStyle(kind: colorScheme == .dark ? .primary : .tinted)
+            .makeBody(configuration: configuration)
     }
 }

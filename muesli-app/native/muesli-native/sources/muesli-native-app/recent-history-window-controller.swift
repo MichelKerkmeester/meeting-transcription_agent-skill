@@ -69,6 +69,8 @@ final class RecentHistoryWindowController: NSObject, NSWindowDelegate {
 
     private let store: DictationStore
     private let controller: MuesliController
+    /// The zoom this window follows. Tests inject an isolated model, so they never touch the live one.
+    private let zoom: MuesliZoom
     private var window: NSWindow?
     private var keyMonitor: Any?
     private var presentationReadiness = DashboardPresentationReadiness<ReadyAction>()
@@ -77,9 +79,21 @@ final class RecentHistoryWindowController: NSObject, NSWindowDelegate {
         window
     }
 
-    init(store: DictationStore, controller: MuesliController) {
+    init(store: DictationStore, controller: MuesliController, zoom: MuesliZoom = MuesliTheme.zoom) {
         self.store = store
         self.controller = controller
+        self.zoom = zoom
+        super.init()
+        // The View menu changes the zoom through the model; the window follows what the model posts,
+        // the same way the onboarding and feedback windows do, so no caller has to remember to push it.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(zoomDidChange(_:)),
+            name: MuesliZoom.didChangeNotification, object: zoom
+        )
+    }
+
+    @objc private func zoomDidChange(_ notification: Notification) {
+        applyZoom()
     }
 
     func show(
@@ -116,10 +130,11 @@ final class RecentHistoryWindowController: NSObject, NSWindowDelegate {
 
         let currentContentWidth = window.contentRect(forFrameRect: window.frame).width
         let frameChromeWidth = max(0, window.frame.width - currentContentWidth)
+        // The window minimum already carries the zoom, so the compact width follows it.
         let targetFrame = DashboardWindowPlacement.compactTrailingFrame(
             currentFrame: window.frame,
             visibleFrame: screen.visibleFrame,
-            targetFrameWidth: DashboardWindowLayout.minimumContentWidth + frameChromeWidth
+            targetFrameWidth: window.contentMinSize.width + frameChromeWidth
         )
         window.setFrame(targetFrame, display: true, animate: window.isVisible)
     }
@@ -133,6 +148,17 @@ final class RecentHistoryWindowController: NSObject, NSWindowDelegate {
     func applyThemeAppearance() {
         guard let window else { return }
         applyAppearance(to: window)
+    }
+
+    /// Called after a View menu zoom and when the window changes screen. SwiftUI content follows
+    /// the observable zoom by itself; only the AppKit minimum, and the window when it is now too
+    /// small, needs a push. Never rebuilds the window or its hosting view.
+    func applyZoom() {
+        window?.applyZoomedContentMinimum(base: DashboardWindowLayout.baseContentSize, factor: zoom.factor)
+    }
+
+    func windowDidChangeScreen(_ notification: Notification) {
+        applyZoom()
     }
 
     /// AppKit owns appearance for both chrome and hosted SwiftUI content. Do not add a
@@ -197,6 +223,8 @@ final class RecentHistoryWindowController: NSObject, NSWindowDelegate {
         window.contentView = NSHostingView(rootView: rootView)
 
         self.window = window
+        // A zoom saved by an earlier launch raises the minimum before the window first shows.
+        applyZoom()
 
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             guard let self,

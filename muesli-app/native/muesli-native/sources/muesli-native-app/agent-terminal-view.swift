@@ -21,6 +21,8 @@ final class AgentTerminalSession: NSObject, LocalProcessTerminalViewDelegate {
 
     private(set) var state: State = .idle
     @ObservationIgnored private(set) var terminalView: LocalProcessTerminalView?
+    /// The font SwiftTerm picked for the current view at 100%, the base every zoom scales from.
+    @ObservationIgnored private var baseFont: NSFont?
 
     override init() {
         super.init()
@@ -38,10 +40,25 @@ final class AgentTerminalSession: NSObject, LocalProcessTerminalViewDelegate {
         let view = LocalProcessTerminalView(frame: NSRect(x: 0, y: 0, width: 800, height: 500))
         view.processDelegate = self
         terminalView = view
+        baseFont = view.font
+        applyZoom(MuesliTheme.zoom.factor)
         state = .running
         view.startProcess(
             executable: plan.executable, args: plan.arguments,
             environment: plan.childEnvironment, currentDirectory: plan.workingDirectory)
+    }
+
+    /// Sizes the terminal font to the zoom. Only the font changes: the view and its process stay, and
+    /// SwiftTerm recomputes the cell grid and tells the shell its new size, so the output reflows.
+    /// The font setter clears any selection, so it runs only when the font really differs.
+    func applyZoom(_ factor: CGFloat) {
+        guard let view = terminalView, let baseFont else { return }
+        let target = factor == 1
+            ? baseFont
+            : NSFont(descriptor: baseFont.fontDescriptor, size: baseFont.pointSize * factor) ?? baseFont
+        if view.font != target {
+            view.font = target
+        }
     }
 
     /// Sends the hangup a closing terminal window would send. An interactive shell ignores SIGTERM
@@ -72,15 +89,20 @@ final class AgentTerminalSession: NSObject, LocalProcessTerminalViewDelegate {
 /// this wrapper's, so leaving the tab and coming back shows the same shell.
 struct AgentTerminalView: NSViewRepresentable {
     let session: AgentTerminalSession
+    // A stored property, read when the parent builds this value, so a zoom change reaches
+    // updateNSView. A read inside updateNSView alone would not be tracked.
+    var zoom: CGFloat = MuesliTheme.zoom.factor
 
     func makeNSView(context: Context) -> NSView {
         let container = NSView()
         attach(to: container)
+        session.applyZoom(zoom)
         return container
     }
 
     func updateNSView(_ container: NSView, context: Context) {
         attach(to: container)
+        session.applyZoom(zoom)
     }
 
     private func attach(to container: NSView) {

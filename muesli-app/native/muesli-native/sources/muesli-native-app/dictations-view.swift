@@ -101,7 +101,7 @@ struct DictationsView: View {
                 Spacer()
                 VStack(spacing: MuesliTheme.spacing12) {
                     Image(systemName: "mic.badge.plus")
-                        .font(.system(size: 40, weight: .thin))
+                        .font(.system(size: rem(40), weight: .thin))
                         .foregroundStyle(MuesliTheme.textTertiary)
                     Text(emptyStateTitle)
                         .font(MuesliTheme.title3())
@@ -228,14 +228,14 @@ struct DictationsView: View {
         return Button {
             controller.toggleVoiceNoteRecording()
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: rem(6)) {
                 Image(systemName: isRecording ? "stop.fill" : "mic.fill")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: rem(12), weight: .semibold))
                 Text(isRecording ? "Stop Voice Note" : "Record Voice Note")
                     .font(MuesliTheme.font(size: 12, weight: .semibold))
             }
-            .padding(.horizontal, 12)
-            .frame(height: 30)
+            .padding(.horizontal, rem(12))
+            .frame(height: rem(30))
         }
         .buttonStyle(.muesli(isRecording ? .recording : .primary))
         .disabled(appState.dictationState == .transcribing)
@@ -258,17 +258,17 @@ struct DictationsView: View {
                 }
             }
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "line.3.horizontal.decrease")
-                    .font(.system(size: 11))
+            HStack(spacing: rem(4)) {
+                MuesliTheme.menuLabelSymbol("line.3.horizontal.decrease")
+                    .font(.system(size: rem(11)))
                 if selectedFilter != .all {
                     Text(selectedFilter.label)
                         .font(MuesliTheme.font(size: 11))
                 }
             }
             .foregroundStyle(selectedFilter != .all ? MuesliTheme.accentText : MuesliTheme.textTertiary)
-            .padding(.horizontal, selectedFilter != .all ? 8 : 0)
-            .padding(.vertical, 3)
+            .padding(.horizontal, selectedFilter != .all ? rem(8) : 0)
+            .padding(.vertical, rem(3))
             .background(selectedFilter != .all ? MuesliTheme.accent.opacity(0.12) : Color.clear)
             .clipShape(Capsule())
         }

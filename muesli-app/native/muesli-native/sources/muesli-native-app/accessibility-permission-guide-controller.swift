@@ -1,6 +1,8 @@
 // ───────────────────────────────────────────────────────────────
 // MODULE: Accessibility Permission Guide Controller
 // ───────────────────────────────────────────────────────────────
+// Stays at actual size under the main window zoom: lengths here are plain points and theme sizes
+// come from `MuesliTheme.fixed`.
 // MARK: - 1. IMPORTS
 import AppKit
 import ApplicationServices
@@ -608,10 +610,10 @@ private struct CompactAccessibilityPermissionGuideView: View {
 
                     VStack(alignment: .leading, spacing: 1) {
                         Text(AccessibilityPermissionGuideCopy.attemptedDropTitle(appName: appName))
-                            .font(MuesliTheme.font(size: 14, weight: .semibold))
+                            .font(MuesliTheme.fixed.font(size: 14, weight: .semibold))
                             .foregroundStyle(Color.white.opacity(0.94))
                         Text(AccessibilityPermissionGuideCopy.attemptedDropDetail)
-                            .font(MuesliTheme.captionMedium())
+                            .font(MuesliTheme.fixed.captionMedium())
                             .foregroundStyle(Color.white.opacity(0.62))
                     }
 
@@ -627,7 +629,7 @@ private struct CompactAccessibilityPermissionGuideView: View {
                             .offset(y: arrowOffset)
 
                         Text(model.permission.instruction(direction: model.dragDirection))
-                            .font(MuesliTheme.font(size: 12, weight: .semibold))
+                            .font(MuesliTheme.fixed.font(size: 12, weight: .semibold))
                             .foregroundStyle(Color.white.opacity(0.72))
                     }
 
@@ -700,7 +702,7 @@ struct PermissionGuideAppRow: View {
                 .clipShape(RoundedRectangle(cornerRadius: 7))
 
             Text(appName)
-                .font(MuesliTheme.font(size: 14, weight: .semibold))
+                .font(MuesliTheme.fixed.font(size: 14, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.94))
 
             Spacer()

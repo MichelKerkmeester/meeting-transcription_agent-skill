@@ -46,8 +46,8 @@ Meeting transcripts do not go to the cleanup model. The recording path calls `cl
 | `native/muesli-native/sources/muesli-native-app/transcript-cleanup-client.swift` | Shared | line 37: TranscriptCleanupClient sends the transcript to the selected backend and cleans the reply |
 | `native/muesli-native/sources/muesli-native-app/transcription-runtime.swift` | Handler | line 1510: finalizeDictationTranscript runs cleanup for a dictation and keeps the raw words when cleanup returns nil |
 | `native/muesli-native/sources/muesli-native-app/qwen3-post-processor.swift` | Shared | line 44: Qwen3PostProcessorOutputCleaner strips model scaffolding and decides when the reply is unusable |
-| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 1258: dictationCleanupSettingsSection draws the switch and the cleanup rows in the "Dictations" pane |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 4112: setPostProcessorEnabled checks the model and stores the switch value |
+| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 1260: dictationCleanupSettingsSection draws the switch and the cleanup rows in the "Dictations" pane |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 4118: setPostProcessorEnabled checks the model and stores the switch value |
 
 ### Validation And Tests
 

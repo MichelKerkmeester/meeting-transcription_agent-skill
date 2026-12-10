@@ -13,7 +13,7 @@ struct AboutView<AnalyticsControl: View>: View {
 
     private let githubURL = "https://github.com/Muesli-HQ/muesli"
     private let donateURL = "https://buymeacoffee.com/phequals7"
-    private let actionButtonWidth: CGFloat = 136
+    private var actionButtonWidth: CGFloat { rem(136) }
 
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.2.0"
@@ -40,7 +40,7 @@ struct AboutView<AnalyticsControl: View>: View {
                 aboutCard {
                     aboutRow("Version") {
                         Text(version)
-                            .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                            .font(.system(size: rem(15), weight: .semibold, design: .monospaced))
                             .foregroundStyle(MuesliTheme.textPrimary)
                     }
 
@@ -61,9 +61,9 @@ struct AboutView<AnalyticsControl: View>: View {
                         Button {
                             if let url = URL(string: donateURL) { NSWorkspace.shared.open(url) }
                         } label: {
-                            HStack(spacing: 6) {
+                            HStack(spacing: rem(6)) {
                                 Image(systemName: "heart.fill")
-                                    .font(.system(size: 12))
+                                    .font(.system(size: rem(12)))
                                 Text("Donate")
                                     .font(MuesliTheme.font(size: 13, weight: .semibold))
                             }
@@ -140,7 +140,7 @@ struct AboutView<AnalyticsControl: View>: View {
 
                         HStack {
                             Text(appDataPath)
-                                .font(.system(size: 12, design: .monospaced))
+                                .font(.system(size: rem(12), design: .monospaced))
                                 .foregroundStyle(MuesliTheme.textTertiary)
                                 .lineLimit(2)
                                 .truncationMode(.middle)
@@ -198,7 +198,7 @@ struct AboutView<AnalyticsControl: View>: View {
             .font(MuesliTheme.font(size: 11, weight: .semibold))
             .foregroundStyle(MuesliTheme.textTertiary)
             .textCase(.uppercase)
-            .padding(.leading, 2)
+            .padding(.leading, rem(2))
     }
 
     @ViewBuilder
@@ -304,9 +304,9 @@ struct AboutView<AnalyticsControl: View>: View {
     private func updateBannerView(_ banner: UpdateBanner) -> some View {
         HStack(alignment: .top, spacing: MuesliTheme.spacing12) {
             Image(systemName: banner.icon)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(size: rem(17), weight: .semibold))
                 .foregroundStyle(banner.tint)
-                .frame(width: 22)
+                .frame(width: rem(22))
 
             VStack(alignment: .leading, spacing: MuesliTheme.spacing4) {
                 Text(banner.title)
@@ -359,10 +359,10 @@ struct AboutView<AnalyticsControl: View>: View {
     @ViewBuilder
     private func actionButton(_ title: String, icon: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 5) {
+            HStack(spacing: rem(5)) {
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 11))
+                        .font(.system(size: rem(11)))
                 }
                 Text(title)
                     .font(MuesliTheme.font(size: 13, weight: .medium))

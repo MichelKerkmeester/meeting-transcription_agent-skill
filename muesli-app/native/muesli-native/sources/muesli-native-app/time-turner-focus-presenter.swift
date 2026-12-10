@@ -45,7 +45,8 @@ import QuartzCore
             let isTarget = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber == target.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber
             panel.isViewer = isTarget
             let available = screen.visibleFrame
-            let size = CGSize(width: min(1280, max(320, available.width - 64)), height: min(900, max(320, available.height - 48)))
+            // The 320 point floor stays fixed so a zoomed floor never pushes the viewer past a small screen.
+            let size = CGSize(width: min(rem(1280), max(320, available.width - rem(64))), height: min(rem(900), max(320, available.height - rem(48))))
             let center = CGPoint(x: available.midX - screen.frame.minX, y: screen.frame.maxY - available.midY)
             let backdrop = FocusBackdropView(frame: NSRect(origin: .zero, size: screen.frame.size))
             backdrop.onDismiss = { [weak self] in self?.close() }

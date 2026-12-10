@@ -153,14 +153,13 @@ struct ModelsView: View {
                         .font(MuesliTheme.body())
                         .foregroundStyle(MuesliTheme.textSecondary)
 
-                    Picker("Model category", selection: modelsCategorySelection) {
-                        ForEach(ModelsCategory.visible) { category in
-                            Text(category.title).tag(category)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .frame(maxWidth: 600)
+                    // Primary: the category is the Models page's own mode switch.
+                    MuesliSegmentedSwitch(
+                        options: ModelsCategory.visible,
+                        selection: modelsCategorySelection,
+                        accessibilityLabel: "Model category",
+                        title: \.title
+                    )
                     .frame(maxWidth: .infinity, alignment: .center)
                     .id(FeatureTourTarget.modelLibrary.rawValue)
                     .featureTourTarget(.modelLibrary)
@@ -416,7 +415,7 @@ struct ModelsView: View {
                 Text("Shows words while a meeting is in progress. Apple Speech and Nemotron also create the saved transcript; Parakeet is a preview only.")
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textSecondary)
-                    .padding(.leading, 2)
+                    .padding(.leading, rem(2))
             }
             .padding(.top, MuesliTheme.spacing8)
             .id(FeatureTourTarget.streamingModels.rawValue)
@@ -491,18 +490,18 @@ struct ModelsView: View {
                     Text("Active")
                         .font(MuesliTheme.font(size: 11, weight: .semibold))
                         .foregroundStyle(MuesliTheme.successText)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
+                        .padding(.horizontal, rem(8))
+                        .padding(.vertical, rem(3))
                         .background(MuesliTheme.success.opacity(0.15))
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                        .clipShape(RoundedRectangle(cornerRadius: rem(4)))
                 } else if isLiveCaptionModelDownloaded {
                     Text("Ready")
                         .font(MuesliTheme.metadata())
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
+                        .padding(.horizontal, rem(8))
+                        .padding(.vertical, rem(3))
                         .background(MuesliTheme.surfacePrimary)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                        .clipShape(RoundedRectangle(cornerRadius: rem(4)))
                 }
             }
 
@@ -656,9 +655,9 @@ struct ModelsView: View {
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: MuesliTheme.spacing12) {
                     VStack(alignment: .leading, spacing: MuesliTheme.spacing4) {
-                        HStack(spacing: 6) {
+                        HStack(spacing: rem(6)) {
                             Image(systemName: showExperimental ? "chevron.down" : "chevron.right")
-                                .font(.system(size: 9, weight: .semibold))
+                                .font(.system(size: rem(9), weight: .semibold))
                                 .foregroundStyle(MuesliTheme.textTertiary)
 
                             Text("Experimental")
@@ -676,8 +675,8 @@ struct ModelsView: View {
                     Text("Early access")
                         .font(MuesliTheme.metadata())
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
+                        .padding(.horizontal, rem(8))
+                        .padding(.vertical, rem(4))
                         .background(MuesliTheme.surfacePrimary)
                         .clipShape(Capsule())
                 }
@@ -745,7 +744,7 @@ struct ModelsView: View {
                 Text("Optional pass after transcription that removes filler words, follows spoken corrections, formats lists, and fixes obvious dictation errors.")
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textSecondary)
-                    .padding(.leading, 2)
+                    .padding(.leading, rem(2))
             }
             .padding(.top, MuesliTheme.spacing8)
             .id(FeatureTourTarget.cleanupModels.rawValue)
@@ -780,7 +779,7 @@ struct ModelsView: View {
                 Text("The model that suggests your next words as you type. All run on this Mac; smaller ones answer faster.")
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textSecondary)
-                    .padding(.leading, 2)
+                    .padding(.leading, rem(2))
             }
             .padding(.top, MuesliTheme.spacing8)
 
@@ -821,10 +820,10 @@ struct ModelsView: View {
                             Text("Recommended")
                                 .font(MuesliTheme.metadata())
                                 .foregroundStyle(MuesliTheme.onAccent)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
+                                .padding(.horizontal, rem(6))
+                                .padding(.vertical, rem(2))
                                 .background(MuesliTheme.accent)
-                                .clipShape(RoundedRectangle(cornerRadius: 4))
+                                .clipShape(RoundedRectangle(cornerRadius: rem(4)))
                         }
                         Text(model.sizeLabel)
                             .font(MuesliTheme.caption())
@@ -841,18 +840,18 @@ struct ModelsView: View {
                     Text("Cotypist Active")
                         .font(MuesliTheme.font(size: 11, weight: .semibold))
                         .foregroundStyle(MuesliTheme.successText)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
+                        .padding(.horizontal, rem(8))
+                        .padding(.vertical, rem(3))
                         .background(MuesliTheme.success.opacity(0.15))
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                        .clipShape(RoundedRectangle(cornerRadius: rem(4)))
                 } else if state == .ready {
                     Text("Downloaded")
                         .font(MuesliTheme.metadata())
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
+                        .padding(.horizontal, rem(8))
+                        .padding(.vertical, rem(3))
                         .background(MuesliTheme.surfacePrimary)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                        .clipShape(RoundedRectangle(cornerRadius: rem(4)))
                 }
             }
 
@@ -890,7 +889,7 @@ struct ModelsView: View {
         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
         .overlay(
             RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
-                .strokeBorder(isInUse ? MuesliTheme.accent.opacity(0.5) : MuesliTheme.surfaceBorder, lineWidth: isInUse ? 1.5 : 1)
+                .strokeBorder(isInUse ? MuesliTheme.accent.opacity(0.5) : MuesliTheme.surfaceBorder, lineWidth: isInUse ? rem(1.5) : 1)
         )
     }
 
@@ -904,7 +903,7 @@ struct ModelsView: View {
             Text(title)
                 .font(MuesliTheme.font(size: 12, weight: .medium))
                 .padding(.horizontal, MuesliTheme.spacing12)
-                .padding(.vertical, 4)
+                .padding(.vertical, rem(4))
         }
         .buttonStyle(.muesli(prominent ? .tinted : .secondary, bordered: false))
     }
@@ -912,9 +911,9 @@ struct ModelsView: View {
     private func modelDeleteButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: "trash")
-                .font(.system(size: 12))
+                .font(.system(size: rem(12)))
                 .foregroundStyle(MuesliTheme.destructiveText)
-                .frame(width: 28, height: 28)
+                .frame(width: rem(28), height: rem(28))
         }
         .buttonStyle(.muesli(.quiet))
         .help(title)
@@ -928,7 +927,7 @@ struct ModelsView: View {
                 Text("Local models for rewriting selected text or writing at the cursor. Download one, choose Use for Quill, then turn on Quill in Settings. Downloads are shared with cleanup.")
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textSecondary)
-                    .padding(.leading, 2)
+                    .padding(.leading, rem(2))
             }
             ForEach(Gemma4LiteRTModel.generalPurpose.filter { BackendOption.gemma4LiteRT($0).isCompatible() }) { model in
                 gemmaCleanupModelCard(model, forQuill: true)
@@ -1014,18 +1013,18 @@ struct ModelsView: View {
                     Text(forQuill ? "Quill Selected" : "Cleanup Active")
                         .font(MuesliTheme.font(size: 11, weight: .semibold))
                         .foregroundStyle(MuesliTheme.successText)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
+                        .padding(.horizontal, rem(8))
+                        .padding(.vertical, rem(3))
                         .background(MuesliTheme.success.opacity(0.15))
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                        .clipShape(RoundedRectangle(cornerRadius: rem(4)))
                 } else if isDownloaded {
                     Text("Downloaded")
                         .font(MuesliTheme.metadata())
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
+                        .padding(.horizontal, rem(8))
+                        .padding(.vertical, rem(3))
                         .background(MuesliTheme.surfacePrimary)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                        .clipShape(RoundedRectangle(cornerRadius: rem(4)))
                 }
             }
 
@@ -1086,7 +1085,7 @@ struct ModelsView: View {
         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
         .overlay(
             RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
-                .strokeBorder(isActive ? MuesliTheme.accent.opacity(0.5) : MuesliTheme.surfaceBorder, lineWidth: isActive ? 1.5 : 1)
+                .strokeBorder(isActive ? MuesliTheme.accent.opacity(0.5) : MuesliTheme.surfaceBorder, lineWidth: isActive ? rem(1.5) : 1)
         )
     }
 
@@ -1118,8 +1117,8 @@ struct ModelsView: View {
                         Text(defaultBadge)
                             .font(MuesliTheme.metadata())
                             .foregroundStyle(MuesliTheme.accentText)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
+                            .padding(.horizontal, rem(8))
+                            .padding(.vertical, rem(4))
                             .background(MuesliTheme.accentSubtle)
                             .clipShape(Capsule())
                     }
@@ -1138,7 +1137,7 @@ struct ModelsView: View {
                 Text("Variant")
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textSecondary)
-                    .frame(width: 52, alignment: .leading)
+                    .frame(width: rem(52), alignment: .leading)
 
                 Picker("", selection: selection) {
                     ForEach(options, id: \.model) { option in
@@ -1147,7 +1146,7 @@ struct ModelsView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.menu)
-                .frame(maxWidth: 220, alignment: .leading)
+                .frame(maxWidth: rem(220), alignment: .leading)
                 .disabled(incompatibilityReason != nil)
 
                 Text(selectedOption.sizeLabel)
@@ -1170,13 +1169,13 @@ struct ModelsView: View {
                     Text("Language")
                         .font(MuesliTheme.caption())
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .frame(width: 64, alignment: .leading)
+                        .frame(width: rem(64), alignment: .leading)
 
                     MuesliSettingControl(controller: controller, id: "whisper_language",
                         allowedChoiceIDs: Set(WhisperKitLanguage.choices(for: selectedOption.model).map(\.rawValue)))
                     .labelsHidden()
                     .pickerStyle(.menu)
-                    .frame(maxWidth: 220, alignment: .leading)
+                    .frame(maxWidth: rem(220), alignment: .leading)
                     .disabled(incompatibilityReason != nil)
                 }
             }
@@ -1211,7 +1210,7 @@ struct ModelsView: View {
         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
         .overlay(
             RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
-                .strokeBorder(isActive ? MuesliTheme.accent.opacity(0.5) : MuesliTheme.surfaceBorder, lineWidth: isActive ? 1.5 : 1)
+                .strokeBorder(isActive ? MuesliTheme.accent.opacity(0.5) : MuesliTheme.surfaceBorder, lineWidth: isActive ? rem(1.5) : 1)
         )
     }
 
@@ -1221,18 +1220,18 @@ struct ModelsView: View {
             Text("Active")
                 .font(MuesliTheme.font(size: 11, weight: .semibold))
                 .foregroundStyle(MuesliTheme.successText)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
+                .padding(.horizontal, rem(8))
+                .padding(.vertical, rem(3))
                 .background(MuesliTheme.success.opacity(0.15))
-                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .clipShape(RoundedRectangle(cornerRadius: rem(4)))
         } else if isDownloaded {
             Text("Downloaded")
                 .font(MuesliTheme.metadata())
                 .foregroundStyle(MuesliTheme.textTertiary)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
+                .padding(.horizontal, rem(8))
+                .padding(.vertical, rem(3))
                 .background(MuesliTheme.surfacePrimary)
-                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .clipShape(RoundedRectangle(cornerRadius: rem(4)))
         }
     }
 
@@ -1246,7 +1245,7 @@ struct ModelsView: View {
     ) -> some View {
         // Downloads this view doesn't own (Cotypist's) pass their snapshot in.
         if let snapshot = externalSnapshot ?? downloadSnapshots[modelID] {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: rem(4)) {
                 if snapshot.phase != .preparing {
                     ProgressView(value: snapshot.fractionCompleted ?? fallbackProgress)
                         .tint(MuesliTheme.accent)
@@ -1269,7 +1268,7 @@ struct ModelsView: View {
                 }
             }
         } else {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: rem(4)) {
                 // Only show a moving bar while a download is actually in flight — a failure with
                 // no snapshot (e.g. an instant OS-compatibility rejection) can leave a stale
                 // message behind with nothing in progress to animate.
@@ -1349,12 +1348,12 @@ struct ModelsView: View {
             Group {
                 if name == "apple-system-logo" {
                     Image(systemName: "apple.logo")
-                        .font(.system(size: 23, weight: .medium))
+                        .font(.system(size: rem(23), weight: .medium))
                         .foregroundStyle(MuesliTheme.textPrimary)
                 } else if name == "openai-logo" {
                     OpenAILogoShape()
                         .fill(MuesliTheme.textPrimary)
-                        .frame(width: 23, height: 23)
+                        .frame(width: rem(23), height: rem(23))
                 } else if let url = Bundle.main.url(forResource: name, withExtension: "png")
                     ?? Bundle.main.url(forResource: name, withExtension: "svg"),
                     let nsImage = NSImage(contentsOf: url) {
@@ -1362,13 +1361,13 @@ struct ModelsView: View {
                         .resizable()
                         .interpolation(.high)
                         .scaledToFit()
-                        .frame(width: 24, height: 24)
-                        .frame(width: 32, height: 32)
+                        .frame(width: rem(24), height: rem(24))
+                        .frame(width: rem(32), height: rem(32))
                         .background(Color.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .clipShape(RoundedRectangle(cornerRadius: rem(8)))
                 }
             }
-            .frame(width: 32, height: 32)
+            .frame(width: rem(32), height: rem(32))
             .accessibilityHidden(true)
         }
     }
@@ -1447,12 +1446,12 @@ struct ModelsView: View {
 
     private func modelOperationStatus(_ operation: ModelFileOperation) -> some View {
         HStack(spacing: MuesliTheme.spacing8) {
-            ProgressView().controlSize(.small)
+            ProgressView().controlSize(MuesliTheme.controlSize(.small))
             Text(operation == .deleting ? "Deleting…" : "Updating…")
                 .font(MuesliTheme.font(size: 12, weight: .medium))
                 .foregroundStyle(MuesliTheme.textSecondary)
         }
-        .frame(minHeight: 28)
+        .frame(minHeight: rem(28))
         .accessibilityElement(children: .combine)
     }
 
@@ -1473,12 +1472,12 @@ struct ModelsView: View {
                 Text("Language")
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textTertiary)
-                    .frame(width: 64, alignment: .leading)
+                    .frame(width: rem(64), alignment: .leading)
 
                 MuesliSettingControl(controller: controller, id: "parakeet_language")
                 .labelsHidden()
                 .pickerStyle(.menu)
-                .frame(maxWidth: 220, alignment: .leading)
+                .frame(maxWidth: rem(220), alignment: .leading)
                 .disabled(option.incompatibilityReason() != nil)
             }
 
@@ -1521,10 +1520,10 @@ struct ModelsView: View {
                             Text("Recommended")
                                 .font(MuesliTheme.metadata())
                                 .foregroundStyle(MuesliTheme.onAccent)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
+                                .padding(.horizontal, rem(6))
+                                .padding(.vertical, rem(2))
                                 .background(MuesliTheme.accent)
-                                .clipShape(RoundedRectangle(cornerRadius: 4))
+                                .clipShape(RoundedRectangle(cornerRadius: rem(4)))
                         }
 
                         Text(option.sizeLabel)
@@ -1544,27 +1543,27 @@ struct ModelsView: View {
                     Text("Incompatible")
                         .font(MuesliTheme.metadata())
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
+                        .padding(.horizontal, rem(8))
+                        .padding(.vertical, rem(3))
                         .background(MuesliTheme.surfacePrimary)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                        .clipShape(RoundedRectangle(cornerRadius: rem(4)))
                         .help(incompatibilityReason)
                 } else if isActive {
                     Text(activeLabel)
                         .font(MuesliTheme.font(size: 11, weight: .semibold))
                         .foregroundStyle(MuesliTheme.successText)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
+                        .padding(.horizontal, rem(8))
+                        .padding(.vertical, rem(3))
                         .background(MuesliTheme.success.opacity(0.15))
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                        .clipShape(RoundedRectangle(cornerRadius: rem(4)))
                 } else if isDownloaded {
                     Text(downloadedLabel)
                         .font(MuesliTheme.metadata())
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
+                        .padding(.horizontal, rem(8))
+                        .padding(.vertical, rem(3))
                         .background(MuesliTheme.surfacePrimary)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                        .clipShape(RoundedRectangle(cornerRadius: rem(4)))
                 }
             }
 
@@ -1594,12 +1593,12 @@ struct ModelsView: View {
                     Text("Language")
                         .font(MuesliTheme.caption())
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .frame(width: 64, alignment: .leading)
+                        .frame(width: rem(64), alignment: .leading)
 
                     MuesliSettingControl(controller: controller, id: "cohere_language")
                     .labelsHidden()
                     .pickerStyle(.menu)
-                    .frame(maxWidth: 220, alignment: .leading)
+                    .frame(maxWidth: rem(220), alignment: .leading)
                     .disabled(incompatibilityReason != nil)
                 }
             }
@@ -1609,13 +1608,13 @@ struct ModelsView: View {
                     Text("Language")
                         .font(MuesliTheme.caption())
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .frame(width: 64, alignment: .leading)
+                        .frame(width: rem(64), alignment: .leading)
 
                     MuesliSettingControl(controller: controller, id: "bodhan_language",
                         allowedChoiceIDs: Set(BodhanLanguage.choices(for: option.model).map(\.rawValue)))
                     .labelsHidden()
                     .pickerStyle(.menu)
-                    .frame(maxWidth: 220, alignment: .leading)
+                    .frame(maxWidth: rem(220), alignment: .leading)
                     .disabled(incompatibilityReason != nil)
 
                     if let precisionSelection {
@@ -1632,15 +1631,15 @@ struct ModelsView: View {
                         }
                         .labelsHidden()
                         .pickerStyle(.menu)
-                        .frame(width: 100)
+                        .frame(width: rem(100))
                         .disabled(isDownloading || incompatibilityReason != nil)
                     }
                 }
                 if BodhanModel(rawValue: option.model)?.isCore == false {
                     HStack(spacing: MuesliTheme.spacing12) {
                         Text("Output").font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textTertiary)
-                            .frame(width: 64, alignment: .leading)
-                        MuesliSettingControl(controller: controller, id: "bodhan_output").frame(maxWidth: 220, alignment: .leading)
+                            .frame(width: rem(64), alignment: .leading)
+                        MuesliSettingControl(controller: controller, id: "bodhan_output").frame(maxWidth: rem(220), alignment: .leading)
                         .featureTourTarget(.bodhanFlexCard)
                         .disabled(incompatibilityReason != nil)
                         .help("Native script, mixed Indic and English scripts, or all Latin letters.")
@@ -1654,12 +1653,12 @@ struct ModelsView: View {
                     Text("Language")
                         .font(MuesliTheme.caption())
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .frame(width: 64, alignment: .leading)
+                        .frame(width: rem(64), alignment: .leading)
 
                     MuesliSettingControl(controller: controller, id: "qwen_language")
                     .labelsHidden()
                     .pickerStyle(.menu)
-                    .frame(maxWidth: 220, alignment: .leading)
+                    .frame(maxWidth: rem(220), alignment: .leading)
                     .disabled(incompatibilityReason != nil)
                 }
             }
@@ -1669,12 +1668,12 @@ struct ModelsView: View {
                     Text("Language")
                         .font(MuesliTheme.caption())
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .frame(width: 64, alignment: .leading)
+                        .frame(width: rem(64), alignment: .leading)
 
                     MuesliSettingControl(controller: controller, id: "apple_speech_language")
                     .labelsHidden()
                     .pickerStyle(.menu)
-                    .frame(maxWidth: 220, alignment: .leading)
+                    .frame(maxWidth: rem(220), alignment: .leading)
                     .disabled(incompatibilityReason != nil)
                 }
             }
@@ -1684,13 +1683,13 @@ struct ModelsView: View {
                     Text("Language")
                         .font(MuesliTheme.caption())
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .frame(width: 64, alignment: .leading)
+                        .frame(width: rem(64), alignment: .leading)
 
                     MuesliSettingControl(controller: controller, id: "whisper_language",
                         allowedChoiceIDs: Set(WhisperKitLanguage.choices(for: option.model).map(\.rawValue)))
                     .labelsHidden()
                     .pickerStyle(.menu)
-                    .frame(maxWidth: 220, alignment: .leading)
+                    .frame(maxWidth: rem(220), alignment: .leading)
                 }
             }
 
@@ -1699,12 +1698,12 @@ struct ModelsView: View {
                     Text("Language")
                         .font(MuesliTheme.caption())
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .frame(width: 64, alignment: .leading)
+                        .frame(width: rem(64), alignment: .leading)
 
                     MuesliSettingControl(controller: controller, id: "nemotron_language")
                     .labelsHidden()
                     .pickerStyle(.menu)
-                    .frame(maxWidth: 220, alignment: .leading)
+                    .frame(maxWidth: rem(220), alignment: .leading)
                     .disabled(incompatibilityReason != nil)
                 }
 
@@ -1712,7 +1711,7 @@ struct ModelsView: View {
                     && appState.pendingModelFileOperations[option.model] == nil {
                     HStack(spacing: MuesliTheme.spacing8) {
                         Image(systemName: "arrow.triangle.2.circlepath")
-                            .font(.system(size: 11))
+                            .font(.system(size: rem(11)))
                             .foregroundStyle(MuesliTheme.accent)
                         Text("A newer model build is available.")
                             .font(MuesliTheme.caption())
@@ -1759,7 +1758,7 @@ struct ModelsView: View {
         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
         .overlay(
             RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
-                .strokeBorder(isActive ? MuesliTheme.accent.opacity(0.5) : MuesliTheme.surfaceBorder, lineWidth: isActive ? 1.5 : 1)
+                .strokeBorder(isActive ? MuesliTheme.accent.opacity(0.5) : MuesliTheme.surfaceBorder, lineWidth: isActive ? rem(1.5) : 1)
         )
     }
 
@@ -1775,10 +1774,10 @@ struct ModelsView: View {
                         Text("Coming soon")
                             .font(MuesliTheme.metadata())
                             .foregroundStyle(MuesliTheme.textTertiary)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 2)
+                            .padding(.horizontal, rem(6))
+                            .padding(.vertical, rem(2))
                             .background(MuesliTheme.surfacePrimary)
-                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                            .clipShape(RoundedRectangle(cornerRadius: rem(4)))
 
                         Text(option.sizeLabel)
                             .font(MuesliTheme.caption())

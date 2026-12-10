@@ -26,37 +26,45 @@ struct MeetingScreenSourcePicker: View {
     private var visibleSources: [MeetingScreenSource] { sources.filter { $0.isDisplay == displays } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: rem(16)) {
             Text("Choose what to record").font(MuesliTheme.font(.title2).bold())
             Text("Screen and meeting audio are saved on this Mac.").foregroundStyle(.secondary)
-            Picker("Source", selection: $displays) {
-                Text("Windows").tag(false)
-                Text("Entire displays").tag(true)
-            }.pickerStyle(.segmented).frame(width: 280)
+            // Tinted and compact: a list filter in a sheet whose Record Screen button is primary.
+            HStack(spacing: MuesliTheme.spacing8) {
+                Text("Source").accessibilityHidden(true)
+                MuesliSegmentedSwitch(
+                    options: [false, true],
+                    selection: $displays,
+                    accessibilityLabel: "Source",
+                    selectedKind: .tinted,
+                    size: .compact,
+                    title: { $0 ? "Entire displays" : "Windows" }
+                )
+            }
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12)], spacing: 12) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: rem(200)), spacing: rem(12))], spacing: rem(12)) {
                     ForEach(visibleSources) { source in
                         Button { selectedID = source.id } label: {
-                            VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: rem(8)) {
                                 MeetingScreenThumbnail(source: source)
-                                    .frame(height: 120).frame(maxWidth: .infinity)
+                                    .frame(height: rem(120)).frame(maxWidth: .infinity)
                                     .background(.black.opacity(0.25))
-                                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                                HStack(spacing: 6) {
-                                    if let icon = source.icon { Image(nsImage: icon).resizable().frame(width: 18, height: 18) }
+                                    .clipShape(RoundedRectangle(cornerRadius: rem(8)))
+                                HStack(spacing: rem(6)) {
+                                    if let icon = source.icon { Image(nsImage: icon).resizable().frame(width: rem(18), height: rem(18)) }
                                     Text(source.title).font(MuesliTheme.font(.headline)).lineLimit(1)
                                 }
                                 Text(source.subtitle).font(MuesliTheme.font(.caption)).foregroundStyle(.secondary).lineLimit(1)
                             }
-                            .padding(10)
+                            .padding(rem(10))
                             .background(selectedID == source.id ? Color.accentColor.opacity(0.15) : Color.primary.opacity(0.04))
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selectedID == source.id ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: selectedID == source.id ? 2 : 1))
+                            .clipShape(RoundedRectangle(cornerRadius: rem(12)))
+                            .overlay(RoundedRectangle(cornerRadius: rem(12)).strokeBorder(selectedID == source.id ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: selectedID == source.id ? rem(2) : 1))
                         }.buttonStyle(.plain)
                         .accessibilityLabel("\(source.title), \(source.subtitle)")
                         .accessibilityAddTraits(selectedID == source.id ? .isSelected : [])
                     }
-                }.padding(2)
+                }.padding(rem(2))
                 if visibleSources.isEmpty { Text("No available windows. Choose an entire display instead.").foregroundStyle(.secondary).padding() }
             }
             Divider()
@@ -72,9 +80,18 @@ struct MeetingScreenSourcePicker: View {
                     .buttonStyle(.borderedProminent)
             }
         }
-        .padding(24).frame(width: 700, height: 540)
+        .padding(rem(24)).frame(width: sheetSize.width, height: sheetSize.height)
         .font(MuesliTheme.body())
         .onChange(of: displays) { _, _ in selectedID = nil }
+    }
+
+    /// The zoomed sheet, capped to the screen so a laptop at 200% still shows all of it. The base
+    /// is the size at actual size and below, so those steps lay out exactly as before.
+    private var sheetSize: CGSize {
+        MuesliZoomWindowSizing.contentSize(
+            base: CGSize(width: 700, height: 540), factor: MuesliTheme.zoom.factor,
+            visible: NSScreen.main?.visibleFrame.size
+        )
     }
 }
 
@@ -88,11 +105,12 @@ private struct MeetingScreenThumbnail: View {
         Group {
             if let image { Image(nsImage: image).resizable().scaledToFit() }
             else if failed { Label("Preview unavailable", systemImage: "rectangle.on.rectangle").font(MuesliTheme.font(.caption)).foregroundStyle(.secondary) }
-            else { ProgressView().controlSize(.small) }
+            else { ProgressView().controlSize(MuesliTheme.controlSize(.small)) }
         }
         .task(id: source.id) {
             let config = SCStreamConfiguration()
             let rect = source.filter.contentRect
+            // Capture pixels for the thumbnail bitmap, not a layout length, so it stays fixed.
             config.width = 440
             config.height = max(2, Int(440 * rect.height / max(1, rect.width)))
             config.showsCursor = false

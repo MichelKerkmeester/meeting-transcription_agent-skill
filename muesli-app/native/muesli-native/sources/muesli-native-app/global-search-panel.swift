@@ -22,7 +22,7 @@ extension GlobalSearchKind {
         }
     }
     @MainActor var searchImage: Image {
-        if self == .screenHistory { return Image(nsImage: TimeTurnerIcon.image()) }
+        if self == .screenHistory { return Image(nsImage: TimeTurnerIcon.image(scale: MuesliTheme.zoom.factor)) }
         if self == .vidshot { return Image(nsImage: VidshotIcon.image()) }
         return Image(systemName: searchSymbol)
     }
@@ -255,33 +255,33 @@ struct GlobalSearchPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                Image(systemName: "magnifyingglass").font(.system(size: 22)).foregroundStyle(MuesliTheme.textSecondary)
+            HStack(spacing: rem(12)) {
+                Image(systemName: "magnifyingglass").font(.system(size: rem(22))).foregroundStyle(MuesliTheme.textSecondary)
                 GlobalSearchField(text: $request.text, onMove: model.move, onSubmit: openSelection, onEscape: close)
-                    .frame(height: 40)
-                if model.isLoading || opening { ProgressView().controlSize(.small) }
-                Button(action: close) { Image(systemName: "xmark").frame(width: 28, height: 28) }
+                    .frame(height: rem(40))
+                if model.isLoading || opening { ProgressView().controlSize(MuesliTheme.controlSize(.small)) }
+                Button(action: close) { Image(systemName: "xmark").frame(width: rem(28), height: rem(28)) }
                     .buttonStyle(.muesli(.quiet)).accessibilityLabel("Close search")
-            }.padding(16)
+            }.padding(rem(16))
             Divider()
             ScrollView(.horizontal) {
-                HStack(spacing: 6) {
+                HStack(spacing: rem(6)) {
                     chip("All", kind: nil)
                     ForEach(GlobalSearchKind.allCases, id: \.self) { kind in
                         chip(kind.searchLabel, kind: kind)
                         if kind == .meeting { peopleChip }
                     }
-                }.padding(.horizontal, 16).padding(.vertical, 10)
+                }.padding(.horizontal, rem(16)).padding(.vertical, rem(10))
             }.scrollIndicators(.hidden)
-            HStack(spacing: 12) {
+            HStack(spacing: rem(12)) {
                 if !request.showsPeople || request.person != nil {
                 Picker("Date", selection: $request.period) {
                     ForEach(GlobalSearchPeriod.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }.labelsHidden().frame(width: 145).accessibilityLabel("Search date range")
+                }.labelsHidden().frame(width: rem(145)).accessibilityLabel("Search date range")
                 }
                 if !request.showsPeople {
                 TextField("Filter by app…", text: $request.app)
-                    .textFieldStyle(.roundedBorder).frame(maxWidth: 220)
+                    .textFieldStyle(.roundedBorder).frame(maxWidth: rem(220))
                     .accessibilityLabel("Filter by app name or bundle ID")
                 }
                 if let person = request.person {
@@ -290,21 +290,21 @@ struct GlobalSearchPanel: View {
                     }.buttonStyle(.muesli(.quiet)).help("Back to people")
                 }
                 Spacer()
-            }.padding(.horizontal, 16).padding(.bottom, 10)
+            }.padding(.horizontal, rem(16)).padding(.bottom, rem(10))
             Divider()
             if let message = navigationError ?? model.availabilityMessage {
                 HStack {
                     Text(message).font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textSecondary)
                     Spacer()
                     Button("Retry") { request.retry += 1 }.buttonStyle(.muesli(.quiet))
-                }.padding(.horizontal, 16).padding(.vertical, 8)
+                }.padding(.horizontal, rem(16)).padding(.vertical, rem(8))
             }
             if let text = preview.text {
                 previewView(text)
             } else if let error = model.error {
                 VStack {
                     empty(error)
-                    Button("Retry") { request.retry += 1 }.buttonStyle(.muesli(.quiet)).padding(.bottom, 24)
+                    Button("Retry") { request.retry += 1 }.buttonStyle(.muesli(.quiet)).padding(.bottom, rem(24))
                 }
             } else if request.showsPeople && request.person == nil {
                 if model.people.isEmpty {
@@ -312,11 +312,11 @@ struct GlobalSearchPanel: View {
                 } else {
                     ScrollViewReader { proxy in
                         ScrollView {
-                            LazyVStack(spacing: 4) {
+                            LazyVStack(spacing: rem(4)) {
                                 ForEach(model.people, id: \.participantIdentifier) { person in
                                     personRow(person).id(person.participantIdentifier)
                                 }
-                            }.padding(10)
+                            }.padding(rem(10))
                         }.onChange(of: model.selection) { _, id in
                             if let id { proxy.scrollTo(id) }
                         }
@@ -330,13 +330,13 @@ struct GlobalSearchPanel: View {
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
-                        LazyVStack(spacing: 4) {
+                        LazyVStack(spacing: rem(4)) {
                             ForEach(model.results) { result in resultRow(result).id(result.id) }
                             if model.hasMore {
                                 Button("Show more meetings") { Task { await model.loadMore(request, using: controller.globalSearchWorker) } }
-                                    .disabled(model.isLoading).padding(12)
+                                    .disabled(model.isLoading).padding(rem(12))
                             }
-                        }.padding(10)
+                        }.padding(rem(10))
                     }
                     .onChange(of: model.selection) { _, id in
                         if let id { proxy.scrollTo(id) }
@@ -349,11 +349,15 @@ struct GlobalSearchPanel: View {
                 Text(request.person != nil && model.hasMore ? "\(count) meetings · more available" : count == 100 && request.person == nil ? "Top 100 matches · narrow your search for more" : "\(count) matches")
                 Spacer()
                 Text("↑ ↓ Select   ↵ Open   esc Close")
-            }.font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textSecondary).padding(12)
+            }.font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textSecondary).padding(rem(12))
         }
         .font(MuesliTheme.body()).foregroundStyle(MuesliTheme.textPrimary)
         .background(MuesliTheme.backgroundBase)
-        .frame(width: min(780, (NSScreen.main?.visibleFrame.width ?? 900) - 80), height: 580)
+        // The 80 point screen margin and the 900 point fallback screen stay fixed: they describe the
+        // display, not the content. The zoomed height is capped to the screen like the width, but
+        // never below the 100% height, so 100% keeps its exact size on every screen.
+        .frame(width: min(rem(780), (NSScreen.main?.visibleFrame.width ?? 900) - 80),
+               height: max(580, min(rem(580), (NSScreen.main?.visibleFrame.height ?? 900) - 80)))
         .onAppear { analyticsConsent = ProductAnalytics.emitter.token() }
         .onDisappear {
             guard !analyticsReported else { return }
@@ -388,7 +392,7 @@ struct GlobalSearchPanel: View {
     private func chip(_ title: String, kind: GlobalSearchKind?) -> some View {
         Button { request.showsPeople = false; request.person = nil; request.kind = kind } label: {
             Text(title).font(MuesliTheme.callout())
-                .padding(.horizontal, 10).padding(.vertical, 6)
+                .padding(.horizontal, rem(10)).padding(.vertical, rem(6))
                 .background(!request.showsPeople && request.kind == kind ? MuesliTheme.accentSubtle : MuesliTheme.backgroundRaised)
                 .clipShape(Capsule()).contentShape(Capsule())
         }.buttonStyle(.plain)
@@ -397,7 +401,7 @@ struct GlobalSearchPanel: View {
 
     private var peopleChip: some View {
         Button { request.showsPeople = true; request.person = nil; request.kind = .meeting; request.app = "" } label: {
-            Text("People").font(MuesliTheme.callout()).padding(.horizontal, 10).padding(.vertical, 6)
+            Text("People").font(MuesliTheme.callout()).padding(.horizontal, rem(10)).padding(.vertical, rem(6))
                 .background(request.showsPeople ? MuesliTheme.accentSubtle : MuesliTheme.backgroundRaised)
                 .clipShape(Capsule()).contentShape(Capsule())
         }.buttonStyle(.plain).accessibilityAddTraits(request.showsPeople ? .isSelected : [])
@@ -405,33 +409,33 @@ struct GlobalSearchPanel: View {
 
     private func personRow(_ person: MeetingParticipantDraft) -> some View {
         Button { model.selection = person.participantIdentifier; openSelection() } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "person.crop.circle").font(.system(size: 23))
-                    .foregroundStyle(MuesliTheme.accentText).frame(width: 34, height: 40)
-                VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: rem(12)) {
+                Image(systemName: "person.crop.circle").font(.system(size: rem(23)))
+                    .foregroundStyle(MuesliTheme.accentText).frame(width: rem(34), height: rem(40))
+                VStack(alignment: .leading, spacing: rem(4)) {
                     Text(person.displayName).font(MuesliTheme.headline()).lineLimit(1)
                     if let email = person.emailAddress, !email.isEmpty {
                         Text(email).font(MuesliTheme.callout()).foregroundStyle(MuesliTheme.textSecondary).lineLimit(1)
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 if person.participantIdentifier == model.selection { Image(systemName: "return").foregroundStyle(MuesliTheme.textSecondary) }
-            }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
+            }.padding(rem(12)).frame(maxWidth: .infinity, alignment: .leading)
                 .background(person.participantIdentifier == model.selection ? MuesliTheme.backgroundHover : .clear)
-                .clipShape(RoundedRectangle(cornerRadius: 12)).contentShape(Rectangle())
+                .clipShape(RoundedRectangle(cornerRadius: rem(12))).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityAddTraits(person.participantIdentifier == model.selection ? .isSelected : [])
     }
 
     private func resultRow(_ result: GlobalSearchResult) -> some View {
         Button { model.selection = result.id; openSelection() } label: {
-            HStack(alignment: .top, spacing: 12) {
-                result.kind.searchImage.resizable().scaledToFit().frame(width: 23, height: 23)
-                    .foregroundStyle(MuesliTheme.accentText).frame(width: 34, height: 40)
-                VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .top, spacing: rem(12)) {
+                result.kind.searchImage.resizable().scaledToFit().frame(width: rem(23), height: rem(23))
+                    .foregroundStyle(MuesliTheme.accentText).frame(width: rem(34), height: rem(40))
+                VStack(alignment: .leading, spacing: rem(4)) {
                     Text(result.title.isEmpty ? result.kind.searchLabel : result.title)
                         .font(MuesliTheme.headline()).lineLimit(1)
                     Text(result.excerpt.replacingOccurrences(of: "\n", with: " "))
                         .font(MuesliTheme.callout()).foregroundStyle(MuesliTheme.textSecondary).lineLimit(2)
-                    HStack(spacing: 6) {
+                    HStack(spacing: rem(6)) {
                         Text(result.kind.searchLabel)
                         Text("·")
                         Text(result.date.formatted(date: .abbreviated, time: .shortened))
@@ -440,19 +444,19 @@ struct GlobalSearchPanel: View {
                     }.font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textSecondary)
                 }.frame(maxWidth: .infinity, alignment: .leading)
                 if result.id == model.selection { Image(systemName: "return").foregroundStyle(MuesliTheme.textSecondary) }
-            }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
+            }.padding(rem(12)).frame(maxWidth: .infinity, alignment: .leading)
                 .background(result.id == model.selection ? MuesliTheme.backgroundHover : .clear)
-                .clipShape(RoundedRectangle(cornerRadius: 12)).contentShape(Rectangle())
+                .clipShape(RoundedRectangle(cornerRadius: rem(12))).contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityAddTraits(result.id == model.selection ? .isSelected : [])
     }
 
     private func empty(_ message: String) -> some View {
         Text(message).font(MuesliTheme.body()).foregroundStyle(MuesliTheme.textSecondary)
-            .multilineTextAlignment(.center).padding(28).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .multilineTextAlignment(.center).padding(rem(28)).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func previewView(_ text: String) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: rem(12)) {
             HStack {
                 Button("Back to results") { preview.clear() }
                 Spacer()
@@ -470,7 +474,7 @@ struct GlobalSearchPanel: View {
                     .font(MuesliTheme.headline())
             }
             ScrollView { Text(text).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading) }
-        }.padding(20).frame(maxWidth: .infinity, maxHeight: .infinity)
+        }.padding(rem(20)).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func close() { openTask?.cancel(); dismiss() }
@@ -543,11 +547,15 @@ private struct GlobalSearchField: NSViewRepresentable {
     let onMove: (Int) -> Void
     let onSubmit: () -> Void
     let onEscape: () -> Void
+    // A stored property, read when the parent builds this value, so a zoom change rebuilds it and
+    // reaches updateNSView. Reading the zoom only inside updateNSView would not be tracked.
+    var zoom: CGFloat = MuesliTheme.zoom.factor
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeNSView(context: Context) -> NSTextField {
         let field = NSTextField()
         field.isBordered = false; field.drawsBackground = false
-        field.font = AppFonts.regular(22)
+        field.font = AppFonts.regular(22 * zoom)
+        context.coordinator.appliedZoom = zoom
         field.placeholderString = "Search all history…"
         field.setAccessibilityLabel("Search all history")
         field.delegate = context.coordinator
@@ -559,11 +567,16 @@ private struct GlobalSearchField: NSViewRepresentable {
     }
     func updateNSView(_ field: NSTextField, context: Context) {
         context.coordinator.parent = self
+        if context.coordinator.appliedZoom != zoom {
+            field.font = AppFonts.regular(22 * zoom)
+            context.coordinator.appliedZoom = zoom
+        }
         field.textColor = NSColor(MuesliTheme.textPrimary)
         if field.stringValue != text, (field.currentEditor() as? NSTextView)?.hasMarkedText() != true { field.stringValue = text }
     }
     final class Coordinator: NSObject, NSTextFieldDelegate {
         var parent: GlobalSearchField
+        var appliedZoom: CGFloat?
         init(_ parent: GlobalSearchField) { self.parent = parent }
         func controlTextDidChange(_ notification: Notification) {
             guard let field = notification.object as? NSTextField else { return }

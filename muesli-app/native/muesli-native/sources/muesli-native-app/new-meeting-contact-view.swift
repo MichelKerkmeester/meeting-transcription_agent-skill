@@ -23,7 +23,7 @@ struct NewMeetingContactView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing16) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: rem(4)) {
                 Text("Create New Contact")
                     .font(MuesliTheme.title2())
                 Text("Save this person to Apple Contacts and add them to the meeting.")
@@ -40,7 +40,7 @@ struct NewMeetingContactView: View {
             HStack(spacing: MuesliTheme.spacing12) {
                 if isSaving {
                     ProgressView()
-                        .controlSize(.small)
+                        .controlSize(MuesliTheme.controlSize(.small))
                     Text("Saving to Contacts…")
                         .font(MuesliTheme.caption())
                         .foregroundStyle(MuesliTheme.textSecondary)
@@ -62,7 +62,7 @@ struct NewMeetingContactView: View {
             }
         }
         .padding(MuesliTheme.spacing24)
-        .frame(width: 430)
+        .frame(width: rem(430))
         .interactiveDismissDisabled(isSaving)
         .onAppear {
             focusedField = .firstName
@@ -87,11 +87,11 @@ struct NewMeetingContactView: View {
             Text(label)
                 .font(MuesliTheme.callout())
                 .foregroundStyle(MuesliTheme.textSecondary)
-                .frame(width: 78, alignment: .trailing)
+                .frame(width: rem(78), alignment: .trailing)
             TextField(label, text: text)
                 .textFieldStyle(.roundedBorder)
                 .focused($focusedField, equals: field)
-                .frame(minWidth: 270)
+                .frame(minWidth: rem(270))
         }
     }
 

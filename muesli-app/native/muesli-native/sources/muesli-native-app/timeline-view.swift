@@ -89,8 +89,8 @@ struct TimelineView: View {
                 }
                 .labelsHidden()
                 .accessibilityLabel("Activity")
-                .frame(width: 180)
-            }.padding(.horizontal, MuesliTheme.pageInset).padding(.bottom, 12)
+                .frame(width: rem(180))
+            }.padding(.horizontal, MuesliTheme.pageInset).padding(.bottom, rem(12))
 
             filterBar
                 .padding(.horizontal, MuesliTheme.pageInset)
@@ -135,15 +135,15 @@ struct TimelineView: View {
     }
 
     private var filterBar: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: rem(8)) {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: MuesliTheme.spacing12) {
                     originControls
-                    Spacer(minLength: 12)
+                    Spacer(minLength: rem(12))
                     privacyControl
                     dateFilterMenu
                 }
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: rem(10)) {
                     originControls
                     HStack {
                         Spacer(minLength: 0)
@@ -181,13 +181,13 @@ struct TimelineView: View {
     }
 
     private var privacyControl: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: rem(6)) {
             Label("Privacy", systemImage: "eye.slash")
                 .font(MuesliTheme.font(size: 12, weight: .medium))
             MuesliSettingControl(controller: controller, id: "private_mode")
                 .environment(\.muesliSettingDefinitions, [controller.privateModeDefinition()])
         }
-        .controlSize(.small)
+        .controlSize(MuesliTheme.controlSize(.small))
         .fixedSize()
         .help("Other new activity stays temporary; switching clears temporary chats. History from other devices still syncs. Cloud providers still process requests. Anonymous events follow your analytics preference.")
     }
@@ -207,9 +207,9 @@ struct TimelineView: View {
                 }
             }
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "line.3.horizontal.decrease")
-                    .font(.system(size: 11))
+            HStack(spacing: rem(4)) {
+                MuesliTheme.menuLabelSymbol("line.3.horizontal.decrease")
+                    .font(.system(size: rem(11)))
                 if appState.timelineDateFilter != .all {
                     Text(appState.timelineDateFilter.label)
                         .font(MuesliTheme.font(size: 11))
@@ -220,8 +220,8 @@ struct TimelineView: View {
                     ? MuesliTheme.textTertiary
                     : MuesliTheme.accentText
             )
-            .padding(.horizontal, appState.timelineDateFilter == .all ? 0 : 8)
-            .padding(.vertical, 3)
+            .padding(.horizontal, appState.timelineDateFilter == .all ? 0 : rem(8))
+            .padding(.vertical, rem(3))
             .background(
                 appState.timelineDateFilter == .all
                     ? Color.clear
@@ -237,7 +237,7 @@ struct TimelineView: View {
         VStack(spacing: MuesliTheme.spacing12) {
             Spacer()
             Image(systemName: "clock.badge.questionmark")
-                .font(.system(size: 40, weight: .thin))
+                .font(.system(size: rem(40), weight: .thin))
                 .foregroundStyle(MuesliTheme.textTertiary)
             Text(emptyStateTitle)
                 .font(MuesliTheme.title3())
@@ -247,7 +247,7 @@ struct TimelineView: View {
                 .foregroundStyle(MuesliTheme.textTertiary)
             Spacer()
         }
-        .frame(maxWidth: .infinity, minHeight: 200)
+        .frame(maxWidth: .infinity, minHeight: rem(200))
     }
 
     private var emptyStateTitle: String {
@@ -381,11 +381,11 @@ struct VidshotsPage: View {
                     .padding(.horizontal, MuesliTheme.pageInset)
                     if records.isEmpty {
                         ContentUnavailableView {
-                            Label { Text("No Vidshots yet") } icon: { VidshotIcon().frame(width: 36, height: 36) }
+                            Label { Text("No Vidshots yet") } icon: { VidshotIcon().frame(width: rem(36), height: rem(36)) }
                         } description: {
                             Text("Record a window or screen region to create a Vidshot.")
                         }
-                        .frame(maxWidth: .infinity, minHeight: 250)
+                        .frame(maxWidth: .infinity, minHeight: rem(250))
                     } else {
                         LazyVStack(spacing: 0) {
                             ForEach(Array(records.enumerated()), id: \.element.id) { index, record in
@@ -428,15 +428,15 @@ struct VidshotsPage: View {
         return Button {
             controller.toggleFeedbackCapture()
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: rem(6)) {
                 Image(systemName: isRecording ? "stop.fill" : "plus")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: rem(11), weight: .semibold))
                 Text(isRecording ? "Finish Vidshot" : "Start Vidshot")
                     .font(MuesliTheme.font(size: 12, weight: .semibold))
                     .lineLimit(1)
             }
             .padding(.horizontal, MuesliTheme.spacing12)
-            .padding(.vertical, 8)
+            .padding(.vertical, rem(8))
         }
         .buttonStyle(.muesli(.primary))
         .disabled(!controller.config.enableFeedbackCapture && !isRecording)
@@ -476,16 +476,16 @@ struct TimelineVidshotRow: View {
         HStack(alignment: .top, spacing: MuesliTheme.spacing20) {
             Button(action: onSelect) {
                 Text(TimelineView.formatTime(Date(timeIntervalSince1970: record.createdAt).ISO8601Format()))
-                    .font(.system(size: 13, weight: .medium, design: .monospaced))
+                    .font(.system(size: rem(13), weight: .medium, design: .monospaced))
                     .foregroundStyle(MuesliTheme.textTertiary)
-                    .frame(width: 80, alignment: .leading).padding(.top, 2)
+                    .frame(width: rem(80), alignment: .leading).padding(.top, rem(2))
             }.buttonStyle(.plain)
                 .accessibilityLabel("Open Vidshot recorded \(Date(timeIntervalSince1970: record.createdAt).formatted())")
             VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
                 HStack(spacing: MuesliTheme.spacing8) {
                     Button(action: onSelect) {
                         HStack(spacing: MuesliTheme.spacing8) {
-                            VidshotIcon().frame(width: 14, height: 14).foregroundStyle(MuesliTheme.accentText)
+                            VidshotIcon().frame(width: rem(14), height: rem(14)).foregroundStyle(MuesliTheme.accentText)
                             Text("Vidshot").font(MuesliTheme.font(size: 14, weight: .semibold)).foregroundStyle(MuesliTheme.textPrimary)
                             if !appName.isEmpty {
                                 Text(appName).font(MuesliTheme.callout()).foregroundStyle(MuesliTheme.textSecondary).lineLimit(1)
@@ -495,10 +495,10 @@ struct TimelineVidshotRow: View {
                         }
                     }.buttonStyle(.plain).accessibilityHint("Open Vidshot")
                     Spacer(minLength: 0)
-                    HStack(spacing: 2) {
+                    HStack(spacing: rem(2)) {
                         if copyConfirmation != nil {
                             Text("Copied").font(MuesliTheme.captionMedium())
-                                .foregroundStyle(MuesliTheme.successText).padding(.trailing, 4)
+                                .foregroundStyle(MuesliTheme.successText).padding(.trailing, rem(4))
                         }
                         TimelineRowActionButton(
                             symbol: copyConfirmation == nil ? "doc.on.doc" : "checkmark",
@@ -527,11 +527,11 @@ struct TimelineVidshotRow: View {
                 }
                 if let player {
                     MeetingVideoPlayerView(player: player)
-                        .frame(maxWidth: 480)
-                        .frame(height: 220)
+                        .frame(maxWidth: rem(480))
+                        .frame(height: rem(220))
                         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
                 }
-                HStack(alignment: .top, spacing: 12) {
+                HStack(alignment: .top, spacing: rem(12)) {
                     if player == nil {
                         ZStack {
                             Button(action: onSelect) {
@@ -539,7 +539,7 @@ struct TimelineVidshotRow: View {
                                     if let preview { Image(nsImage: preview).resizable().scaledToFill() }
                                     else { Image(systemName: "video").foregroundStyle(MuesliTheme.textTertiary) }
                                 }
-                                .frame(width: 120, height: 68).background(MuesliTheme.backgroundRaised)
+                                .frame(width: rem(120), height: rem(68)).background(MuesliTheme.backgroundRaised)
                                 .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
                                 .contentShape(Rectangle())
                             }
@@ -552,8 +552,8 @@ struct TimelineVidshotRow: View {
                                     player = newPlayer
                                     newPlayer.play()
                                 } label: {
-                                    Image(systemName: "play.circle.fill").font(.system(size: 27))
-                                        .foregroundStyle(.white).shadow(radius: 3)
+                                    Image(systemName: "play.circle.fill").font(.system(size: rem(27)))
+                                        .foregroundStyle(.white).shadow(radius: rem(3))
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Play Vidshot inline")
@@ -636,6 +636,7 @@ struct TimelineVidshotRow: View {
                 if let video {
                     let generator = AVAssetImageGenerator(asset: AVURLAsset(url: video))
                     generator.appliesPreferredTrackTransform = true
+                    // Decode size of the poster image in pixels, not a layout length, so it stays fixed.
                     generator.maximumSize = CGSize(width: 480, height: 270)
                     if let image = try? generator.copyCGImage(at: .zero, actualTime: nil),
                        let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]) {
@@ -662,15 +663,15 @@ private struct TimelineMeetingRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: MuesliTheme.spacing20) {
             Text(TimelineView.formatTime(record.startTime))
-                .font(.system(size: 13, weight: .medium, design: .monospaced))
+                .font(.system(size: rem(13), weight: .medium, design: .monospaced))
                 .foregroundStyle(MuesliTheme.textTertiary)
-                .frame(width: 80, alignment: .leading)
-                .padding(.top, 2)
+                .frame(width: rem(80), alignment: .leading)
+                .padding(.top, rem(2))
 
             VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
                 HStack(spacing: MuesliTheme.spacing8) {
                     Image(systemName: "person.2.fill")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: rem(11), weight: .semibold))
                         .foregroundStyle(MuesliTheme.accentText)
                         .accessibilityLabel("Meeting")
 
@@ -682,8 +683,8 @@ private struct TimelineMeetingRow: View {
                     Text(record.status.displayLabel)
                         .font(MuesliTheme.font(size: 10, weight: .semibold))
                         .foregroundStyle(record.status.displayTextColor)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
+                        .padding(.horizontal, rem(6))
+                        .padding(.vertical, rem(2))
                         .background(record.status.displayColor.opacity(0.12))
                         .clipShape(Capsule())
 
@@ -773,10 +774,10 @@ private struct TimelineCotypistRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: MuesliTheme.spacing20) {
             Text(TimelineView.formatTime(record.timestamp))
-                .font(.system(size: 13, weight: .medium, design: .monospaced))
+                .font(.system(size: rem(13), weight: .medium, design: .monospaced))
                 .foregroundStyle(MuesliTheme.textTertiary)
-                .frame(width: 80, alignment: .leading)
-                .padding(.top, 2)
+                .frame(width: rem(80), alignment: .leading)
+                .padding(.top, rem(2))
 
             VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
                 HStack(alignment: .firstTextBaseline, spacing: MuesliTheme.spacing8) {
@@ -800,7 +801,7 @@ private struct TimelineCotypistRow: View {
                 TargetApplicationIconView(appName: record.targetAppName, bundleIdentifier: record.targetAppBundleID)
             }
 
-            HStack(spacing: 2) {
+            HStack(spacing: rem(2)) {
                 TimelineRowActionButton(symbol: "doc.on.doc", label: "Copy Cotypist sentences",
                                         help: "Copy the sentences with the accepted text", color: MuesliTheme.textTertiary,
                                         action: onCopy)
@@ -833,17 +834,17 @@ private struct TimelineCotypistRow: View {
     private var hidden: Int { max(record.acceptances.count - Self.maxShown, 0) }
 
     private var badge: some View {
-        HStack(spacing: 3) {
+        HStack(spacing: rem(3)) {
             Image(systemName: "text.cursor")
-                .font(.system(size: 9, weight: .bold))
+                .font(.system(size: rem(9), weight: .bold))
             Text("COTYPIST")
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
+                .font(.system(size: rem(10), weight: .bold, design: .monospaced))
         }
         .foregroundStyle(MuesliTheme.accentText)
-        .padding(.horizontal, 5)
-        .padding(.vertical, 2)
+        .padding(.horizontal, rem(5))
+        .padding(.vertical, rem(2))
         .background(MuesliTheme.accentSubtle)
-        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .clipShape(RoundedRectangle(cornerRadius: rem(4)))
     }
 
     /// What the user had written, dimmed, then the accepted suggestion in full colour.
@@ -852,7 +853,7 @@ private struct TimelineCotypistRow: View {
             + Text(acceptance.text).foregroundStyle(MuesliTheme.textPrimary).fontWeight(.semibold))
             .font(MuesliTheme.reading())
             .lineLimit(2)
-            .lineSpacing(3)
+            .lineSpacing(rem(3))
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
@@ -881,32 +882,32 @@ private struct TimelineQuillRow: View {
         HStack(alignment: .top, spacing: MuesliTheme.spacing20) {
             Text(TimelineView.formatTime(record.timestamp))
                 .font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textTertiary)
-                .frame(width: 80, alignment: .leading)
-            VStack(alignment: .leading, spacing: 12) {
+                .frame(width: rem(80), alignment: .leading)
+            VStack(alignment: .leading, spacing: rem(12)) {
                 Button { expanded.toggle() } label: {
                     HStack(alignment: .firstTextBaseline) {
-                        HStack(spacing: 3) {
+                        HStack(spacing: rem(3)) {
                             Image(nsImage: QuillIcon.image())
                                 .renderingMode(.template)
                                 .resizable()
                                 .scaledToFit()
-                                .frame(width: 10, height: 10)
+                                .frame(width: rem(10), height: rem(10))
                                 .accessibilityHidden(true)
                             Text("QUILL")
                                 .font(MuesliTheme.caption())
                         }
                         .foregroundStyle(MuesliTheme.accentText)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 2)
+                        .padding(.horizontal, rem(5))
+                        .padding(.vertical, rem(2))
                         .background(MuesliTheme.accentSubtle)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                        .clipShape(RoundedRectangle(cornerRadius: rem(4)))
                         .fixedSize()
                         Text(record.turns.first?.question ?? "Quill conversation")
                             .font(MuesliTheme.body()).lineLimit(2)
                         Spacer()
                         Text("\(record.turnCount) \(record.turnCount == 1 ? "turn" : "turns")")
                             .font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textTertiary)
-                        AIIcon(expanded ? .chevronUp : .chevronDown)
+                        AIIcon(expanded ? .chevronUp : .chevronDown, size: rem(16))
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityLabel(expanded ? "Collapse Quill conversation" : "Expand Quill conversation")
                 if expanded {
@@ -915,7 +916,7 @@ private struct TimelineQuillRow: View {
                             .font(MuesliTheme.body()).foregroundStyle(MuesliTheme.textSecondary)
                     }
                     ForEach(fullConversation?.turns ?? []) { turn in
-                        VStack(alignment: .leading, spacing: 8) {
+                        VStack(alignment: .leading, spacing: rem(8)) {
                             Text(turn.question ?? "Question transcript unavailable")
                                 .font(MuesliTheme.body()).foregroundStyle(MuesliTheme.textSecondary)
                                 .textSelection(.enabled)
@@ -924,19 +925,19 @@ private struct TimelineQuillRow: View {
                                 NSPasteboard.general.clearContents()
                                 if NSPasteboard.general.setString(turn.answer, forType: .string) { copiedTurn = turn.id }
                             } label: {
-                                HStack(spacing: 4) {
-                                    AIIcon(copiedTurn == turn.id ? .check : .copy)
+                                HStack(spacing: rem(4)) {
+                                    AIIcon(copiedTurn == turn.id ? .check : .copy, size: rem(16))
                                     Text(copiedTurn == turn.id ? "Copied" : "Copy answer")
                                 }.font(MuesliTheme.caption())
                             }.buttonStyle(.plain)
-                        }.padding(.vertical, 8)
+                        }.padding(.vertical, rem(8))
                         if turn.id != fullConversation?.turns.last?.id { Divider() }
                     }
                 } else if let last = record.turns.last {
                     Text(last.answer).font(MuesliTheme.body()).foregroundStyle(MuesliTheme.textSecondary).lineLimit(2)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: onDelete) { AIIcon(.trash) }
+            Button(action: onDelete) { AIIcon(.trash, size: rem(16)) }
                 .buttonStyle(.plain).help("Delete Quill conversation").accessibilityLabel("Delete Quill conversation")
         }
         .padding(.horizontal, MuesliTheme.spacing20).padding(.vertical, MuesliTheme.spacing16)

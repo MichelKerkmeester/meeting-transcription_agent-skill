@@ -36,7 +36,7 @@ The detected meeting card carries no join link, so it shows one button labelled 
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/meeting-notification-controller.swift` | Handler | line 11: MeetingNotificationController builds and dismisses the panel |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 11528: presentMeetingDetection supplies the text and the callbacks |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 11534: presentMeetingDetection supplies the text and the callbacks |
 | `native/muesli-native/sources/muesli-native-app/meeting-prompt-state-machine.swift` | Shared | line 41: MeetingPromptStateMachine decides when a card may appear |
 | `native/muesli-native/sources/muesli-native-app/meeting-join-default-action.swift` | Shared | line 9: MeetingJoinDefaultAction holds the button labels |
 

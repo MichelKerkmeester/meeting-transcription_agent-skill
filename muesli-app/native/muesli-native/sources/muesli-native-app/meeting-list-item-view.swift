@@ -78,9 +78,9 @@ struct MeetingListItemView: View {
                     .muesliRowActivation(isSelected: isSelected, action: onSelect)
                     .accessibilityHint("Open meeting")
 
-                Spacer(minLength: 4)
+                Spacer(minLength: rem(4))
 
-                HStack(spacing: 6) {
+                HStack(spacing: rem(6)) {
                     relationshipIndicators
                     if !folders.isEmpty {
                         folderMenuButton
@@ -111,9 +111,9 @@ struct MeetingListItemView: View {
                     Text("\u{2022}")
                         .font(MuesliTheme.caption())
                         .foregroundStyle(MuesliTheme.textTertiary)
-                    HStack(spacing: 2) {
+                    HStack(spacing: rem(2)) {
                         Image(systemName: "folder")
-                            .font(.system(size: 9))
+                            .font(.system(size: rem(9)))
                         Text(name)
                             .font(MuesliTheme.caption())
                     }
@@ -151,7 +151,7 @@ struct MeetingListItemView: View {
     @ViewBuilder
     private var relationshipIndicators: some View {
         if record.followUpToID != nil || hasFollowUps {
-            HStack(spacing: 4) {
+            HStack(spacing: rem(4)) {
                 if record.followUpToID != nil {
                     relationshipIcon(
                         "arrow.turn.down.right",
@@ -170,9 +170,9 @@ struct MeetingListItemView: View {
 
     private func relationshipIcon(_ systemName: String, help: String) -> some View {
         Image(systemName: systemName)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.system(size: rem(11), weight: .semibold))
             .foregroundStyle(MuesliTheme.accentText)
-            .frame(width: 24, height: 24)
+            .frame(width: rem(24), height: rem(24))
             .help(help)
             .accessibilityLabel(help)
     }
@@ -194,13 +194,13 @@ struct MeetingListItemView: View {
             showFolderPopover.toggle()
         } label: {
             Image(systemName: record.folderID != nil ? "folder.fill" : "folder.badge.plus")
-                .font(.system(size: 11))
+                .font(.system(size: rem(11)))
                 .foregroundStyle(
                     record.folderID != nil
                         ? MuesliTheme.accentText
                         : (isHovering ? MuesliTheme.textSecondary : MuesliTheme.textTertiary)
                 )
-                .frame(width: 24, height: 24)
+                .frame(width: rem(24), height: rem(24))
         }
         .buttonStyle(.muesli(.quiet))
         .help("Move to folder")
@@ -211,7 +211,7 @@ struct MeetingListItemView: View {
                     onMove(nil)
                     showFolderPopover = false
                 }
-                Divider().padding(.vertical, 4)
+                Divider().padding(.vertical, rem(4))
                 ForEach(folders) { folder in
                     let hasChildren = folderIDsWithChildren.contains(folder.id)
                     folderPopoverRow(
@@ -224,7 +224,7 @@ struct MeetingListItemView: View {
                     }
                 }
                 if onCreateFolderAndMove != nil {
-                    Divider().padding(.vertical, 4)
+                    Divider().padding(.vertical, rem(4))
                     folderPopoverRow(icon: "folder.badge.plus", label: "New Folder...") {
                         showFolderPopover = false
                         newFolderName = ""
@@ -232,7 +232,7 @@ struct MeetingListItemView: View {
                     }
                 }
             }
-            .padding(8)
+            .padding(rem(8))
         }
         .alert("New Folder", isPresented: $showNewFolderPrompt) {
             TextField("Folder name", text: $newFolderName)
@@ -251,21 +251,21 @@ struct MeetingListItemView: View {
     @ViewBuilder
     private func folderPopoverRow(icon: String, label: String, isActive: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 8) {
+            HStack(spacing: rem(8)) {
                 Image(systemName: icon)
-                    .font(.system(size: 11))
-                    .frame(width: 16)
+                    .font(.system(size: rem(11)))
+                    .frame(width: rem(16))
                 Text(label)
                     .font(MuesliTheme.callout())
                 Spacer()
                 if isActive {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.system(size: rem(10), weight: .semibold))
                         .foregroundStyle(MuesliTheme.accentText)
                 }
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
+            .padding(.horizontal, rem(8))
+            .padding(.vertical, rem(6))
         }
         .buttonStyle(.muesli(.quiet))
         .accessibilityAddTraits(isActive ? .isSelected : [])
@@ -278,9 +278,9 @@ struct MeetingListItemView: View {
             showDeleteConfirmation = true
         } label: {
             Image(systemName: "trash")
-                .font(.system(size: 11))
+                .font(.system(size: rem(11)))
                 .foregroundStyle(isRevealed ? MuesliTheme.destructiveText : MuesliTheme.textTertiary)
-                .frame(width: 24, height: 24)
+                .frame(width: rem(24), height: rem(24))
         }
         .buttonStyle(.muesli(.quiet))
         .focused($isDeleteFocused)
@@ -295,8 +295,8 @@ struct MeetingListItemView: View {
         Text(record.status.displayLabel)
             .font(MuesliTheme.font(size: 10, weight: .semibold))
             .foregroundStyle(record.status.displayTextColor)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2)
+            .padding(.horizontal, rem(6))
+            .padding(.vertical, rem(2))
             .background(record.status.displayColor.opacity(0.12))
             .clipShape(Capsule())
     }
@@ -333,15 +333,15 @@ struct MeetingListItemView: View {
     }
 
     private func sourceBadge(icon: String, label: String, help: String) -> some View {
-        HStack(spacing: 4) {
+        HStack(spacing: rem(4)) {
             Image(systemName: icon)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: rem(10), weight: .semibold))
             Text(label)
                 .font(MuesliTheme.font(size: 10, weight: .semibold))
         }
         .foregroundStyle(isImportedAudio ? MuesliTheme.accentText : MuesliTheme.textSecondary)
-        .padding(.horizontal, 6)
-        .padding(.vertical, 2)
+        .padding(.horizontal, rem(6))
+        .padding(.vertical, rem(2))
         .background((isImportedAudio ? MuesliTheme.accent : MuesliTheme.textSecondary).opacity(0.12))
         .clipShape(Capsule())
         .help(help)

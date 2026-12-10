@@ -16,7 +16,7 @@ struct DiagnosticIncidentReportView: View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing20) {
             HStack(alignment: .top, spacing: MuesliTheme.spacing12) {
                 Image(systemName: isManualReport ? "exclamationmark.bubble.fill" : "exclamationmark.triangle.fill")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.system(size: rem(20), weight: .semibold))
                     .foregroundStyle(isManualReport ? MuesliTheme.accent : .orange)
                 VStack(alignment: .leading, spacing: MuesliTheme.spacing4) {
                     Text(isManualReport ? "Report a Problem" : "Diagnostic Failure Detected")
@@ -53,13 +53,13 @@ struct DiagnosticIncidentReportView: View {
 
             ScrollView {
                 Text(incident.issueBody)
-                    .font(.system(size: 12, design: .monospaced))
+                    .font(.system(size: rem(12), design: .monospaced))
                     .foregroundStyle(MuesliTheme.textSecondary)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(MuesliTheme.spacing12)
             }
-            .frame(minHeight: 240)
+            .frame(minHeight: rem(240))
             .background(MuesliTheme.backgroundRaised)
             .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
             .overlay(
@@ -79,8 +79,17 @@ struct DiagnosticIncidentReportView: View {
             }
         }
         .padding(MuesliTheme.spacing24)
-        .frame(minWidth: 560, idealWidth: 640, maxWidth: 720, minHeight: 460)
+        .frame(minWidth: sheetSize(560, 460).width, idealWidth: sheetSize(640, 460).width,
+               maxWidth: sheetSize(720, 460).width, minHeight: sheetSize(560, 460).height)
         .background(MuesliTheme.backgroundBase)
+    }
+
+    /// The sheet grows with the zoom as a window does, but stays inside the screen, so a laptop at
+    /// 200% still shows all of it. The base is in unzoomed points and is the size at actual size.
+    private func sheetSize(_ width: CGFloat, _ height: CGFloat) -> CGSize {
+        MuesliZoomWindowSizing.contentSize(base: CGSize(width: width, height: height),
+                                           factor: MuesliTheme.zoom.factor,
+                                           visible: NSScreen.main?.visibleFrame.size)
     }
 
     @ViewBuilder
@@ -89,7 +98,7 @@ struct DiagnosticIncidentReportView: View {
             Text(label)
                 .font(MuesliTheme.captionMedium())
                 .foregroundStyle(MuesliTheme.textTertiary)
-                .frame(width: 56, alignment: .leading)
+                .frame(width: rem(56), alignment: .leading)
             Text(value)
                 .font(MuesliTheme.caption())
                 .foregroundStyle(MuesliTheme.textSecondary)

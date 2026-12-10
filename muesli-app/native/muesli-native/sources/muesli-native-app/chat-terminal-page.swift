@@ -41,17 +41,33 @@ struct ChatTerminalPage: View {
     }
 
     private var modeSwitch: some View {
-        Picker("Chat page mode", selection: $appState.chatPageMode) {
-            ForEach(ChatPageMode.allCases) { mode in
-                Text(mode.label).tag(mode)
-            }
+        ChatPageModeSwitch(selection: $appState.chatPageMode)
+            .padding(.vertical, MuesliTheme.spacing8)
+            .frame(maxWidth: .infinity)
+            .background(MuesliTheme.backgroundBase)
+    }
+}
+
+/// The Chat / Terminal switch. The selected segment is the app's primary button, the same fill
+/// and label as Record Voice Note.
+struct ChatPageModeSwitch: View {
+    @Binding var selection: ChatPageMode
+
+    var body: some View {
+        MuesliSegmentedSwitch(
+            selection: $selection,
+            accessibilityLabel: "Chat page mode",
+            title: \.label,
+            symbol: { $0.symbolName }
+        )
+    }
+}
+
+extension ChatPageMode {
+    var symbolName: String {
+        switch self {
+        case .chat: "bubble.left.and.bubble.right"
+        case .terminal: "terminal"
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
-        .accessibilityLabel("Chat page mode")
-        .padding(.vertical, MuesliTheme.spacing8)
-        .frame(maxWidth: .infinity)
-        .background(MuesliTheme.backgroundBase)
     }
 }

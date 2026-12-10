@@ -26,7 +26,7 @@ struct MeetingMediaView: View {
     private var isActive: Bool { controller.activeLiveMeetingRecord()?.id == meeting.id }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: rem(12)) {
             if isActive {
                 HStack {
                     if memory.recordingMeetingID == meeting.id {
@@ -45,7 +45,7 @@ struct MeetingMediaView: View {
                 }
             }
             if memory.isPreparing || memory.isFinalizing {
-                HStack { ProgressView().controlSize(.small); Text(memory.isFinalizing ? "Saving screen recording…" : memory.isAwaitingConfirmation ? "Choose a screen to record…" : "Preparing screen recording…") }
+                HStack { ProgressView().controlSize(MuesliTheme.controlSize(.small)); Text(memory.isFinalizing ? "Saving screen recording…" : memory.isAwaitingConfirmation ? "Choose a screen to record…" : "Preparing screen recording…") }
             }
             if memory.messageMeetingID == meeting.id, memory.recordingNeedsScreenPermission {
                 Button("Review permissions", action: controller.showPermissionsSettings)
@@ -54,11 +54,18 @@ struct MeetingMediaView: View {
                 HStack { Text(message).font(MuesliTheme.font(.caption)).foregroundStyle(.orange); Spacer(); Button("Dismiss") { memory.message = nil } }
             }
             if !clips.isEmpty && hasSeparateAudio {
-                Picker("Media", selection: $mode) {
-                    Text("Video").tag("Screen")
-                    Text("Audio").tag("Audio")
+                // Tinted and compact: a media view option among small system buttons.
+                HStack(spacing: MuesliTheme.spacing8) {
+                    Text("Media").accessibilityHidden(true)
+                    MuesliSegmentedSwitch(
+                        options: ["Screen", "Audio"],
+                        selection: $mode,
+                        accessibilityLabel: "Media",
+                        selectedKind: .tinted,
+                        size: .compact,
+                        title: { $0 == "Screen" ? "Video" : "Audio" }
+                    )
                 }
-                .pickerStyle(.segmented).frame(width: 180)
             }
             if mode == "Screen" || !hasSeparateAudio, let selected {
                 if clips.count > 1 {
@@ -70,7 +77,7 @@ struct MeetingMediaView: View {
                     .labelsHidden()
                     .accessibilityLabel("Recording")
                 }
-                if let player { MeetingVideoPlayerView(player: player).frame(minHeight: 220, idealHeight: 330, maxHeight: 400) }
+                if let player { MeetingVideoPlayerView(player: player).frame(minHeight: rem(220), idealHeight: rem(330), maxHeight: rem(400)) }
                 if let loadError { Text(loadError).foregroundStyle(.secondary) }
             } else if let path = meeting.savedRecordingPath, FileManager.default.fileExists(atPath: path) {
                 MeetingRecordingPlayerView(recordingPath: path)

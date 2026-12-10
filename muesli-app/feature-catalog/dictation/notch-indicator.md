@@ -35,7 +35,7 @@ Settings lists "Recording indicator style" and writes the `notch` case of `Recor
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/notch-indicator-controller.swift` | Handler | line 183: NotchIndicatorController owns the notch panel, its geometry, its statuses and its outcomes |
+| `native/muesli-native/sources/muesli-native-app/notch-indicator-controller.swift` | Handler | line 185: NotchIndicatorController owns the notch panel, its geometry, its statuses and its outcomes |
 | `native/muesli-native/sources/muesli-native-app/floating-indicator-controller.swift` | Handler | Feeds the notch surface from the dictation state and takes messages back through `refreshNotchFeedbackPlacement` |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Handler | The `indicator_style` definition selects the notch presentation |
 

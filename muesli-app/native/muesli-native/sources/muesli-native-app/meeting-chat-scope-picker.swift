@@ -21,13 +21,22 @@ struct MeetingChatScopePicker: View {
     private var dateBounds: ClosedRange<Date> { MeetingChatScopePolicy.dateBounds(meetings: meetings) }
     private func bounded(_ date: Date) -> Date { min(max(Calendar.current.startOfDay(for: date), dateBounds.lowerBound), dateBounds.upperBound) }
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Label { Text("Meeting context") } icon: { AIIcon(.archive, size: 20) }.font(MuesliTheme.title2())
+        VStack(alignment: .leading, spacing: rem(16)) {
+            Label { Text("Meeting context") } icon: { AIIcon(.archive, size: rem(20)) }.font(MuesliTheme.title2())
             Text("Choose the meetings this conversation can search. Earlier answers keep their original sources.")
                 .font(MuesliTheme.font(.callout)).foregroundStyle(.secondary)
-            Picker("Search", selection: $mode) {
-                Text("All saved meetings").tag(0); Text("Folder").tag(1); Text("Specific meetings").tag(2)
-            }.pickerStyle(.segmented)
+            // Tinted and compact: a scope filter in a sheet whose Apply button is the primary action.
+            HStack(spacing: MuesliTheme.spacing8) {
+                Text("Search").accessibilityHidden(true)
+                MuesliSegmentedSwitch(
+                    options: [0, 1, 2],
+                    selection: $mode,
+                    accessibilityLabel: "Search",
+                    selectedKind: .tinted,
+                    size: .compact,
+                    title: { ["All saved meetings", "Folder", "Specific meetings"][$0] }
+                )
+            }
             if mode == 1 {
                 Picker("Folder", selection: $folderID) {
                     Text("Choose a folder").tag(Int64?.none)
@@ -36,22 +45,22 @@ struct MeetingChatScopePicker: View {
                 Text("This folder only; subfolders are excluded.").font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
             }
             if mode == 2 {
-                HStack { AIIcon(.search).foregroundStyle(.secondary); TextField("Find meetings by title", text: $query).textFieldStyle(.plain) }
-                    .padding(10).background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: 8))
+                HStack { AIIcon(.search, size: rem(16)).foregroundStyle(.secondary); TextField("Find meetings by title", text: $query).textFieldStyle(.plain) }
+                    .padding(rem(10)).background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: rem(8)))
                 HStack {
                     Text(selected.isEmpty ? "No meetings selected" : "\(selected.count) selected")
                         .font(MuesliTheme.font(size: 12)).foregroundStyle(MuesliTheme.textSecondary)
                     Spacer()
                     if !selected.isEmpty {
                         Button("Clear selection") { selected.removeAll(); datesEnabled = false }
-                            .buttonStyle(.muesli(.quiet)).font(MuesliTheme.font(size: 12)).frame(minHeight: 28)
+                            .buttonStyle(.muesli(.quiet)).font(MuesliTheme.font(size: 12)).frame(minHeight: rem(28))
                     }
                 }
                 List(meetings.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }) { meeting in
                     Toggle(isOn: Binding(get: { selected.contains(meeting.id) }, set: { if $0 { selected.insert(meeting.id) } else { selected.remove(meeting.id) } })) {
                         VStack(alignment: .leading) { Text(meeting.title); Text(meeting.startDate.formatted(date: .abbreviated, time: .shortened)).font(MuesliTheme.font(.caption)).foregroundStyle(.secondary) }
                     }.toggleStyle(.checkbox)
-                }.frame(height: 240)
+                }.frame(height: rem(240))
             }
             Toggle("Date range", isOn: $datesEnabled).disabled(meetings.isEmpty)
             if datesEnabled {
@@ -77,7 +86,7 @@ struct MeetingChatScopePicker: View {
                 }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction).disabled((mode == 1 && folderID == nil) || (datesEnabled && end < start))
             }
         }
-        .padding(24).frame(width: 580)
+        .padding(rem(24)).frame(width: rem(580))
         .onAppear {
             switch scope.selection { case .all: mode = 0; case .folder(let id): mode = 1; folderID = id; case .meetings(let ids): mode = 2; selected = Set(ids) }
             datesEnabled = !meetings.isEmpty && (scope.startDate != nil || scope.endDateExclusive != nil)

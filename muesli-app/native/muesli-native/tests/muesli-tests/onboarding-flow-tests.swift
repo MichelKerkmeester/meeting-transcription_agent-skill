@@ -8,6 +8,16 @@ import Testing
 
 @Suite("OnboardingFlow")
 struct OnboardingFlowTests {
+    @Test("Steps scroll above actual size so a screen-capped window keeps its bottom bar, except the model step")
+    func stepsScrollOnlyWhenZoomedAndNotTheModelStep() {
+        for step in 0...6 {
+            #expect(!OnboardingView.stepContentScrolls(zoomFactor: 1, step: step), "step \(step) at actual size")
+            #expect(!OnboardingView.stepContentScrolls(zoomFactor: 0.67, step: step), "step \(step) below actual size")
+            #expect(OnboardingView.stepContentScrolls(zoomFactor: 2, step: step) == (step != OnboardingFlow.Step.model.rawValue),
+                    "step \(step) at 200 percent")
+        }
+    }
+
     @Test("Restored supported models outside onboarding must be reconfirmed", arguments: [2, 3, 4, 5, 6])
     func replacedModelReturnsToSelection(_ requestedStep: Int) {
         let version = OperatingSystemVersion(majorVersion: 15, minorVersion: 0, patchVersion: 0)

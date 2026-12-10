@@ -256,6 +256,13 @@ readonly TEST_FILTERS=(
   DictionaryExternalChangeTests
   DictionaryCLIReadTests
   DictionaryCLIWriteTests
+  MuesliZoomStepTests
+  MuesliZoomPersistenceTests
+  ZoomMenuTests
+  MuesliMetricsTests
+  MarkdownEditorZoomTests
+  ZoomDashboardWindowTests
+  SpeakerPickerKeyboardTests
 )
 
 run_tests() {

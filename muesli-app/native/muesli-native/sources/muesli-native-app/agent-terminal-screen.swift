@@ -120,13 +120,13 @@ struct AgentTerminalSetupView: View {
     let onStart: () -> Void
 
     /// Wide enough for a home-relative path on one line, narrow enough to read as one column.
-    static let columnWidth: CGFloat = 560
+    static var columnWidth: CGFloat { rem(560) }
     /// Below this pane width a row's button moves under its text, so the text keeps a readable measure.
-    static let compactWidth: CGFloat = 480
+    static var compactWidth: CGFloat { rem(480) }
     /// One width for every row action, so Choose, Change and Prepare line up as a single column.
-    static let actionWidth: CGFloat = 120
+    static var actionWidth: CGFloat { rem(120) }
     /// The row icon tile, which also sets the notice's glyph column so both texts share one edge.
-    private static let iconSize: CGFloat = 32
+    private static var iconSize: CGFloat { rem(32) }
 
     private var canPrepare: Bool { !agentFolder.isEmpty && !skillFolder.isEmpty }
     private var canStart: Bool { !agentFolder.isEmpty }
@@ -171,9 +171,9 @@ struct AgentTerminalSetupView: View {
     private var header: some View {
         VStack(spacing: MuesliTheme.spacing16) {
             Image(systemName: "terminal")
-                .font(.system(size: 24, weight: .regular))
+                .font(.system(size: rem(24), weight: .regular))
                 .foregroundStyle(MuesliTheme.accentText)
-                .frame(width: 56, height: 56)
+                .frame(width: rem(56), height: rem(56))
                 .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerLarge))
                 .overlay(
                     RoundedRectangle(cornerRadius: MuesliTheme.cornerLarge)
@@ -286,7 +286,7 @@ struct AgentTerminalSetupView: View {
     /// which reads the same in Ultra Dark, where accent and tertiary are both white.
     private func rowIcon(_ symbol: String) -> some View {
         Image(systemName: symbol)
-            .font(.system(size: 14, weight: .medium))
+            .font(.system(size: rem(14), weight: .medium))
             .foregroundStyle(MuesliTheme.textSecondary)
             .frame(width: Self.iconSize, height: Self.iconSize)
             .background(MuesliTheme.surfacePrimary, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
@@ -294,7 +294,7 @@ struct AgentTerminalSetupView: View {
     }
 
     private func rowText(title: String, detail: String, value: RowValue) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: rem(2)) {
             Text(title)
                 .font(MuesliTheme.font(size: 14, weight: .semibold))
                 .foregroundStyle(MuesliTheme.textPrimary)
@@ -304,7 +304,7 @@ struct AgentTerminalSetupView: View {
                 .fixedSize(horizontal: false, vertical: true)
             if case .path(let path) = value {
                 pathLabel(path)
-                    .padding(.top, 2)
+                    .padding(.top, rem(2))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -342,14 +342,14 @@ struct AgentTerminalSetupView: View {
             .font(MuesliTheme.font(size: 12, weight: .medium))
             .lineLimit(1)
             .padding(.horizontal, MuesliTheme.spacing12)
-            .frame(width: Self.actionWidth, height: 28)
+            .frame(width: Self.actionWidth, height: rem(28))
     }
 
     // MARK: - 7. NOTICE
     private func noticeLine(_ notice: AgentTerminalNotice) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: MuesliTheme.spacing12) {
             Image(systemName: notice.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: rem(12), weight: .semibold))
                 .frame(width: Self.iconSize)
                 .accessibilityHidden(true)
             Text(notice.message)
@@ -377,14 +377,14 @@ struct AgentTerminalSetupView: View {
     private var startSection: some View {
         VStack(spacing: MuesliTheme.spacing8) {
             Button(action: onStart) {
-                HStack(spacing: 6) {
+                HStack(spacing: rem(6)) {
                     Image(systemName: "play.fill")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: rem(11), weight: .semibold))
                     Text("Start")
                         .font(MuesliTheme.font(size: 14, weight: .medium))
                 }
                 .padding(.horizontal, MuesliTheme.spacing24)
-                .frame(minWidth: 128, minHeight: 36)
+                .frame(minWidth: rem(128), minHeight: rem(36))
             }
             .buttonStyle(.muesli(.primary))
             .fixedSize()
@@ -412,7 +412,7 @@ struct AgentTerminalExitedBar: View {
     var body: some View {
         HStack(spacing: MuesliTheme.spacing8) {
             Image(systemName: "stop.circle")
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: rem(13), weight: .medium))
                 .foregroundStyle(MuesliTheme.textTertiary)
                 .accessibilityHidden(true)
             Text(code.map { "The shell ended with exit code \($0)." } ?? "The shell ended.")
@@ -422,14 +422,14 @@ struct AgentTerminalExitedBar: View {
                 .truncationMode(.tail)
             Spacer(minLength: MuesliTheme.spacing12)
             Button(action: onRestart) {
-                HStack(spacing: 6) {
+                HStack(spacing: rem(6)) {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: rem(11), weight: .semibold))
                     Text("Restart")
                         .font(MuesliTheme.font(size: 12, weight: .medium))
                 }
                 .padding(.horizontal, MuesliTheme.spacing12)
-                .frame(height: 28)
+                .frame(height: rem(28))
             }
             .buttonStyle(.muesli(.primary))
             .fixedSize()

@@ -41,8 +41,8 @@ Preconditions:
 
 ### Expected Signals
 
-- Step 2: a `Velmoor` row appears with `lantern` in its **Replace** column.
-- Step 3: a `Kestrelite` row appears with `lantern frame` in its **Replace** column.
+- Step 2: a `Velmoor` row appears with `lantern` in its **Replace with** column.
+- Step 3: a `Kestrelite` row appears with `lantern frame` in its **Replace with** column.
 - Step 4: only the two fixture rows remain and the count at the right of the bar shows two visible words out of the total.
 - Step 5: `Kestrelite` sits above `Velmoor`.
 - Step 6: `Velmoor` sits above `Kestrelite`.

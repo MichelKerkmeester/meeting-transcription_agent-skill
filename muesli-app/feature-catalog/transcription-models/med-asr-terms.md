@@ -37,7 +37,7 @@ Only the first button records acceptance. It runs `license.accept()`, which writ
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/med-asr-terms-presentation.swift` | Handler | line 32: MedASRTermsPresentation builds the terms alert, records the answer and lays out the scroll view |
 | `native/muesli-native/sources/muesli-core/med-asr-license.swift` | Shared | line 8: MedASRLicense reads and writes the versioned acceptance record and returns the agreement text |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 3602: requestMedASRLicense presents the alert and refreshes MedASRTermsState after acceptance |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 3608: requestMedASRLicense presents the alert and refreshes MedASRTermsState after acceptance |
 | `native/muesli-native/sources/muesli-native-app/models-view.swift` | Handler | Shows the "Review terms" button and asks for acceptance before a MedASR download |
 
 ### Validation And Tests

@@ -35,7 +35,7 @@ The controller reads the permission state every `permissionCheckInterval` and di
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/accessibility-permission-guide-controller.swift` | Handler | line 117: AccessibilityPermissionGuideCopy holds the title and the detail shown after an attempted drop |
+| `native/muesli-native/sources/muesli-native-app/accessibility-permission-guide-controller.swift` | Handler | line 119: AccessibilityPermissionGuideCopy holds the title and the detail shown after an attempted drop |
 | `native/muesli-native/sources/muesli-native-app/interaction-permission-monitor.swift` | Shared | `FeaturePermission` maps a permission to its guide and starts the guide before System Settings opens |
 | `native/muesli-native/sources/muesli-native-app/onboarding-window-controller.swift` | Handler | `applySystemSettingsGuidePresentation` hides, restores or activates the setup window around the guide |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `beginSystemPermissionGuide` and `dismissSystemPermissionGuide` forward the request to the guide controller |

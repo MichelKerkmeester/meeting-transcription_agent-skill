@@ -2412,14 +2412,14 @@ Desired user-visible outcome: The file lands in the chosen folder, the export al
 ### MUE-129 | Word suggestions from corrections
 
 #### Description
-A correction made after one dictation shows on the card and in **Suggested Corrections**, and **Add correction** stores it as the newest word.
+A correction made after one dictation shows on the card and in **Suggested Corrections**, and **Add** stores it as the newest word.
 
 #### Scenario Contract
 Prompt: `I want muesli to notice the word I keep fixing after a dictation and add it to my dictionary in one click.`
 
 Needs: recording, permission, model-download
 
-Desired user-visible outcome: The card offers the corrected pair, the section lists that pair and **Add correction** leaves a new row with `Velmoor` in **Replace** at the top of **Recently added**.
+Desired user-visible outcome: The card offers the corrected pair, the section lists that pair and **Add** leaves a new row with `Velmoor` in **Replace with** at the top of **Recently added**.
 
 #### Test Execution
 > **Feature File:** [MUE-129](dictionary/dictionary-suggestions.md)
@@ -3975,7 +3975,7 @@ Desired user-visible outcome: The typed text turns `zentrabax` into `Zentrabox` 
 
 ---
 
-## 22. APP SHELL (`MUE-204..MUE-229`)
+## 22. APP SHELL (`MUE-204..MUE-229`, `MUE-263`)
 
 ### MUE-204 | Menu bar menu
 
@@ -4393,6 +4393,22 @@ Desired user-visible outcome: Each button opens its own named alert, **Cancel** 
 > **Feature File:** [MUE-229](app-shell/clear-history.md)
 > **Catalog:** [app-shell/clear-history.md](../feature-catalog/app-shell/clear-history.md)
 
+### MUE-263 | Main window zoom
+
+#### Description
+A zoom scales the main window and nothing else, keeps a running recording, an input method composition and the notes undo stack intact, answers its shortcuts on both layouts and leaves a usable page at 200 percent at the window minimum.
+
+#### Scenario Contract
+Prompt: `I want to make the muesli window larger and smaller like a web page, also while a meeting records.`
+
+Needs: recording, permission
+
+Desired user-visible outcome: The recording and its timer run through the zoom with no gap in the transcript, the menu bar menu and the notch pill keep their size, a composition and an undo survive a zoom, the shortcuts work on a US and a non-US layout, and the 200 percent page is usable at the window minimum.
+
+#### Test Execution
+> **Feature File:** [MUE-263](app-shell/zoom.md)
+> **Catalog:** [app-shell/zoom.md](../feature-catalog/app-shell/zoom.md)
+
 ---
 
 ## 23. AUTOMATED TEST CROSS-REFERENCE
@@ -4667,3 +4683,4 @@ Each [feature catalog](../feature-catalog/feature-catalog.md) entry names the au
 | MUE-260 | Import a dictionary file | Command line | [MUE-260](command-line/dictionary-import.md) |
 | MUE-261 | Export the dictionary | Command line | [MUE-261](command-line/dictionary-export.md) |
 | MUE-262 | Try the dictionary on a text | Command line | [MUE-262](command-line/dictionary-apply.md) |
+| MUE-263 | Main window zoom | App shell | [MUE-263](app-shell/zoom.md) |

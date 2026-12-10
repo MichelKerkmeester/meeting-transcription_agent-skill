@@ -32,6 +32,7 @@ When Claude needs Muesli closed for a change, it quits and relaunches the app it
 3. **Re-transcribe**: open the meeting and use Re-transcribe. It replaces the transcript and regenerates the summary from the audio (your written notes are kept), so only do it when the old transcript is poor.
 4. **Folders**: create, rename and nest folders in the sidebar. Tell Claude when you add a folder that needs its own filing rule.
 5. **Add a word Muesli mishears**: Dictionary tab, add the word and, if needed, what it is misheard as. Tell Claude so the snapshot stays current. Muesli applies these words to dictation, not to meeting transcripts yet, so Claude fixes names in a meeting's notes instead.
+6. **Zoom the window**: Command = (or Command Shift =) zooms in, Command - zooms out and Command 0 returns to actual size, from the View menu too. Muesli remembers the level.
 
 ---
 

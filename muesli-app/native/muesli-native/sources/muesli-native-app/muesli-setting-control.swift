@@ -23,33 +23,33 @@ struct MuesliSettingControl: View {
                 let state = filteredSnapshot(setting)
                 if id == "appearance" {
                     let columns = compactAppearance
-                        ? Array(repeating: GridItem(.fixed(28), spacing: 2), count: state.choices.count)
-                        : Array(repeating: GridItem(.flexible(), spacing: 4), count: 2)
-                    LazyVGrid(columns: columns, spacing: 4) {
+                        ? Array(repeating: GridItem(.fixed(rem(28)), spacing: rem(2)), count: state.choices.count)
+                        : Array(repeating: GridItem(.flexible(), spacing: rem(4)), count: 2)
+                    LazyVGrid(columns: columns, spacing: rem(4)) {
                         ForEach(state.choices, id: \.id) { choice in
                             Button { apply(choice.id) } label: {
-                                HStack(spacing: 6) {
+                                HStack(spacing: rem(6)) {
                                     Image(systemName: AppAppearanceMode(rawValue: choice.id)?.symbol ?? "desktopcomputer")
                                     if !compactAppearance { Text(choice.id == "system" ? "System" : choice.label) }
                                 }
                                 .font(MuesliTheme.font(size: compactAppearance ? 10 : 12, weight: .medium))
-                                .padding(.horizontal, compactAppearance ? 0 : 10)
-                                .frame(minWidth: 28, maxWidth: compactAppearance ? nil : .infinity, minHeight: compactAppearance ? 22 : 28)
+                                .padding(.horizontal, compactAppearance ? 0 : rem(10))
+                                .frame(minWidth: rem(28), maxWidth: compactAppearance ? nil : .infinity, minHeight: compactAppearance ? rem(22) : rem(28))
                                 .foregroundStyle(state.current == choice.id ? MuesliTheme.accentText : MuesliTheme.textSecondary)
-                                .muesliSelectionOutline(state.current == choice.id, radius: 4)
+                                .muesliSelectionOutline(state.current == choice.id, radius: rem(4))
                             }
-                            .buttonStyle(.muesli(state.current == choice.id ? .tinted : .quiet, shape: .rounded(4)))
+                            .buttonStyle(.muesli(state.current == choice.id ? .tinted : .quiet, shape: .rounded(rem(4))))
                             .disabled(state.unavailable[choice.id] != nil)
                             .help(choice.label)
                             .accessibilityLabel(choice.label)
                             .accessibilityAddTraits(state.current == choice.id ? .isSelected : [])
                         }
                     }
-                    .padding(2)
+                    .padding(rem(2))
                     .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
                     .fixedSize(horizontal: compactAppearance, vertical: true)
                 } else if Set(state.choices.map(\.id)) == ["on", "off"] {
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: rem(6)) {
                         HStack {
                             if state.unavailable["on"] != nil,
                                let requestPermission = setting.requestPermission {
@@ -72,7 +72,7 @@ struct MuesliSettingControl: View {
                     }
                 } else if setting.presentation == .discreteSlider, !state.choices.isEmpty {
                     let index = state.choices.firstIndex { $0.id == state.current } ?? 0
-                    HStack(spacing: 12) {
+                    HStack(spacing: rem(12)) {
                         Slider(value: Binding(get: { Double(index) }, set: { value in
                             let next = min(max(Int(value.rounded()), 0), state.choices.count - 1)
                             apply(state.choices[next].id)
@@ -84,9 +84,9 @@ struct MuesliSettingControl: View {
                         Text(state.choices[index].label)
                             .font(MuesliTheme.caption())
                             .foregroundStyle(MuesliTheme.textSecondary)
-                            .frame(width: 80, alignment: .trailing)
+                            .frame(width: rem(80), alignment: .trailing)
                     }
-                    .frame(height: 24)
+                    .frame(height: rem(24))
                 } else {
                     let selected = state.choices.first { $0.id == state.current }?.label ?? state.current
                     // Preserve custom/current values without manufacturing a selectable option.
@@ -108,7 +108,7 @@ struct MuesliSettingControl: View {
                                 apply(value)
                             }
                         })
-                        .frame(height: 24)
+                        .frame(height: rem(24))
                         .accessibilityLabel(state.label)
                         .disabled(state.choices.isEmpty)
                 }

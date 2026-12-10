@@ -35,10 +35,10 @@ struct TimeTurnerRecapView: View {
         template.id + "|" + query + "|" + (selection?.key ?? SavedTimeTurnerRecap.key(dayStart: Calendar.current.startOfDay(for: day), timeZone: Calendar.current.timeZone.identifier))
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: rem(14)) {
             ViewThatFits(in: .horizontal) {
                 HStack { heading; Spacer(); actions }
-                VStack(alignment: .leading, spacing: 10) { heading; actions }
+                VStack(alignment: .leading, spacing: rem(10)) { heading; actions }
             }
             if model.hasGenerated, Set(model.includedInputs) != Set(TimeTurnerRecapInput.selected(controller.config)) {
                 SettingsNote("Sources changed. Update when ready.")
@@ -51,8 +51,8 @@ struct TimeTurnerRecapView: View {
                     .font(MuesliTheme.caption()).foregroundStyle(.secondary)
             }
             if model.isGenerating {
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
+                HStack(spacing: rem(8)) {
+                    ProgressView().controlSize(MuesliTheme.controlSize(.small))
                     Text("Reading selected sources…").font(MuesliTheme.caption())
                 }.accessibilityElement(children: .combine)
             }
@@ -64,7 +64,7 @@ struct TimeTurnerRecapView: View {
                 ForEach(TimeTurnerRecapInsight.Section.allCases, id: \.self) { section in
                     let insights = model.insights.filter { $0.section == section }
                     if !insights.isEmpty {
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: rem(10)) {
                             if template.templatePrompt == nil {
                                 HStack {
                                     Text(section.title).font(MuesliTheme.headline())
@@ -74,20 +74,20 @@ struct TimeTurnerRecapView: View {
                                             controller.appState.timeTurnerFocusedTodo = nil
                                             controller.appState.timeTurnerSection = .todos
                                         } label: { Image(systemName: "checklist") }
-                                        .controlSize(.small).help("View to-dos").accessibilityLabel("View to-dos")
+                                        .controlSize(MuesliTheme.controlSize(.small)).help("View to-dos").accessibilityLabel("View to-dos")
                                     }
                                 }
                             }
                             ForEach(insights) { insight in
-                                VStack(alignment: .leading, spacing: 7) {
+                                VStack(alignment: .leading, spacing: rem(7)) {
                                     if template.templatePrompt != nil {
                                         AIResponse(insight.text)
                                     } else {
                                         Text(insight.text).font(MuesliTheme.body()).textSelection(.enabled)
                                     }
                                     ViewThatFits(in: .horizontal) {
-                                        HStack(spacing: 8) { sourceButtons(insight) }
-                                        VStack(alignment: .leading, spacing: 6) { sourceButtons(insight) }
+                                        HStack(spacing: rem(8)) { sourceButtons(insight) }
+                                        VStack(alignment: .leading, spacing: rem(6)) { sourceButtons(insight) }
                                     }
                                 }
                             }
@@ -98,9 +98,9 @@ struct TimeTurnerRecapView: View {
                     .font(MuesliTheme.caption()).foregroundStyle(.secondary)
             }
         }
-        .padding(18)
-        .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(MuesliTheme.surfaceBorder).allowsHitTesting(false))
+        .padding(rem(18))
+        .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: rem(16)))
+        .overlay(RoundedRectangle(cornerRadius: rem(16)).stroke(MuesliTheme.surfaceBorder).allowsHitTesting(false))
         .task(id: selectionID) {
             if invocation != nil { generate() }
             else if template == .dailyRecap {
@@ -158,8 +158,8 @@ struct TimeTurnerRecapView: View {
         .onDisappear { model.cancel(clear: true) }
     }
     private var heading: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: rem(4)) {
+            HStack(spacing: rem(8)) {
                 Image(systemName: "text.page").foregroundStyle(MuesliTheme.accent)
                 Text(template.title).font(MuesliTheme.headline())
             }
@@ -175,7 +175,7 @@ struct TimeTurnerRecapView: View {
         }
     }
     private var actions: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: rem(10)) {
             if template == .dailyRecap && invocation == nil {
                 Button { schedulePresented.toggle() } label: { Image(systemName: "gearshape") }
                     .accessibilityLabel("Daily recap settings").help("Model and automatic recap schedule")
@@ -288,8 +288,8 @@ struct TimeTurnerRecapView: View {
                         RecapCaptureThumbnail(captureID: capture.id, date: source.date, memory: memory)
                     } else {
                         Label(source.history.map { $0.kind.label + " · " + source.date.formatted(date: .omitted, time: .shortened) } ?? source.title, systemImage: source.history == nil ? "text.bubble" : "doc.text")
-                            .font(MuesliTheme.caption()).lineLimit(1).padding(8)
-                            .background(MuesliTheme.backgroundDeep, in: RoundedRectangle(cornerRadius: 8))
+                            .font(MuesliTheme.caption()).lineLimit(1).padding(rem(8))
+                            .background(MuesliTheme.backgroundDeep, in: RoundedRectangle(cornerRadius: rem(8)))
                     }
                 }.buttonStyle(.plain)
                     .accessibilityLabel(source.capture != nil ? "Open screenshot at \(source.date.formatted(date: .omitted, time: .shortened))" : source.title)
@@ -310,27 +310,28 @@ private struct RecapCaptureThumbnail: View {
     @State private var loaded = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: rem(6)) {
             Group {
                 if let capture {
+                    // The maximum size is decoded image pixels, not a layout length, so it stays fixed.
                     MemoryImageView(item: capture, memory: memory, maximumSize: 320, compact: true)
                 } else if loaded {
                     Label("Preview unavailable", systemImage: "photo")
                         .font(MuesliTheme.caption()).foregroundStyle(.secondary)
                 } else {
-                    ProgressView().controlSize(.small)
+                    ProgressView().controlSize(MuesliTheme.controlSize(.small))
                 }
             }
-            .frame(width: 144, height: 90)
+            .frame(width: rem(144), height: rem(90))
             .background(MuesliTheme.backgroundDeep)
-            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .clipShape(RoundedRectangle(cornerRadius: rem(6)))
             Text(date.formatted(date: .omitted, time: .shortened))
                 .font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textSecondary)
         }
-        .padding(6)
-        .background(MuesliTheme.backgroundDeep, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(MuesliTheme.surfaceBorder).allowsHitTesting(false))
-        .contentShape(RoundedRectangle(cornerRadius: 10))
+        .padding(rem(6))
+        .background(MuesliTheme.backgroundDeep, in: RoundedRectangle(cornerRadius: rem(10)))
+        .overlay(RoundedRectangle(cornerRadius: rem(10)).stroke(MuesliTheme.surfaceBorder).allowsHitTesting(false))
+        .contentShape(RoundedRectangle(cornerRadius: rem(10)))
         .task(id: "\(captureID)|\(memory.catalogRevision)") {
             guard let root = memory.store?.root else { loaded = true; return }
             let id = captureID
@@ -365,7 +366,7 @@ private struct RecapSourceSettings: View {
             SettingsNote("Used by all skills. Saved recaps change only when updated.")
             SettingsNote("Saved chats use the conversation’s update date; messages may be older.")
         }
-        .padding(20).frame(width: 360)
+        .padding(rem(20)).frame(width: rem(360))
         .environment(\.muesliSettingDefinitions, presentationCatalog.definitions(for: controller))
     }
 }
@@ -378,7 +379,7 @@ private struct RecapHistoryPreview: View {
     @State private var text: String?
     @State private var error: String?
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: rem(12)) {
             HStack {
                 Text(source.kind.label).font(MuesliTheme.headline())
                 Spacer()
@@ -390,7 +391,7 @@ private struct RecapHistoryPreview: View {
             else if let error { Text(error).font(MuesliTheme.body()) }
             else { ProgressView() }
         }
-        .padding(20).frame(minWidth: 380, idealWidth: 600, minHeight: 300, idealHeight: 480)
+        .padding(rem(20)).frame(minWidth: rem(380), idealWidth: rem(600), minHeight: rem(300), idealHeight: rem(480))
         .task {
             repeat {
                 do {

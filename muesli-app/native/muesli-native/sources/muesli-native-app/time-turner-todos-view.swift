@@ -16,7 +16,7 @@ struct TimeTurnerTodosView: View {
     @State private var deletingIDs: Set<String> = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: rem(14)) {
             HStack {
                 Text("Open to-dos").font(MuesliTheme.font(size: 18, weight: .semibold))
                 Spacer()
@@ -35,9 +35,9 @@ struct TimeTurnerTodosView: View {
                 }
             }
         }
-        .padding(18)
-        .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: 16))
-        .frame(maxWidth: 820, alignment: .leading)
+        .padding(rem(18))
+        .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: rem(16)))
+        .frame(maxWidth: rem(820), alignment: .leading)
         .alert("Delete to-do?", isPresented: Binding(
             get: { pendingDeletion != nil },
             set: { if !$0 { pendingDeletion = nil } }
@@ -94,7 +94,7 @@ struct TimeTurnerTodosView: View {
     }
 
     private func row(_ item: TimeTurnerRecapStore.Todo) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: rem(12)) {
             Button {
                 let db = controller.timeTurnerRecapDatabaseURL
                 Task {
@@ -107,7 +107,7 @@ struct TimeTurnerTodosView: View {
                 }
             } label: { Image(systemName: item.completed ? "checkmark.circle.fill" : "circle") }
             .buttonStyle(.plain).accessibilityLabel(item.completed ? "Reopen to-do" : "Complete to-do")
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: rem(4)) {
                 Text(item.title).font(MuesliTheme.body()).strikethrough(item.completed)
                 Text("Created " + item.createdAt.formatted(date: .abbreviated, time: .shortened))
                     .font(MuesliTheme.caption()).foregroundStyle(.secondary)
@@ -139,23 +139,23 @@ struct TimeTurnerTodosView: View {
                     } catch { self.error = error.localizedDescription }
                 }
             } label: { Image(systemName: "arrow.up.forward.square") }
-            .controlSize(.small).help("View recap").accessibilityLabel("View supporting recap")
+            .controlSize(MuesliTheme.controlSize(.small)).help("View recap").accessibilityLabel("View supporting recap")
             Button { pendingDeletion = item } label: {
                 if deletingIDs.contains(item.id) {
-                    ProgressView().controlSize(.small).frame(width: 28, height: 28)
+                    ProgressView().controlSize(MuesliTheme.controlSize(.small)).frame(width: rem(28), height: rem(28))
                 } else {
                     Image(systemName: "trash")
-                        .font(.system(size: 12))
+                        .font(.system(size: rem(12)))
                         .foregroundStyle(MuesliTheme.destructiveText)
-                        .frame(width: 28, height: 28)
+                        .frame(width: rem(28), height: rem(28))
                 }
             }
             .buttonStyle(.muesli(.quiet))
             .help("Delete to-do").accessibilityLabel("Delete to-do")
         }
         .disabled(deletingIDs.contains(item.id))
-        .padding(10)
-        .background(appState.timeTurnerFocusedTodo == item.id ? MuesliTheme.accent.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+        .padding(rem(10))
+        .background(appState.timeTurnerFocusedTodo == item.id ? MuesliTheme.accent.opacity(0.12) : Color.clear, in: RoundedRectangle(cornerRadius: rem(8)))
     }
 }
 
@@ -193,7 +193,7 @@ struct RecapScheduleSettings: View {
                 SettingsRow(label: "Generate at") { MuesliSettingControl(controller: controller, id: "recap_schedule_hour") }
             }
             SettingsNote("Runs while muesli is open. The notification opens your recap.")
-        }.padding(18).frame(width: 480)
+        }.padding(rem(18)).frame(width: rem(480))
         .environment(\.muesliSettingDefinitions, catalog.definitions(for: controller))
     }
 }

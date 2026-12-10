@@ -44,7 +44,7 @@ Preconditions:
 ### Expected Signals
 
 - Step 2: a row of empty fields appears above the word list.
-- Step 3: a new row shows `vel more` under **Match** and `Velmoor` under **Replace**.
+- Step 3: a new row shows `vel more` under **Word** and `Velmoor` under **Replace with**.
 - Step 5: the **Import** menu shows **Audio file…**.
 - Step 6: the panel closes and the **Meetings** page shows a **Preparing transcription** banner.
 - Step 7: a new meeting opens with the fixture script in its transcript, an audio player under the title and **Transcript** selected.
@@ -61,7 +61,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Failure Triage
 
-1. Check that the dictionary row still shows `vel more` under **Match** and `Velmoor` under **Replace**.
+1. Check that the dictionary row still shows `vel more` under **Word** and `Velmoor` under **Replace with**.
 2. Check that the audio file plays the word Velmoor and that its format is m4a, mp4, wav or mp3.
 3. Check that the meeting is **Completed** and that the **Transcript** view is selected.
 

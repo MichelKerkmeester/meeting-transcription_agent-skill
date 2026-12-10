@@ -339,9 +339,9 @@ struct MeetingRecordingPlayerView: View {
                 togglePlayback()
             } label: {
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: rem(13), weight: .semibold))
                     .foregroundStyle(MuesliTheme.textPrimary)
-                    .frame(width: 34, height: 34)
+                    .frame(width: rem(34), height: rem(34))
                     .background(MuesliTheme.surfacePrimary)
                     .clipShape(Circle())
                     .overlay(
@@ -368,7 +368,7 @@ struct MeetingRecordingPlayerView: View {
                 } else {
                     HStack(spacing: MuesliTheme.spacing8) {
                         ProgressView()
-                            .controlSize(.small)
+                            .controlSize(MuesliTheme.controlSize(.small))
                         Text("Loading recording")
                             .font(MuesliTheme.captionMedium())
                             .foregroundStyle(MuesliTheme.textTertiary)
@@ -376,12 +376,12 @@ struct MeetingRecordingPlayerView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
-            .frame(height: 44)
+            .frame(height: rem(44))
 
             Text("\(formatTime(currentTime)) / \(formatTime(duration))")
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .font(.system(size: rem(12), weight: .medium, design: .monospaced))
                 .foregroundStyle(MuesliTheme.textSecondary)
-                .frame(minWidth: 88, alignment: .trailing)
+                .frame(minWidth: rem(88), alignment: .trailing)
         }
         .padding(.horizontal, MuesliTheme.spacing12)
         .padding(.vertical, MuesliTheme.spacing8)
@@ -485,19 +485,21 @@ private struct RecordingWaveformView: View {
     let onSeek: (CGFloat) -> Void
 
     var body: some View {
+        // Read in body so Observation tracks the zoom; a read inside the Canvas closure alone is not tracked.
+        let m = MuesliTheme.metrics
         GeometryReader { proxy in
             Canvas { context, size in
                 let sourceCount = peaks.count
                 guard sourceCount > 0, size.width > 0, size.height > 0 else { return }
-                let spacing: CGFloat = 2
-                let barCount = min(sourceCount, max(48, Int(size.width / 4)))
+                let spacing: CGFloat = m.rem(2)
+                let barCount = min(sourceCount, max(48, Int(size.width / m.rem(4))))
                 let barWidth = max(1, (size.width - spacing * CGFloat(barCount - 1)) / CGFloat(barCount))
                 let playedX = size.width * progress
 
                 for index in 0..<barCount {
                     let x = CGFloat(index) * (barWidth + spacing)
                     let peak = peakForVisibleBar(index, visibleCount: barCount, sourceCount: sourceCount)
-                    let height = max(4, size.height * peak)
+                    let height = max(m.rem(4), size.height * peak)
                     let y = (size.height - height) / 2
                     let rect = CGRect(x: x, y: y, width: barWidth, height: height)
                     let color = x <= playedX ? MuesliTheme.accent : MuesliTheme.textTertiary.opacity(0.24)
@@ -507,9 +509,9 @@ private struct RecordingWaveformView: View {
                     )
                 }
 
-                let playhead = CGRect(x: max(0, min(playedX - 1, size.width - 2)), y: 0, width: 2, height: size.height)
+                let playhead = CGRect(x: max(0, min(playedX - m.rem(1), size.width - m.rem(2))), y: 0, width: m.rem(2), height: size.height)
                 context.fill(
-                    Path(roundedRect: playhead, cornerRadius: 1),
+                    Path(roundedRect: playhead, cornerRadius: m.rem(1)),
                     with: .color(MuesliTheme.accent)
                 )
             }
@@ -522,7 +524,7 @@ private struct RecordingWaveformView: View {
                     }
             )
         }
-        .frame(minHeight: 36)
+        .frame(minHeight: rem(36))
         .accessibilityLabel("Recording waveform")
     }
 

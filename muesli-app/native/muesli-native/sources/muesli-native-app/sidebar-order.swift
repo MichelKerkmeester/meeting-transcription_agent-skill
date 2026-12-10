@@ -69,8 +69,8 @@ struct SidebarDragSourceModifier: ViewModifier {
                 Text(label)
                     .font(MuesliTheme.body())
                     .foregroundStyle(MuesliTheme.textPrimary)
-                    .padding(10)
-                    .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: 8))
+                    .padding(rem(10))
+                    .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: rem(8)))
             }
         } else {
             content
@@ -124,6 +124,8 @@ struct SidebarDropModifier: ViewModifier {
     var enabled = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var insertionAfter: Bool?
+    // Placeholder until the GeometryReader reports the measured row height, which already
+    // carries the zoom; scaling this seed would change nothing a user can see.
     @State private var rowHeight: CGFloat = 36
 
     func body(content: Content) -> some View {
@@ -148,8 +150,8 @@ struct SidebarDropModifier: ViewModifier {
                 if insertionAfter != nil {
                     Capsule()
                         .fill(MuesliTheme.accentText)
-                        .frame(height: 3)
-                        .offset(y: insertionAfter == true ? 2 : -2)
+                        .frame(height: rem(3))
+                        .offset(y: insertionAfter == true ? rem(2) : rem(-2))
                         .allowsHitTesting(false)
                 }
             }

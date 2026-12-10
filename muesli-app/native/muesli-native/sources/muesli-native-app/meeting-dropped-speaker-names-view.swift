@@ -190,14 +190,14 @@ struct MeetingDroppedSpeakerNamesList: View {
                 Task { await model.dismiss(personID: entry.personID) }
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 10, weight: .semibold))
-                    .frame(width: 28, height: 28)
+                    .font(.system(size: rem(10), weight: .semibold))
+                    .frame(width: rem(28), height: rem(28))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.muesli(.quiet))
             .help("Dismiss")
             .accessibilityLabel("Dismiss \(name)")
         }
-        .frame(minHeight: 28)
+        .frame(minHeight: rem(28))
     }
 }

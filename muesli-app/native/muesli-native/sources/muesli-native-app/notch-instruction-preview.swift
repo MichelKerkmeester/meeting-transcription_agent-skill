@@ -1,6 +1,8 @@
 // ───────────────────────────────────────────────────────────────
 // MODULE: Notch Instruction Preview
 // ───────────────────────────────────────────────────────────────
+// Stays at actual size under the main window zoom: lengths here are plain points and theme sizes
+// come from `MuesliTheme.fixed`.
 #if DEBUG
 import AppKit
 import SwiftUI
@@ -34,18 +36,26 @@ struct NotchInstructionPreview: View {
         VStack(spacing: 20) {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Expanded instruction panel").font(MuesliTheme.font(.headline))
+                    Text("Expanded instruction panel").font(MuesliTheme.fixed.headline())
                     Text("Visual preview · sample content · no actions are executed")
-                        .font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
+                        .font(MuesliTheme.fixed.caption()).foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button("Done") { dismiss() }.keyboardShortcut(.cancelAction)
             }
             HStack {
-                Picker("Mode", selection: $mode) {
-                    Text("Quill").tag("Quill")
-                    Text("Computer use").tag("Computer use")
-                }.pickerStyle(.segmented).frame(width: 240)
+                // Tinted and compact: a preview option in a toolbar row beside a system menu.
+                HStack(spacing: MuesliTheme.fixed.spacing8) {
+                    Text("Mode").accessibilityHidden(true)
+                    MuesliSegmentedSwitch(
+                        options: ["Quill", "Computer use"],
+                        selection: $mode,
+                        accessibilityLabel: "Mode",
+                        selectedKind: .tinted,
+                        size: .compact,
+                        title: { $0 }
+                    )
+                }
                 Spacer()
                 Picker("State", selection: $phase) {
                     ForEach(["Listening", "Working", "Needs approval", "Complete"], id: \.self) {
@@ -87,12 +97,14 @@ struct NotchInstructionPreview: View {
             .frame(height: 340)
             .clipShape(RoundedRectangle(cornerRadius: 12))
             Text("The panel stays centered beneath the visible bar. Collapsing it keeps the instruction.")
-                .font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
+                .font(MuesliTheme.fixed.caption()).foregroundStyle(.secondary)
         }
         .padding(24).frame(width: 700)
         .tint(accent)
         .onChange(of: mode) { _, _ in response = nil; showContext = false }
         .onChange(of: phase) { _, _ in response = nil }
+        // The shared segmented switch and button styles read this to stay at actual size.
+        .environment(\.muesliZoomExempt, true)
     }
 
     @ViewBuilder private var stateIcon: some View {
@@ -128,13 +140,13 @@ struct NotchInstructionPreview: View {
 
     private var instructionDetails: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(instruction).font(MuesliTheme.font(size: 17, weight: .medium))
+            Text(instruction).font(MuesliTheme.fixed.font(size: 17, weight: .medium))
                 .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
             if mode == "Quill" {
                 DisclosureGroup("Selected text", isExpanded: $showContext) {
                     Text("We would like to arrange a review of the updated design tomorrow, if you have time.")
-                        .font(MuesliTheme.font(.callout)).foregroundStyle(.white.opacity(0.65)).padding(.top, 8)
-                }.font(MuesliTheme.font(.callout)).tint(accent)
+                        .font(MuesliTheme.fixed.callout()).foregroundStyle(.white.opacity(0.65)).padding(.top, 8)
+                }.font(MuesliTheme.fixed.callout()).tint(accent)
             } else {
                 Divider().overlay(.white.opacity(0.1))
                 HStack(spacing: 10) {
@@ -142,7 +154,7 @@ struct NotchInstructionPreview: View {
                         Image(nsImage: NSWorkspace.shared.icon(forFile: url.path))
                             .resizable().frame(width: 24, height: 24)
                     } else { Image(systemName: "calendar").foregroundStyle(accent) }
-                    Text("Opening Calendar").font(MuesliTheme.font(.callout))
+                    Text("Opening Calendar").font(MuesliTheme.fixed.callout())
                 }
             }
             if phase == "Needs approval" {
@@ -150,7 +162,7 @@ struct NotchInstructionPreview: View {
                 HStack {
                     Image(systemName: "exclamationmark.bubble").foregroundStyle(accent)
                     Text(response ?? (mode == "Quill" ? "Replace selected text?" : "Create this event?"))
-                        .font(MuesliTheme.font(.callout))
+                        .font(MuesliTheme.fixed.callout())
                     Spacer()
                     Button("Cancel") { response = "Preview cancelled" }
                         .buttonStyle(.bordered)
@@ -158,7 +170,7 @@ struct NotchInstructionPreview: View {
                         .buttonStyle(.borderedProminent).tint(accent)
                 }
                 Text("Preview only — these buttons do not authorize real actions.")
-                    .font(MuesliTheme.font(.caption2)).foregroundStyle(.white.opacity(0.55))
+                    .font(MuesliTheme.fixed.metadata()).foregroundStyle(.white.opacity(0.55))
             }
         }
         .padding(20).frame(width: 440, alignment: .leading)

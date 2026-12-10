@@ -302,6 +302,50 @@ struct SpeakerSurfaceStateTests {
         #expect(MeetingSpeakerAssignmentView.listState(loaded: true, failed: false, rowCount: 2, query: "") == .rows)
     }
 
+    @Test("The person picker list grows with its rows and scrolls past the limit")
+    func pickerListHeight() {
+        let row = MeetingSpeakerAssignmentView.rowHeight
+        let limit = MeetingSpeakerAssignmentView.visibleRowLimit
+        // A popover takes its content's ideal height, so a list without one collapses to a sliver.
+        #expect(MeetingSpeakerAssignmentView.listHeight(rowCount: 1) == row)
+        #expect(MeetingSpeakerAssignmentView.listHeight(rowCount: 5) == 5 * row)
+        #expect(MeetingSpeakerAssignmentView.listHeight(rowCount: limit) == CGFloat(limit) * row)
+        #expect(MeetingSpeakerAssignmentView.listHeight(rowCount: 40) == CGFloat(limit) * row)
+        #expect(MeetingSpeakerAssignmentView.listHeight(rowCount: 0) == MeetingSpeakerAssignmentView.messageHeight)
+        #expect(MeetingSpeakerAssignmentView.isReadCapped(rowCount: MeetingSpeakerAssignmentView.readLimit))
+        #expect(!MeetingSpeakerAssignmentView.isReadCapped(rowCount: 40))
+    }
+
+    @Test("Arrow keys move the picker highlight one row and stop at the ends")
+    func pickerHighlightMoves() {
+        let ids = ["a", "b", "c"]
+        #expect(MeetingSpeakerAssignmentView.movedHighlight(nil, by: 1, in: ids) == "a")
+        #expect(MeetingSpeakerAssignmentView.movedHighlight(nil, by: -1, in: ids) == "c")
+        #expect(MeetingSpeakerAssignmentView.movedHighlight("a", by: 1, in: ids) == "b")
+        #expect(MeetingSpeakerAssignmentView.movedHighlight("c", by: 1, in: ids) == "c")
+        #expect(MeetingSpeakerAssignmentView.movedHighlight("a", by: -1, in: ids) == "a")
+        #expect(MeetingSpeakerAssignmentView.movedHighlight("gone", by: 1, in: ids) == "a")
+        #expect(MeetingSpeakerAssignmentView.movedHighlight("a", by: 1, in: []) == nil)
+    }
+
+    @Test("A new read keeps the highlighted person, or starts at the first match")
+    func pickerHighlightAfterRead() {
+        #expect(MeetingSpeakerAssignmentView.keptHighlight("b", in: ["a", "b"]) == "b")
+        #expect(MeetingSpeakerAssignmentView.keptHighlight("gone", in: ["a", "b"]) == "a")
+        #expect(MeetingSpeakerAssignmentView.keptHighlight(nil, in: ["a", "b"]) == "a")
+        #expect(MeetingSpeakerAssignmentView.keptHighlight("a", in: []) == nil)
+    }
+
+    @Test("Return picks only from rows read for the text in the field")
+    func pickerReturnChoice() {
+        #expect(MeetingSpeakerAssignmentView.returnChoice(highlighted: "a", ids: ["a"], loadedQuery: "fe", query: "fe") == "a")
+        // Inside the typing pause the rows still answer the earlier text, so Return waits.
+        #expect(MeetingSpeakerAssignmentView.returnChoice(highlighted: "a", ids: ["a"], loadedQuery: "f", query: "fe") == nil)
+        #expect(MeetingSpeakerAssignmentView.returnChoice(highlighted: nil, ids: ["a"], loadedQuery: "", query: "") == nil)
+        #expect(MeetingSpeakerAssignmentView.returnChoice(highlighted: "a", ids: [], loadedQuery: "", query: "") == nil)
+        #expect(MeetingSpeakerAssignmentView.returnChoice(highlighted: "a", ids: ["a"], loadedQuery: nil, query: "") == nil)
+    }
+
     // MARK: - Helpers
 
     private func makeStore() throws -> (DictationStore, URL) {

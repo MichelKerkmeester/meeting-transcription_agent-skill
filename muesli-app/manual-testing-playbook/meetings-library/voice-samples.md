@@ -50,7 +50,7 @@ Preconditions:
 - Step 4: the header shows `Captain Teasel +1`.
 - Step 5: the menu shows **Who is this…**. The picker is headed **Who is Speaker 1?** with a **Search people** field that lists both names. After the choice, the label reads `Captain Teasel` with no waveform mark.
 - Step 6: every `Speaker 2` line reads `Doctor Bramble`.
-- Step 7: **Voices** lists `Captain Teasel` and `Doctor Bramble`, each with `1 voice sample` and `last heard` with a date. The row opens a page headed `Captain Teasel` with the line `1 voice sample`. One row there shows the meeting title with a second line that starts `Speaker 1 · ` and reads the length of speech then a date.
+- Step 7: **Voices** lists `Captain Teasel` and `Doctor Bramble`, each with `Last heard` and a date under the name and `1 voice sample` at the right edge of the row. The row opens a page headed `Captain Teasel` with the line `1 voice sample`. One row there shows the meeting title with a second line that starts `Speaker 1 · ` and reads the length of speech then a date.
 - Step 8: the play button becomes a stop button whose help text reads **Stop sample**, the Mac plays the stored part of that meeting, then the sound stops and the button returns to play.
 - Step 9: a dialog titled **Delete this voice sample?** says **The meeting and its transcript stay as they are.** and offers **Delete sample** and **Cancel**. **Delete sample** closes the person and returns to the page lists, where **Voices** no longer holds `Captain Teasel` and still holds `Doctor Bramble`.
 

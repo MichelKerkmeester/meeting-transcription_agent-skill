@@ -154,6 +154,8 @@ private struct MuesliFloatingGlassChrome: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.isFocused) private var isFocused
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.muesliZoomExempt) private var exempt
+    private var m: MuesliMetrics { exempt ? .fixed : .live }
 
     var body: some View {
         if #available(macOS 26.0, *),
@@ -168,7 +170,7 @@ private struct MuesliFloatingGlassChrome: View {
                 .glassEffect(.regular.interactive(!reduceMotion), in: shape)
                 .overlay {
                     if isFocused {
-                        shape.strokeBorder(MuesliTheme.accentText, lineWidth: 2)
+                        shape.strokeBorder(MuesliTheme.accentText, lineWidth: m.rem(2))
                             .allowsHitTesting(false)
                     }
                 }
@@ -260,6 +262,9 @@ private struct MuesliButtonChrome: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.muesliZoomExempt) private var exempt
+    /// Actual size under the notch, floating panels and guides; the main window zoom elsewhere.
+    private var m: MuesliMetrics { exempt ? .fixed : .live }
     @State private var isHovered = false
 
     private var state: MuesliControlState {
@@ -306,7 +311,7 @@ private struct MuesliButtonChrome: View {
             .overlay {
                 // Quiet controls use fills for hover/press; only keyboard focus draws a ring.
                 if isFocused && isEnabled {
-                    shape.strokeBorder(MuesliTheme.accentText, lineWidth: 2)
+                    shape.strokeBorder(MuesliTheme.accentText, lineWidth: m.rem(2))
                         .allowsHitTesting(false)
                 } else if bordered {
                     shape.strokeBorder(
@@ -436,6 +441,8 @@ struct MuesliTextButton: View {
     let font: Font
     let color: Color
     let action: () -> Void
+    @Environment(\.muesliZoomExempt) private var exempt
+    private var m: MuesliMetrics { exempt ? .fixed : .live }
 
     init(_ title: String, font: Font = MuesliTheme.caption(), color: Color = MuesliTheme.textSecondary, action: @escaping () -> Void) {
         self.title = title
@@ -450,8 +457,8 @@ struct MuesliTextButton: View {
                 .font(font)
                 .foregroundStyle(color)
                 .lineLimit(1)
-                .padding(.horizontal, 6)
-                .frame(minHeight: 28)
+                .padding(.horizontal, m.rem(6))
+                .frame(minHeight: m.rem(28))
         }
         .buttonStyle(.muesli(.quiet))
         .fixedSize()

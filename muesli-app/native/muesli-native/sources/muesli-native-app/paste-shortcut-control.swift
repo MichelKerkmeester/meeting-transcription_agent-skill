@@ -132,7 +132,7 @@ struct PasteShortcutControl: View {
     }
 
     var body: some View {
-        VStack(alignment: .trailing, spacing: 6) {
+        VStack(alignment: .trailing, spacing: rem(6)) {
             FixedWidthPopUp(
                 selection: appState.config.pasteShortcut.displayLabel,
                 options: shortcutOptions
@@ -144,7 +144,7 @@ struct PasteShortcutControl: View {
                     recorder.start(controller: controller)
                 }
             }
-            .frame(height: 24)
+            .frame(height: rem(24))
             .disabled(recorder.isRecording)
             .accessibilityLabel("Paste shortcut")
             if recorder.isRecording {

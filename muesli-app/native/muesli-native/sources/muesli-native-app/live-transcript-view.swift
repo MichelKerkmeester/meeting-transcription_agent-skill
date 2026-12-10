@@ -41,41 +41,45 @@ struct LiveTranscriptBubble: View {
     var onOpen: (() -> Void)? = nil
     @State private var isHovered = false
     @State private var didCopy = false
+    @Environment(\.muesliZoomExempt) private var exempt
+    /// Actual size in the floating transcript panel; the main window zoom in the meeting view.
+    private var m: MuesliMetrics { exempt ? .fixed : .live }
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 6) {
-            if isUser { Spacer(minLength: 40) }
+        HStack(alignment: .bottom, spacing: m.rem(6)) {
+            if isUser { Spacer(minLength: m.rem(40)) }
             if isUser { copyButton }
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: m.rem(2)) {
                 if let speaker {
                     Text((provisionalName.map { "\($0) (provisional)" } ?? speaker) + (timestamp.map { "  \($0)" } ?? ""))
-                        .font(MuesliTheme.font(size: 10, weight: .medium))
+                        .font(m.font(size: 10, weight: .medium))
                         .foregroundStyle(MuesliTheme.textTertiary)
                         .help(provisionalName == nil ? "" : "Live guess. The saved transcript is named after the meeting ends.")
                 }
                 ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                     Text(line)
-                        .font(MuesliTheme.font(size: 13))
+                        .font(m.font(size: 13))
                         .italic(isPartial)
                         .foregroundStyle(isPartial ? MuesliTheme.textSecondary : MuesliTheme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .padding(.horizontal, m.rem(10))
+            .padding(.vertical, m.rem(6))
             .background(bubbleBackground)
-            .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
+            .clipShape(RoundedRectangle(cornerRadius: m.cornerSmall))
             .overlay {
-                RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
+                RoundedRectangle(cornerRadius: m.cornerSmall)
                     .strokeBorder(
                         isPartial ? MuesliTheme.surfaceBorder : committedBorder,
+                        // The dash pattern belongs to the hairline stroke, so it stays unscaled with it.
                         style: StrokeStyle(lineWidth: 1, dash: isPartial ? [4, 3] : [])
                     )
             }
             .contentShape(Rectangle())
             .onTapGesture { onOpen?() }
             if !isUser { copyButton }
-            if !isUser { Spacer(minLength: 40) }
+            if !isUser { Spacer(minLength: m.rem(40)) }
         }
         .frame(maxWidth: .infinity, alignment: isUser ? .trailing : .leading)
         .onHover { isHovered = $0 }
@@ -84,9 +88,9 @@ struct LiveTranscriptBubble: View {
     private var copyButton: some View {
         Button(action: copyMessage) {
             Image(systemName: didCopy ? "checkmark" : "doc.on.doc")
-                .font(.system(size: 9, weight: .semibold))
+                .font(.system(size: m.rem(9), weight: .semibold))
                 .foregroundStyle(didCopy ? MuesliTheme.success : MuesliTheme.textSecondary)
-                .frame(width: 18, height: 18)
+                .frame(width: m.rem(18), height: m.rem(18))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -169,6 +173,9 @@ struct LiveTranscriptFeedView: View {
     var bottomPadding: CGFloat
     var onOpen: (() -> Void)? = nil
     var newestFirst = false
+    @Environment(\.muesliZoomExempt) private var exempt
+    /// Actual size in the floating transcript panel; the main window zoom in the meeting view.
+    private var m: MuesliMetrics { exempt ? .fixed : .live }
 
     private var trimmedPartialYou: String {
         partialYou.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -179,13 +186,13 @@ struct LiveTranscriptFeedView: View {
     }
 
     var body: some View {
-        LazyVStack(alignment: .leading, spacing: 6) {
+        LazyVStack(alignment: .leading, spacing: m.rem(6)) {
             if messages.isEmpty && trimmedPartialYou.isEmpty && trimmedPartialOthers.isEmpty {
                 Text("Waiting for speech…")
-                    .font(MuesliTheme.body())
+                    .font(m.body())
                     .foregroundStyle(MuesliTheme.textTertiary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.top, MuesliTheme.spacing8)
+                    .padding(.top, m.spacing8)
             } else {
                 if newestFirst { partials }
                 ForEach(newestFirst ? Array(messages.reversed()) : messages) { message in
@@ -234,6 +241,8 @@ struct LiveTranscriptView: View {
     @State private var didCopy = false
     @State private var follow = LiveTranscriptFollowState()
     private let topID = "liveTranscriptTop"
+    @Environment(\.muesliZoomExempt) private var exempt
+    private var m: MuesliMetrics { exempt ? .fixed : .live }
 
     private var input: LiveTranscriptInput {
         .init(transcript: transcript, partialYou: partialYou, partialOthers: partialOthers)
@@ -261,9 +270,9 @@ struct LiveTranscriptView: View {
                             messages: presentation.messages,
                             partialYou: presentation.partialYou,
                             partialOthers: presentation.partialOthers,
-                            horizontalPadding: MuesliTheme.spacing16,
-                            topPadding: 44,
-                            bottomPadding: MuesliTheme.spacing8,
+                            horizontalPadding: m.spacing16,
+                            topPadding: m.rem(44),
+                            bottomPadding: m.spacing8,
                             newestFirst: true
                         )
                     }
@@ -293,35 +302,35 @@ struct LiveTranscriptView: View {
                             proxy.scrollTo(topID, anchor: .top)
                         } label: {
                             Label("New messages", systemImage: "arrow.up")
-                                .font(MuesliTheme.callout())
+                                .font(m.callout())
                         }
                         .buttonStyle(.bordered)
-                        .padding(.top, MuesliTheme.spacing8)
+                        .padding(.top, m.spacing8)
                     }
                 }
             }
 
             Button(action: copyTranscript) {
-                HStack(spacing: 6) {
+                HStack(spacing: m.rem(6)) {
                     Image(systemName: didCopy ? "checkmark" : "doc.on.doc")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.system(size: m.rem(11), weight: .semibold))
                     Text(didCopy ? "Copied" : "Copy")
-                        .font(MuesliTheme.font(size: 12, weight: .semibold))
+                        .font(m.font(size: 12, weight: .semibold))
                 }
                 .foregroundStyle(didCopy ? MuesliTheme.success : MuesliTheme.textPrimary)
-                .padding(.horizontal, MuesliTheme.spacing12)
-                .frame(height: 30)
+                .padding(.horizontal, m.spacing12)
+                .frame(height: m.rem(30))
                 .background(MuesliTheme.surfacePrimary)
-                .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
+                .clipShape(RoundedRectangle(cornerRadius: m.cornerSmall))
                 .overlay {
-                    RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
+                    RoundedRectangle(cornerRadius: m.cornerSmall)
                         .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
                 }
             }
             .buttonStyle(.plain)
             .disabled(copyText.isEmpty)
-            .padding(.top, MuesliTheme.spacing8)
-            .padding(.trailing, MuesliTheme.spacing16)
+            .padding(.top, m.spacing8)
+            .padding(.trailing, m.spacing16)
         }
     }
 
@@ -401,6 +410,7 @@ struct LiveTranscriptFollowState: Equatable {
     private(set) var hasPendingUpdates = false
 
     mutating func updateTop(_ minY: CGFloat) -> Bool {
+        // A scroll tolerance in clip view points, not a drawn length, so it stays unscaled.
         isFollowing = minY >= -24
         guard isFollowing, hasPendingUpdates else { return false }
         hasPendingUpdates = false

@@ -5,8 +5,15 @@ import AppKit
 
 /// Original orbital hourglass, drawn as a template for light and dark menu surfaces.
 enum TimeTurnerIcon {
-    static func image() -> NSImage {
-        let image = NSImage(size: NSSize(width: 20, height: 20), flipped: false) { _ in
+    /// `scale` multiplies the 20 point drawing; main window call sites pass the zoom factor,
+    /// because an `NSImage` keeps its own size and ignores SwiftUI fonts and frames.
+    static func image(scale: CGFloat = 1) -> NSImage {
+        let image = NSImage(size: NSSize(width: 20 * scale, height: 20 * scale), flipped: false) { _ in
+            if scale != 1 {
+                let transform = NSAffineTransform()
+                transform.scale(by: scale)
+                transform.concat()
+            }
             NSColor.labelColor.setStroke()
             let ring = NSBezierPath(ovalIn: NSRect(x: 2, y: 2, width: 16, height: 16))
             ring.lineWidth = 1.15

@@ -75,8 +75,8 @@ struct FeatureTourCalloutLayout {
         containerSize: CGSize,
         calloutSize: CGSize,
         target: FeatureTourTarget?,
-        margin: CGFloat = 20,
-        gap: CGFloat = 24
+        margin: CGFloat = rem(20),
+        gap: CGFloat = rem(24)
     ) -> CGPoint {
         guard let spotlight, let target else {
             return CGPoint(x: containerSize.width / 2, y: containerSize.height / 2)
@@ -217,7 +217,7 @@ struct FeatureTourOverlay: View {
     }
 
     private var expandedSpotlight: CGRect? {
-        spotlightRect?.insetBy(dx: -8, dy: -8)
+        spotlightRect?.insetBy(dx: rem(-8), dy: rem(-8))
     }
 
     var body: some View {
@@ -238,18 +238,18 @@ struct FeatureTourOverlay: View {
                         .position(x: rect.midX, y: rect.midY)
                 }
 
-                FeatureTourDimmingShape(spotlight: expandedSpotlight, cornerRadius: 10)
+                FeatureTourDimmingShape(spotlight: expandedSpotlight, cornerRadius: rem(10))
                     .fill(
                         Color.black.opacity(0.72),
                         style: FillStyle(eoFill: true, antialiased: true)
                     )
                     .allowsHitTesting(false)
 
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(MuesliTheme.accent, lineWidth: 2)
+                RoundedRectangle(cornerRadius: rem(10))
+                    .stroke(MuesliTheme.accent, lineWidth: rem(2))
                     .frame(width: expandedSpotlight.width, height: expandedSpotlight.height)
                     .position(x: expandedSpotlight.midX, y: expandedSpotlight.midY)
-                    .shadow(color: MuesliTheme.accent.opacity(0.55), radius: 10)
+                    .shadow(color: MuesliTheme.accent.opacity(0.55), radius: rem(10))
                     .allowsHitTesting(false)
             } else {
                 Color.black.opacity(0.72)
@@ -258,7 +258,7 @@ struct FeatureTourOverlay: View {
             }
 
             callout
-                .frame(width: 380)
+                .frame(width: rem(380))
                 .background {
                     GeometryReader { proxy in
                         Color.clear.preference(
@@ -284,11 +284,11 @@ struct FeatureTourOverlay: View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing16) {
             HStack(alignment: .top, spacing: MuesliTheme.spacing12) {
                 FeatureTourIconView(icon: step.icon)
-                    .font(.system(size: 19, weight: .semibold))
+                    .font(.system(size: rem(19), weight: .semibold))
                     .foregroundStyle(MuesliTheme.accent)
-                    .frame(width: 24, height: 24)
+                    .frame(width: rem(24), height: rem(24))
 
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: rem(5)) {
                     Text(step.eyebrow)
                         .font(MuesliTheme.font(size: 10, weight: .bold))
                         .foregroundStyle(MuesliTheme.accentText)
@@ -302,8 +302,8 @@ struct FeatureTourOverlay: View {
 
                 Button(action: onDismiss) {
                     Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .semibold))
-                        .frame(width: 28, height: 28)
+                        .font(.system(size: rem(12), weight: .semibold))
+                        .frame(width: rem(28), height: rem(28))
                 }
                 .buttonStyle(.muesli(.quiet))
                 .foregroundStyle(MuesliTheme.textSecondary)
@@ -314,7 +314,7 @@ struct FeatureTourOverlay: View {
             Text(step.message)
                 .font(MuesliTheme.body())
                 .foregroundStyle(MuesliTheme.textSecondary)
-                .lineSpacing(2)
+                .lineSpacing(rem(2))
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack(spacing: MuesliTheme.spacing12) {
@@ -347,12 +347,12 @@ struct FeatureTourOverlay: View {
         }
         .padding(MuesliTheme.spacing20)
         .background(MuesliTheme.backgroundRaised)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .clipShape(RoundedRectangle(cornerRadius: rem(8)))
         .overlay(
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: rem(8))
                 .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.45), radius: 24, x: 0, y: 12)
+        .shadow(color: Color.black.opacity(0.45), radius: rem(24), x: 0, y: rem(12))
     }
 
     private var calloutPosition: CGPoint {
@@ -401,11 +401,11 @@ struct FeatureTourInvitationView: View {
             VStack(alignment: .leading, spacing: MuesliTheme.spacing20) {
                 HStack(alignment: .top, spacing: MuesliTheme.spacing12) {
                     Image(systemName: "sparkles")
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.system(size: rem(20), weight: .semibold))
                         .foregroundStyle(MuesliTheme.accent)
-                        .frame(width: 26, height: 26)
+                        .frame(width: rem(26), height: rem(26))
 
-                    VStack(alignment: .leading, spacing: 5) {
+                    VStack(alignment: .leading, spacing: rem(5)) {
                         Text("MUESLI \(tour.displayVersion)")
                             .font(MuesliTheme.font(size: 10, weight: .bold))
                             .foregroundStyle(MuesliTheme.accentText)
@@ -418,8 +418,8 @@ struct FeatureTourInvitationView: View {
 
                     Button(action: onSkip) {
                         Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .semibold))
-                            .frame(width: 24, height: 24)
+                            .font(.system(size: rem(12), weight: .semibold))
+                            .frame(width: rem(24), height: rem(24))
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(MuesliTheme.textSecondary)
@@ -430,7 +430,7 @@ struct FeatureTourInvitationView: View {
                 Text("See \(tour.steps.count) additions in the places where you’ll actually use them. You can replay this later from What’s New in muesli.")
                     .font(MuesliTheme.body())
                     .foregroundStyle(MuesliTheme.textSecondary)
-                    .lineSpacing(2)
+                    .lineSpacing(rem(2))
                     .fixedSize(horizontal: false, vertical: true)
 
                 HStack(spacing: MuesliTheme.spacing12) {
@@ -444,14 +444,14 @@ struct FeatureTourInvitationView: View {
                 }
             }
             .padding(MuesliTheme.spacing24)
-            .frame(width: 460)
+            .frame(width: rem(460))
             .background(MuesliTheme.backgroundRaised)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .clipShape(RoundedRectangle(cornerRadius: rem(8)))
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: rem(8))
                     .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
             )
-            .shadow(color: Color.black.opacity(0.5), radius: 28, x: 0, y: 14)
+            .shadow(color: Color.black.opacity(0.5), radius: rem(28), x: 0, y: rem(14))
         }
     }
 }

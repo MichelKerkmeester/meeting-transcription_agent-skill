@@ -25,6 +25,8 @@ enum OnboardingSystemSettingsYieldPolicy {
 
 @MainActor
 final class OnboardingWindowController: NSObject, NSWindowDelegate {
+    /// Unzoomed. The window opens at this size at 100% and grows with the zoom, clamped to the screen.
+    private static let baseContentSize = CGSize(width: 640, height: 520)
     private let controller: MuesliController
     private let resumeProgress: OnboardingProgress?
     private var window: NSWindow?
@@ -35,6 +37,24 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
         self.controller = controller
         self.resumeProgress = resumeProgress
         super.init()
+        // Onboarding reads the same zoom as the main window, so its window follows a zoom change
+        // while it is open. The object filter keeps isolated test models from triggering it.
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(zoomDidChange(_:)),
+            name: MuesliZoom.didChangeNotification, object: MuesliTheme.zoom
+        )
+    }
+
+    func windowDidChangeScreen(_ notification: Notification) {
+        applyZoom()
+    }
+
+    @objc private func zoomDidChange(_ notification: Notification) {
+        applyZoom()
+    }
+
+    private func applyZoom() {
+        window?.applyZoomedContentMinimum(base: Self.baseContentSize)
     }
 
     func show() {
@@ -115,7 +135,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
 
     private func buildWindow() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 640, height: 520),
+            contentRect: NSRect(origin: .zero, size: Self.baseContentSize),
             styleMask: [.titled],
             backing: .buffered,
             defer: false
@@ -166,5 +186,6 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
         }
         window.contentView = NSHostingView(rootView: rootView)
         self.window = window
+        applyZoom()
     }
 }

@@ -1,6 +1,8 @@
 // ───────────────────────────────────────────────────────────────
 // MODULE: Cotypist Setup Guide Controller
 // ───────────────────────────────────────────────────────────────
+// Stays at actual size under the main window zoom: lengths here are plain points and theme sizes
+// come from `MuesliTheme.fixed`.
 import AppKit
 import SwiftUI
 
@@ -103,7 +105,7 @@ private struct CotypistSetupGuideView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Turn on Cotypist")
-                    .font(MuesliTheme.font(size: 14, weight: .semibold))
+                    .font(MuesliTheme.fixed.font(size: 14, weight: .semibold))
                     .foregroundStyle(Color.white.opacity(0.94))
                 Spacer()
                 Button(action: onClose) {
@@ -112,7 +114,7 @@ private struct CotypistSetupGuideView: View {
                         .foregroundStyle(Color.white.opacity(0.55))
                         .frame(width: 28, height: 28)
                 }
-                .buttonStyle(.muesli(.quiet))
+                .buttonStyle(.muesli(.quiet, shape: .rounded(MuesliTheme.fixed.cornerSmall)))
                 .help("Cancel")
                 .accessibilityLabel("Close Cotypist setup guide")
             }
@@ -121,7 +123,7 @@ private struct CotypistSetupGuideView: View {
             step(2, "Click **+** at the bottom left, then **English**")
             // A macOS quirk: the first time English is chosen, its list of input sources can be empty.
             Text("List empty? Click another language, then English again.")
-                .font(MuesliTheme.captionMedium())
+                .font(MuesliTheme.fixed.captionMedium())
                 .foregroundStyle(Color.white.opacity(0.55))
                 .padding(.leading, 26)
                 .padding(.top, -6)
@@ -137,14 +139,14 @@ private struct CotypistSetupGuideView: View {
 
             if model.suggestsRelogin {
                 Text("Not in the list? macOS lists new input sources after you log out and back in. Then turn Cotypist on again.")
-                    .font(MuesliTheme.captionMedium())
+                    .font(MuesliTheme.fixed.captionMedium())
                     .foregroundStyle(MuesliTheme.accentText)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
                     Text("Cotypist turns on as soon as it's added")
-                        .font(MuesliTheme.captionMedium())
+                        .font(MuesliTheme.fixed.captionMedium())
                         .foregroundStyle(Color.white.opacity(0.55))
                 }
             }
@@ -156,17 +158,19 @@ private struct CotypistSetupGuideView: View {
         .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.white.opacity(0.10), lineWidth: 1))
         .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
         .padding(2)
+        // The shared button style reads this to keep its focus ring at actual size.
+        .environment(\.muesliZoomExempt, true)
     }
 
     private func step(_ number: Int, _ text: LocalizedStringKey) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text("\(number)")
-                .font(MuesliTheme.font(size: 11, weight: .bold))
+                .font(MuesliTheme.fixed.font(size: 11, weight: .bold))
                 .foregroundStyle(MuesliTheme.accentText)
                 .frame(width: 18, height: 18)
                 .background(Circle().fill(MuesliTheme.accent.opacity(0.18)))
             Text(text)
-                .font(MuesliTheme.font(size: 12, weight: .medium))
+                .font(MuesliTheme.fixed.font(size: 12, weight: .medium))
                 .foregroundStyle(Color.white.opacity(0.80))
                 .fixedSize(horizontal: false, vertical: true)
         }

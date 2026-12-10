@@ -197,12 +197,12 @@ struct IPhoneBridgeCard: View {
             RotatingSyncIcon(
                 systemName: bridgeIcon,
                 isAnimating: bridgeSyncIconIsAnimating,
-                font: .system(size: 18, weight: .semibold)
+                font: .system(size: rem(18), weight: .semibold)
             )
             .foregroundStyle(bridgeIconColor)
-            .frame(width: 28)
+            .frame(width: rem(28))
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: rem(2)) {
                 Text(bridgeTitle)
                     .font(MuesliTheme.body())
                     .foregroundStyle(MuesliTheme.textPrimary)
@@ -215,18 +215,18 @@ struct IPhoneBridgeCard: View {
             Spacer(minLength: MuesliTheme.spacing12)
 
             Button(action: primaryAction) {
-                HStack(spacing: 6) {
+                HStack(spacing: rem(6)) {
                     Text(buttonTitle)
                     RotatingSyncIcon(
                         systemName: buttonIcon,
                         isAnimating: buttonIconIsAnimating,
-                        font: .system(size: 12, weight: .semibold)
+                        font: .system(size: rem(12), weight: .semibold)
                     )
                 }
                 .font(MuesliTheme.font(size: 12, weight: .semibold))
                 .foregroundStyle(MuesliTheme.accentText)
-                .padding(.horizontal, 12)
-                .frame(height: 28)
+                .padding(.horizontal, rem(12))
+                .frame(height: rem(28))
                 .background(MuesliTheme.accentSubtle)
                 .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
             }
@@ -238,9 +238,9 @@ struct IPhoneBridgeCard: View {
                 controller.updateConfig { $0.showIOSCompanionPrompt = false }
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: rem(11), weight: .semibold))
                     .foregroundStyle(MuesliTheme.textTertiary)
-                    .frame(width: 28, height: 28)
+                    .frame(width: rem(28), height: rem(28))
             }
             .buttonStyle(.muesli(.quiet))
             .help("Hide iOS companion prompt")
@@ -530,9 +530,9 @@ struct IPhoneBridgeQRCodeSheet: View {
 
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.system(size: rem(12), weight: .semibold))
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .frame(width: 28, height: 28)
+                        .frame(width: rem(28), height: rem(28))
                         .background(MuesliTheme.surfacePrimary)
                         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
                 }
@@ -541,7 +541,7 @@ struct IPhoneBridgeQRCodeSheet: View {
 
             HStack(alignment: .center, spacing: MuesliTheme.spacing16) {
                 QRCodeImage(payload: deepLinkURL.absoluteString)
-                    .frame(width: 148, height: 148)
+                    .frame(width: rem(148), height: rem(148))
                     .padding(MuesliTheme.spacing8)
                     .background(.white)
                     .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
@@ -559,7 +559,7 @@ struct IPhoneBridgeQRCodeSheet: View {
                 Divider().background(MuesliTheme.surfaceBorder)
                 HStack(spacing: MuesliTheme.spacing8) {
                     ProgressView()
-                        .controlSize(.small)
+                        .controlSize(MuesliTheme.controlSize(.small))
                     Text("Waiting for iPhone or iPad…")
                         .font(MuesliTheme.caption())
                         .foregroundStyle(MuesliTheme.textSecondary)
@@ -583,7 +583,7 @@ struct IPhoneBridgeQRCodeSheet: View {
             }
         }
         .padding(MuesliTheme.spacing20)
-        .frame(width: 430)
+        .frame(width: rem(430))
         .background(MuesliTheme.backgroundBase)
     }
 }
@@ -602,7 +602,7 @@ private struct QRCodeImage: View {
                     .scaledToFit()
             } else {
                 Image(systemName: "qrcode")
-                    .font(.system(size: 96, weight: .regular))
+                    .font(.system(size: rem(96), weight: .regular))
                     .foregroundStyle(MuesliTheme.textTertiary)
             }
         }

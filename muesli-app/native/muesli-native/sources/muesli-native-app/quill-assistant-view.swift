@@ -1,6 +1,8 @@
 // ───────────────────────────────────────────────────────────────
 // MODULE: Quill Assistant View
 // ───────────────────────────────────────────────────────────────
+// Stays at actual size under the main window zoom: lengths here are plain points and theme sizes
+// come from `MuesliTheme.fixed`.
 import AppKit
 import SwiftUI
 import AIElementsSwift
@@ -14,18 +16,18 @@ struct QuillAssistantContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let question, !question.isEmpty {
-                Text(question).font(MuesliTheme.caption())
+                Text(question).font(MuesliTheme.fixed.caption())
                     .foregroundStyle(.white.opacity(0.6))
                     .lineLimit(3).help(question)
             }
-            AIResponse(answer).font(MuesliTheme.body()).textSelection(.enabled)
+            AIResponse(answer).font(MuesliTheme.fixed.body()).textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .fixedSize(horizontal: false, vertical: true)
         .aiElementsTheme(.init(surface: MuesliTheme.backgroundRaised, border: MuesliTheme.surfaceBorder,
             accent: MuesliTheme.accent, muted: MuesliTheme.textSecondary,
-            textFont: { MuesliTheme.font(size: $0, weight: $1) },
-            heading: MuesliTheme.title3(), subheading: MuesliTheme.headline()))
+            textFont: { MuesliTheme.fixed.font(size: $0, weight: $1) },
+            heading: MuesliTheme.fixed.title3(), subheading: MuesliTheme.fixed.headline()))
     }
 }
 
@@ -80,7 +82,7 @@ struct QuillAssistantView: View {
                     .accessibilityLabel("New conversation")
                     .help("New conversation")
             }
-            .font(MuesliTheme.caption())
+            .font(MuesliTheme.fixed.caption())
             .foregroundStyle(.white.opacity(0.65))
             .buttonStyle(.plain)
             .frame(height: QuillAssistantLayout.footerHeight)

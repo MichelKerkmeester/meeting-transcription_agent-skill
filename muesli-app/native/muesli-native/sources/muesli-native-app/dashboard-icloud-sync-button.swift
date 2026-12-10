@@ -67,18 +67,18 @@ struct DashboardICloudSyncButton: View {
         } label: {
             ZStack {
                 Image(systemName: hasError ? "icloud.slash" : "icloud")
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.system(size: rem(20), weight: .semibold))
 
                 RotatingSyncIcon(
                     systemName: "arrow.triangle.2.circlepath",
                     isAnimating: isSyncing,
-                    font: .system(size: 8, weight: .bold)
+                    font: .system(size: rem(8), weight: .bold)
                 )
-                    .offset(y: 1)
+                    .offset(y: rem(1))
                     .opacity(hasError ? 0 : 1)
             }
             .foregroundStyle(tint)
-            .frame(width: 34, height: 34)
+            .frame(width: rem(34), height: rem(34))
             .overlay {
                 Circle()
                     .strokeBorder(tint.opacity(isEnabled || hasError ? 0.28 : 0.14), lineWidth: 1)

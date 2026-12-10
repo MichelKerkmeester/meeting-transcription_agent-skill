@@ -134,9 +134,9 @@ struct MeetingParticipantsView: View {
                 }
             } label: {
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: rem(12), weight: .semibold))
                     .foregroundStyle(MuesliTheme.textSecondary)
-                    .frame(width: 28, height: 28)
+                    .frame(width: rem(28), height: rem(28))
                     .background(MuesliTheme.backgroundRaised)
                     .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
             }
@@ -149,7 +149,7 @@ struct MeetingParticipantsView: View {
             Button {
                 isPeoplePopoverPresented.toggle()
             } label: {
-                HStack(spacing: 6) {
+                HStack(spacing: rem(6)) {
                     Image(systemName: participants.isEmpty ? "person.2" : "person.2.fill")
 
                     if let firstParticipantName {
@@ -167,9 +167,9 @@ struct MeetingParticipantsView: View {
                 }
                 .font(MuesliTheme.caption())
                 .foregroundStyle(MuesliTheme.textSecondary)
-                .padding(.horizontal, 10)
+                .padding(.horizontal, rem(10))
                 .frame(height: MeetingHeaderLayout.contextControlHeight)
-                .frame(maxWidth: 220)
+                .frame(maxWidth: rem(220))
                 .background(MuesliTheme.backgroundRaised)
                 .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
                 .overlay {
@@ -225,7 +225,7 @@ struct MeetingParticipantsView: View {
             HStack {
                 Button(findingPeople ? "Finding people…" : "Find participants") { findParticipants() }
                     .disabled(findingPeople)
-                if findingPeople { ProgressView().controlSize(.small) }
+                if findingPeople { ProgressView().controlSize(MuesliTheme.controlSize(.small)) }
             }
             Text(ParticipantSuggestionPrivacy.disclosure)
                 .font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textSecondary)
@@ -258,7 +258,7 @@ struct MeetingParticipantsView: View {
                                             Text(suggestion.excerpt).font(MuesliTheme.callout())
                                                 .textSelection(.enabled)
                                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                        }.frame(width: 260, height: 110).padding(MuesliTheme.spacing12)
+                                        }.frame(width: rem(260), height: rem(110)).padding(MuesliTheme.spacing12)
                                     }
                                     Menu("Add") {
                                         Button("Add as new person") { resolve(suggestion, add: true) }
@@ -269,7 +269,7 @@ struct MeetingParticipantsView: View {
                                         }
                                     }
                                     Button { resolve(suggestion, add: false) } label: {
-                                        Image(systemName: "xmark").frame(width: 24, height: 24)
+                                        Image(systemName: "xmark").frame(width: rem(24), height: rem(24))
                                     }
                                     .buttonStyle(.plain)
                                     .help("Dismiss suggestion")
@@ -289,7 +289,7 @@ struct MeetingParticipantsView: View {
             }
         }
         .padding(MuesliTheme.spacing16)
-        .frame(width: 340, height: 220)
+        .frame(width: rem(340), height: rem(220))
     }
 
     private var addPersonMenu: some View {
@@ -315,15 +315,15 @@ struct MeetingParticipantsView: View {
                 Label("Create New Contact…", systemImage: "person.badge.plus")
             }
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: rem(5)) {
                 Image(systemName: "person.badge.plus")
                 Text("Add person")
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .semibold))
+                    .font(.system(size: rem(8), weight: .semibold))
             }
             .font(MuesliTheme.caption())
             .foregroundStyle(MuesliTheme.textSecondary)
-            .padding(.horizontal, 9)
+            .padding(.horizontal, rem(9))
             .frame(height: MeetingHeaderLayout.contextControlHeight)
             .background(MuesliTheme.backgroundRaised)
             .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
@@ -344,10 +344,10 @@ struct MeetingParticipantsView: View {
         )
         return HStack(spacing: MuesliTheme.spacing8) {
             Image(systemName: "person.crop.circle.fill")
-                .font(.system(size: 18))
+                .font(.system(size: rem(18)))
                 .foregroundStyle(MuesliTheme.textTertiary)
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: rem(1)) {
                 Text(displayName)
                     .font(MuesliTheme.callout())
                 if let email = participant.emailAddress, email != displayName {
@@ -363,8 +363,8 @@ struct MeetingParticipantsView: View {
                 remove(participant)
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .bold))
-                    .frame(width: 28, height: 28)
+                    .font(.system(size: rem(9), weight: .bold))
+                    .frame(width: rem(28), height: rem(28))
             }
             .buttonStyle(.muesli(.quiet))
             .help("Remove \(displayName)")

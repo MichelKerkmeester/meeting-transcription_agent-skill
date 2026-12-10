@@ -61,20 +61,20 @@ struct SearchResultsView: View {
         Button {
             MuesliMotion.perform { selectedTab = tab }
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: rem(6)) {
                 Text(tab.rawValue)
                     .font(MuesliTheme.font(size: 13, weight: isSelected ? .semibold : .regular))
                     .foregroundStyle(isSelected ? MuesliTheme.textPrimary : MuesliTheme.textTertiary)
                 Text("\(count)")
                     .font(MuesliTheme.font(size: 11, weight: .medium))
                     .foregroundStyle(isSelected ? MuesliTheme.accentText : MuesliTheme.textTertiary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
+                    .padding(.horizontal, rem(6))
+                    .padding(.vertical, rem(2))
                     .background(isSelected ? MuesliTheme.accentSubtle : MuesliTheme.backgroundRaised)
                     .clipShape(Capsule())
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
+            .padding(.horizontal, rem(12))
+            .padding(.vertical, rem(8))
             .background(isSelected ? MuesliTheme.backgroundHover : Color.clear)
             .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
             // An unselected tab has a clear fill, which would leave its padding unclickable.
@@ -140,7 +140,7 @@ struct SearchResultsView: View {
     private var emptyState: some View {
         VStack(spacing: MuesliTheme.spacing12) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 32))
+                .font(.system(size: rem(32)))
                 .foregroundStyle(MuesliTheme.textTertiary)
             Text("No results for \"\(appState.searchQuery)\"")
                 .font(MuesliTheme.body())
@@ -172,7 +172,7 @@ private struct SearchDictationRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: MuesliTheme.spacing12) {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: rem(4)) {
                 Text(MeetingBrowserLogic.formatStartTime(record.timestamp))
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textTertiary)
@@ -186,17 +186,17 @@ private struct SearchDictationRow: View {
                 TargetApplicationIconView(
                     appName: targetAppName,
                     bundleIdentifier: record.targetAppBundleID,
-                    size: 18
+                    size: rem(18)
                 )
             }
 
-            HStack(spacing: 2) {
+            HStack(spacing: rem(2)) {
                 if record.computerUseTrace != nil, let onCopyTrace {
                     Button(action: onCopyTrace) {
                         Image(systemName: "list.bullet.clipboard")
-                            .font(.system(size: 12))
+                            .font(.system(size: rem(12)))
                             .foregroundStyle(MuesliTheme.textTertiary)
-                            .frame(width: 28, height: 28)
+                            .frame(width: rem(28), height: rem(28))
                     }
                     .buttonStyle(.muesli(.quiet))
                     .help("Copy CUA trace")
@@ -204,9 +204,9 @@ private struct SearchDictationRow: View {
 
                 Button(action: onCopy) {
                     Image(systemName: "doc.on.doc")
-                        .font(.system(size: 12))
+                        .font(.system(size: rem(12)))
                         .foregroundStyle(MuesliTheme.textTertiary)
-                        .frame(width: 28, height: 28)
+                        .frame(width: rem(28), height: rem(28))
                 }
                 .buttonStyle(.muesli(.quiet))
             }
@@ -234,7 +234,7 @@ private struct SearchMeetingRow: View {
     @State private var isHovered = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: rem(4)) {
             Text(record.title)
                 .font(MuesliTheme.headline())
                 .foregroundStyle(MuesliTheme.textPrimary)

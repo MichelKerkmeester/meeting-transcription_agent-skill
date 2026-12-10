@@ -39,7 +39,7 @@ private enum TargetApplicationIconResolver {
 struct TargetApplicationIconView: View {
     let appName: String
     let bundleIdentifier: String?
-    var size: CGFloat = 20
+    var size: CGFloat = rem(20)
 
     private var accessibilityText: String {
         "Dictated into \(appName)"
@@ -102,26 +102,26 @@ struct TargetApplicationFilterMenu: View {
                 }
             }
         } label: {
-            HStack(spacing: 5) {
+            HStack(spacing: rem(5)) {
                 if let selection {
                     TargetApplicationIconView(
                         appName: selection.name,
                         bundleIdentifier: selection.bundleID,
-                        size: 16
+                        size: rem(16)
                     )
                     Text(selection.name)
                         .font(MuesliTheme.font(size: 11, weight: .medium))
                         .lineLimit(1)
                 } else {
-                    Image(systemName: "square.grid.2x2")
-                        .font(.system(size: 11))
+                    MuesliTheme.menuLabelSymbol("square.grid.2x2")
+                        .font(.system(size: rem(11)))
                     Text("Apps")
                         .font(MuesliTheme.font(size: 11, weight: .medium))
                 }
             }
             .foregroundStyle(selection == nil ? MuesliTheme.textTertiary : MuesliTheme.accentText)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .padding(.horizontal, rem(8))
+            .padding(.vertical, rem(4))
             .background(selection == nil ? Color.clear : MuesliTheme.accent.opacity(0.12))
             .clipShape(Capsule())
         }

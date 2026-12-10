@@ -14,24 +14,24 @@ struct TimeTurnerPage: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: rem(18)) {
                 ViewThatFits(in: .horizontal) {
                     ZStack {
                         HStack {
                             pageTitle
-                            Spacer(minLength: 20)
+                            Spacer(minLength: rem(20))
                             captureControls.fixedSize()
                         }
                         if appState.timeTurnerSection != .todos { dayControls.fixedSize() }
-                    }.frame(minWidth: 1050)
-                    VStack(alignment: .leading, spacing: 12) {
+                    }.frame(minWidth: rem(1050))
+                    VStack(alignment: .leading, spacing: rem(12)) {
                         pageTitle
                         captureControls
                         if appState.timeTurnerSection != .todos { dayControls.frame(maxWidth: .infinity) }
                     }
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    HStack(spacing: 24) {
+                    HStack(spacing: rem(24)) {
                         tab("History", section: .history)
                         tab("Recap", section: .recap)
                         tab("To-dos", section: .todos)
@@ -45,7 +45,7 @@ struct TimeTurnerPage: View {
                     TimeTurnerRecapView(day: appState.timeTurnerDay, selection: appState.timeTurnerSelectedRecap, controller: controller) { capture in
                         appState.openTimeTurnerCapture(capture)
                     }
-                    .frame(maxWidth: 820, alignment: .leading)
+                    .frame(maxWidth: rem(820), alignment: .leading)
                 } else {
                     MemoryExplorerView(initialMoment: appState.timeTurnerSelectedCapture ??
                         dayMoments.last,
@@ -80,9 +80,9 @@ struct TimeTurnerPage: View {
             Text(title)
                 .font(MuesliTheme.font(size: 14, weight: selected ? .semibold : .medium))
                 .foregroundStyle(selected ? MuesliTheme.textPrimary : MuesliTheme.textSecondary)
-                .padding(.vertical, 10)
+                .padding(.vertical, rem(10))
                 .overlay(alignment: .bottom) {
-                    Rectangle().fill(selected ? MuesliTheme.accent : Color.clear).frame(height: 2)
+                    Rectangle().fill(selected ? MuesliTheme.accent : Color.clear).frame(height: rem(2))
                         .allowsHitTesting(false)
                 }
                 .contentShape(Rectangle())
@@ -96,14 +96,14 @@ struct TimeTurnerPage: View {
         TimeTurnerControls(controller: controller, appState: appState, isExpanded: .constant(true), standalone: true)
     }
     private var dayControls: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: rem(10)) {
             Button { moveDay(-1) } label: { Image(systemName: "chevron.left") }.accessibilityLabel("Previous day")
                 .disabled(Calendar.current.startOfDay(for: browsingDay) <= earliestDay)
             Button { showsCalendar.toggle() } label: {
-                HStack(spacing: 8) {
+                HStack(spacing: rem(8)) {
                     Text(appState.timeTurnerShowsRecap ? (appState.timeTurnerSelectedRecap?.dayLabel ?? dayLabel) : dayLabel)
                     Image(systemName: "calendar")
-                }.font(MuesliTheme.body()).frame(width: 160, alignment: .center)
+                }.font(MuesliTheme.body()).frame(width: rem(160), alignment: .center)
             }
             .accessibilityLabel("Choose history date")
             .popover(isPresented: $showsCalendar) {

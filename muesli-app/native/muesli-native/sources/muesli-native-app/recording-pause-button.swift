@@ -26,14 +26,14 @@ struct RecordingControlLabel: View {
     let systemImage: String
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: rem(6)) {
             Image(systemName: systemImage)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.system(size: rem(10), weight: .semibold))
             Text(title)
                 .font(MuesliTheme.font(size: 12, weight: .semibold))
         }
         .fixedSize()
         .padding(.horizontal, MuesliTheme.spacing12)
-        .padding(.vertical, 7)
+        .padding(.vertical, rem(7))
     }
 }
