@@ -84,7 +84,7 @@ struct MarkdownRichTextEditor: NSViewRepresentable {
         textView.isSelectable = true
         textView.allowsUndo = true
         textView.drawsBackground = false
-        textView.insertionPointColor = NSColor.controlAccentColor
+        textView.insertionPointColor = NSColor.muesliHex(MuesliTheme.textPrimaryHex)
         textView.textContainerInset = NSSize(width: 34 * zoom, height: 30 * zoom)
         textView.minSize = NSSize(width: 0, height: 0)
         textView.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
@@ -161,7 +161,7 @@ struct MarkdownRichTextEditor: NSViewRepresentable {
 
         private var bodyFont: NSFont { AppFonts.font(size: 16 * scale) }
         private var boldFont: NSFont { AppFonts.bold(16 * scale) }
-        private var headingFont: NSFont { AppFonts.font(size: 26 * scale, weight: .bold) }
+        private var headingFont: NSFont { AppFonts.font(size: 26 * scale, weight: .semibold) }
         private let bodyColor = NSColor.labelColor
         private let secondaryColor = NSColor.secondaryLabelColor
 

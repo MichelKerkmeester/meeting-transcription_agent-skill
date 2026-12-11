@@ -68,13 +68,13 @@ struct RecordingIndicatorStyleTests {
         try png.write(to: FileManager.default.temporaryDirectory.appendingPathComponent("muesli-live-instruction-\(review).png"))
     }
 
-    @Test("Indicator palette respects custom accents and keeps neutral visible")
+    @Test("Indicator palette draws live activity in coral")
     func palette() {
-        let color = RecordingIndicatorPalette.accent(hex: "#336699")
-        #expect(abs(color.redComponent - 0.2) < 0.001)
-        #expect(abs(color.greenComponent - 0.4) < 0.001)
-        #expect(abs(color.blueComponent - 0.6) < 0.001)
-        #expect(RecordingIndicatorPalette.accent(hex: "1e1e2e") == RecordingIndicatorPalette.accent(hex: "invalid"))
+        let color = RecordingIndicatorPalette.accent.usingColorSpace(.sRGB)!
+        #expect(abs(color.redComponent - 1) < 0.001)
+        #expect(abs(color.greenComponent - 99.0 / 255) < 0.001)
+        #expect(abs(color.blueComponent - 99.0 / 255) < 0.001)
+        #expect(RecordingIndicatorPalette.accentHex == MuesliTheme.recordingHex)
     }
 
     @MainActor

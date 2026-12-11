@@ -2415,8 +2415,6 @@ struct AppConfig: Codable, Equatable {
     var quilSoundEnabled: Bool = true
     var pauseMediaDuringDictation: Bool = false
     var muteSystemAudioDuringDictation: Bool = false
-    // Catppuccin Mocha base, without #
-    var recordingColorHex: String = "1e1e2e"
     var menuBarIcon: String = "muesli"
     var showHotkeyInMenuBar: Bool = true
     var showNextMeetingInMenuBar: Bool = true
@@ -2627,7 +2625,6 @@ struct AppConfig: Codable, Equatable {
         case quilSoundEnabled = "quil_sound_enabled"
         case pauseMediaDuringDictation = "pause_media_during_dictation"
         case muteSystemAudioDuringDictation = "mute_system_audio_during_dictation"
-        case recordingColorHex = "recording_color_hex"
         case menuBarIcon = "menu_bar_icon"
         case showHotkeyInMenuBar = "show_hotkey_in_menu_bar"
         case showNextMeetingInMenuBar = "show_next_meeting_in_menu_bar"
@@ -2924,7 +2921,6 @@ struct AppConfig: Codable, Equatable {
         quilSoundEnabled = (try? c.decode(Bool.self, forKey: .quilSoundEnabled)) ?? defaults.quilSoundEnabled
         pauseMediaDuringDictation = (try? c.decode(Bool.self, forKey: .pauseMediaDuringDictation)) ?? defaults.pauseMediaDuringDictation
         muteSystemAudioDuringDictation = (try? c.decode(Bool.self, forKey: .muteSystemAudioDuringDictation)) ?? defaults.muteSystemAudioDuringDictation
-        recordingColorHex = (try? c.decode(String.self, forKey: .recordingColorHex)) ?? defaults.recordingColorHex
         menuBarIcon = (try? c.decode(String.self, forKey: .menuBarIcon)) ?? defaults.menuBarIcon
         showHotkeyInMenuBar =
             (try? c.decode(Bool.self, forKey: .showHotkeyInMenuBar))

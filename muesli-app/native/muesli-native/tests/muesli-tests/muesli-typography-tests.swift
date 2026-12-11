@@ -26,9 +26,9 @@ struct MuesliTypographyTests {
         let bold = NSFontManager.shared.convert(regular, toHaveTrait: .boldFontMask)
         let italic = NSFontManager.shared.convert(regular, toHaveTrait: .italicFontMask)
         let boldItalic = NSFontManager.shared.convert(bold, toHaveTrait: .italicFontMask)
-        #expect(bold.fontName == "NunitoSans-Bold")
-        #expect(italic.fontName == "NunitoSans-Italic")
-        #expect(boldItalic.fontName == "NunitoSans-BoldItalic")
+        #expect(bold.fontName == "Inter-Bold")
+        #expect(italic.fontName == "Inter-Italic")
+        #expect(boldItalic.fontName == "Inter-BoldItalic")
         #expect(NSFontManager.shared.convert(bold, toNotHaveTrait: .boldFontMask).fontName == regular.fontName)
     }
 

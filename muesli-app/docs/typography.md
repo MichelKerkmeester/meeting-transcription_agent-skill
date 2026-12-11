@@ -1,7 +1,9 @@
 # Native typography
 
-Muesli uses **Nunito Sans** for app-owned text, matching the sans-serif family on
-[muesli.works](https://muesli.works). The website's Newsreader editorial headings
+Muesli uses **Inter** for app-owned text, the typeface of the Raycast Style
+Reference the app follows (`design-system/styles/raycast/DESIGN.md`). The six
+faces are bundled from the Inter 4.1 release, and `AppFonts` turns on tabular
+figures so counters keep their width. The website's Newsreader editorial headings
 are a marketing treatment, not the native application's heading family.
 
 ## Audit baseline
@@ -20,11 +22,11 @@ onboarding and settings surfaces. Typography had three independent paths:
 
 | Role | Native points | Weight |
 | --- | ---: | --- |
-| Page title | 26 | Semibold |
-| Section title | 20 | Semibold |
-| Subsection title | 18 | Semibold |
-| Headline | 15 | Semibold |
-| Reading text | 15 | Regular |
+| Page title | 24 | Medium |
+| Section title | 20 | Medium |
+| Subsection title | 18 | Medium |
+| Headline | 14 | Semibold |
+| Reading text | 16 | Regular |
 | Body | 14 | Regular |
 | Control/callout | 13 | Regular |
 | Caption | 12 | Regular / Medium |
@@ -46,11 +48,11 @@ package keeps system-font defaults and contains no Muesli font resources.
 
 ## Settings hierarchy and copy
 
-Settings and Models use `SettingsSectionHeading` (12 pt semibold, secondary)
+Settings and Models use `SettingsSectionHeading` (11 pt semibold, secondary)
 for compact group headings. Settings labels are 14 pt regular, control values
 13 pt, helpers 12 pt regular, and statuses/errors 12 pt medium. Reserve
 `MuesliTheme.metadata()` (11 pt medium) for badges and keyboard hints, not
-instructions or errors. Page titles are 26 pt semibold: the Raycast reference sets headings at 400 to 600 and never shouts with 700.
+instructions or errors. Page titles are 24 pt medium: the Raycast reference sets headings at 400 to 600, lets size do the work and never shouts with 700.
 
 `SettingsRow` aligns controls with the label's first line. Compact switches use
 intrinsic width; menus and fields use a bounded 275 pt column and stack below

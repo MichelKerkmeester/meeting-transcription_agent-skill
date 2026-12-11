@@ -48,13 +48,13 @@ The samples live in the local tables alone. They never enter the iCloud sync rec
 | `native/muesli-native/sources/muesli-native-app/speaker-identity-capture.swift` | Shared | line 36: SpeakerIdentityCapture picks the labels of a finished meeting that get a sample and writes them with the names they match |
 | `native/muesli-native/sources/muesli-native-app/speaker-print-accumulator.swift` | Shared | line 11: SpeakerPrintAccumulator folds the diarized segments of one voice into a single centroid with its longest span |
 | `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 338: insertSpeakerCapture writes the samples and the names in one transaction and skips a vector that cannot describe a voice |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 10206: captureSpeakerIdentity runs the capture once the meeting row is saved |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 10202: captureSpeakerIdentity runs the capture once the meeting row is saved |
 | `native/muesli-native/sources/muesli-native-app/speaker-stop-naming.swift` | Shared | line 20: captureThenName shows the names a save would apply and writes nothing |
 | `native/muesli-native/sources/muesli-native-app/speaker-resume-labels.swift` | Shared | line 23: setApart moves the labels of a resumed session past the earlier ones and keeps an earlier label only for a voice that matches |
 | `native/muesli-native/sources/muesli-native-app/audio-file-import-controller.swift` | Handler | Captures the voices of an imported file on the "mixed" route after the import saves the meeting |
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 1152: meetingTranscriptionSettingsSection holds the "Remember voices" row and its description |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | Defines the "speaker_voice_memory" setting with its two choices and the manual-only restriction |
-| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2488: speakerVoiceMemoryEnabled is the stored switch and starts at true |
+| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2486: speakerVoiceMemoryEnabled is the stored switch and starts at true |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 3871: deleteMeeting drops the speaker rows of one meeting, and clearMeetings at line 3865 drops the speaker rows of every meeting |
 
 ### Validation And Tests

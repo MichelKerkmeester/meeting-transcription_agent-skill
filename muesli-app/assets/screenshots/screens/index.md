@@ -17,7 +17,7 @@ tree: that commit plus the Dark-only change (Light, Follow System and Ultra Dark
 app: Muesli 0.8.6 (the fork), drawn in the test host at 100 percent zoom, 1x pixels
 installed: not this tree: /Applications/Muesli.app is the build of 238dac2, which still has the three removed modes, so these pictures show the Dark-only change before it is installed
 taken: 2026-12-11, one run from 12:45 to 12:50 UTC
-font: Nunito Sans, bundled with the app; SF Symbols for glyphs
+font: Inter, bundled with the app; SF Symbols for glyphs
 window: skipped
 
 This set shows the tree named above, with the one Dark appearance styled from the Raycast Style Reference in `muesli-app/design-system/styles/`. That tree is not installed yet. It holds 66 screen states, each drawn with the window in the dark appearance, the only one muesli has. The [contact sheet](./contact-sheet.html) shows every published picture on one page, the screens and the components.

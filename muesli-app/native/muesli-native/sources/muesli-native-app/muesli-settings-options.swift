@@ -65,16 +65,3 @@ extension MuesliSettings {
         MeetingDetectionAppOption(bundleID: "net.whatsapp.WhatsApp", name: "WhatsApp", icon: "phone.fill"),
     ]
 }
-
-extension MuesliSettings {
-    static let accentPresets: [(hex: String, name: String)] = [
-        ("2563eb", "Blue"),
-        ("ef4444", "Red"),
-        ("f59e0b", "Amber"),
-        ("10b981", "Green"),
-        ("8b5cf6", "Purple"),
-        ("ec4899", "Pink"),
-        // Legacy stored value for the adaptive default accent, not a literal dark color.
-        ("1e1e2e", "Default"),
-    ]
-}

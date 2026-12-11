@@ -991,7 +991,7 @@ private struct WordCloudPanel: View {
     }
 
     private func wordColor(_ item: InsightsWordFrequency) -> Color {
-        guard item.id != words.first?.id else { return .cyan }
+        guard item.id != words.first?.id else { return MuesliTheme.recording }
         return item.count >= (words.first?.count ?? 0) / 2 ? MuesliTheme.accent : InsightsPalette.secondaryText
     }
 }

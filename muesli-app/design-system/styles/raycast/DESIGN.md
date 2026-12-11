@@ -493,3 +493,23 @@ Example Component Prompts:
   --shadow-subtle-11: rgba(255, 255, 255, 0.1) 0px 1px 0px 0px inset, rgba(7, 13, 79, 0.1) 0px 0px 20px 3px, rgba(7, 40, 79, 0.1) 0px 0px 40px 20px, rgba(255, 255, 255, 0.06) 0px 0px 0px 1px inset;
 }
 ```
+
+## Muesli extension
+
+> This section is not part of the measured Raycast Style Reference. muesli added it on 2026-12-11, with the operator's permission to extend the palette "if it fits raycast". Everything above this heading is the reference as captured.
+
+muesli is a desktop app with live, status and destructive states that a marketing page does not have. Raycast's own macOS app marks those with a small rationed set of colors on an otherwise achromatic interface, and muesli does the same. The interface stays overwhelmingly gray: a color marks meaning, never a plain control. `design-system/styles/mapping.md` section 4 is the ledger of every color the app draws and its role.
+
+| Name | Value | Token | Origin | Role in muesli |
+|------|-------|-------|--------|----------------|
+| Coral Pulse | `#ff6363` | `--color-coral-pulse` | Raycast | Recording and live state, the one key highlight, destructive actions; dark ink labels on a coral fill |
+| Signal Amber | `#ffc531` | `--color-signal-amber` | Muesli extension | Transcribing, processing, warnings and notices that need input |
+| Success Green | `#59d499` | `--color-success-green` | Raycast wash, status role added | Done, connected, installed and granted states |
+| Info Blue | `#56c2ff` | `--color-info-blue` | Raycast wash, status role added | Agent activity on screen: the computer-use cursor and its pill edge |
+
+Rules for the extension:
+
+- No control is drawn in any of these colors. Buttons, selection, segmented controls, links, sort and filter menus, focus rings and switches stay Mist, Iron, Ash and the gray surfaces.
+- One color per meaning, and at most one status color in a row or a badge.
+- Amber, green and blue appear as text, dots, thin edges, 15 percent tints and the small transient notice pill of the floating indicator, never as a page or card fill; coral may fill the stop and record button, the one live control.
+- A category view that must tell several series apart (the storage usage bar) takes the four colors above first and then Mist, Ash and Smoke.

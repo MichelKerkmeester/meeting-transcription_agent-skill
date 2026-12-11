@@ -4313,12 +4313,6 @@ struct AppConfigAppearanceTests {
         #expect(config.pauseMediaDuringDictation == false)
     }
 
-    @Test("recordingColorHex defaults to Catppuccin Mocha base")
-    func recordingColorHexDefault() {
-        let config = AppConfig()
-        #expect(config.recordingColorHex == "1e1e2e")
-    }
-
     @Test("soundEnabled round-trips through JSON")
     func soundEnabledRoundTrip() throws {
         var config = AppConfig()
@@ -4357,15 +4351,6 @@ struct AppConfigAppearanceTests {
         #expect(decoded.pauseMediaDuringDictation == true)
     }
 
-    @Test("recordingColorHex round-trips through JSON")
-    func recordingColorHexRoundTrip() throws {
-        var config = AppConfig()
-        config.recordingColorHex = "303446"
-        let data = try JSONEncoder().encode(config)
-        let decoded = try JSONDecoder().decode(AppConfig.self, from: data)
-        #expect(decoded.recordingColorHex == "303446")
-    }
-
     @Test("unknown JSON keys are ignored — soundEnabled falls back to default")
     func soundEnabledFallsBackOnMissingKey() throws {
         let json = Data("{}".utf8)
@@ -4392,13 +4377,6 @@ struct AppConfigAppearanceTests {
         let json = Data("{}".utf8)
         let decoded = try JSONDecoder().decode(AppConfig.self, from: json)
         #expect(decoded.pauseMediaDuringDictation == false)
-    }
-
-    @Test("unknown JSON keys are ignored — recordingColorHex falls back to default")
-    func recordingColorHexFallsBackOnMissingKey() throws {
-        let json = Data("{}".utf8)
-        let decoded = try JSONDecoder().decode(AppConfig.self, from: json)
-        #expect(decoded.recordingColorHex == "1e1e2e")
     }
 
     @Test("soundEnabled CodingKey is sound_enabled")
@@ -4437,14 +4415,6 @@ struct AppConfigAppearanceTests {
         #expect(json?["pause_media_during_dictation"] as? Bool == true)
     }
 
-    @Test("recordingColorHex CodingKey is recording_color_hex")
-    func recordingColorHexCodingKey() throws {
-        var config = AppConfig()
-        config.recordingColorHex = "eff1f5"
-        let data = try JSONEncoder().encode(config)
-        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
-        #expect(json?["recording_color_hex"] as? String == "eff1f5")
-    }
 }
 
 struct ParakeetUnifiedPlanTests {

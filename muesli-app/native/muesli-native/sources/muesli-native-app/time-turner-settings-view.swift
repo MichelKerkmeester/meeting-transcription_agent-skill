@@ -208,20 +208,20 @@ struct TimeTurnerSetupView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: rem(20)) {
             HStack {
-                Label { Text("Time Turner") } icon: { Image(nsImage: TimeTurnerIcon.image(scale: MuesliTheme.zoom.factor)) }.font(MuesliTheme.font(.title2).bold())
+                Label { Text("Time Turner") } icon: { Image(nsImage: TimeTurnerIcon.image(scale: MuesliTheme.zoom.factor)) }.font(MuesliTheme.font(.title2))
                 Spacer()
                 Text("\(step + 1) of 3").font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
             }
             ProgressView(value: Double(step + 1), total: 3)
             if step == 0 {
-                Text("Your first turn through time").font(MuesliTheme.font(.largeTitle).bold())
+                Text("Your first turn through time").font(MuesliTheme.font(.largeTitle))
                 Text("Find the page, conversation or idea you saw earlier—without remembering where it was.").font(MuesliTheme.font(.title3)).foregroundStyle(.secondary)
                 Label("Snapshots of your focused window, with searchable text", systemImage: "macwindow")
                 Label("Stored on this Mac, with a storage limit", systemImage: "internaldrive")
                 Label("Pause anytime and choose apps to exclude", systemImage: "hand.raised")
                 Text("This enables ongoing screen history, separate from dictation context or meeting recordings. Nothing is captured until you choose Start Time Turner.").font(MuesliTheme.font(.callout)).foregroundStyle(.secondary)
             } else if step == 1 {
-                Text(ready ? "You're already set" : "A couple of permissions").font(MuesliTheme.font(.title).bold())
+                Text(ready ? "You're already set" : "A couple of permissions").font(MuesliTheme.font(.title))
                 Text(ready ? "Muesli already has the permissions Time Turner needs. No need to grant them again." : "Allow the missing permissions below, then return here. We'll check again automatically.").foregroundStyle(.secondary)
                 permissionRow(.screenRecording, detail: "Save an image of the focused window.", granted: screen) {
                     PermissionRestartResumeStore.shared.save(.timeTurnerPermissions)
@@ -243,7 +243,7 @@ struct TimeTurnerSetupView: View {
                     }
                 }
             } else {
-                Text("Make room for your day").font(MuesliTheme.font(.title).bold())
+                Text("Make room for your day").font(MuesliTheme.font(.title))
                 VStack(spacing: MuesliTheme.spacing8) {
                     SettingsRow(label: "Check screen every") {
                         MuesliSettingControl(controller: controller, id: "time_turner_interval")
@@ -260,9 +260,9 @@ struct TimeTurnerSetupView: View {
                 }
                 SettingsNote("Searchable text can outlive screenshots. Retention continues while paused.")
                 SettingsNote("Pause before viewing sensitive content. Agents you authorize can read saved history.")
-                if !ready { Text("A required permission is missing. Go back to review permissions.").foregroundStyle(.orange) }
+                if !ready { Text("A required permission is missing. Go back to review permissions.").foregroundStyle(MuesliTheme.warningText) }
             }
-            if let error { Text(error).font(MuesliTheme.font(.caption)).foregroundStyle(.red) }
+            if let error { Text(error).font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.destructiveText) }
             Spacer(minLength: 0)
             HStack {
                 Button("Not now") { PermissionRestartResumeStore.shared.clear(); dismiss() }.keyboardShortcut(.cancelAction)
@@ -304,7 +304,7 @@ struct TimeTurnerSetupView: View {
     }
     private func permissionRow(_ permission: FeaturePermission, detail: String, granted: Bool, request: @escaping () -> Void) -> some View {
         HStack {
-            Image(systemName: granted ? "checkmark.circle.fill" : "circle").foregroundStyle(granted ? Color.green : Color.secondary)
+            Image(systemName: granted ? "checkmark.circle.fill" : "circle").foregroundStyle(granted ? MuesliTheme.successText : Color.secondary)
             VStack(alignment: .leading) { Text(permission.rawValue).bold(); Text(detail).font(MuesliTheme.font(.caption)).foregroundStyle(.secondary) }
             Spacer()
             if granted { Text("Allowed").font(MuesliTheme.font(.caption)) }

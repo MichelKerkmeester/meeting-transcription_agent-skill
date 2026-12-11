@@ -73,6 +73,7 @@ case "${shard}" in
       MuesliColorRolesTests
       MuesliModeStyleTests
       MuesliDarkOnlyAppearanceTests
+      MuesliNeutralAccentTests
       OpenAILogoShapeTests
       StandardMenuShortcutTests
       ZoomMenuTests

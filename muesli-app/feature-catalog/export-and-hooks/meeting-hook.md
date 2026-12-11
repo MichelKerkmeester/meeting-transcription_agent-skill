@@ -36,8 +36,8 @@ The runner waits up to `meetingHookTimeoutSeconds`, never less than 1. On timeou
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/meeting-hook-runner.swift` | Shared | line 63: MeetingHookRunner builds the payload, runs the executable and writes the log |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 10277: persistCompletedMeetingResultAndDispatchHook dispatches the hook after the meeting is stored |
-| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 3812: meetingHookPathPicker chooses and clears the hook executable |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 10273: persistCompletedMeetingResultAndDispatchHook dispatches the hook after the meeting is stored |
+| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 3773: meetingHookPathPicker chooses and clears the hook executable |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | Declares the `meeting_hook` switch |
 
 ### Validation And Tests

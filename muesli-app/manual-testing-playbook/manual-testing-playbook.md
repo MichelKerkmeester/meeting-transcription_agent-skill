@@ -4252,14 +4252,14 @@ Desired user-visible outcome: The badge takes the captured chord and Escape leav
 ### MUE-217 | Theme and appearance
 
 #### Description
-The **Appearance** pane has no theme choice, the window stays dark when the Mac is set to Light, and a chosen accent reaches the switches and primary buttons.
+The **Appearance** pane has no theme or accent choice, the window stays dark when the Mac is set to Light, and controls are neutral while color marks only meaning.
 
 #### Scenario Contract
-Prompt: `I want to check that muesli is always dark and that my accent color still shows.`
+Prompt: `I want to check that muesli is always dark and looks like Raycast, with gray controls and no blue.`
 
 Needs: none
 
-Desired user-visible outcome: The pane has no theme choice, the window stays dark when the Mac is set to Light, a chosen accent reaches the switches and primary buttons, and the three text levels stay distinct.
+Desired user-visible outcome: The pane has no theme or accent choice, the window stays dark when the Mac is set to Light, controls are gray or white with no blue or green, sidebar text is not cut off, and the three text levels stay distinct.
 
 #### Test Execution
 > **Feature File:** [MUE-217](app-shell/theme.md)

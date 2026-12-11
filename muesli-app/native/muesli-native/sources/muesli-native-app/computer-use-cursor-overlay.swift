@@ -87,12 +87,12 @@ private final class ComputerUseCursorOverlayView: NSView {
         super.draw(dirtyRect)
 
         let bounds = bounds.insetBy(dx: 4, dy: 4)
-        NSColor.systemBlue.withAlphaComponent(0.16).setFill()
+        NSColor.muesliHex(MuesliTheme.infoHex).withAlphaComponent(0.16).setFill()
         NSBezierPath(ovalIn: bounds).fill()
 
         let ring = NSBezierPath(ovalIn: bounds)
         ring.lineWidth = 3
-        NSColor.systemBlue.setStroke()
+        NSColor.muesliHex(MuesliTheme.infoHex).setStroke()
         ring.stroke()
 
         NSColor.white.setFill()

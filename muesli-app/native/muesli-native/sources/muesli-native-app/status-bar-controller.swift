@@ -129,7 +129,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     private func installCaptureIndicator() {
         guard let button = statusItem.button else { return }
         captureDot.wantsLayer = true
-        captureDot.layer?.backgroundColor = NSColor.systemGreen.cgColor
+        captureDot.layer?.backgroundColor = NSColor.muesliHex(MuesliTheme.successTextHex).cgColor
         captureDot.layer?.cornerRadius = 4
         captureDot.layer?.borderWidth = 1
         captureDot.layer?.borderColor = NSColor.black.withAlphaComponent(0.65).cgColor

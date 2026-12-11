@@ -25,7 +25,7 @@ extension MeetingStatus {
         case .recording:
             return MuesliTheme.recording
         case .processing:
-            return MuesliTheme.accent
+            return MuesliTheme.transcribing
         case .completed:
             return MuesliTheme.success
         case .noteOnly:
@@ -41,7 +41,7 @@ extension MeetingStatus {
         case .recording:
             return MuesliTheme.destructiveText
         case .processing:
-            return MuesliTheme.accentText
+            return MuesliTheme.warningText
         case .completed:
             return MuesliTheme.successText
         case .noteOnly:

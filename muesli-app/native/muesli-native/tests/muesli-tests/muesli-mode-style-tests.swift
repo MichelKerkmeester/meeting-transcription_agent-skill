@@ -21,6 +21,8 @@ struct MuesliModeStyleTests {
         "backgroundDeep", "backgroundBase", "backgroundRaised", "backgroundHover",
         "surfacePrimary", "surfaceSelected", "surfaceBorder", "borderStrong",
         "textPrimary", "textSecondary", "textTertiary", "defaultAccent",
+        "onAccent", "toggleAccent", "joinAction", "joinActionSecondary",
+        "recording", "transcribing", "success", "info", "destructiveText", "warningText",
     ]
 
     /// The six surfaces text and accent text are read on.
@@ -135,9 +137,6 @@ struct MuesliModeStyleTests {
 
     @Test("every role resolves to its mapped value")
     func everyRoleResolvesToMappedValue() throws {
-        let originalAccent = MuesliTheme.accentOverrideHex
-        defer { MuesliTheme.accentOverrideHex = originalAccent }
-        MuesliTheme.accentOverrideHex = nil
         let appearance = try #require(NSAppearance(named: .darkAqua))
         let map = try #require(Self.roleMap(from: try Self.mappingText()))
 
@@ -158,9 +157,6 @@ struct MuesliModeStyleTests {
 
     @Test("text reads at 4.5:1 on every surface")
     func textContrastOnEverySurface() throws {
-        let originalAccent = MuesliTheme.accentOverrideHex
-        defer { MuesliTheme.accentOverrideHex = originalAccent }
-        MuesliTheme.accentOverrideHex = nil
         let appearance = try #require(NSAppearance(named: .darkAqua))
 
         let surfaces = Self.surfaceColors.map { (role: $0.role, hex: Self.resolve($0.color, in: appearance)) }
@@ -195,9 +191,6 @@ struct MuesliModeStyleTests {
 
     @Test("a field edge reads at 3:1 on raised, base and primary")
     func fieldEdgeContrast() throws {
-        let originalAccent = MuesliTheme.accentOverrideHex
-        defer { MuesliTheme.accentOverrideHex = originalAccent }
-        MuesliTheme.accentOverrideHex = nil
         let appearance = try #require(NSAppearance(named: .darkAqua))
 
         let edge = Self.resolveRGBA(MuesliTheme.borderStrong, in: appearance)
@@ -216,9 +209,6 @@ struct MuesliModeStyleTests {
 
     @Test("accent text keeps 6:1 on every surface and on accent tints over the tint surfaces")
     func accentTextContrast() throws {
-        let originalAccent = MuesliTheme.accentOverrideHex
-        defer { MuesliTheme.accentOverrideHex = originalAccent }
-        MuesliTheme.accentOverrideHex = nil
         let appearance = try #require(NSAppearance(named: .darkAqua))
 
         let surfaces = Self.surfaceColors.map { (role: $0.role, hex: Self.resolve($0.color, in: appearance)) }
@@ -260,6 +250,16 @@ struct MuesliModeStyleTests {
             ("textSecondary", MuesliTheme.textSecondary),
             ("textTertiary", MuesliTheme.textTertiary),
             ("defaultAccent", MuesliTheme.accent),
+            ("onAccent", MuesliTheme.onAccent),
+            ("toggleAccent", MuesliTheme.toggleAccent),
+            ("joinAction", MuesliTheme.joinAction),
+            ("joinActionSecondary", MuesliTheme.joinActionSecondary),
+            ("recording", MuesliTheme.recording),
+            ("transcribing", MuesliTheme.transcribing),
+            ("success", MuesliTheme.success),
+            ("info", MuesliTheme.info),
+            ("destructiveText", MuesliTheme.destructiveText),
+            ("warningText", MuesliTheme.warningText),
         ]
     }
 

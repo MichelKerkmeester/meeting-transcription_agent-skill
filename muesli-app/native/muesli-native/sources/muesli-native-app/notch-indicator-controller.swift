@@ -37,8 +37,8 @@ enum NotchOutcome: Equatable {
 
     var color: NSColor {
         switch self {
-        case .success: return .systemGreen
-        case .needsInput: return .systemYellow
+        case .success: return NSColor.muesliHex(MuesliTheme.successTextHex)
+        case .needsInput: return NSColor.muesliHex(MuesliTheme.warningTextHex)
         case .failure: return NSColor.muesliHex(MuesliTheme.recordingFillHex)
         }
     }
@@ -159,7 +159,7 @@ struct NotchIndicatorGeometry: Equatable {
 
     func instructionFrame(in screen: CGRect, requiresReview: Bool = false, resultCount: Int = 0) -> CGRect {
         let width = min(440, screen.width)
-        // Two 10pt Nunito Sans lines plus the VStack gap need 34pt per result.
+        // Two 10pt Inter lines plus the VStack gap need 34pt per result.
         let height: CGFloat = requiresReview ? 180 : 100 + CGFloat(min(max(resultCount, 0), 3)) * 34
         return CGRect(x: expandedOriginX(width: width, in: screen),
                       y: cutout.minY - height, width: width, height: height)
@@ -210,7 +210,7 @@ final class NotchIndicatorController {
     private var dismissActivity: DispatchWorkItem?
     private var visibility = NotchActivityVisibility()
     private var icon = NSImage()
-    private var accent = RecordingIndicatorPalette.accent(hex: "")
+    private var accent = RecordingIndicatorPalette.accent
     private var instructionPanel: NSPanel?
     private var question: ComputerUseQuestionSession?
     private var instruction: String?
@@ -511,10 +511,10 @@ final class NotchIndicatorController {
         let title: String
         let color: NSColor
         switch kind {
-        case .loading: title = "Working"; color = .systemBlue
-        case .warning: title = "Notice"; color = .systemYellow
-        case .success: title = "Done"; color = .systemGreen
-        case .cursor: title = "Computer use"; color = .systemBlue
+        case .loading: title = "Working"; color = NSColor.muesliHex(MuesliTheme.defaultAccentHex)
+        case .warning: title = "Notice"; color = NSColor.muesliHex(MuesliTheme.warningTextHex)
+        case .success: title = "Done"; color = NSColor.muesliHex(MuesliTheme.successTextHex)
+        case .cursor: title = "Computer use"; color = NSColor.muesliHex(MuesliTheme.infoHex)
         }
         guard show(on: screen, title: title, detail: message, recording: false,
                    paused: false, meeting: false, handsFree: false, active: true,
@@ -780,7 +780,7 @@ struct NotchLiveInstructionView: View {
                 ForEach(toolResults.suffix(3)) { result in
                     HStack(alignment: .top, spacing: 6) {
                         Image(systemName: result.failed ? "exclamationmark.circle" : "checkmark.circle")
-                            .foregroundStyle(result.failed ? Color.orange : accent)
+                            .foregroundStyle(result.failed ? MuesliTheme.warningText : accent)
                             .accessibilityLabel(result.failed ? "Tool did not complete" : "Tool response")
                         Text(result.message)
                             .lineLimit(2)
@@ -876,7 +876,7 @@ private struct NotchIndicatorView: View {
                         Image(nsImage: icon).resizable().scaledToFit().frame(width: 16, height: 16)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(title).font(MuesliTheme.fixed.font(size: 10, weight: .semibold))
-                                .foregroundStyle(cursorInsertionStopped ? Color.yellow : Color.primary)
+                                .foregroundStyle(cursorInsertionStopped ? MuesliTheme.warningText : Color.primary)
                             if cursorInsertionStopped {
                                 Text("Still recording").font(MuesliTheme.fixed.font(size: 9))
                             } else if let meetingStatus {

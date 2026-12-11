@@ -4,16 +4,10 @@
 import AppKit
 import SwiftUI
 
-/// The notch is always black (it surrounds camera hardware). The neutral theme
-/// uses the app's default dark accent so activity stays visible on that surface.
+/// The notch is always black (it surrounds camera hardware). Its live activity takes the one
+/// live color, coral, so recording and listening read the same on every indicator.
 enum RecordingIndicatorPalette {
-    static func accent(hex: String) -> NSColor {
-        let value = hex.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "#", with: "").lowercased()
-        let parsed = value.count == 6 && value != "1e1e2e" ? UInt64(value, radix: 16) : nil
-        let rgb = parsed ?? UInt64(MuesliTheme.defaultAccentHex)
-        return NSColor(srgbRed: CGFloat((rgb >> 16) & 255) / 255,
-                       green: CGFloat((rgb >> 8) & 255) / 255,
-                       blue: CGFloat(rgb & 255) / 255, alpha: 1)
-    }
+    static let accentHex = MuesliTheme.recordingHex
+
+    static var accent: NSColor { NSColor.muesliHex(accentHex) }
 }

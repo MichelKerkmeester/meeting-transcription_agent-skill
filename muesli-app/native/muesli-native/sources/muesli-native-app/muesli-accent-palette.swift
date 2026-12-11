@@ -40,13 +40,13 @@ enum MuesliContrast {
     }
 }
 
-/// Accent roles derived once from a saved accent. Each role is a fixed color holding a
+/// Accent roles derived once from the accent fill. Each role is a fixed color holding a
 /// precomputed value, so views do no parsing or contrast work while rendering.
 struct MuesliAccentPalette {
     struct Values: Equatable {
-        /// The raw saved accent (or the default), unchanged.
+        /// The accent fill, unchanged.
         let fill: Int
-        /// Black or white, whichever contrasts more with `fill`.
+        /// Iron or white, whichever contrasts more with `fill`.
         let onFill: Int
         /// Same-hue shade with at least 6:1 on neutral surfaces and accent tints.
         let text: Int
@@ -76,7 +76,7 @@ struct MuesliAccentPalette {
         badgeFill = Color(hex: Self.badgeFillHex(values.fill))
     }
 
-    /// Small white badge labels need a deeper fill for pale saved accents.
+    /// Small white badge labels need a deeper fill on a pale accent.
     static func badgeFillHex(_ fill: Int) -> Int {
         for step in 0...shadeSteps {
             let candidate = MuesliContrast.mix(fill, toward: 0x000000, amount: Double(step) / Double(shadeSteps))
@@ -85,32 +85,9 @@ struct MuesliAccentPalette {
         return 0x000000
     }
 
-    private static var cache: [String: MuesliAccentPalette] = [:]
-
-    /// Cached palette for a saved accent hex. Nil, empty, unparsable and the legacy `1e1e2e`
-    /// value mean the default accent.
-    static func palette(forHex hex: String?) -> MuesliAccentPalette {
-        let key = hex?.lowercased() ?? ""
-        if let cached = cache[key] { return cached }
-        let palette: MuesliAccentPalette
-        palette = MuesliAccentPalette(fill: parsedHex(hex) ?? MuesliTheme.defaultAccentHex)
-        cache[key] = palette
-        return palette
-    }
-
-    /// Parses saved accents the way they have always been read: any hex digits, low 24 bits.
-    static func parsedHex(_ hex: String?) -> Int? {
-        guard let hex else { return nil }
-        let digits = hex.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "#", with: "")
-            .lowercased()
-        guard !digits.isEmpty, digits != "1e1e2e", let value = UInt64(digits, radix: 16) else { return nil }
-        return Int(value & 0xFFFFFF)
-    }
-
     static func values(fill: Int) -> Values {
         let white = 0xFFFFFF
-        let ink = MuesliTheme.darkInkHex
+        let ink = MuesliTheme.onAccentHex
         let onFill = MuesliContrast.ratio(white, fill) >= MuesliContrast.ratio(ink, fill) ? white : ink
         // Darken under white labels; lighten under dark ones, except near-white fills.
         let stateShade = onFill == white || MuesliContrast.luminance(fill) > 0.6 ? ink : white

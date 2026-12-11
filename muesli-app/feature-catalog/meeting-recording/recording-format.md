@@ -53,10 +53,10 @@ An older one-channel recording still transcribes. `RecordingAudioWindowReader` w
 | `native/muesli-native/sources/muesli-native-app/meeting-recording-transcriber.swift` | Shared | line 15: RecordingAudioWindowReader writes mono chunks from a stereo or mono file |
 | `native/muesli-native/sources/muesli-native-app/meeting-recording-transcriber.swift` | Shared | line 151: DiarizationPCMWindowReader averages or picks a channel before resampling |
 | `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2338: meetingRecordingFileFormat stores the choice and defaults to wav |
-| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 3100: resolvedMeetingRecordingFileFormat resolves the stored value |
-| `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Handler | line 664: recording_format exposes the format menu |
-| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 3460: settingsRow renders the "Recording format" menu |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 10466: persistTemporaryRecordingAsync receives the resolved format on the stop path |
+| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 3096: resolvedMeetingRecordingFileFormat resolves the stored value |
+| `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Handler | line 663: recording_format exposes the format menu |
+| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 3421: settingsRow renders the "Recording format" menu |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 10462: persistTemporaryRecordingAsync receives the resolved format on the stop path |
 
 ### Validation And Tests
 

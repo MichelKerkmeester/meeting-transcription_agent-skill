@@ -28,7 +28,7 @@ struct MeetingScreenSourcePicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: rem(16)) {
-            Text("Choose what to record").font(MuesliTheme.font(.title2).bold())
+            Text("Choose what to record").font(MuesliTheme.font(.title2))
             Text("Screen and meeting audio are saved on this Mac.").foregroundStyle(MuesliTheme.textSecondary)
             // Tinted and compact: a list filter in a sheet whose Record Screen button is primary.
             HStack(spacing: MuesliTheme.spacing8) {

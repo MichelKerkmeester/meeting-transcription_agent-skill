@@ -222,7 +222,7 @@ private struct DictationFormattingTemplateSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: rem(16)) {
-            Text("Save a writing template").font(MuesliTheme.font(.title2).bold())
+            Text("Save a writing template").font(MuesliTheme.font(.title2))
             Text("Reuse this style in other apps. Each app keeps its own copy of the formatting.")
                 .font(MuesliTheme.font(.callout)).foregroundStyle(MuesliTheme.textSecondary)
             TextField("", text: $name)

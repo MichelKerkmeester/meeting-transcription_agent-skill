@@ -148,13 +148,14 @@ The established muesli visual language is the default for all new and revised UI
 Read [the design system](design-system/README.md) and keep its visual reference in
 sync with token or pattern changes.
 
-- Use bundled Nunito Sans through `MuesliTheme` for SwiftUI text and `AppFonts`
+- Use bundled Inter through `MuesliTheme` for SwiftUI text and `AppFonts`
   for AppKit, including onboarding, settings, chat and auxiliary windows. Keep
   SF Symbols in the system symbol font and code in a system monospaced font.
   Reuse font registration and caches; do not load/register fonts per view render.
-- Use the shared type hierarchy: page title 26 semibold; section titles 20/18
-  semibold; headline 15 semibold; reading 15; body/row labels 14; callout 13;
-  helper text 12; metadata 11. Settings group headings use 12 semibold.
+- Use the shared type hierarchy, on the Raycast scale: page title 24 medium;
+  section titles 20/18 medium; headline 14 semibold; reading 16; body/row labels
+  14; callout 13; helper text 12; metadata 11. Settings group headings use 11
+  semibold. Never set text heavier than semibold.
   Do not shrink instructions or warnings into metadata to make them fit.
 - Keep copy concise. Omit subtitles that repeat a label; keep necessary
   consequences, prerequisites and privacy disclosures. Put optional setup detail
@@ -167,16 +168,20 @@ sync with token or pattern changes.
 - muesli has one appearance, Dark. Never add a light, system or alternate
   theme branch, an appearance setting or a `colorScheme` check that picks
   colors; use the shared semantic colors of `MuesliTheme`, which are fixed.
-  Windows and panels take `MuesliTheme.appKitAppearanceName`. Switches use
-  `MuesliTheme.toggleAccent` and filled accent buttons use `onAccent`, so the
-  saved accent preset shows. Preserve meaningful recording/error colors.
+  Windows and panels take `MuesliTheme.appKitAppearanceName`. The accent is
+  Raycast's neutral Mist with Iron labels and there are no accent presets:
+  switches use `MuesliTheme.toggleAccent` (Ash) and filled buttons use
+  `onAccent`. Never give a plain control a hue; color marks meaning only
+  (recording, status, destructive, agent activity, a category tag), from the
+  color ledger in `design-system/styles/mapping.md`.
 - Dark takes its values from the Raycast Style Reference in
   `design-system/styles/raycast/`. Read `design-system/styles/mapping.md`
   before choosing a color, radius or depth: it holds the role map, the text
   hierarchy and a ledger of every Raycast rule as applied, adapted or not
   applied. A new role takes its value from Raycast, and a changed value changes
   the mapping in the same commit, because `MuesliModeStyleTests` fails when the
-  theme and the map differ. Coral `#FF6363` is never an action color.
+  theme and the map differ. Coral `#FF6363` marks live state and destructive
+  actions, never a plain action, link or selection.
 - Shapes follow Raycast: buttons and fields 8 (`cornerMedium`), badges 6
   (`cornerSmall`), cards 16 (`cornerLarge`). Edges are hairlines
   (`surfaceBorder`, `#363739`), not shadows.

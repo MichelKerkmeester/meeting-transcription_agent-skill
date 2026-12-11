@@ -75,15 +75,28 @@ final class DashboardSidebarPresentation {
 }
 
 // MARK: - 6. DASHBOARD CONTENT LAYOUT
+/// The sidebar column and the detail beside it. The sidebar has one width and no drag handle,
+/// so it is a plain stack rather than a split view: an AppKit split pane can end up narrower or
+/// wider than the column it holds, and a fixed-width column centered in a narrower pane loses
+/// the first letters of every row. Here the column is pinned to its leading edge and clipped,
+/// so anything too wide can only run off its trailing side, behind a Raycast hairline.
 struct DashboardContentLayout<SidebarContent: View, DetailContent: View>: View {
     let usesCompactQuickNotes: Bool
+    var sidebarWidth: CGFloat = 240
     @ViewBuilder let sidebar: () -> SidebarContent
     @ViewBuilder let detail: () -> DetailContent
 
     var body: some View {
-        HSplitView {
+        HStack(spacing: 0) {
             if !usesCompactQuickNotes {
                 sidebar()
+                    .frame(width: sidebarWidth, alignment: .leading)
+                    .frame(maxHeight: .infinity)
+                    .clipped()
+                Rectangle()
+                    .fill(MuesliTheme.surfaceBorder)
+                    .frame(width: 1)
+                    .accessibilityHidden(true)
             }
 
             detail()
@@ -132,9 +145,11 @@ struct DashboardRootView: View {
                 hasOpenMeeting: hasOpenMeeting
             )
 
-            DashboardContentLayout(usesCompactQuickNotes: usesCompactQuickNotes) {
+            DashboardContentLayout(
+                usesCompactQuickNotes: usesCompactQuickNotes,
+                sidebarWidth: sidebarPresentation.isCollapsed ? rem(68) : rem(240)
+            ) {
                 sidebarView
-                .frame(width: sidebarPresentation.isCollapsed ? rem(68) : rem(240))
             } detail: {
                 VStack(spacing: 0) {
                     detailContent.frame(maxWidth: .infinity, maxHeight: .infinity)

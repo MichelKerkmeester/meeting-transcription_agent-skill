@@ -86,9 +86,8 @@ struct MuesliButtonStyle: ButtonStyle {
     enum Kind {
         /// Accent fill with `onAccent` content.
         case primary
-        /// `success` fill with `onSuccess` content.
-        case success
-        /// `recordingFill` with white content, for labelled stop/record actions.
+        /// `recordingFill` with dark ink, for labelled stop/record actions: the one control that
+        /// carries a hue, because it is the live state. Success is a status, never a button fill.
         case recording
         /// Neutral `surfacePrimary` fill with a border.
         case secondary
@@ -283,7 +282,7 @@ private struct MuesliButtonChrome: View {
     private var depth: MuesliControlDepth {
         guard compresses else { return .none }
         switch kind {
-        case .primary, .success, .recording: return .lifted
+        case .primary, .recording: return .lifted
         case .secondary, .raised: return .edge
         case .tinted: return .rim
         case .destructive, .destructiveTinted, .quiet: return .none
@@ -357,7 +356,6 @@ private struct MuesliButtonChrome: View {
         guard isEnabled else { return MuesliTheme.textTertiary }
         switch kind {
         case .primary: return MuesliTheme.onAccent
-        case .success: return MuesliTheme.onSuccess
         case .recording: return MuesliTheme.onRecordingFill
         case .secondary, .raised, .quiet: return MuesliTheme.textPrimary
         case .tinted: return MuesliTheme.accentText
@@ -391,7 +389,6 @@ private struct MuesliButtonChrome: View {
         let opacity = isRaised ? MuesliControlDepth.rimOpacity(depth, increasedContrast: colorSchemeContrast == .increased) : 0
         switch kind {
         case .primary: return MuesliTheme.accentStateShade.opacity(opacity)
-        case .success: return Color.white.opacity(opacity)
         case .recording: return Color.black.opacity(opacity)
         default: return MuesliTheme.accent.opacity(opacity)
         }
@@ -399,12 +396,10 @@ private struct MuesliButtonChrome: View {
 
     private var baseFill: Color {
         switch (kind, state) {
-        case (.primary, .disabled), (.success, .disabled), (.recording, .disabled), (.tinted, .disabled):
+        case (.primary, .disabled), (.recording, .disabled), (.tinted, .disabled):
             return MuesliTheme.surfacePrimary
         case (.primary, _):
             return MuesliTheme.accent
-        case (.success, _):
-            return MuesliTheme.success
         case (.recording, _):
             return MuesliTheme.recordingFill
         case (.secondary, _):
@@ -435,11 +430,7 @@ private struct MuesliButtonChrome: View {
             return MuesliTheme.accentStateShade.opacity(MuesliTheme.accentShadePressed)
         case (.primary, .highlighted):
             return MuesliTheme.accentStateShade.opacity(MuesliTheme.accentShadeHover)
-        // Lighten under dark ink, darken under white text, so contrast only rises.
-        case (.success, .pressed):
-            return Color.white.opacity(MuesliTheme.accentShadePressed)
-        case (.success, .highlighted):
-            return Color.white.opacity(MuesliTheme.accentShadeHover)
+        // The recording fill darkens when pressed; its dark label still reads 5.2:1 there.
         case (.recording, .pressed):
             return Color.black.opacity(MuesliTheme.accentShadePressed)
         case (.recording, .highlighted):

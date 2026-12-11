@@ -792,7 +792,7 @@ enum ComponentCatalog {
     static func shots() -> [ScreenshotReferenceRenderTests.Shot] {
         let kinds: [(MuesliButtonStyle.Kind, String)] = [
             (.primary, "primary"), (.secondary, "secondary"), (.raised, "raised"), (.tinted, "tinted"),
-            (.success, "success"), (.recording, "recording"), (.destructive, "destructive"),
+            (.recording, "recording"), (.destructive, "destructive"),
             (.destructiveTinted, "destructiveTinted"), (.quiet, "quiet"),
         ]
         return [

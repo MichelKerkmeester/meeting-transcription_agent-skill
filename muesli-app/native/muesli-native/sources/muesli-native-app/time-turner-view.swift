@@ -178,7 +178,7 @@ struct TimeTurnerControls: View {
         .sheet(isPresented: $showsSettings) {
             VStack(spacing: 0) {
                 HStack {
-                    Text("Time Turner").font(MuesliTheme.font(.title2).bold())
+                    Text("Time Turner").font(MuesliTheme.font(.title2))
                     Spacer()
                     Button("Open in Settings") {
                         showsSettings = false
@@ -346,7 +346,7 @@ struct MemoryExplorerView: View {
                             .offset(x: marker.x - rem(14), y: CGFloat(marker.lane) * rem(30))
                             .allowsHitTesting(false)
                     }
-                    RoundedRectangle(cornerRadius: rem(2)).fill(Color.accentColor).frame(width: rem(3), height: trackHeight)
+                    RoundedRectangle(cornerRadius: rem(2)).fill(MuesliTheme.accentText).frame(width: rem(3), height: trackHeight)
                         .offset(x: max(0, min(geometry.size.width - rem(3), scale.fraction(for: playhead) * geometry.size.width)))
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -386,7 +386,7 @@ struct MemoryExplorerView: View {
         VStack(spacing: 0) {
             HStack(spacing: rem(12)) {
                 if !inline {
-                    Image(systemName: "clock.arrow.circlepath").foregroundStyle(Color.accentColor)
+                    Image(systemName: "clock.arrow.circlepath").foregroundStyle(MuesliTheme.accentText)
                     Text("Time Turner").font(MuesliTheme.font(size: 16, weight: .semibold))
                 } else if let selected {
                     appIcon(selected, size: rem(20))

@@ -89,7 +89,6 @@ The code subfolders hold inputs that scripts in this folder compile or compare. 
 | `monitor-memory.sh` | Samples footprint, float array totals, AttributeGraph nodes and tracking dictionaries. Writes a TSV log. |
 | `test-meeting-hook.sh` | Reads a meeting hook payload on standard input and fetches the meeting with `muesli-cli meetings get`. |
 | `generate_dmg_background.py` | Renders the DMG background images. Requires Pillow. |
-| `generate_nunito_fonts.py` | Instantiates the Nunito Sans variable fonts into static faces. Requires fontTools. |
 | `generate_gemma_audio_references.py` | Builds offline Gemma audio reference tensors for parity checks. |
 | `medasr_frontend_reference.py` | Generates float64 MedASR mel references from a PCM fixture. |
 | `install_blacksmith_cli.sh` | Installs a pinned Blacksmith CLI on Linux x86_64 CI runners. |

@@ -81,36 +81,26 @@ struct WindowAppearanceTests {
                 #expect(resolved == MuesliTheme.backgroundDeepHex,
                         "backgroundDeep resolved \(String(format: "%06X", resolved)) in \(name.rawValue)")
 
+                // The accent is Raycast's neutral Mist, so it carries no hue in either appearance.
                 let accent = NSColor(MuesliTheme.defaultAccent).usingColorSpace(.sRGB)!
-                #expect(accent.blueComponent > accent.redComponent)
+                #expect(abs(accent.blueComponent - accent.redComponent) < 0.01)
+                #expect(abs(accent.greenComponent - accent.redComponent) < 0.01)
             }
         }
         #expect(MuesliTheme.appKitAppearanceName == .darkAqua)
     }
 
-    @Test("switches and primary actions show the saved accent")
-    func savedAccentDrivesActions() throws {
-        let originalAccent = MuesliTheme.accentOverrideHex
-        defer { MuesliTheme.accentOverrideHex = originalAccent }
+    @Test("switches show Ash and primary actions show Mist")
+    func neutralAccentDrivesActions() throws {
         let appearance = try #require(NSAppearance(named: .darkAqua))
         appearance.performAsCurrentDrawingAppearance {
-            MuesliTheme.accentOverrideHex = "FF0000"
-            let savedToggle = NSColor(MuesliTheme.toggleAccent).usingColorSpace(.sRGB)!
-            let savedAction = NSColor(MuesliTheme.accent).usingColorSpace(.sRGB)!
-            #expect(savedToggle.redComponent == 1 && savedToggle.greenComponent == 0)
-            #expect(savedAction.redComponent == 1 && savedAction.greenComponent == 0)
-
-            MuesliTheme.accentOverrideHex = nil
-            let defaultToggle = NSColor(MuesliTheme.toggleAccent).usingColorSpace(.sRGB)!
-            let defaultAction = NSColor(MuesliTheme.accent).usingColorSpace(.sRGB)!
-            func channel(_ value: CGFloat) -> Int { Int((min(max(value, 0), 1) * 255).rounded()) }
-            for color in [defaultToggle, defaultAction] {
-                let resolved = (channel(color.redComponent) << 16)
-                    | (channel(color.greenComponent) << 8)
-                    | channel(color.blueComponent)
-                #expect(resolved == MuesliTheme.defaultAccentHex,
-                        "the accent resolved \(String(format: "%06X", resolved)) with no saved accent")
+            func resolved(_ color: Color) -> Int {
+                let c = NSColor(color).usingColorSpace(.sRGB)!
+                func channel(_ value: CGFloat) -> Int { Int((min(max(value, 0), 1) * 255).rounded()) }
+                return (channel(c.redComponent) << 16) | (channel(c.greenComponent) << 8) | channel(c.blueComponent)
             }
+            #expect(resolved(MuesliTheme.toggleAccent) == MuesliTheme.toggleAccentHex)
+            #expect(resolved(MuesliTheme.accent) == MuesliTheme.defaultAccentHex)
         }
     }
 
@@ -418,6 +408,40 @@ struct WindowAppearanceTests {
         return lifecycle.appearanceCount > 0
     }
 
+    @Test("the sidebar keeps its leading edge in the window as the window, the zoom and its content change")
+    func sidebarLeadingEdgeStaysInWindow() async {
+        let presentation = SidebarWidthPresentation()
+        let recorder = SidebarEdgeRecorder()
+        let hostingView = NSHostingView(rootView: SidebarWidthHarness(presentation: presentation, recorder: recorder))
+        hostingView.frame = NSRect(origin: .zero, size: NSSize(width: 1516, height: 800))
+        let window = NSWindow(contentRect: hostingView.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = hostingView
+        defer { window.contentView = nil }
+
+        // Window widths a person moves through, the column at actual size, a zoom step up and
+        // down, collapsed and expanded again, and content wider than the column: a row that
+        // will not shrink once pushed a centered column 72 points off the window's left edge.
+        let steps: [(window: CGFloat, sidebar: CGFloat, content: CGFloat)] = [
+            (1516, 240, 240), (1516, 240, 384), (1225, 240, 240), (1516, 300, 300), (1100, 300, 444),
+            (1516, 216, 216), (1516, 68, 68), (1516, 68, 120), (1516, 240, 240), (2200, 240, 384),
+        ]
+        for step in steps {
+            presentation.width = step.sidebar
+            presentation.contentWidth = step.content
+            hostingView.setFrameSize(NSSize(width: step.window, height: 800))
+            window.setContentSize(NSSize(width: step.window, height: 800))
+            for _ in 0..<10 {
+                hostingView.layoutSubtreeIfNeeded()
+                await Task.yield()
+                try? await Task.sleep(for: .milliseconds(10))
+            }
+            let label = "window \(step.window), column \(step.sidebar), content \(step.content)"
+            #expect(abs(recorder.frame.minX) < 0.5, "\(label): content starts at \(recorder.frame.minX)")
+            // The detail starts after the column and its one point hairline, whatever the content asked for.
+            #expect(abs(recorder.detailMinX - (step.sidebar + 1)) < 0.5, "\(label): the detail starts at \(recorder.detailMinX)")
+        }
+    }
+
     @Test("expanded sidebar fits the window when the folder tree is taller than it")
     func expandedSidebarScrollsLongFolderTree() {
         let supportDirectory = FileManager.default.temporaryDirectory
@@ -596,6 +620,37 @@ private struct DashboardLayoutIdentityHarness: View {
                 .frame(minWidth: 240, idealWidth: 260, maxWidth: 300)
         } detail: {
             DashboardDetailIdentityProbe(lifecycle: lifecycle)
+        }
+    }
+}
+
+@MainActor
+@Observable
+private final class SidebarWidthPresentation {
+    var width: CGFloat = 240
+    var contentWidth: CGFloat = 240
+}
+
+@MainActor
+private final class SidebarEdgeRecorder {
+    var frame: CGRect = .zero
+    var detailMinX: CGFloat = 0
+}
+
+/// The production layout with a sidebar column of one width, reporting where its content lands
+/// in the window and where the detail begins.
+private struct SidebarWidthHarness: View {
+    let presentation: SidebarWidthPresentation
+    let recorder: SidebarEdgeRecorder
+
+    var body: some View {
+        DashboardContentLayout(usesCompactQuickNotes: false, sidebarWidth: presentation.width) {
+            Color.clear
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { recorder.frame = $0 }
+                .frame(width: presentation.contentWidth)
+        } detail: {
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { recorder.detailMinX = $0 }
         }
     }
 }

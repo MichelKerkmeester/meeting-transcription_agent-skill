@@ -5,13 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>muesli design language system</title>
 <style>
-@font-face { font-family:'Nunito Sans'; src:url('../native/muesli-native/sources/muesli-native-app/resources/fonts/NunitoSans-Regular.ttf') format('truetype'); font-weight:400; font-style:normal; font-display:swap; }
-@font-face { font-family:'Nunito Sans'; src:url('../native/muesli-native/sources/muesli-native-app/resources/fonts/NunitoSans-Medium.ttf') format('truetype'); font-weight:500; font-style:normal; font-display:swap; }
-@font-face { font-family:'Nunito Sans'; src:url('../native/muesli-native/sources/muesli-native-app/resources/fonts/NunitoSans-SemiBold.ttf') format('truetype'); font-weight:600; font-style:normal; font-display:swap; }
-@font-face { font-family:'Nunito Sans'; src:url('../native/muesli-native/sources/muesli-native-app/resources/fonts/NunitoSans-Bold.ttf') format('truetype'); font-weight:700; font-style:normal; font-display:swap; }
-@font-face { font-family:'Nunito Sans'; src:url('../native/muesli-native/sources/muesli-native-app/resources/fonts/NunitoSans-ExtraBold.ttf') format('truetype'); font-weight:800; font-style:normal; font-display:swap; }
-@font-face { font-family:'Nunito Sans'; src:url('../native/muesli-native/sources/muesli-native-app/resources/fonts/NunitoSans-Italic.ttf') format('truetype'); font-weight:400; font-style:italic; font-display:swap; }
-@font-face { font-family:'Nunito Sans'; src:url('../native/muesli-native/sources/muesli-native-app/resources/fonts/NunitoSans-BoldItalic.ttf') format('truetype'); font-weight:700; font-style:italic; font-display:swap; }
+@font-face { font-family:'Inter'; src:url('../native/muesli-native/sources/muesli-native-app/resources/fonts/Inter-Regular.ttf') format('truetype'); font-weight:400; font-style:normal; font-display:swap; }
+@font-face { font-family:'Inter'; src:url('../native/muesli-native/sources/muesli-native-app/resources/fonts/Inter-Medium.ttf') format('truetype'); font-weight:500; font-style:normal; font-display:swap; }
+@font-face { font-family:'Inter'; src:url('../native/muesli-native/sources/muesli-native-app/resources/fonts/Inter-SemiBold.ttf') format('truetype'); font-weight:600; font-style:normal; font-display:swap; }
+@font-face { font-family:'Inter'; src:url('../native/muesli-native/sources/muesli-native-app/resources/fonts/Inter-Bold.ttf') format('truetype'); font-weight:700; font-style:normal; font-display:swap; }
+@font-face { font-family:'Inter'; src:url('../native/muesli-native/sources/muesli-native-app/resources/fonts/Inter-Italic.ttf') format('truetype'); font-weight:400; font-style:italic; font-display:swap; }
+@font-face { font-family:'Inter'; src:url('../native/muesli-native/sources/muesli-native-app/resources/fonts/Inter-BoldItalic.ttf') format('truetype'); font-weight:700; font-style:italic; font-display:swap; }
   :root {
     --bg-deep: #040506;
     --bg-base: #07080A;
@@ -22,10 +21,10 @@
     --text-primary: #FFFFFF;
     --text-secondary: #B4B4B5;
     --text-tertiary: #8C8D8D;
-    --accent: #63A1FF;
-    --recording: #EF4444;
-    --transcribing: #F59E0B;
-    --success: #34D399;
+    --accent: #E6E6E6;
+    --recording: #FF6363;
+    --transcribing: #FFC531;
+    --success: #59D499;
     --border: rgba(255,255,255,0.19);
     --border-strong: rgba(255,255,255,0.36);
     --top-highlight: rgba(255,255,255,0.10);
@@ -34,7 +33,7 @@
   * { margin: 0; padding: 0; box-sizing: border-box; }
 
   body {
-    font-family: 'Nunito Sans', -apple-system, sans-serif;
+    font-family: 'Inter', -apple-system, sans-serif;
     background: var(--bg-deep);
     color: var(--text-primary);
     line-height: 1.6;
@@ -364,7 +363,7 @@
   }
   .card-selected {
     background: var(--surface-selected);
-    border-color: rgba(99,161,255,0.35);
+    border-color: rgba(230,230,230,0.35);
   }
 
   .divider {
@@ -373,13 +372,13 @@
     margin: 40px 0;
   }
 
-  :root { --accent-subtle: rgba(99,161,255,0.15); --reading-size: 15px; --reading-width: 720px; --page-inset: 32px; }
-  /* Accessible roles for the Default accent. Native values are derived per saved accent by
-     MuesliAccentPalette; these specimens approximate the Default result. */
+  :root { --accent-subtle: rgba(230,230,230,0.15); --reading-size: 16px; --reading-width: 720px; --page-inset: 32px; }
+  /* Accessible roles for the neutral accent. Native values are derived by
+     MuesliAccentPalette; these specimens approximate the result. */
   :root {
-    --toggle-accent:#63A1FF; --on-toggle-accent:#000; --on-accent:#000; --accent-shade:#FFF; --accent-text:#95BFFF;
-    --recording-fill:#DC2626; --on-success:#000; --join-action:#33B887; --join-action-secondary:#26946B;
-    --destructive-text:#F87171; --success-text:#34D399; --warning-text:#F59E0B;
+    --toggle-accent:#9C9C9D; --on-toggle-accent:#454647; --on-accent:#454647; --accent-shade:#FFF; --accent-text:#E6E6E6;
+    --recording-fill:#FF6363; --on-success:#000; --join-action:#E6E6E6; --join-action-secondary:#CDCDCE;
+    --destructive-text:#FF6363; --success-text:#59D499; --warning-text:#FFC531;
   }
   /* Resting depth (MuesliControlDepth): solid 1px edges only, approximated with unblurred inset
      box-shadows. Lip = darker lower edge; rim = inset edge in the hover shade. */
@@ -396,7 +395,7 @@
   .mb-primary, .mb-success, .mb-recording { box-shadow:inset 0 -1px 0 var(--lip-lifted), inset 0 0 0 1px var(--rim); }
   .mb-primary { --rim:color-mix(in srgb, var(--accent-shade) var(--rim-lifted), transparent); }
   .mb-success { --rim:color-mix(in srgb, #FFF var(--rim-lifted), transparent); }
-  .mb-recording { --rim:color-mix(in srgb, #000 var(--rim-lifted), transparent); }
+  .mb-recording { --rim:color-mix(in srgb, #FFF var(--rim-lifted), transparent); }
   /* A 1pt white highlight along the top edge, as Raycast draws it, instead of a dark lip. */
   .mb-secondary, .mb-raised { box-shadow:inset 0 1px 0 var(--top-highlight); }
   .mb-tinted { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) var(--rim-tinted), transparent); }
@@ -419,8 +418,8 @@
   .mb-destructive:active { background:color-mix(in srgb, var(--recording) 16%, transparent); }
   .mb-success { background:var(--success); color:var(--on-success); }
   .mb-success:hover, .mb-success:focus-visible { background:color-mix(in srgb, var(--success) 92%, white); }
-  .mb-recording { background:var(--recording-fill); color:#FFF; }
-  .mb-recording:hover, .mb-recording:focus-visible { background:color-mix(in srgb, var(--recording-fill) 92%, black); }
+  .mb-recording { background:var(--recording-fill); color:#000; }
+  .mb-recording:hover, .mb-recording:focus-visible { background:color-mix(in srgb, var(--recording-fill) 92%, white); }
   .mb:disabled { background:var(--surface-primary); color:var(--text-tertiary); border-color:transparent; cursor:not-allowed; }
   .settings-specimen { background:var(--bg-raised); border:1px solid var(--border); border-radius:16px; padding:16px; }
   .settings-specimen-row { display:flex; align-items:center; gap:20px; justify-content:space-between; padding:12px 0; }
@@ -525,60 +524,61 @@
 
   <h3>Accent & Semantic</h3>
   <div class="swatches">
-    <div class="swatch"><div class="color-block" style="background:#63A1FF"></div><div class="info"><div class="name">accent</div><div class="hex">#63A1FF</div></div></div>
-    <div class="swatch"><div class="color-block" style="background:#EF4444"></div><div class="info"><div class="name">recording</div><div class="hex">#EF4444</div></div></div>
-    <div class="swatch"><div class="color-block" style="background:#F59E0B"></div><div class="info"><div class="name">transcribing</div><div class="hex">#F59E0B</div></div></div>
-    <div class="swatch"><div class="color-block" style="background:#34D399"></div><div class="info"><div class="name">success</div><div class="hex">#34D399</div></div></div>
-    <div class="swatch"><div class="color-block" style="background:#33B887"></div><div class="info"><div class="name">joinAction</div><div class="hex">#33B887 / #26946B chevron</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#E6E6E6"></div><div class="info"><div class="name">accent</div><div class="hex">#E6E6E6</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#FF6363"></div><div class="info"><div class="name">recording</div><div class="hex">#FF6363</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#FFC531"></div><div class="info"><div class="name">transcribing</div><div class="hex">#FFC531</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#59D499"></div><div class="info"><div class="name">success</div><div class="hex">#59D499</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#E6E6E6"></div><div class="info"><div class="name">joinAction</div><div class="hex">#E6E6E6 / #CDCDCE chevron</div></div></div>
   </div>
 
   <h3 id="color-roles">Accessible foreground roles</h3>
-  <p class="section-desc">Fills keep the raw saved accent and semantic hues. Text and glyphs use a role chosen for the surface they sit on, so accent labels reach 6:1 on neutral and tinted surfaces, filled-button labels at least 4.5:1, and state glyphs 3:1.</p>
+  <p class="section-desc">Fills keep the accent and semantic hues. Text and glyphs use a role chosen for the surface they sit on, so accent labels reach 6:1 on neutral surfaces, filled-button labels at least 4.5:1, and state glyphs 3:1.</p>
   <table>
     <tr><th>Role</th><th>Rule</th></tr>
-    <tr><td><code>accent</code> / <code>toggleAccent</code></td><td>Raw saved accent (by default Raycast Electric Sky) for fills, selection and switches</td></tr>
-    <tr><td><code>onAccent</code></td><td>Black or white, whichever contrasts more with the resolved fill (Default: black on Electric Sky)</td></tr>
-    <tr><td><code>accentText</code></td><td>Same-hue shade of the saved accent, lightened only until it reaches 6:1 on every neutral surface and on accent tints up to the pressed state. Never a fill.</td></tr>
-    <tr><td><code>accentStateShade</code></td><td>Hover/pressed overlay on accent fills (8% / 16%), moving the fill away from its label</td></tr>
-    <tr><td><code>onSuccess</code></td><td>Dark ink on <code>success</code> fills; never <code>onAccent</code></td></tr>
-    <tr><td><code>recordingFill</code></td><td>#DC2626 with white labels for labelled Stop/Record; <code>recording</code> stays for dots, waveforms and badges</td></tr>
-    <tr><td><code>destructiveText</code></td><td>#F87171 for destructive labels, trash glyphs and errors, including red tints up to 16%</td></tr>
-    <tr><td><code>successText</code> / <code>warningText</code></td><td>#34D399 / #F59E0B</td></tr>
-    <tr><td><code>joinAction</code></td><td>Join split buttons in the dashboard and notification, with dark ink</td></tr>
+    <tr><td><code>accent</code></td><td>Mist <code>#E6E6E6</code> for fills and selection tints</td></tr>
+    <tr><td><code>toggleAccent</code></td><td>Ash <code>#9C9C9D</code> for switches that are on, with a white knob</td></tr>
+    <tr><td><code>onAccent</code></td><td>Iron <code>#454647</code>, the label on every accent fill</td></tr>
+    <tr><td><code>accentText</code></td><td>Mist, the same value as the accent, for accent text, links, the focus ring and selection tints</td></tr>
+    <tr><td><code>accentStateShade</code></td><td>Hover and pressed overlays on accent fills (8% / 16%) that move each fill away from its label</td></tr>
+    <tr><td><code>onSuccess</code></td><td>Black ink on <code>success</code> fills; never <code>onAccent</code></td></tr>
+    <tr><td><code>recordingFill</code></td><td>Coral <code>#FF6363</code> fill with a black label for record and stop buttons; <code>recording</code> stays for dots, waveforms and badges</td></tr>
+    <tr><td><code>destructiveText</code></td><td>Coral <code>#FF6363</code> for destructive labels, trash glyphs and errors, including red tints up to 16%</td></tr>
+    <tr><td><code>successText</code> / <code>warningText</code></td><td><code>#59D499</code> / <code>#FFC531</code></td></tr>
+    <tr><td><code>joinAction</code> / <code>joinActionSecondary</code></td><td>Mist <code>#E6E6E6</code> fill with a <code>#CDCDCE</code> menu segment, both labelled in Iron</td></tr>
   </table>
-  <p class="pattern-note">Roles are derived once when the accent changes and cached per swatch; rendering does no contrast math. Native controls (switches, popups, alerts, bordered-prominent buttons) keep their system rendering and are verified on screen.</p>
+  <p class="pattern-note">The roles are fixed, so rendering does no contrast math. Native controls (switches, popups, alerts, bordered-prominent buttons) keep their system rendering and are verified on screen.</p>
 </section>
 
 <!-- 2. TYPOGRAPHY -->
 <section class="page-break">
   <h2 id="typography"><span class="num">02</span> Typography</h2>
-  <p class="section-desc">Nunito Sans is the standard across onboarding, chat, settings and auxiliary windows. Use MuesliTheme for SwiftUI and AppFonts for AppKit. The seven bundled faces are loaded locally in this reference. SF Symbols retain system fonts; code retains a system monospaced face.</p>
+  <p class="section-desc">Inter is the standard across onboarding, chat, settings and auxiliary windows. Use MuesliTheme for SwiftUI and AppFonts for AppKit. The six bundled faces are loaded locally in this reference. SF Symbols retain system fonts; code retains a system monospaced face.</p>
 
   <h3>Type Scale</h3>
-  <div class="type-sample"><div class="meta-row"><span class="size-label">title1 &middot; 26pt Semibold</span></div><div style="font-size:26px;font-weight:600">Meeting Summary</div></div>
-  <div class="type-sample"><div class="meta-row"><span class="size-label">title2 &middot; 20pt Semi</span></div><div style="font-size:20px;font-weight:600">Dictations</div></div>
-  <div class="type-sample"><div class="meta-row"><span class="size-label">title3 &middot; 18pt Semi</span></div><div style="font-size:18px;font-weight:600">No meetings yet</div></div>
-  <div class="type-sample"><div class="meta-row"><span class="size-label">headline &middot; 15pt Semi</span></div><div style="font-size:15px;font-weight:600">Sprint Planning Call</div></div>
+  <div class="type-sample"><div class="meta-row"><span class="size-label">title1 &middot; 24pt Medium</span></div><div style="font-size:24px;font-weight:500">Meeting Summary</div></div>
+  <div class="type-sample"><div class="meta-row"><span class="size-label">title2 &middot; 20pt Medium</span></div><div style="font-size:20px;font-weight:500">Dictations</div></div>
+  <div class="type-sample"><div class="meta-row"><span class="size-label">title3 &middot; 18pt Medium</span></div><div style="font-size:18px;font-weight:500">No meetings yet</div></div>
+  <div class="type-sample"><div class="meta-row"><span class="size-label">headline &middot; 14pt Semi</span></div><div style="font-size:14px;font-weight:600">Sprint Planning Call</div></div>
   <div class="type-sample"><div class="meta-row"><span class="size-label">body &middot; 14pt Regular</span></div><div style="font-size:14px;font-weight:400">The team discussed deployment timelines and reviewed outstanding bugs.</div></div>
   <div class="type-sample"><div class="meta-row"><span class="size-label">callout &middot; 13pt Regular</span></div><div style="font-size:13px;font-weight:400;color:var(--text-secondary)">Hold Left Cmd to dictate</div></div>
   <div class="type-sample"><div class="meta-row"><span class="size-label">caption &middot; 12pt Regular</span></div><div style="font-size:12px;font-weight:400;color:var(--text-tertiary)">2026-03-16 09:41 &bull; 1m 14s</div></div>
 
-  <div class="type-sample"><div class="meta-row"><span class="size-label">reading &middot; 15pt Regular</span></div><div class="reading-sample">Clear notes should be comfortable to read. Use a 720pt maximum reading column and 5pt additional line spacing for meeting content; dictation previews use 3pt.</div></div>
+  <div class="type-sample"><div class="meta-row"><span class="size-label">reading &middot; 16pt Regular</span></div><div class="reading-sample">Clear notes should be comfortable to read. Use a 720pt maximum reading column and 5pt additional line spacing for meeting content; dictation previews use 3pt.</div></div>
 
-  <div class="type-sample"><div class="meta-row"><span class="size-label">sectionHeading · 12pt Semibold</span></div><div style="font-size:12px;font-weight:600;color:var(--text-secondary)">GENERAL</div></div>
+  <div class="type-sample"><div class="meta-row"><span class="size-label">sectionHeading · 11pt Semibold</span></div><div style="font-size:11px;font-weight:600;color:var(--text-secondary)">GENERAL</div></div>
   <div class="type-sample"><div class="meta-row"><span class="size-label">metadata · 11pt Medium</span></div><div style="font-size:11px;font-weight:500;color:var(--text-tertiary)">Keyboard hint · secondary metadata</div></div>
   <h3>Quiet, tactile settings</h3>
   <p class="pattern-note">Use layered surfaces, restrained borders and rounded controls. Keep labels at 14pt and necessary helper copy at 12pt; omit repeated subtitles. Use 275pt control columns and stack below labels when content is narrower than 540pt. Avoid decorative rendering cost and preserve focus, IME and undo.</p>
   <div class="settings-specimen">
     <div style="font-size:12px;font-weight:600;color:var(--text-secondary)">GENERAL</div>
-    <div class="settings-specimen-row"><span style="font-size:14px">Open dashboard on launch</span><span class="switch-demo" role="img" aria-label="Enabled toggle with saved accent color"></span></div>
+    <div class="settings-specimen-row"><span style="font-size:14px">Open dashboard on launch</span><span class="switch-demo" role="img" aria-label="Enabled toggle with the accent color"></span></div>
   </div>
-  <p class="pattern-note">Dark is the only theme: near-black backgrounds, white primary text, stronger borders and the saved accent on switches and primary buttons. Status colors keep their meaning. Settings order: General, Dictations, Meetings, Appearance, Experimental. Computer Use, Quill and Cotypist belong in Experimental.</p>
+  <p class="pattern-note">Dark is the only theme: near-black backgrounds, white primary text, stronger borders and the accent on switches and primary buttons. Status colors keep their meaning. Settings order: General, Dictations, Meetings, Appearance, Experimental. Computer Use, Quill and Cotypist belong in Experimental.</p>
   <h3>Special Variants</h3>
   <table>
     <tr><th>Variant</th><th>Usage</th><th>Example</th></tr>
     <tr><td>Monospaced 13pt</td><td>Timestamps; transcript editing uses the reading style</td><td><code style="font-family:monospace">2026-03-16 09:41</code></td></tr>
-    <tr><td>Nunito Sans 24pt Semibold</td><td>Hotkey display in onboarding</td><td>Left Cmd</td></tr>
+    <tr><td>Inter 24pt Medium</td><td>Hotkey display in onboarding</td><td>Left Cmd</td></tr>
     <tr><td>Monospaced 12pt Semibold</td><td>Version display</td><td><code style="font-family:monospace">v0.4.0</code></td></tr>
   </table>
 </section>
@@ -723,8 +723,8 @@
     <tr><td>Navy</td><td><code>#12365B</code></td><td>Primary transparent waveform lockup and wordmark</td></tr>
     <tr><td>Monochrome</td><td><code>#000000</code> / <code>#FFFFFF</code></td><td>Black and white logo variants</td></tr>
   </table>
-  <p class="pattern-note">Brand colors belong to these assets. Native UI controls continue to use the saved accent documented in the color section. Use the original app icon for app identity; use the transparent waveform lockup for brand layouts. Wordmarks contain outlined Nunito Sans lettering and require no installed font. Preserve the supplied spacing and aspect ratio.</p>
-  <p class="pattern-note">The live recording indicator uses amplitude-driven animation. Its illustrative bars elsewhere in this guide describe runtime behavior and are not replacement brand artwork. Do not reconstruct the logo with CSS bars or simplified bar-count presets.</p>
+  <p class="pattern-note">Brand colors belong to these assets. Native UI controls continue to use the accent documented in the color section. Use the original app icon for app identity; use the transparent waveform lockup for brand layouts. Wordmarks are outlined paths and require no installed font. Preserve the supplied spacing and aspect ratio.</p>
+  <p class="pattern-note">The live recording indicator uses amplitude-driven animation. Its illustrative bars elsewhere in this guide describe runtime behavior and are not replacement brand artwork. Do not reconstruct the logo with CSS bars or simplified bar counts.</p>
   <p><a href="assets/brand/assets.json">Local asset index</a> &middot; <a href="https://muesli.works/brand/assets.json">Published asset index</a></p>
 </section>
 
@@ -749,7 +749,7 @@
   </table>
   <div class="component-preview" style="display:flex;align-items:center;min-height:60px">
     <div role="img" aria-label="Dictating while meeting recording, with waveform, finish and cancel controls" style="box-sizing:border-box;height:28px;border:1px solid rgba(255,255,255,.16);border-radius:14px;background:#252532;color:#fff;display:inline-flex;align-items:center;padding-left:8px">
-      <div style="font-size:10px;font-weight:600;white-space:nowrap">Dictating</div><div aria-hidden="true" style="width:20px;text-align:center;color:#ef4444;font-size:10px">●</div>
+      <div style="font-size:10px;font-weight:600;white-space:nowrap">Dictating</div><div aria-hidden="true" style="width:20px;text-align:center;color:#FF6363;font-size:10px">●</div>
       <div aria-hidden="true" style="width:27px;display:flex;align-items:center;justify-content:center;gap:3px;height:16px"><i style="width:3px;height:7px;background:#ddd;border-radius:2px"></i><i style="width:3px;height:12px;background:#ddd;border-radius:2px"></i><i style="width:3px;height:14px;background:#ddd;border-radius:2px"></i><i style="width:3px;height:12px;background:#ddd;border-radius:2px"></i><i style="width:3px;height:7px;background:#ddd;border-radius:2px"></i></div>
       <div aria-hidden="true" style="width:28px;text-align:center;font-size:9px">■</div><div aria-hidden="true" style="width:28px;text-align:center;font-size:12px">×</div>
     </div>
@@ -770,7 +770,7 @@
   </table>
   <h3>Transitions and controls</h3>
   <p class="pattern-note">Preparing and preparing-to-recording transitions are immediate. Idle hover uses 0.24s in / 0.20s out. Other idle transitions use 0.18s; other active transitions use 0.16s. Meeting actions use explicit buttons: discard and stop in the floating capsule; discard, pause/resume, and stop in the notch.</p>
-  <p class="pattern-note">Sources: <code>floating-indicator-controller.swift</code>, <code>indicator-waveform-dynamics.swift</code>, <code>notch-indicator-controller.swift</code>, <code>recording-indicator-style-picker.swift</code>. The separate <code>m-waveform-icon.swift</code> retains 5/7/9/11/13-bar static presets for native UI contexts; these are not the approved logo files.</p>
+  <p class="pattern-note">Sources: <code>floating-indicator-controller.swift</code>, <code>indicator-waveform-dynamics.swift</code>, <code>notch-indicator-controller.swift</code>, <code>recording-indicator-style-picker.swift</code>. The separate <code>m-waveform-icon.swift</code> retains 5/7/9/11/13-bar static shapes for native UI contexts; these are not the approved logo files.</p>
 </section>
 
 <!-- 6. COMPONENTS -->
@@ -790,18 +790,18 @@
   </div>
   <div class="component-preview" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px">
     <div style="display:inline-flex;align-items:center;gap:0">
-      <div style="background:var(--join-action);color:#000;font-size:11px;font-weight:600;padding:5px 10px;border-radius:5px 0 0 5px">Join &amp; Transcribe</div>
-      <div style="background:var(--join-action-secondary);color:#000;font-size:11px;padding:5px 6px;border-radius:0 5px 5px 0;border-left:1px solid rgba(0,0,0,0.15)">&#x25BE;</div>
+      <div style="background:var(--join-action);color:#454647;font-size:11px;font-weight:600;padding:5px 10px;border-radius:5px 0 0 5px">Join &amp; Transcribe</div>
+      <div style="background:var(--join-action-secondary);color:#454647;font-size:11px;padding:5px 6px;border-radius:0 5px 5px 0;border-left:1px solid rgba(0,0,0,0.15)">&#x25BE;</div>
     </div>
-    <div style="display:inline-block;background:var(--accent);color:#000;font-size:11px;font-weight:500;padding:5px 14px;border-radius:8px">Start Transcribing</div>
+    <div style="display:inline-block;background:var(--accent);color:#454647;font-size:11px;font-weight:500;padding:5px 14px;border-radius:8px">Start Transcribing</div>
   </div>
   <table>
     <tr><th>Variant</th><th>Background</th><th>Text</th><th>Padding</th><th>Radius</th></tr>
     <tr><td>Primary</td><td><code>accent</code></td><td><code>onAccent</code></td><td>H:20 V:8</td><td>8pt</td></tr>
     <tr><td>Secondary / Icon</td><td><code>surfacePrimary</code></td><td><code>textSecondary</code></td><td>H:8 V:5</td><td>8pt</td></tr>
-    <tr><td>Join &amp; Transcribe (split)</td><td><code>joinAction</code></td><td><code>onJoinAction</code> (dark ink), 10pt semi</td><td>H:10 V:5 + chevron 6pt</td><td>5pt (split left/right)</td></tr>
-    <tr><td>Join &amp; Transcribe (inline)</td><td><code>joinAction</code></td><td><code>onJoinAction</code>, 10pt medium</td><td>H:8 V:4</td><td>5pt</td></tr>
-    <tr><td>Notification Start</td><td>#63A1FF, the default accent</td><td>Dark label</td><td>30pt high</td><td>8pt</td></tr>
+    <tr><td>Join &amp; Transcribe (split)</td><td><code>joinAction</code></td><td><code>onAccent</code> (dark ink), 10pt semi</td><td>H:10 V:5 + chevron 6pt</td><td>5pt (split left/right)</td></tr>
+    <tr><td>Join &amp; Transcribe (inline)</td><td><code>joinAction</code></td><td><code>onAccent</code>, 10pt medium</td><td>H:8 V:4</td><td>5pt</td></tr>
+    <tr><td>Notification Start</td><td>#E6E6E6, the accent</td><td>Iron label</td><td>30pt high</td><td>8pt</td></tr>
     <tr><td>Disabled</td><td><code>surfacePrimary</code></td><td><code>textTertiary</code></td><td>H:8 V:5</td><td>8pt</td></tr>
   </table>
 
@@ -907,8 +907,8 @@
         <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">Sprint Planning &middot; starts in 3 min</div>
       </div>
       <div style="display:flex;gap:0">
-        <div style="background:#33B888;color:white;font-size:10px;font-weight:600;padding:5px 10px;border-radius:5px 0 0 5px">Join &amp; Record</div>
-        <div style="background:#2a9e74;color:white;font-size:10px;padding:5px 6px;border-radius:0 5px 5px 0;border-left:1px solid rgba(0,0,0,0.15)">&#x25BE;</div>
+        <div style="background:#E6E6E6;color:#454647;font-size:10px;font-weight:600;padding:5px 10px;border-radius:5px 0 0 5px">Join &amp; Record</div>
+        <div style="background:#CDCDCE;color:#454647;font-size:10px;padding:5px 6px;border-radius:0 5px 5px 0;border-left:1px solid rgba(0,0,0,0.15)">&#x25BE;</div>
       </div>
     </div>
   </div>
@@ -918,24 +918,24 @@
     <tr><td>Position</td><td>Top-right of screen containing mouse cursor, 16pt margin</td></tr>
     <tr><td>Window level</td><td><code>CGShieldingWindowLevel() + 1</code> (above fullscreen apps)</td></tr>
     <tr><td>Auto-dismiss</td><td>15s (default), 30s for "starting now"</td></tr>
-    <tr><td>Progress bar</td><td>3pt blue bar at bottom, drains left-to-right over dismiss duration</td></tr>
+    <tr><td>Progress bar</td><td>3pt Mist bar at bottom, drains left-to-right over dismiss duration</td></tr>
     <tr><td>Fade in</td><td>0.25s alpha 0&rarr;1</td></tr>
     <tr><td>Fade out</td><td>0.2s alpha 1&rarr;0</td></tr>
     <tr><td>Platform icons</td><td>Zoom (PNG), Google Meet (PNG) &mdash; 26&times;26pt, 14pt left offset</td></tr>
-    <tr><td>Chevron dropdown</td><td>NSMenu with "Join Only" + "Transcribe Only" &mdash; darker green (#2a9e74), 24pt wide</td></tr>
-    <tr><td>No URL fallback</td><td>Single blue "Start Transcribing" button (126&times;30pt)</td></tr>
+    <tr><td>Chevron dropdown</td><td>NSMenu with "Join Only" + "Transcribe Only" &mdash; menu segment #CDCDCE, 24pt wide</td></tr>
+    <tr><td>No URL fallback</td><td>Single Mist "Start Transcribing" button (126&times;30pt)</td></tr>
   </table>
 
   <h3>Join &amp; Transcribe Button (Coming Up)</h3>
   <div class="component-preview" style="display:flex;gap:12px;align-items:center">
-    <div style="display:inline-flex;align-items:center;gap:4px;background:#33B888;color:white;font-size:10px;font-weight:500;padding:4px 8px;border-radius:5px">
+    <div style="display:inline-flex;align-items:center;gap:4px;background:#E6E6E6;color:#454647;font-size:10px;font-weight:500;padding:4px 8px;border-radius:5px">
       <span style="font-size:9px">&#x25B6;</span> Join &amp; Transcribe
     </div>
   </div>
   <table>
     <tr><th>Property</th><th>Value</th></tr>
-    <tr><td>Background</td><td><code>joinRecord</code> (#33B888)</td></tr>
-    <tr><td>Text</td><td>White, 10pt medium</td></tr>
+    <tr><td>Background</td><td><code>joinAction</code> (#E6E6E6)</td></tr>
+    <tr><td>Text</td><td>Iron #454647, 10pt medium</td></tr>
     <tr><td>Padding</td><td>H:8 V:4</td></tr>
     <tr><td>Radius</td><td>5pt</td></tr>
     <tr><td>Visibility</td><td>Hidden when <code>isMeetingRecording</code></td></tr>
@@ -1030,7 +1030,7 @@
     <tr><td>Header</td><td>"Coming Up" &mdash; Cormorant Garamond 22pt medium</td></tr>
     <tr><td>Date column</td><td>60pt wide &mdash; day number (24pt light), label (11pt medium), weekday (10pt)</td></tr>
     <tr><td>Event row</td><td>3pt accent bar (today) or 40% secondary bar &middot; title 13pt medium &middot; time 11pt secondary</td></tr>
-    <tr><td>Join &amp; Record</td><td>Green button, shown when <code>meetingURL</code> present and not recording</td></tr>
+    <tr><td>Join &amp; Record</td><td>Mist button, shown when <code>meetingURL</code> present and not recording</td></tr>
     <tr><td>Add to folder</td><td>Menu button, 10pt medium, <code>surfacePrimary</code> background</td></tr>
     <tr><td>Google Calendar link</td><td>"Add Google to macOS Calendar for real-time sync" &mdash; accent color, opens System Settings &gt; Internet Accounts</td></tr>
   </table>
@@ -1082,26 +1082,17 @@
 
   <h3>Reading &amp; Alignment</h3>
   <div class="component-preview reading-sample">
-    <p>Useful content has the strongest contrast. Meeting notes and transcripts use 15pt text in a centered 720pt maximum column, with the text itself left-aligned.</p>
+    <p>Useful content has the strongest contrast. Meeting notes and transcripts use 16pt text in a centered 720pt maximum column, with the text itself left-aligned.</p>
     <details><summary>Show more: example interaction</summary><p>Long dictation previews expand in place. Copy and history actions continue to work on the full record, regardless of the preview state.</p></details>
   </div>
   <p class="pattern-note">Page edges use 32pt insets. Source filters stay left-aligned with the list and Apps filter; labels stay centered inside their segments. Recording-indicator choice titles, captions, and the notch explanatory text are centered under the previews.</p>
 
-  <h3>Default Accent &amp; Selection</h3>
-  <div class="component-preview accent-examples">
-    <div class="accent-example"><i style="background:#2563eb;color:#fff"></i>Blue</div>
-    <div class="accent-example"><i style="background:#ef4444;color:#000"></i>Red</div>
-    <div class="accent-example"><i style="background:#f59e0b;color:#000"></i>Amber</div>
-    <div class="accent-example"><i style="background:#10b981;color:#000"></i>Green</div>
-    <div class="accent-example"><i style="background:#8b5cf6;color:#000"></i>Purple</div>
-    <div class="accent-example"><i style="background:#ec4899;color:#000"></i>Pink</div>
-    <div class="accent-example"><i class="selected" style="background:var(--toggle-accent);color:var(--on-toggle-accent)" aria-label="Selected">✓</i>Default</div>
-  </div>
-  <p class="pattern-note">Default is the style accent: Raycast's Electric Sky #63A1FF. Its stored legacy value, 1e1e2e, is a sentinel, never a swatch. Custom colors use their literal hex. Swatches preview the color that switches and primary buttons use. The selected checkmark and ring use the swatch's own black-or-white foreground; accessibility announces the name and selected state.</p>
+  <h3>Accent &amp; Selection</h3>
+  <p class="pattern-note">The accent is Mist and there are no presets.</p>
 
   <h3>Supporting Actions</h3>
   <div class="component-preview demo-row"><div><strong>Insights sharing</strong><span class="metadata">A visible action beside the time-range controls</span></div><span class="push-right" style="display:inline-flex;align-items:center;gap:7px;background:var(--accent);color:var(--on-accent);padding:8px 14px;border-radius:6px;font-size:13px;font-weight:600"><svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 6H2V17H14V6H11M8 12V1M4 5L8 1L12 5" stroke-linecap="round" stroke-linejoin="round"/></svg>Share</span></div>
-  <p class="pattern-note">Insights uses a large native bordered-prominent Share button, tinted with the chosen accent. Always show both the icon and the Share label. At narrow widths, move actions below the range picker instead of compressing the label. Disable sharing until a snapshot loads; activating it opens the existing anonymous-image preview.</p>
+  <p class="pattern-note">Insights uses a large native bordered-prominent Share button, tinted with the accent. Always show both the icon and the Share label. At narrow widths, move actions below the range picker instead of compressing the label. Disable sharing until a snapshot loads; activating it opens the existing anonymous-image preview.</p>
   <div class="component-preview">
     <div class="demo-row"><div><strong>Sync with iPhone or iPad</strong><span class="metadata">Turn on iCloud sync to get started.</span></div><span class="quiet-button push-right">Set up sync</span></div>
     <div class="divider" style="margin:20px 0"></div>
@@ -1182,7 +1173,7 @@
     </div>
     <p style="font-size:12px;color:var(--text-secondary);margin-top:12px">Stops anonymous usage and error analytics from being sent to TelemetryDeck. Applies immediately on this Mac. Requests already sent cannot be recalled.</p>
   </div>
-  <p class="pattern-note">Use the shared compact switch, off by default, and wrapping helper text. The privacy preference is separate from automatic issue-reporting prompts. An enabled switch keeps the saved accent.</p>
+  <p class="pattern-note">Use the shared compact switch, off by default, and wrapping helper text. The privacy preference is separate from automatic issue-reporting prompts. An enabled switch keeps the accent.</p>
 
   <h3>Timeline Privacy Mode</h3>
   <p class="pattern-note">Timeline omits the inline iCloud companion/status card. The compact header sync control and Settings → General retain sync setup, status and recovery actions.</p>
@@ -1192,7 +1183,7 @@
     </div>
     <p class="pattern-note">Of new activity on this Mac, only meetings and their recordings are saved. Time Turner and Cotypist are paused.</p>
   </div>
-  <p class="pattern-note">The native switch sits beside Timeline filters below search, wrapping onto a trailing second row at narrow widths. Default off; use the saved switch accent. Anonymous analytics has its own independent control.</p>
+  <p class="pattern-note">The native switch sits beside Timeline filters below search, wrapping onto a trailing second row at narrow widths. Default off; use the accent on switches. Anonymous analytics has its own independent control.</p>
 
   <h3>What's New in muesli 0.8.6</h3>
   <div class="component-preview" style="max-width:380px;display:block;padding:20px;border:1px solid var(--border);border-radius:8px;background:var(--bg-raised)">

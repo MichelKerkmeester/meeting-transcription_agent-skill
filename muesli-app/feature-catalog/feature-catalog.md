@@ -4228,7 +4228,7 @@ The Local storage section of Settings shows how much disk space the app data and
 
 #### Current Reality
 
-Upstream feature. It starts at `LocalStorageUsageView` in `local-storage-usage-view.swift`.
+Upstream feature that the fork feature `raycast-full-look` changed. It starts at `LocalStorageUsageView` in `local-storage-usage-view.swift`.
 
 #### Source Files
 
@@ -4444,3 +4444,4 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `live-meeting-layout` | [Rich text notes editor](meetings-library/rich-text-editor.md) | fork-changed |
 | `mode-style-references` | [Theme and appearance](app-shell/theme.md) | fork-changed |
 | `dark-only-raycast` | [Dashboard window](app-shell/dashboard-window.md) | fork-changed |
+| `raycast-full-look` | [Local storage usage](app-shell/storage-usage.md) | fork-changed |

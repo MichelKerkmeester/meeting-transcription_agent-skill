@@ -22,16 +22,18 @@ struct MuesliMetrics: Equatable {
     func font(size: CGFloat, weight: Font.Weight = .regular, design: Font.Design = .default) -> Font {
         MuesliTheme.unscaledFont(size: size * factor, weight: weight, design: design)
     }
-    func title1() -> Font { font(size: 26, weight: .semibold) }
-    func title2() -> Font { font(size: 20, weight: .semibold) }
-    func title3() -> Font { font(size: 18, weight: .semibold) }
-    func headline() -> Font { font(size: 15, weight: .semibold) }
-    func reading() -> Font { font(size: 15) }
+    // Inter on the Raycast scale: headings whisper at 500 and let size do the work, labels sit
+    // at 13 to 14, long-form text at 16, and nothing is heavier than 600.
+    func title1() -> Font { font(size: 24, weight: .medium) }
+    func title2() -> Font { font(size: 20, weight: .medium) }
+    func title3() -> Font { font(size: 18, weight: .medium) }
+    func headline() -> Font { font(size: 14, weight: .semibold) }
+    func reading() -> Font { font(size: 16) }
     func body() -> Font { font(size: 14) }
     func callout() -> Font { font(size: 13) }
     func caption() -> Font { font(size: 12) }
     func captionMedium() -> Font { font(size: 12, weight: .medium) }
-    func sectionHeading() -> Font { font(size: 12, weight: .semibold) }
+    func sectionHeading() -> Font { font(size: 11, weight: .semibold) }
     func metadata() -> Font { font(size: 11, weight: .medium) }
 
     /// System text styles. At actual size this returns the very style value the call site used,
@@ -194,30 +196,25 @@ enum MuesliTheme {
 
     // MARK: - 4. ACCENT
 
-    /// Raycast's Electric Sky, the accent a user has with no saved preset. A saved accent
-    /// replaces it.
-    static let defaultAccentHex = 0x63A1FF
+    /// Raycast's Mist, its one filled action color. muesli has no chromatic accent: primary
+    /// actions, selection, links, focus and sort controls are all drawn from this neutral.
+    static let defaultAccentHex = 0xE6E6E6
     static var defaultAccent: Color { Color(hex: defaultAccentHex) }
-    /// The saved accent, or nil for the default. Assigning it derives the accent roles once, so
-    /// rendering never parses hex or computes contrast.
-    static var accentOverrideHex: String? {
-        didSet {
-            guard accentOverrideHex != oldValue else { return }
-            accentPalette = MuesliAccentPalette.palette(forHex: accentOverrideHex)
-        }
-    }
-    private(set) static var accentPalette = MuesliAccentPalette.palette(forHex: nil)
+    /// Raycast's Iron, the label on a Mist fill.
+    static let onAccentHex = 0x454647
+    /// Ash, the fill of a switch that is on: gray enough that its white knob still reads.
+    static let toggleAccentHex = 0x9C9C9D
+    /// The accent roles, derived once, so rendering never parses hex or computes contrast.
+    static let accentPalette = MuesliAccentPalette(fill: defaultAccentHex)
 
     /// Fills for primary actions and selection.
-    static var accent: Color { toggleAccent }
-    /// Switches show the saved accent.
-    static var toggleAccent: Color { accentPalette.fill }
-    /// Text and glyphs drawn on an `accent` fill: black or white, whichever contrasts more with
-    /// the fill.
+    static var accent: Color { accentPalette.fill }
+    /// The fill of a switch that is on.
+    static let toggleAccent = Color(hex: toggleAccentHex)
+    /// Text and glyphs drawn on an `accent` fill: Iron, or white when white contrasts more.
     static var onAccent: Color { accentPalette.onFill }
-    /// Accent-hued text and meaningful icons on neutral surfaces and on accent tints up to
-    /// `accentTintPressed`. A same-hue shade of the saved accent, lightened only as far as
-    /// needed for 6:1. Never use it as a fill.
+    /// Link, sort and selected-item text and meaningful icons on neutral surfaces and on accent
+    /// tints up to `accentTintPressed`, lightened only as far as needed for 6:1. Never a fill.
     static var accentText: Color { accentPalette.text }
     /// Hover/pressed overlay for `accent` fills; it moves the fill away from `onAccent`.
     static var accentStateShade: Color { accentPalette.stateShade }
@@ -232,31 +229,43 @@ enum MuesliTheme {
 
     // MARK: - 5. SEMANTIC
 
-    /// Dots, waveforms, badges and borders. Use the text/fill roles below for labels.
-    static let recording        = Color(hex: 0xEF4444)
-    static let transcribing     = Color(hex: 0xF59E0B)
-    static let success          = Color(hex: 0x34D399)
+    // Color marks meaning only: live and recording state, status, destructive actions and a few
+    // category tags. Plain controls never carry a hue. The values are Raycast's coral and its
+    // supporting washes, plus the Muesli extension amber, all recorded in
+    // design-system/styles/raycast/DESIGN.md and design-system/styles/mapping.md.
+
+    /// Raycast's Coral Pulse: recording and live dots, waveforms and badges.
+    static let recordingHex = 0xFF6363
+    static let recording        = Color(hex: recordingHex)
+    /// Muesli extension amber: transcribing and processing.
+    static let transcribing     = Color(hex: 0xFFC531)
+    /// Raycast's Success Green: a finished, connected or installed state.
+    static let success          = Color(hex: 0x59D499)
+    /// Raycast's Info Blue: on-screen agent activity, the computer-use cursor and status.
+    static let infoHex = 0x56C2FF
+    static let info             = Color(hex: infoHex)
 
     static let darkInkHex = 0x000000
-    static let recordingFillHex = 0xDC2626
-    /// Labelled stop/record buttons: a deeper shade of `recording` that carries white text.
+    static let recordingFillHex = 0xFF6363
+    /// Labelled stop/record buttons: coral, the one live color, with dark ink so the label reads.
     static let recordingFill = Color(hex: recordingFillHex)
-    static let onRecordingFill = Color.white
+    static let onRecordingFill = Color(hex: darkInkHex)
     /// Text and glyphs drawn on a `success` fill. Never substitute `onAccent`.
     static let onSuccess = Color(hex: darkInkHex)
-    /// Join-call split buttons (dashboard and notification). Dark ink keeps their labels legible.
-    static let joinActionHex = 0x33B887
-    static let joinActionSecondaryHex = 0x26946B
+    /// Join-call split buttons (dashboard and notification). Neutral like every primary action:
+    /// a Mist face and a slightly deeper menu segment, both with Iron labels.
+    static let joinActionHex = 0xE6E6E6
+    static let joinActionSecondaryHex = 0xCDCDCE
     static let joinAction = Color(hex: joinActionHex)
     static let joinActionSecondary = Color(hex: joinActionSecondaryHex)
-    static let onJoinAction = Color(hex: darkInkHex)
-    static let destructiveTextHex = 0xF87171
+    static let onJoinAction = Color(hex: onAccentHex)
+    static let destructiveTextHex = 0xFF6363
     /// Destructive labels, trash glyphs and error text on neutral surfaces and red tints.
     static let destructiveText = Color(hex: destructiveTextHex)
-    static let successTextHex = 0x34D399
+    static let successTextHex = 0x59D499
     /// Success status labels, legible on cards and success tints.
     static let successText = Color(hex: successTextHex)
-    static let warningTextHex = 0xF59E0B
+    static let warningTextHex = 0xFFC531
     static let warningText = Color(hex: warningTextHex)
     /// Red-tint opacities for destructive control rest, hover and pressed states.
     static let destructiveTintRest: Double = 0.10
@@ -273,7 +282,7 @@ enum MuesliTheme {
         Array(textSurfaceHexes().prefix(3))
     }
 
-    // MARK: - 6. TYPOGRAPHY — NUNITO SANS, MATCHING MUESLI.WORKS
+    // MARK: - 6. TYPOGRAPHY: INTER, AS THE RAYCAST STYLE REFERENCE SETS IT
 
     /// Text only, scaled by the main window zoom. SF Symbols retain system fonts; code retains
     /// its monospaced design.
@@ -285,8 +294,8 @@ enum MuesliTheme {
     /// that should follow the zoom.
     static func unscaledFont(size: CGFloat, weight: Font.Weight, design: Font.Design) -> Font {
         if design == .monospaced { return .system(size: size, weight: weight, design: .monospaced) }
-        AppFonts.registerForRenderingIfNeeded()
-        return .custom(AppFonts.postScriptName(weight: nsWeight(weight)), size: size)
+        // The AppKit face carries the tabular figures, so SwiftUI and AppKit text match.
+        return Font(AppFonts.font(size: size, weight: nsWeight(weight)) as CTFont)
     }
 
     /// A system text style that follows the zoom. Keep chained modifiers such as `.weight`.
@@ -298,7 +307,7 @@ enum MuesliTheme {
 
     static func font(_ style: Font.TextStyle) -> Font {
         switch style {
-        case .largeTitle: return font(size: 32, weight: .bold)
+        case .largeTitle: return font(size: 32, weight: .semibold)
         case .title: return title1()
         case .title2: return title2()
         case .title3: return title3()
@@ -316,10 +325,8 @@ enum MuesliTheme {
         case .thin: return .thin
         case .light: return .light
         case .medium: return .medium
-        case .semibold: return .semibold
-        case .bold: return .bold
-        case .heavy: return .heavy
-        case .black: return .black
+        // Raycast never sets text heavier than 600, so a bold request draws semibold.
+        case .semibold, .bold, .heavy, .black: return .semibold
         default: return .regular
         }
     }

@@ -947,7 +947,7 @@ private struct MeetingChatComposerEditor: NSViewRepresentable {
         context.coordinator.appliedZoom = zoom
         editor.isRichText = false
         editor.allowsUndo = true
-        editor.insertionPointColor = .controlAccentColor
+        editor.insertionPointColor = NSColor.muesliHex(MuesliTheme.textPrimaryHex)
         editor.minSize = NSSize(width: 0, height: 34 * zoom)
         editor.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         editor.isAutomaticQuoteSubstitutionEnabled = false

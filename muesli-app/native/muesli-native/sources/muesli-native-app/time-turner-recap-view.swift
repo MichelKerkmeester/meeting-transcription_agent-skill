@@ -56,7 +56,7 @@ struct TimeTurnerRecapView: View {
                     Text("Reading selected sources…").font(MuesliTheme.caption())
                 }.accessibilityElement(children: .combine)
             }
-            if let error = model.error { Text(error).font(MuesliTheme.caption()).foregroundStyle(.orange) }
+            if let error = model.error { Text(error).font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.warningText) }
             if model.hasGenerated, expanded {
                 if model.insights.isEmpty {
                     Text("No supported takeaways in the sampled history.").font(MuesliTheme.body()).foregroundStyle(.secondary)

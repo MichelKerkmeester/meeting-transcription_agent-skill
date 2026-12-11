@@ -10,14 +10,16 @@ struct LocalStorageUsageView: View {
     @State private var isScanning = false
     @State private var showModels = false
 
+    /// Category tags of the usage bar: the four rationed hues first, then three grays, so the
+    /// bar stays mostly achromatic and no category borrows the look of a control.
     private let categories: [(LocalStorageUsage.Category, String, String, Color)] = [
-        (.models, "Downloaded models", "cpu", .blue),
-        (.meetingAudio, "Meeting audio", "waveform", .teal),
-        (.meetingVideo, "Meeting video", "video", .purple),
-        (.feedbackCaptures, "Vidshot captures", "camera.viewfinder", .red),
-        (.database, "Notes, transcripts & app database", "externaldrive", .orange),
-        (.waveformCache, "Audio waveform cache", "waveform.path", .pink),
-        (.other, "Other app data", "folder", .gray)
+        (.models, "Downloaded models", "cpu", MuesliTheme.info),
+        (.meetingAudio, "Meeting audio", "waveform", MuesliTheme.success),
+        (.meetingVideo, "Meeting video", "video", MuesliTheme.transcribing),
+        (.feedbackCaptures, "Vidshot captures", "camera.viewfinder", MuesliTheme.recording),
+        (.database, "Notes, transcripts & app database", "externaldrive", Color(hex: 0xE6E6E6)),
+        (.waveformCache, "Audio waveform cache", "waveform.path", Color(hex: 0x9C9C9D)),
+        (.other, "Other app data", "folder", Color(hex: 0x6A6B6C))
     ]
 
     var body: some View {

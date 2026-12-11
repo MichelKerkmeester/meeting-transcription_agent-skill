@@ -96,7 +96,7 @@ struct MuesliMetricsTests {
     func fontsAtActualSize() {
         let metrics = MuesliMetrics.fixed
         #expect(metrics.font(size: 14) == MuesliTheme.unscaledFont(size: 14, weight: .regular, design: .default))
-        #expect(metrics.title1() == MuesliTheme.unscaledFont(size: 26, weight: .semibold, design: .default))
+        #expect(metrics.title1() == MuesliTheme.unscaledFont(size: 24, weight: .medium, design: .default))
         #expect(metrics.metadata() == MuesliTheme.unscaledFont(size: 11, weight: .medium, design: .default))
         #expect(metrics.font(size: 12, design: .monospaced) == Font.system(size: 12, weight: .regular, design: .monospaced))
         #expect(MuesliMetrics(factor: 2).body() == MuesliTheme.unscaledFont(size: 28, weight: .regular, design: .default))

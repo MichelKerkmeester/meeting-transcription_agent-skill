@@ -55,7 +55,7 @@ final class MeetingOverlapStatusView: NSView {
                 NSBezierPath(roundedRect: NSRect(x: bounds.midX + offset - 1, y: bounds.midY - 4, width: 2, height: 8), xRadius: 1, yRadius: 1).fill()
             }
         } else {
-            NSColor.systemRed.setFill()
+            NSColor.muesliHex(MuesliTheme.recordingHex).setFill()
             NSBezierPath(ovalIn: NSRect(x: bounds.midX - 4, y: bounds.midY - 4, width: 8, height: 8)).fill()
         }
     }
@@ -910,7 +910,7 @@ final class FloatingIndicatorController: NSObject {
         stopWaveformAnimation()
         hoverExitWorkItem?.cancel()
         let view = ComputerUseQuestionView(session: question,
-            accent: Color(nsColor: RecordingIndicatorPalette.accent(hex: config.recordingColorHex)))
+            accent: Color(nsColor: RecordingIndicatorPalette.accent))
         if let hosting = questionHostingView { hosting.rootView = view }
         else {
             questionReturnFrame = panel.frame
@@ -1091,7 +1091,7 @@ final class FloatingIndicatorController: NSObject {
                 active: state != .idle,
                 icon: instructionMode == .quill ? QuillIcon.image() :
                     (instructionMode == .computerUse ? NSImage(systemSymbolName: "cursorarrow", accessibilityDescription: "Computer use") ?? Self.idleIndicatorIcon(config: config) : Self.idleIndicatorIcon(config: config)),
-                accent: RecordingIndicatorPalette.accent(hex: config.recordingColorHex),
+                accent: RecordingIndicatorPalette.accent,
                 instruction: notchInstruction, instructionStatus: instructionMode == .quill && state == .recording
                     ? "Listening…" : (instructionTranscriptText == transcribingTitle ? "Working…" : transcribingTitle),
                 appName: instructionMode == .quill ? "Quill" : instructionAppName,
@@ -1202,7 +1202,7 @@ final class FloatingIndicatorController: NSObject {
                     configureTextLabelForTranscript(false)
                     textLabel.stringValue = insertionStopReason.title
                     textLabel.font = AppFonts.font(size: 11, weight: .medium)
-                    textLabel.textColor = .systemYellow
+                    textLabel.textColor = NSColor.muesliHex(MuesliTheme.warningTextHex)
                     textLabel.toolTip = insertionStoppedDetail
                     textLabel.setAccessibilityLabel(insertionStoppedDetail)
                     textLabel.frame = NSRect(x: 23, y: 3, width: targetFrame.width - 46, height: 16)
@@ -1367,9 +1367,10 @@ final class FloatingIndicatorController: NSObject {
             panel.animator().alphaValue = 1.0
             contentView.animator().frame = NSRect(origin: .zero, size: targetSize)
             contentView.layer?.cornerRadius = targetSize.height / 2
-            contentView.layer?.backgroundColor = NSColor.colorWith(hex: 0x1455D9, alpha: 0.88).cgColor
+            contentView.layer?.backgroundColor = NSColor.colorWith(hex: 0x1B1C1E, alpha: 0.92).cgColor
             contentView.layer?.borderWidth = 1.0
-            contentView.layer?.borderColor = NSColor.colorWith(hex: 0xFFFFFF, alpha: 0.34).cgColor
+            // The agent is acting on screen: a dark pill whose Info Blue edge carries the meaning.
+            contentView.layer?.borderColor = NSColor.muesliHex(MuesliTheme.infoHex).withAlphaComponent(0.7).cgColor
 
             iconLabel.isHidden = false
             iconLabel.animator().alphaValue = 1
@@ -1423,11 +1424,11 @@ final class FloatingIndicatorController: NSObject {
 
     /// Flash a brief warning message on the indicator pill, then snap back to idle.
     func showWarning(_ message: String, icon: String = "⚡", duration: TimeInterval = 2.5, preferNotch: Bool = false) {
-        showNotice(message, icon: icon, duration: duration, background: NSColor.colorWith(hex: 0xD99A11, alpha: 0.92), preferNotch: preferNotch)
+        showNotice(message, icon: icon, duration: duration, background: NSColor.colorWith(hex: 0xFFC531, alpha: 0.92), preferNotch: preferNotch)
     }
 
     func showSuccess(_ message: String, duration: TimeInterval = 3.0, preferNotch: Bool = false) {
-        showNotice(message, icon: "✓", duration: duration, background: NSColor.colorWith(hex: 0x34C759, alpha: 0.92), preferNotch: preferNotch)
+        showNotice(message, icon: "✓", duration: duration, background: NSColor.colorWith(hex: 0x59D499, alpha: 0.92), preferNotch: preferNotch)
     }
 
     private func feedbackConfiguration() -> AppConfig {
@@ -1596,7 +1597,7 @@ final class FloatingIndicatorController: NSObject {
         iconLabel?.isHidden = true
         glassView?.isHidden = false
         tintLayer?.isHidden = false
-        tintLayer?.backgroundColor = NSColor.colorWith(hexString: "1e1e2e", alpha: 0.72).cgColor
+        tintLayer?.backgroundColor = NSColor.colorWith(hexString: "1b1c1e", alpha: 0.72).cgColor
         applyTintLayerGeometry(size: loadingSize, radius: loadingSize.height / 2)
 
         NSAnimationContext.runAnimationGroup { context in
@@ -1917,7 +1918,7 @@ final class FloatingIndicatorController: NSObject {
         let title = state == .preparing ? "Preparing" : (state == .recording ? (insertionStopReason?.compactTitle ?? "Dictating") : "Transcribing")
         return NSAttributedString(string: title, attributes: [
             .font: AppFonts.font(size: 10, weight: .semibold),
-            .foregroundColor: insertionStopReason == nil ? NSColor.white : NSColor.systemYellow,
+            .foregroundColor: insertionStopReason == nil ? NSColor.white : NSColor.muesliHex(MuesliTheme.warningTextHex),
         ])
     }
 
@@ -1969,7 +1970,7 @@ final class FloatingIndicatorController: NSObject {
         configureTextLabelForTranscript(false)
         textLabel.alignment = .left
         textLabel.font = AppFonts.font(size: 11, weight: .semibold)
-        textLabel.textColor = cursorInsertionStopped ? .systemYellow : .white
+        textLabel.textColor = cursorInsertionStopped ? NSColor.muesliHex(MuesliTheme.warningTextHex) : .white
         textLabel.toolTip = cursorInsertionStopped ? insertionStoppedDetail : nil
         textLabel.setAccessibilityLabel(cursorInsertionStopped ? insertionStoppedDetail : textLabel.stringValue)
         textLabel.frame = NSRect(x: 8, y: size.height - 16, width: size.width - 98, height: 14)
@@ -2272,7 +2273,6 @@ final class FloatingIndicatorController: NSObject {
     private func applyGlassState(_ state: DictationState, frameSize: NSSize) {
         let config = configStore.loadForReading()
         let radius = frameSize.height / 2
-        let themeHex = config.recordingColorHex
 
         // During recording, hide frost and show solid accent. Otherwise frosted glass.
         let isRecording = (state == .recording)
@@ -2286,16 +2286,16 @@ final class FloatingIndicatorController: NSObject {
         switch state {
         case .idle:
             tintAlpha = isHovered ? 0.72 : 0.44
-            tintHex = "1e1e2e"
+            tintHex = "1b1c1e"
         case .preparing:
             tintAlpha = 0.62
-            tintHex = "1e1e2e"
+            tintHex = "1b1c1e"
         case .recording:
             tintAlpha = 0.85
-            tintHex = themeHex
+            tintHex = String(format: "%06x", RecordingIndicatorPalette.accentHex)
         case .transcribing:
             tintAlpha = 0.62
-            tintHex = "1e1e2e"
+            tintHex = "1b1c1e"
         }
         tintLayer?.isHidden = false
         tintLayer?.backgroundColor = NSColor.colorWith(hexString: tintHex, alpha: tintAlpha).cgColor
@@ -2647,7 +2647,7 @@ final class FloatingIndicatorController: NSObject {
         // Dark Catppuccin Mocha tint over the blur — gives the pill a defined
         // dark glass presence rather than showing everything underneath.
         let tint = CALayer()
-        tint.backgroundColor = NSColor.colorWith(hex: 0x1e1e2e, alpha: 0.44).cgColor
+        tint.backgroundColor = NSColor.colorWith(hex: 0x1B1C1E, alpha: 0.44).cgColor
         tint.contentsScale = NSScreen.main?.backingScaleFactor ?? 2
         tint.masksToBounds = false
         tint.cornerCurve = .continuous
@@ -3239,7 +3239,7 @@ private extension NSColor {
         var h = hexString.trimmingCharacters(in: .whitespacesAndNewlines)
         h = h.hasPrefix("#") ? String(h.dropFirst()) : h
         guard h.count == 6, let value = UInt64(h, radix: 16) else {
-            return .colorWith(hex: 0x1e1e2e, alpha: alpha)
+            return .colorWith(hex: 0x1B1C1E, alpha: alpha)
         }
         return .colorWith(hex: Int(value), alpha: alpha)
     }

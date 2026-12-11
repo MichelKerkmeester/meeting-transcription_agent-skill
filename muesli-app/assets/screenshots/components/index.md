@@ -17,7 +17,7 @@ tree: that commit plus the Dark-only change (Light, Follow System and Ultra Dark
 app: Muesli 0.8.6 (the fork), drawn in the test host at 100 percent zoom, 1x pixels
 installed: not this tree: /Applications/Muesli.app is the build of 238dac2, which still has the three removed modes, so these pictures show the Dark-only change before it is installed
 taken: 2026-12-11, one run from 12:45 to 12:50 UTC
-font: Nunito Sans, bundled with the app; SF Symbols for glyphs
+font: Inter, bundled with the app; SF Symbols for glyphs
 window: skipped
 
 Each picture is one gallery of a shared part of the main window: every state the part takes from its inputs, with the state's name in the left column. The galleries are drawn by the same render suite and run as the screens, 25 of them in the one Dark appearance. Hover, press and keyboard focus are state the part keeps to itself, so a gallery shows the resting and disabled looks and, for the field, the focused look its `isFocused` input draws.
@@ -26,7 +26,7 @@ The File column is relative to the repository root. Inputs are the arguments a c
 
 | # | Gallery | Component | File | Inputs | States | Roles | Picture |
 |---|---|---|---|---|---|---|---|
-| 1 | buttons | MuesliButtonStyle | `muesli-app/native/muesli-native/sources/muesli-native-app/muesli-control-styles.swift` | kind, shape, bordered, compresses | Every button kind, enabled and disabled | accent, onAccent, success, onSuccess, recordingFill, surfacePrimary, backgroundRaised, accentText, destructiveText, borderStrong | [dark](./dark/buttons.png) |
+| 1 | buttons | MuesliButtonStyle | `muesli-app/native/muesli-native/sources/muesli-native-app/muesli-control-styles.swift` | kind, shape, bordered, compresses | Every button kind, enabled and disabled | accent, onAccent, recordingFill, onRecordingFill, surfacePrimary, backgroundRaised, accentText, destructiveText, borderStrong | [dark](./dark/buttons.png) |
 | 2 | button-shapes | MuesliControlShape | `muesli-app/native/muesli-native/sources/muesli-native-app/muesli-control-styles.swift` | shape: rounded, capsule, circle; compresses | Button shapes: rounded, capsule, circle | surfacePrimary, borderStrong, accent | [dark](./dark/button-shapes.png) |
 | 3 | text-button | MuesliTextButton | `muesli-app/native/muesli-native/sources/muesli-native-app/muesli-control-styles.swift` | title, font, color | Text-only action | textSecondary, accentText | [dark](./dark/text-button.png) |
 | 4 | field | muesliField | `muesli-app/native/muesli-native/sources/muesli-native-app/muesli-control-styles.swift` | placeholder, value, isFocused, isInvalid, leadingSymbol, trailingAligned | Text field: placeholder, value, focused, invalid, with a symbol | backgroundRaised, borderStrong, accentText, destructiveText, textPlaceholder, textPrimary | [dark](./dark/field.png) |

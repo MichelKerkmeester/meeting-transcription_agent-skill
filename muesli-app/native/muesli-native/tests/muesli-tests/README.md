@@ -215,6 +215,7 @@ Files group by feature area. The areas include dictation capture and storage, me
 | `muesli-cli-tests.swift` | CLI spec payload, model parity, native routing and error mapping. |
 | `muesli-color-roles-tests.swift` | Color role tokens. |
 | `muesli-dark-only-appearance-tests.swift` | Dark-only appearance decoding, the absent theme setting and the role map. |
+| `muesli-neutral-accent-tests.swift` | The removed accent presets: old configs load and save without the key, no accent setting, and the neutral accent roles. |
 | `muesli-history-skill-tests.swift` | History skill behavior. |
 | `muesli-task-runner-tests.swift` | Shared task execution, chat dependency migration and source deletion. |
 | `muesli-typography-tests.swift` | Typography tokens. |

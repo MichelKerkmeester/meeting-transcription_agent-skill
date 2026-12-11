@@ -31,12 +31,12 @@ struct FeedbackCapturePillView: View {
             case .preparing, .processing:
                 ProgressView().controlSize(.small)
             case .recording(_, let dead):
-                Circle().fill(.red).frame(width: 7, height: 7)
+                Circle().fill(MuesliTheme.recording).frame(width: 7, height: 7)
                 if dead {
-                    Rectangle().fill(.red).frame(width: 32, height: 2).accessibilityLabel("No microphone samples")
+                    Rectangle().fill(MuesliTheme.recording).frame(width: 32, height: 2).accessibilityLabel("No microphone samples")
                 } else {
                     NotchWaveform(power: power, scrolling: false, reduceMotion: reduceMotionOverride ?? reduceMotion,
-                                  accent: RecordingIndicatorPalette.accent(hex: "FF3B30"))
+                                  accent: RecordingIndicatorPalette.accent)
                         .frame(width: 36, height: 18).accessibilityLabel("Microphone level")
                 }
             default: EmptyView()

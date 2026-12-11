@@ -40,12 +40,12 @@ A two-channel recording takes the fork's per-channel pass of `two-channel-record
 | `native/muesli-native/sources/muesli-native-app/meeting-recording-transcriber.swift` | Shared | line 311: MeetingRecordingTranscriber reads bounded windows and joins their overlapping words |
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | The "Re-transcribe" menu, the confirmation dialog and the status strip |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | Runs the job, gates it with `canRetranscribeMeeting` and publishes `MeetingRetranscriptionProgress` |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 7237: StereoRecordingFullPass runs when the saved recording has two channels |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 7233: StereoRecordingFullPass runs when the saved recording has two channels |
 | `native/muesli-native/sources/muesli-native-app/stereo-recording-full-pass.swift` | Shared | line 14: StereoRecordingFullPass transcribes each channel apart and merges the sides |
 | `native/muesli-native/sources/muesli-native-app/transcript-reconciler.swift` | Shared | line 19: TranscriptReconciler keeps the microphone turns and the system segments apart |
 | `native/muesli-native/sources/muesli-native-app/transcript-formatter.swift` | Shared | line 10: TranscriptFormatter labels the microphone lines "You" or "Local speaker N" and the system lines "Speaker N" |
 | `native/muesli-native/sources/muesli-native-app/speaker-retranscription-naming.swift` | Handler | line 32: prepare plans one route for each diarized channel |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 7333: SpeakerRetranscriptionNaming.prepare re-matches the new speaker labels by voice before the summary |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 7329: SpeakerRetranscriptionNaming.prepare re-matches the new speaker labels by voice before the summary |
 
 ### Validation And Tests
 

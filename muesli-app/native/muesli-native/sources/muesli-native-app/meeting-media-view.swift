@@ -34,7 +34,7 @@ struct MeetingMediaView: View {
                 HStack {
                     if memory.recordingMeetingID == meeting.id {
                         Label(memory.pauseState.isPaused ? "Screen paused" : "Recording screen", systemImage: "record.circle")
-                            .foregroundStyle(memory.pauseState.isPaused ? Color.secondary : .red)
+                            .foregroundStyle(memory.pauseState.isPaused ? Color.secondary : MuesliTheme.destructiveText)
                         Text(memory.sourceName).lineLimit(1).foregroundStyle(MuesliTheme.textSecondary)
                         Spacer()
                         Button(memory.pauseState.userPaused ? "Resume screen" : "Pause screen") { controller.toggleMeetingScreenPause() }

@@ -2639,7 +2639,7 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing24) {
             settingsSection("Recording indicator") {
                 RecordingIndicatorStylePicker(selection: appState.config.recordingIndicatorStyle,
-                    accent: Color(nsColor: RecordingIndicatorPalette.accent(hex: appState.config.recordingColorHex))) { style in
+                    accent: Color(nsColor: RecordingIndicatorPalette.accent)) { style in
                     controller.setSettingFromUI("indicator_style", value: style.rawValue)
                 }
                 .disabled(controller.feedbackCaptureOwnsMicrophone)
@@ -2675,10 +2675,6 @@ struct SettingsView: View {
                     settingsControl("show_hotkey_menu")
                 }
                 Divider().background(MuesliTheme.surfaceBorder)
-                settingsRow("Accent color") {
-                    glassTintPicker
-                }
-                Divider().background(MuesliTheme.surfaceBorder)
                 settingsCompactRow("Play sound effects") {
                     settingsControl("sound")
                 }
@@ -2702,41 +2698,6 @@ struct SettingsView: View {
                         }
                     }
                 }
-            }
-        }
-    }
-
-    private var glassTintPicker: some View {
-        HStack(spacing: rem(6)) {
-            ForEach(MuesliSettings.accentPresets, id: \.hex) { preset in
-                let isSelected = appState.config.recordingColorHex.lowercased() == preset.hex
-                // Swatches preview the saved accent as switches and primary buttons show it,
-                // and the mark contrasts with that fill.
-                let palette = MuesliAccentPalette.palette(forHex: preset.hex)
-                Button {
-                    controller.setSettingFromUI("accent_color", value: preset.hex)
-                } label: {
-                    Circle()
-                        .fill(palette.fill)
-                        .frame(width: rem(22), height: rem(22))
-                        .overlay(
-                            Circle().strokeBorder(palette.onFill.opacity(isSelected ? 0.9 : 0), lineWidth: rem(2))
-                        )
-                        .overlay(
-                            Circle().strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
-                        )
-                        .overlay {
-                            if isSelected {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: rem(10), weight: .bold))
-                                    .foregroundStyle(palette.onFill)
-                            }
-                        }
-                }
-                .buttonStyle(.plain)
-                .help(preset.hex == "1e1e2e" ? "Default (adaptive blue)" : preset.name)
-                .accessibilityLabel(preset.name)
-                .accessibilityValue(isSelected ? "Selected" : "Not selected")
             }
         }
     }

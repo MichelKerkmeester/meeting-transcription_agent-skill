@@ -1,6 +1,6 @@
 # muesli design reference
 
-Open `muesli-design-system.html` in a browser. It is a visual reference of the one Dark appearance. It loads the repository’s bundled Nunito Sans fonts locally; no remote font service is used. The **Dashboard & Notch Patterns** section records the UI work in PR #584, updated October 8, 2026.
+Open `muesli-design-system.html` in a browser. It is a visual reference of the one Dark appearance. It loads the repository’s bundled Inter fonts locally; no remote font service is used. The **Dashboard & Notch Patterns** section records the UI work in PR #584, updated October 8, 2026.
 
 For a local preview:
 
@@ -16,7 +16,7 @@ muesli is Dark only, and Dark follows one measured Style Reference, Raycast. The
 
 ## Current visual language
 
-Nunito Sans is the app-wide text family, matching the website’s Nunito family.
+Inter is the app-wide text family, as the Raycast Style Reference sets it.
 Use `MuesliTheme.font` and semantic typography helpers in SwiftUI; use
 `AppFonts` in AppKit. This includes onboarding, chat, settings and auxiliary
 surfaces. SF Symbols retain the system symbol font; code retains a system
@@ -142,7 +142,7 @@ Permission dialogs must allow AppKit termination so System Settings' Quit &
 Reopen and the shared restart notice reach normal shutdown safeguards. If a quit
 is rejected before shutdown starts, clear the pending restart and allow retry.
 
-Time Turner empty states use the shared Nunito Sans hierarchy: a 20pt semibold
+Time Turner empty states use the shared Inter hierarchy: a 20pt medium
 title, 14pt body detail and semantic primary/secondary text colors. SF Symbols
 retain their system symbol font. Do not use the platform's default empty-state
 text styling, which differs from the dashboard typography.
@@ -601,9 +601,9 @@ text locally. Keep this disclosure at the shared 12pt helper-text size.
 ### New-feature discovery badges
 
 Use one compact, static `New` capsule beside a major feature entry or setting,
-not every new control. Use Nunito Sans 11 semibold, white text, 5pt horizontal
-and 1pt vertical padding. The fill derives from the saved accent, deepened only
-as needed for 4.5:1 white-text contrast, including Ultra Dark. It has no shadow,
+not every new control. Use Inter 11 semibold, white text, 5pt horizontal
+and 1pt vertical padding. The fill is the neutral accent, deepened only as
+needed for 4.5:1 white-text contrast, a `#737373` gray. It has no shadow,
 animation or hit target; the parent control retains its normal click behavior.
 Badges disappear independently after feature interaction and stay dismissed across
 relaunches. Scrolling, rendering and the guided tour do not dismiss them. The

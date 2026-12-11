@@ -188,6 +188,7 @@ only-new native/muesli-native/tests/muesli-tests/meeting-vocabulary-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-dark-only-appearance-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-metrics-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-mode-style-tests.swift
+only-new native/muesli-native/tests/muesli-tests/muesli-neutral-accent-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-zoom-global-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-zoom-state-global-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-zoom-tests.swift

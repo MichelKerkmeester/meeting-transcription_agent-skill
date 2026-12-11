@@ -69,7 +69,7 @@ struct AboutView<AnalyticsControl: View>: View {
                             .padding(.vertical, MuesliTheme.spacing8)
                             .frame(width: actionButtonWidth)
                         }
-                        .buttonStyle(.muesli(.success))
+                        .buttonStyle(.muesli(.primary))
                     }
 
                     Divider().background(MuesliTheme.surfaceBorder)
@@ -175,8 +175,8 @@ struct AboutView<AnalyticsControl: View>: View {
                     acknowledgement(name: "Hugging Face Transformers and XGrammar",
                         description: "Swift tokenization, Gemma audio algorithms, and constrained tool generation. Apache 2.0 licenses and notices included with the app.")
                     Divider().background(MuesliTheme.surfaceBorder)
-                    acknowledgement(name: "Nunito Sans by the Nunito Sans Project Authors",
-                        description: "The app’s typeface, shared with muesli.works. SIL Open Font License included with the app.")
+                    acknowledgement(name: "Inter by the Inter Project Authors",
+                        description: "The app’s typeface. SIL Open Font License included with the app.")
                 }
 
                 Spacer(minLength: MuesliTheme.spacing32)
