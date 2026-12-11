@@ -295,6 +295,7 @@ readonly TEST_FILTERS=(
   TranscriptFindTests
   MeetingSearchTargetTests
   TranscriptPlayFromLineTests
+  ScreenshotReferenceRenderTests
 )
 
 run_tests() {
