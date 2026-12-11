@@ -462,7 +462,7 @@ struct PeopleView: View {
             calibrationCell(percent(row.rightRate), current: current)
             calibrationCell(percent(row.wrongRate), current: current)
             calibrationCell(percent(row.unnamedRate), current: current)
-            // Ultra Dark draws accent text white, so the current row also carries a word.
+            // A current row also carries a word, so the state does not rely on hue alone.
             Text(current ? "Current" : "")
                 .font(MuesliTheme.captionMedium())
                 .foregroundStyle(MuesliTheme.accentText)

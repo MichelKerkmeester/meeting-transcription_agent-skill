@@ -214,6 +214,7 @@ Files group by feature area. The areas include dictation capture and storage, me
 | `muesli-cleanup-v2-tests.swift` | Cleanup V2 and managed cleanup V12. |
 | `muesli-cli-tests.swift` | CLI spec payload, model parity, native routing and error mapping. |
 | `muesli-color-roles-tests.swift` | Color role tokens. |
+| `muesli-dark-only-appearance-tests.swift` | Dark-only appearance decoding, the absent theme setting and the role map. |
 | `muesli-history-skill-tests.swift` | History skill behavior. |
 | `muesli-task-runner-tests.swift` | Shared task execution, chat dependency migration and source deletion. |
 | `muesli-typography-tests.swift` | Typography tokens. |

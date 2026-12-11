@@ -45,7 +45,7 @@ A suggestion never changes any text. The saved transcript keeps its generic spea
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Handler | line 811: MeetingSpeakerSuggestionChips draws one chip per waiting name and hands the checkmark and the xmark to the model |
+| `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Handler | line 808: MeetingSpeakerSuggestionChips draws one chip per waiting name and hands the checkmark and the xmark to the model |
 | `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Handler | line 123: suggestions keeps only the rows that still wait and orders them by speaker label |
 | `native/muesli-native/sources/muesli-core/speaker-assignment-service.swift` | Handler | line 59: accept turns the waiting row into a stated name and keeps its batch |
 | `native/muesli-native/sources/muesli-core/speaker-assignment-service.swift` | Handler | line 94: reject records the refusal and then lets the store drop the name |

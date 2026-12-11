@@ -711,7 +711,7 @@ private struct ThresholdEditor: View {
     @FocusState private var percentFocused: Bool
 
     private static let bounds = CustomWord.thresholdRange
-    private static let sliderTint = Color.adaptive(dark: 0xFFFFFF, light: 0x000000)
+    private static let sliderTint = Color.white
 
     var body: some View {
         Button {

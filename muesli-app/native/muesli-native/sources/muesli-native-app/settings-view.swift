@@ -2667,10 +2667,6 @@ struct SettingsView: View {
             }
 
             settingsSection("Appearance") {
-                settingsRow("Theme") {
-                    settingsControl("appearance")
-                }
-                Divider().background(MuesliTheme.surfaceBorder)
                 settingsRow("Menu bar icon") {
                     menuBarIconPicker
                 }
@@ -2679,7 +2675,7 @@ struct SettingsView: View {
                     settingsControl("show_hotkey_menu")
                 }
                 Divider().background(MuesliTheme.surfaceBorder)
-                settingsRow("Accent color", description: appState.config.appearanceMode == .ultraDark ? "Used for toggles in Ultra Dark." : nil) {
+                settingsRow("Accent color") {
                     glassTintPicker
                 }
                 Divider().background(MuesliTheme.surfaceBorder)
@@ -2714,8 +2710,8 @@ struct SettingsView: View {
         HStack(spacing: rem(6)) {
             ForEach(MuesliSettings.accentPresets, id: \.hex) { preset in
                 let isSelected = appState.config.recordingColorHex.lowercased() == preset.hex
-                // Swatches preview the saved accent as switches show it, in every theme
-                // (Ultra Dark primary actions stay white); the mark contrasts with that fill.
+                // Swatches preview the saved accent as switches and primary buttons show it,
+                // and the mark contrasts with that fill.
                 let palette = MuesliAccentPalette.palette(forHex: preset.hex)
                 Button {
                     controller.setSettingFromUI("accent_color", value: preset.hex)

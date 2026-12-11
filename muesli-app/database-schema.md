@@ -204,10 +204,11 @@ discard, or history clearing; no automatic expiry is implied.
 
 ### Appearance preferences outside SQLite
 
-Ultra Dark is stored as local AppConfig JSON key `ultra_dark_appearance`, defaulting
-to false for older configurations. Selecting it also sets `dark_mode` so older
-builds fall back to Dark. Switching to Light, Dark or System clears the flag.
-No SQLite schema or sync fields change.
+muesli is always dark. An older configuration may still carry `dark_mode`,
+`follow_system_appearance` or `ultra_dark_appearance`; the decoder ignores
+them and the next save drops them. An older build that reads a newer config
+finds no `dark_mode` and falls back to its default, Dark. Nothing about
+appearance is synced.
 
 ### Model license acknowledgements outside SQLite
 
@@ -660,10 +661,6 @@ treated as the authoritative source for dictation or meeting history.
 - Configuration and custom-dictionary preferences stored in app configuration
 - OAuth credentials and tokens
 - Logs and diagnostic bundles
-
-Appearance stays in the local app configuration: `follow_system_appearance` defaults
-to `false` for older files; when enabled, macOS controls the theme. The existing
-`dark_mode` value retains the explicit Light/Dark preference. Neither is synced.
 
 Database rows may hold local paths or references to some of these resources,
 but the resources themselves remain files or platform-managed secrets.

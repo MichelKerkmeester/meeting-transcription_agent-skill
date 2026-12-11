@@ -578,8 +578,6 @@ struct MeetingSpeakerAssignmentView: View {
                 isHighlighted ? MuesliTheme.surfaceSelected : Color.clear,
                 in: RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
             )
-            // Ultra Dark's selection fill sits close to black, so the highlight also takes the outline.
-            .muesliSelectionOutline(isHighlighted && MuesliTheme.appearance.ultraDark)
             .contentShape(Rectangle())
         }
         // One highlight follows both the pointer and the arrow keys, so two rows never look chosen.
@@ -623,7 +621,6 @@ struct MeetingSpeakerAssignmentView: View {
                 isHighlighted ? MuesliTheme.surfaceSelected : Color.clear,
                 in: RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
             )
-            .muesliSelectionOutline(isHighlighted && MuesliTheme.appearance.ultraDark)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -20,7 +20,7 @@ onboarding and settings surfaces. Typography had three independent paths:
 
 | Role | Native points | Weight |
 | --- | ---: | --- |
-| Page title | 26 | Bold |
+| Page title | 26 | Semibold |
 | Section title | 20 | Semibold |
 | Subsection title | 18 | Semibold |
 | Headline | 15 | Semibold |
@@ -50,7 +50,7 @@ Settings and Models use `SettingsSectionHeading` (12 pt semibold, secondary)
 for compact group headings. Settings labels are 14 pt regular, control values
 13 pt, helpers 12 pt regular, and statuses/errors 12 pt medium. Reserve
 `MuesliTheme.metadata()` (11 pt medium) for badges and keyboard hints, not
-instructions or errors. Page titles remain 26 pt bold.
+instructions or errors. Page titles are 26 pt semibold: the Raycast reference sets headings at 400 to 600 and never shouts with 700.
 
 `SettingsRow` aligns controls with the label's first line. Compact switches use
 intrinsic width; menus and fields use a bounded 275 pt column and stack below
@@ -108,8 +108,8 @@ resources, not just locally installed fonts.
 and multilingual glyph fallback. It is registered in the native CI shard list.
 AIElementsSwift's standalone tests validate the reusable presentation package.
 
-For changes, inspect DevC at normal and narrow window widths, in Light, Dark and
-Ultra Dark appearances. Check settings, models, onboarding, sidebar, meeting notes, chat,
+For changes, inspect DevC at normal and narrow window widths in the one Dark
+appearance. Check settings, models, onboarding, sidebar, meeting notes, chat,
 and floating/notch labels for truncation or clipped descenders. Exercise pointer
 focus, multiline paste, selection, undo and navigation in native editors; font
 unit tests do not establish these interactions. Preserve the lane's existing data.

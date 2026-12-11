@@ -99,7 +99,7 @@ struct MuesliSegmentedSwitch<Option: Hashable>: View {
             .foregroundStyle(isSelected ? selectedForeground : MuesliTheme.textSecondary)
             .padding(.horizontal, segmentPadding)
             .frame(height: segmentHeight)
-            // A tint alone cannot carry selection in Ultra Dark, where the accent is white.
+            // A tint alone is a quiet selection cue, so the outline carries the state too.
             .muesliSelectionOutline(isSelected && selectedKind == .tinted, radius: m.cornerSmall)
         }
         .buttonStyle(.muesli(isSelected ? selectedKind : .quiet, shape: .rounded(m.cornerSmall)))

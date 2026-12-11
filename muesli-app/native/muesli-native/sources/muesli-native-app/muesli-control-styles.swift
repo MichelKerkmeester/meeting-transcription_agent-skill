@@ -49,7 +49,7 @@ struct MuesliControlShape: InsettableShape {
     var form: Form
     var insetAmount: CGFloat = 0
 
-    static func rounded(_ radius: CGFloat = MuesliTheme.cornerSmall) -> MuesliControlShape {
+    static func rounded(_ radius: CGFloat = MuesliTheme.cornerMedium) -> MuesliControlShape {
         MuesliControlShape(form: .rounded(radius))
     }
     static let capsule = MuesliControlShape(form: .capsule)
@@ -160,7 +160,7 @@ private struct MuesliFloatingGlassChrome: View {
     var body: some View {
         if #available(macOS 26.0, *),
            !reduceTransparency, contrast != .increased,
-           !MuesliTheme.appearance.ultraDark, isEnabled {
+           isEnabled {
             configuration.label
                 // Keep state feedback even when Reduce Motion disables glass interactivity.
                 .background {
@@ -199,10 +199,10 @@ struct MuesliPressCompression: ViewModifier {
 
 // MARK: - 9. MUESLI CONTROL DEPTH
 /// Resting depth for enabled, compressing buttons: solid 1pt edges, no shadows or gradients.
-/// - `lifted` (primary, success, recording): a darker lower lip plus an inset rim in the
-///   shade that already moves the fill away from its label, so label contrast never drops.
-/// - `edge` (secondary, raised): a neutral lip under the bottom border; omitted in Ultra Dark,
-///   whose 28% white border already defines the control.
+/// - `lifted` (primary, success, recording): keeps its darker lower lip plus inset rim.
+/// - `edge` (secondary, raised): now carries a 1 pt white highlight along its top edge, the
+///   inset key-cap stroke of the Raycast style, instead of a lip, because a black lip does
+///   not read on near-black surfaces.
 /// - `rim` (tinted): a quieter same-hue inset rim and no lip.
 /// Quiet and destructive kinds, `compresses: false` rows, pressed and disabled controls are flat.
 /// Edges sit at the shape's border, inside the label's own padding, never behind text.
@@ -211,16 +211,21 @@ enum MuesliControlDepth {
 
     static let lipHeight: CGFloat = 1
 
-    /// Black lip opacity under an opaque face, by color scheme and Increase Contrast.
-    static func lipOpacity(_ depth: MuesliControlDepth, dark: Bool, increasedContrast: Bool, ultraDark: Bool) -> Double {
+    /// Black lip opacity under an opaque face, by Increase Contrast.
+    static func lipOpacity(_ depth: MuesliControlDepth, increasedContrast: Bool) -> Double {
         switch depth {
         case .lifted:
-            return increasedContrast ? (dark ? 0.40 : 0.24) : (dark ? 0.26 : 0.14)
-        case .edge:
-            if ultraDark { return 0 }
-            return increasedContrast ? (dark ? 0.32 : 0.12) : (dark ? 0.20 : 0.06)
-        case .rim, .none:
+            return increasedContrast ? 0.40 : 0.26
+        case .edge, .rim, .none:
             return 0
+        }
+    }
+
+    /// White top-edge highlight opacity, the inset key-cap stroke, by Increase Contrast.
+    static func highlightOpacity(_ depth: MuesliControlDepth, increasedContrast: Bool) -> Double {
+        switch depth {
+        case .edge: return increasedContrast ? 0.16 : 0.10
+        case .rim, .lifted, .none: return 0
         }
     }
 
@@ -260,7 +265,6 @@ private struct MuesliButtonChrome: View {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.isFocused) private var isFocused
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.muesliZoomExempt) private var exempt
     /// Actual size under the notch, floating panels and guides; the main window zoom elsewhere.
@@ -291,7 +295,8 @@ private struct MuesliButtonChrome: View {
             .background {
                 ZStack {
                     shape.fill(baseFill)
-                    if depth == .lifted || depth == .edge {
+                    switch depth {
+                    case .lifted:
                         // The lip is the lower edge of an opaque face lifted by a second copy of
                         // the same fill, so the face under the label keeps its exact color.
                         shape.fill(Color.black.opacity(lipOpacity))
@@ -299,6 +304,16 @@ private struct MuesliButtonChrome: View {
                         shape.fill(baseFill)
                             .padding(.bottom, MuesliControlDepth.lipHeight)
                             .allowsHitTesting(false)
+                    case .edge:
+                        // The highlight is the inset key-cap stroke of the Raycast style; a black
+                        // lip disappears on a near-black surface, so a white top edge carries it.
+                        shape.fill(Color.white.opacity(highlightOpacity))
+                            .allowsHitTesting(false)
+                        shape.fill(baseFill)
+                            .padding(.top, MuesliControlDepth.lipHeight)
+                            .allowsHitTesting(false)
+                    case .rim, .none:
+                        EmptyView()
                     }
                     shape.fill(stateOverlay)
                     if depth == .lifted || depth == .rim {
@@ -359,9 +374,15 @@ private struct MuesliButtonChrome: View {
         guard isRaised else { return 0 }
         return MuesliControlDepth.lipOpacity(
             depth,
-            dark: colorScheme == .dark,
-            increasedContrast: colorSchemeContrast == .increased,
-            ultraDark: MuesliTheme.appearance.ultraDark
+            increasedContrast: colorSchemeContrast == .increased
+        )
+    }
+
+    private var highlightOpacity: Double {
+        guard isRaised else { return 0 }
+        return MuesliControlDepth.highlightOpacity(
+            depth,
+            increasedContrast: colorSchemeContrast == .increased
         )
     }
 
@@ -485,7 +506,7 @@ extension View {
 
 // MARK: - 14. VIEW SELECTION OUTLINE
 extension View {
-    /// A structural selected cue, including in Ultra Dark where hue cannot distinguish states.
+    /// A structural selected cue for states whose fill alone is too quiet to read.
     func muesliSelectionOutline(_ selected: Bool, radius: CGFloat = MuesliTheme.cornerSmall) -> some View {
         overlay {
             if selected {
@@ -508,7 +529,7 @@ enum MuesliFieldStyle {
 }
 
 extension View {
-    /// A native text field in Muesli chrome: a raised fill, a 3:1 edge, the small radius, a 28 pt
+    /// A native text field in Muesli chrome: a raised fill, a 3:1 edge, the medium radius, a 28 pt
     /// height and an accent focus ring. The native field stays inside, so input methods, undo and
     /// dictation keep working. Pass the field untitled, `TextField("", ...)`, with its text as
     /// `value`: the style draws the placeholder in the placeholder role while `value` is empty,
@@ -551,9 +572,9 @@ extension View {
         .font(font)
         .padding(.horizontal, MuesliTheme.spacing8)
         .frame(minHeight: rem(28))
-        .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
+        .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
         .overlay {
-            RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
+            RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
                 .strokeBorder(
                     isFocused ? MuesliTheme.accentText : (isInvalid ? MuesliTheme.destructiveText : MuesliTheme.borderStrong),
                     lineWidth: isFocused ? rem(2) : 1
@@ -571,7 +592,7 @@ enum MuesliBadgeTone {
     case accent, success, warning, destructive, neutral
 }
 
-/// The one small badge look: metadata text on a tint of its own hue, capped by a capsule. Use it
+/// The one small badge look: metadata text on a tint of its own hue, in a 6 point rounded tag. Use it
 /// for a status, a source or a tag, so every badge in the app shares one size, one shape and one
 /// fill rule. Text stays at the metadata size so a badge never competes with the content beside it.
 struct MuesliBadge: View {
@@ -597,22 +618,21 @@ struct MuesliBadge: View {
         .foregroundStyle(toneColor)
         .padding(.horizontal, rem(6))
         .padding(.vertical, rem(2))
-        .background(toneFill, in: Capsule())
+        .background(toneFill, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
         // A badge keeps its natural width until its column runs out, then truncates its text
         // rather than spilling past the column.
         .fixedSize(horizontal: false, vertical: true)
         .layoutPriority(1)
     }
 
-    /// Text roles rather than raw hues, so the label keeps its contrast on the tint in every
-    /// appearance and in Ultra Dark.
+    /// Text roles rather than raw hues, so the label keeps its contrast on the tint.
     private var toneColor: Color {
         switch tone {
         case .accent: return MuesliTheme.accentText
         case .success: return MuesliTheme.successText
         case .warning: return MuesliTheme.warningText
         case .destructive: return MuesliTheme.destructiveText
-        case .neutral: return MuesliTheme.textSecondary
+        case .neutral: return MuesliTheme.textPrimary
         }
     }
 
@@ -631,15 +651,15 @@ struct MuesliBadge: View {
 // MARK: - 17. MUESLI CARD
 
 extension View {
-    /// The one card chrome: a raised fill, a hairline edge and the medium radius. A card groups a
+    /// The one card chrome: a raised fill, a hairline edge and the large radius. A card groups a
     /// block of content, so it leaves the inset to the page that knows its density. It never
     /// carries a state hue; a state belongs to a badge or a glyph inside it.
     func muesliCard(inset: CGFloat = MuesliTheme.spacing16) -> some View {
         self
             .padding(inset)
-            .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
+            .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerLarge))
             .overlay {
-                RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
+                RoundedRectangle(cornerRadius: MuesliTheme.cornerLarge)
                     .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
                     .allowsHitTesting(false)
             }

@@ -351,8 +351,6 @@ struct SidebarView: View {
             sidebarItem(tab: .shortcuts, icon: "command", label: "Shortcuts")
             sidebarItem(tab: .settings, icon: "gearshape", label: "Settings")
             sidebarItem(tab: .about, icon: "info.circle", label: "About", updateCTA: pendingUpdateCTA)
-            darkModeToggle
-                .padding(.top, MuesliTheme.spacing12)
                 .padding(.bottom, MuesliTheme.spacing16)
         }
     }
@@ -718,16 +716,6 @@ struct SidebarView: View {
 
     private var navigationAnimation: Animation? {
         MuesliMotion.animation(MuesliMotion.navigation, reduceMotion: reduceMotion)
-    }
-
-    @ViewBuilder
-    private var darkModeToggle: some View {
-        MuesliSettingControl(controller: controller, id: "appearance", compactAppearance: true,
-            allowedChoiceIDs: Set(AppAppearanceMode.quickChoices.map(\.rawValue)))
-            .environment(\.muesliSettingDefinitions, [controller.appearanceDefinition()])
-            .padding(.horizontal, sidebarRowOuterPadding)
-            .padding(.leading, sidebarRowHorizontalPadding)
-            .padding(.bottom, MuesliTheme.spacing4)
     }
 
     private func meetingFilterRowContent(icon: String, label: String, count: Int, isSelected: Bool) -> some View {

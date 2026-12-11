@@ -11,7 +11,7 @@ enum RecordingIndicatorPalette {
         let value = hex.trimmingCharacters(in: .whitespacesAndNewlines)
             .replacingOccurrences(of: "#", with: "").lowercased()
         let parsed = value.count == 6 && value != "1e1e2e" ? UInt64(value, radix: 16) : nil
-        let rgb = parsed ?? UInt64(MuesliTheme.defaultAccentDarkHex)
+        let rgb = parsed ?? UInt64(MuesliTheme.defaultAccentHex)
         return NSColor(srgbRed: CGFloat((rgb >> 16) & 255) / 255,
                        green: CGFloat((rgb >> 8) & 255) / 255,
                        blue: CGFloat(rgb & 255) / 255, alpha: 1)

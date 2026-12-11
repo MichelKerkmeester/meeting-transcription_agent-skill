@@ -11,22 +11,6 @@ import Testing
 @Suite("MuesliColorRoles", .serialized)
 struct MuesliColorRolesTests {
     private static let minimumText = 4.5
-    /// Resolved from the theme in the Ultra Dark appearance rather than listed here, so these
-    /// checks follow a changed surface instead of passing on a copy that no longer exists.
-    private static func ultraDarkSurfaces() throws -> [Int] {
-        let originalMode = MuesliTheme.appearance.ultraDark
-        defer { MuesliTheme.appearance.ultraDark = originalMode }
-        MuesliTheme.appearance.ultraDark = true
-        let appearance = try #require(NSAppearance(named: .darkAqua))
-        return [
-            MuesliTheme.backgroundDeep,
-            MuesliTheme.backgroundBase,
-            MuesliTheme.backgroundRaised,
-            MuesliTheme.backgroundHover,
-            MuesliTheme.surfacePrimary,
-            MuesliTheme.surfaceSelected,
-        ].map { Self.resolve($0, in: appearance) }
-    }
 
     /// Every selectable preset plus a spread of arbitrary saved accents, including extremes.
     private static var accentHexes: [String?] {
@@ -35,35 +19,29 @@ struct MuesliColorRolesTests {
         return presets + arbitrary + ["000000", "ffffff", "808080", "ffff00", "00ffff", "#FF00FF", nil]
     }
 
-    @Test("accent foreground contrasts with the resolved fill in Light and Dark, including pressed shades")
+    @Test("accent foreground contrasts with the resolved fill, including pressed shades")
     func onAccentContrast() {
         for hex in Self.accentHexes {
-            let palette = MuesliAccentPalette.palette(forHex: hex)
-            for dark in [false, true] {
-                let values = palette.values(dark: dark)
-                #expect(MuesliContrast.ratio(0xFFFFFF, MuesliAccentPalette.badgeFillHex(values.fill)) >= Self.minimumText,
-                        "white New label on \(hex ?? "default") badge dark=\(dark)")
-                #expect(MuesliContrast.ratio(values.onFill, values.fill) >= Self.minimumText,
-                        "onAccent on \(hex ?? "default") dark=\(dark)")
-                for opacity in [MuesliTheme.accentShadeHover, MuesliTheme.accentShadePressed] {
-                    let shaded = MuesliContrast.composite(values.stateShade, opacity: opacity, over: values.fill)
-                    #expect(MuesliContrast.ratio(values.onFill, shaded) >= Self.minimumText,
-                            "onAccent on shaded \(hex ?? "default") dark=\(dark) opacity=\(opacity)")
-                }
+            let values = MuesliAccentPalette.values(fill: MuesliAccentPalette.parsedHex(hex) ?? MuesliTheme.defaultAccentHex)
+            #expect(MuesliContrast.ratio(0xFFFFFF, MuesliAccentPalette.badgeFillHex(values.fill)) >= Self.minimumText,
+                    "white label on \(hex ?? "default") badge")
+            #expect(MuesliContrast.ratio(values.onFill, values.fill) >= Self.minimumText,
+                    "onAccent on \(hex ?? "default")")
+            for opacity in [MuesliTheme.accentShadeHover, MuesliTheme.accentShadePressed] {
+                let shaded = MuesliContrast.composite(values.stateShade, opacity: opacity, over: values.fill)
+                #expect(MuesliContrast.ratio(values.onFill, shaded) >= Self.minimumText,
+                        "onAccent on shaded \(hex ?? "default") opacity=\(opacity)")
             }
         }
     }
 
-    @Test("accent text has strong contrast on neutral surfaces and accent tints in Light and Dark")
+    @Test("accent text has strong contrast on neutral surfaces and accent tints")
     func accentTextContrast() {
         for hex in Self.accentHexes {
-            let palette = MuesliAccentPalette.palette(forHex: hex)
-            for dark in [false, true] {
-                let values = palette.values(dark: dark)
-                for background in MuesliAccentPalette.textBackgrounds(fill: values.fill, dark: dark) {
-                    #expect(MuesliContrast.ratio(values.text, background) >= 6.0,
-                            "accentText for \(hex ?? "default") dark=\(dark) on \(String(format: "%06X", background))")
-                }
+            let values = MuesliAccentPalette.values(fill: MuesliAccentPalette.parsedHex(hex) ?? MuesliTheme.defaultAccentHex)
+            for background in MuesliAccentPalette.textBackgrounds(fill: values.fill) {
+                #expect(MuesliContrast.ratio(values.text, background) >= 6.0,
+                        "accentText for \(hex ?? "default") on \(String(format: "%06X", background))")
             }
         }
     }
@@ -73,16 +51,13 @@ struct MuesliColorRolesTests {
         for preset in MuesliSettings.accentPresets where preset.hex != "1e1e2e" {
             let value = Int(preset.hex, radix: 16)!
             let palette = MuesliAccentPalette.palette(forHex: preset.hex)
-            #expect(palette.light.fill == value && palette.dark.fill == value)
-            for text in [palette.light.text, palette.dark.text] {
-                #expect(Self.dominantChannel(text) == Self.dominantChannel(value), "\(preset.name) hue")
-            }
+            #expect(palette.values.fill == value)
+            #expect(Self.dominantChannel(palette.values.text) == Self.dominantChannel(value), "\(preset.name) hue")
         }
         let defaultPalette = MuesliAccentPalette.palette(forHex: "1e1e2e")
-        #expect(defaultPalette.light.fill == MuesliTheme.defaultAccentLightHex)
-        #expect(defaultPalette.dark.fill == MuesliTheme.defaultAccentDarkHex)
-        // Raw sRGB defaults that already pass are not altered.
-        #expect(defaultPalette.light.onFill == 0xFFFFFF)
+        #expect(defaultPalette.values.fill == MuesliTheme.defaultAccentHex)
+        // Electric Sky is light enough that dark ink reads stronger on it than white.
+        #expect(defaultPalette.values.onFill == MuesliTheme.darkInkHex)
     }
 
     @Test("saved accent strings parse as before")
@@ -95,73 +70,51 @@ struct MuesliColorRolesTests {
         #expect(MuesliAccentPalette.parsedHex("not-a-color") == nil)
     }
 
-    @Test("theme roles resolve the palette for each appearance", arguments: [false, true])
-    func themeResolvesPalette(dark: Bool) throws {
-        let originalMode = MuesliTheme.appearance.ultraDark
+    @Test("theme roles resolve the palette")
+    func themeResolvesPalette() throws {
         let originalAccent = MuesliTheme.accentOverrideHex
-        defer {
-            MuesliTheme.appearance.ultraDark = originalMode
-            MuesliTheme.accentOverrideHex = originalAccent
-        }
-        MuesliTheme.appearance.ultraDark = false
-        let appearance = try #require(NSAppearance(named: dark ? .darkAqua : .aqua))
+        defer { MuesliTheme.accentOverrideHex = originalAccent }
+        let appearance = try #require(NSAppearance(named: .darkAqua))
         for preset in MuesliSettings.accentPresets {
             MuesliTheme.accentOverrideHex = preset.hex == "1e1e2e" ? nil : preset.hex
-            let expected = MuesliAccentPalette.palette(forHex: preset.hex).values(dark: dark)
+            let expected = MuesliAccentPalette.palette(forHex: preset.hex).values
             #expect(Self.matches(Self.resolve(MuesliTheme.accent, in: appearance), expected.fill), "\(preset.name) fill")
             #expect(Self.matches(Self.resolve(MuesliTheme.onAccent, in: appearance), expected.onFill), "\(preset.name) onAccent")
             #expect(Self.matches(Self.resolve(MuesliTheme.accentText, in: appearance), expected.text), "\(preset.name) text")
             #expect(Self.matches(Self.resolve(MuesliTheme.toggleAccent, in: appearance), expected.fill), "\(preset.name) toggle")
         }
-    }
 
-    @Test("Ultra Dark keeps white primary actions, black labels and colored switches")
-    func ultraDarkRoles() throws {
-        let originalMode = MuesliTheme.appearance.ultraDark
-        let originalAccent = MuesliTheme.accentOverrideHex
-        defer {
-            MuesliTheme.appearance.ultraDark = originalMode
-            MuesliTheme.accentOverrideHex = originalAccent
-        }
-        MuesliTheme.appearance.ultraDark = true
-        let appearance = try #require(NSAppearance(named: .darkAqua))
-        for preset in MuesliSettings.accentPresets {
-            MuesliTheme.accentOverrideHex = preset.hex == "1e1e2e" ? nil : preset.hex
-            let fill = Self.resolve(MuesliTheme.accent, in: appearance)
-            let label = Self.resolve(MuesliTheme.onAccent, in: appearance)
-            let text = Self.resolve(MuesliTheme.accentText, in: appearance)
-            let shade = Self.resolve(MuesliTheme.accentStateShade, in: appearance)
-            #expect(Self.matches(fill, 0xFFFFFF) && Self.matches(label, 0x000000) && Self.matches(text, 0xFFFFFF))
-            #expect(Self.matches(Self.resolve(MuesliTheme.toggleAccent, in: appearance),
-                                 MuesliAccentPalette.palette(forHex: preset.hex).dark.fill))
-            let pressed = MuesliContrast.composite(shade, opacity: MuesliTheme.accentShadePressed, over: fill)
-            #expect(MuesliContrast.ratio(label, pressed) >= Self.minimumText)
-            let tints = [MuesliTheme.accentTintRest, MuesliTheme.accentTintHover, MuesliTheme.accentTintPressed]
-            for surface in try Self.ultraDarkSurfaces() {
-                #expect(MuesliContrast.ratio(text, surface) >= 6.0)
-                for tint in tints {
-                    let tinted = MuesliContrast.composite(fill, opacity: tint, over: surface)
-                    #expect(MuesliContrast.ratio(text, tinted) >= 6.0)
-                }
+        // A fixed color does not follow the system appearance, so every neutral and text
+        // role reads its one hex value under the light system appearance too.
+        let fixed: [(role: String, color: Color, hex: Int)] = [
+            ("backgroundDeep", MuesliTheme.backgroundDeep, MuesliTheme.backgroundDeepHex),
+            ("backgroundBase", MuesliTheme.backgroundBase, MuesliTheme.backgroundBaseHex),
+            ("backgroundRaised", MuesliTheme.backgroundRaised, MuesliTheme.backgroundRaisedHex),
+            ("backgroundHover", MuesliTheme.backgroundHover, MuesliTheme.backgroundHoverHex),
+            ("surfacePrimary", MuesliTheme.surfacePrimary, MuesliTheme.surfacePrimaryHex),
+            ("surfaceSelected", MuesliTheme.surfaceSelected, MuesliTheme.surfaceSelectedHex),
+            ("textPrimary", MuesliTheme.textPrimary, MuesliTheme.textPrimaryHex),
+            ("textSecondary", MuesliTheme.textSecondary, MuesliTheme.textSecondaryHex),
+            ("textTertiary", MuesliTheme.textTertiary, MuesliTheme.textTertiaryHex),
+        ]
+        for name in [NSAppearance.Name.aqua, .darkAqua] {
+            let fixedAppearance = try #require(NSAppearance(named: name))
+            for role in fixed {
+                #expect(Self.matches(Self.resolve(role.color, in: fixedAppearance), role.hex),
+                        "\(role.role) does not read \(String(format: "%06X", role.hex)) in \(name.rawValue)")
             }
         }
     }
 
     @Test("swatches preview the switch color and mark selection with a contrasting check")
     func swatchSemantics() throws {
-        let originalMode = MuesliTheme.appearance.ultraDark
-        defer { MuesliTheme.appearance.ultraDark = originalMode }
-        MuesliTheme.appearance.ultraDark = true
         let appearance = try #require(NSAppearance(named: .darkAqua))
         let defaultSwatch = MuesliAccentPalette.palette(forHex: "1e1e2e")
-        // The Ultra Dark Default swatch shows the adaptive blue that switches use, not white.
-        #expect(Self.matches(Self.resolve(defaultSwatch.fill, in: appearance), MuesliTheme.defaultAccentDarkHex))
+        // The Default swatch shows the accent that switches use.
+        #expect(Self.matches(Self.resolve(defaultSwatch.fill, in: appearance), MuesliTheme.defaultAccentHex))
         for preset in MuesliSettings.accentPresets {
-            let palette = MuesliAccentPalette.palette(forHex: preset.hex)
-            for dark in [false, true] {
-                let values = palette.values(dark: dark)
-                #expect(MuesliContrast.ratio(values.onFill, values.fill) >= 3, "\(preset.name) checkmark")
-            }
+            let values = MuesliAccentPalette.palette(forHex: preset.hex).values
+            #expect(MuesliContrast.ratio(values.onFill, values.fill) >= 3, "\(preset.name) checkmark")
         }
     }
 
@@ -180,46 +133,42 @@ struct MuesliColorRolesTests {
         for join in [MuesliTheme.joinActionHex, MuesliTheme.joinActionSecondaryHex] {
             #expect(MuesliContrast.ratio(MuesliTheme.darkInkHex, join) >= Self.minimumText)
         }
-        // Notification "Start" button.
-        #expect(MuesliContrast.ratio(0xFFFFFF, MuesliTheme.defaultAccentLightHex) >= Self.minimumText)
+        // Notification "Start" button: its label is the accent's own foreground.
+        let accent = MuesliAccentPalette.values(fill: MuesliTheme.defaultAccentHex)
+        #expect(MuesliContrast.ratio(accent.onFill, accent.fill) >= Self.minimumText)
     }
 
-    @Test("status and destructive text stay legible on cards and their tints", arguments: [false, true])
-    func semanticText(dark: Bool) {
-        let surfaces = MuesliTheme.textSurfaceHexes(dark: dark)
-        let tintBases = MuesliTheme.tintBaseHexes(dark: dark)
-        let destructive = dark ? MuesliTheme.destructiveTextHex.dark : MuesliTheme.destructiveTextHex.light
+    @Test("status and destructive text stay legible on cards and their tints")
+    func semanticText() {
+        let surfaces = MuesliTheme.textSurfaceHexes()
+        let tintBases = MuesliTheme.tintBaseHexes()
+        let destructive = MuesliTheme.destructiveTextHex
         let destructiveTints = [MuesliTheme.destructiveTintRest, MuesliTheme.destructiveTintHover, MuesliTheme.destructiveTintPressed]
         let redTinted = tintBases.flatMap { base in destructiveTints.map { MuesliContrast.composite(0xEF4444, opacity: $0, over: base) } }
         for background in surfaces + redTinted {
             #expect(MuesliContrast.ratio(destructive, background) >= Self.minimumText)
         }
 
-        let successText = dark ? MuesliTheme.successTextHex.dark : MuesliTheme.successTextHex.light
+        let successText = MuesliTheme.successTextHex
         let successTinted = tintBases.map { MuesliContrast.composite(0x34D399, opacity: 0.15, over: $0) }
         for background in surfaces + successTinted {
             #expect(MuesliContrast.ratio(successText, background) >= Self.minimumText)
         }
 
-        let warningText = dark ? MuesliTheme.warningTextHex.dark : MuesliTheme.warningTextHex.light
+        let warningText = MuesliTheme.warningTextHex
         for background in surfaces {
             #expect(MuesliContrast.ratio(warningText, background) >= Self.minimumText)
         }
     }
 
-    @Test("a field's placeholder reads clearly dimmer than its value and still at 4.5:1", arguments: ["light", "dark", "ultradark"])
-    func fieldPlaceholderAndValue(theme: String) throws {
-        let originalMode = MuesliTheme.appearance.ultraDark
-        defer { MuesliTheme.appearance.ultraDark = originalMode }
-        MuesliTheme.appearance.ultraDark = theme == "ultradark"
-        let appearance = try #require(NSAppearance(named: theme == "light" ? .aqua : .darkAqua))
+    @Test("a field's placeholder reads clearly dimmer than its value and still at 4.5:1")
+    func fieldPlaceholderAndValue() throws {
+        let appearance = try #require(NSAppearance(named: .darkAqua))
         // The field draws its own fill, and a field also sits straight on a page.
-        let surfaces: [Int] = theme == "ultradark"
-            ? [MuesliTheme.backgroundRaised, MuesliTheme.backgroundBase].map { Self.resolve($0, in: appearance) }
-            : [MuesliTheme.backgroundRaisedHex, MuesliTheme.backgroundBaseHex].map { theme == "dark" ? $0.dark : $0.light }
+        let surfaces = [MuesliTheme.backgroundRaisedHex, MuesliTheme.backgroundBaseHex]
         let value = Self.resolveRGBA(MuesliFieldStyle.valueColor, in: appearance)
         let placeholder = Self.resolveRGBA(MuesliFieldStyle.placeholderColor, in: appearance)
-        #expect(value != placeholder, "the placeholder is drawn in the value color, so an empty field reads as filled (\(theme))")
+        #expect(value != placeholder, "the placeholder is drawn in the value color, so an empty field reads as filled")
         for surface in surfaces {
             let valueInk = MuesliContrast.composite(value.rgb, opacity: value.alpha, over: surface)
             let placeholderInk = MuesliContrast.composite(placeholder.rgb, opacity: placeholder.alpha, over: surface)
@@ -227,26 +176,21 @@ struct MuesliColorRolesTests {
             let placeholderRatio = MuesliContrast.ratio(placeholderInk, surface)
             // A placeholder is often the only label a field shows, so it is text and needs 4.5:1.
             #expect(placeholderRatio >= Self.minimumText,
-                    "placeholder \(placeholderRatio) on \(String(format: "%06X", surface)) (\(theme))")
+                    "placeholder \(placeholderRatio) on \(String(format: "%06X", surface))")
             // Clearly dimmer: the value reads at least twice the contrast of the placeholder.
             #expect(valueRatio >= 2 * placeholderRatio,
-                    "value \(valueRatio) against placeholder \(placeholderRatio) on \(String(format: "%06X", surface)) (\(theme))")
+                    "value \(valueRatio) against placeholder \(placeholderRatio) on \(String(format: "%06X", surface))")
         }
     }
 
-    @Test("a field edge marks the field at 3:1 on its own fill and on the page", arguments: ["light", "dark", "ultradark"])
-    func fieldEdge(theme: String) throws {
-        let originalMode = MuesliTheme.appearance.ultraDark
-        defer { MuesliTheme.appearance.ultraDark = originalMode }
-        MuesliTheme.appearance.ultraDark = theme == "ultradark"
-        let appearance = try #require(NSAppearance(named: theme == "light" ? .aqua : .darkAqua))
-        let surfaces: [Int] = theme == "ultradark"
-            ? [MuesliTheme.backgroundRaised, MuesliTheme.backgroundBase, MuesliTheme.surfacePrimary].map { Self.resolve($0, in: appearance) }
-            : [MuesliTheme.backgroundRaisedHex, MuesliTheme.backgroundBaseHex].map { theme == "dark" ? $0.dark : $0.light }
+    @Test("a field edge marks the field at 3:1 on its own fill and on the page")
+    func fieldEdge() throws {
+        let appearance = try #require(NSAppearance(named: .darkAqua))
+        let surfaces = [MuesliTheme.backgroundRaisedHex, MuesliTheme.backgroundBaseHex, MuesliTheme.surfacePrimaryHex]
         let edge = Self.resolveRGBA(MuesliTheme.borderStrong, in: appearance)
         for surface in surfaces {
             let ink = MuesliContrast.composite(edge.rgb, opacity: edge.alpha, over: surface)
-            #expect(MuesliContrast.ratio(ink, surface) >= 3.0, "field edge on \(String(format: "%06X", surface)) (\(theme))")
+            #expect(MuesliContrast.ratio(ink, surface) >= 3.0, "field edge on \(String(format: "%06X", surface))")
         }
     }
 

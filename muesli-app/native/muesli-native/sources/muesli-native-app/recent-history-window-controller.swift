@@ -161,19 +161,15 @@ final class RecentHistoryWindowController: NSObject, NSWindowDelegate {
         applyZoom()
     }
 
-    /// AppKit owns appearance for both chrome and hosted SwiftUI content. Do not add a
-    /// SwiftUI preferredColorScheme override: clearing that preference can leave the
-    /// hosting window pinned to its previous theme when returning to System.
+    /// AppKit owns appearance for both chrome and hosted SwiftUI content, and the window is
+    /// always dark. Do not add a SwiftUI preferredColorScheme override: a second override can
+    /// leave the hosting window pinned to a stale appearance.
     ///
-    /// Reads `controller.config` rather than `appState.config`: the latter is assigned during
-    /// `syncAppState()`, so reading it here would apply the previous theme whenever the appearance
-    /// is refreshed before that assignment.
+    /// No saved appearance is read. The window takes the one dark appearance and the deep window
+    /// background, so its chrome and hosted content always match the app.
     private func applyAppearance(to window: NSWindow) {
         window.backgroundColor = MuesliTheme.backgroundDeepNSColor
-        let name = controller.config.appearanceMode.appearanceName
-        if window.appearance?.name != name {
-            window.appearance = name.flatMap { NSAppearance(named: $0) }
-        }
+        window.appearance = NSAppearance(named: MuesliTheme.appKitAppearanceName)
     }
 
     func close() {

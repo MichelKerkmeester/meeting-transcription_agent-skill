@@ -1,6 +1,6 @@
 ---
 title: "MUE-217 -- Theme and appearance"
-description: "This scenario checks Theme and appearance for MUE-217: the Appearance pane switches between Light, System, Dark and Ultra Dark, and Ultra Dark turns the backgrounds black while switches keep the saved accent."
+description: "This scenario checks the Dark-only Appearance pane: the accent color is chosen, there is no theme choice, and the window stays dark when the Mac is set to Light."
 version: 1.0.0.0
 ---
 
@@ -10,7 +10,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-This scenario checks the **Appearance** pane and what **Ultra Dark** does to the window: black backgrounds, white marks, a stronger border and an accent color kept only for switches. It matters because a theme that repaints wrongly can hide a control or make a label unreadable on every screen of the app. Each theme follows its own style: Light the warm paper of Granola, Dark the near-black of Raycast and Ultra Dark the black of Warp.
+This scenario checks the **Appearance** pane and the one Dark theme: near-black backgrounds, one accent that switches and primary buttons keep, and a window that stays dark when macOS is set to Light. It matters because a theme that repaints wrongly can hide a control or make a label unreadable on every screen of the app. The Raycast Style Reference gives the color, text and shape.
 
 ---
 
@@ -20,31 +20,29 @@ Needs: none
 
 Preconditions:
 - Muesli is installed and open, and setup is finished.
-- Note the **Theme** choice and the accent swatch that carries the check mark before step 3, so that Undo can put both back.
+- Note the accent swatch that carries the check mark before step 4, so that Undo can put it back.
 - At least one switch in the **Appearance** section is on, for example **Play sound effects**, so that its accent color is visible.
 
 - Feature ID: MUE-217
 - Feature Name: Theme and appearance
-- Scenario Objective: **Ultra Dark** turns every background black, keeps the saved accent on the switches and marks the accent color row, and **Light** returns a light window without a restart.
-- Exact Prompt: `I want to switch muesli to the darkest theme and check that my accent color still shows.`
+- Scenario Objective: The **Appearance** pane offers no theme choice, the window stays dark when the Mac is set to Light, and a chosen accent reaches the switches and primary buttons.
+- Exact Prompt: `I want to check that muesli is always dark and that my accent color still shows.`
 
 ### Exact Command Sequence
 
 1. Click **Settings** in the sidebar and then click **Appearance**.
-2. Read the **Theme** row and note which choice is outlined, then note the accent swatch that carries a check mark.
-3. Click **Ultra Dark**.
-4. Look at the window and then read the **Accent color** row and the switches on the page.
-5. Click a different accent swatch.
-6. Click **Light**.
+2. Read the **Appearance** section and note the accent swatch that carries a check mark.
+3. With the Mac set to Light in System Settings, look at the window and then read the switches on the page.
+4. Click a different accent swatch.
+5. Open a meeting detail and compare its title, its secondary label and its timestamp.
 
 ### Expected Signals
 
-- Step 1: the pane shows the sections **Recording indicator** and **Appearance**, and the **Appearance** section lists **Theme**, **Menu bar icon**, **Show hotkey in menu bar**, **Accent color**, **Play sound effects** and **Show next meeting in menu bar**.
-- Step 2: the **Theme** row offers **Light**, **System**, **Dark** and **Ultra Dark**, and one of them is outlined.
-- Step 3: every background turns black or near black, the text turns a warm white and the lines between the rows turn a faint white.
-- Step 4: the **Accent color** row gains the line **Used for toggles in Ultra Dark.** and the switches that are on keep the accent color you had saved.
-- Step 5: the switches that are on take the new accent color while the outlined **Ultra Dark** choice stays white.
-- Step 6: the window turns light, with a warm off-white sidebar and dark text, and the line under **Accent color** is gone.
+- Step 1: the pane shows the sections **Recording indicator** and **Appearance**, and the **Appearance** section lists **Menu bar icon**, **Show hotkey in menu bar**, **Accent color**, **Play sound effects** and **Show next meeting in menu bar**, with no **Theme** row.
+- Step 2: the sidebar shows no light, system or dark switcher, and one accent swatch is checked.
+- Step 3: the window stays dark, with near-black backgrounds and white text, and the switches that are on keep the accent color you had saved.
+- Step 4: the switches that are on and the primary buttons take the new accent color.
+- Step 5: the title reads at the primary level, the secondary label dimmer, and the timestamp dimmer again, as three distinct steps.
 
 ### Evidence
 
@@ -52,14 +50,14 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when **Ultra Dark** turns the backgrounds black and the accent marks white while the switches that are on keep the saved accent, and **Light** returns a light window without a restart.
-- FAIL when a background stays grey in **Ultra Dark**, a switch that is on loses its accent color, a theme choice only shows after a restart, or Light shows a cool grey sidebar instead of the warm off-white.
+- PASS when the pane has no theme choice, the window stays dark when the Mac is set to Light and a chosen accent reaches the switches and primary buttons, while the three text levels stay distinct.
+- FAIL when a theme row or a sidebar appearance switcher appears, the window turns light with the Mac, a switch or primary button keeps the old accent, or two text levels read the same.
 
 ### Failure Triage
 
 1. Look at another page, such as **Dictations**, because the theme paints the whole window and not only this pane.
-2. Check the Mac appearance in System Settings, because **System** follows it and can hide a real change.
-3. Quit and reopen muesli and look again, because the saved choice is applied at launch.
+2. Check the Mac appearance in System Settings, because the window must stay dark there and a light window means the app did not apply its own appearance.
+3. Quit and reopen muesli and look again, because the saved accent is applied at launch.
 
 ---
 
@@ -67,7 +65,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example setup is not finished on this Mac, so the dashboard and its **Settings** page never open.
-- Undo: choose the **Theme** noted in step 2 and then the accent swatch noted in step 2.
+- Undo: choose the accent swatch noted in step 2.
 
 ---
 

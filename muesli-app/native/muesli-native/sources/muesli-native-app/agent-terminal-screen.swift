@@ -283,7 +283,7 @@ struct AgentTerminalSetupView: View {
     }
 
     /// The glyph stays neutral in every state: whether a step is done is said in words below it,
-    /// which reads the same in Ultra Dark, where accent and tertiary are both white.
+    /// so the words alone carry it even when accent and secondary text are close in lightness.
     private func rowIcon(_ symbol: String) -> some View {
         Image(systemName: symbol)
             .font(.system(size: rem(14), weight: .medium))

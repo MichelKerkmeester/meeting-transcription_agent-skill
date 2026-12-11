@@ -267,6 +267,7 @@ readonly TEST_FILTERS=(
   MuesliMetricsTests
   MuesliColorRolesTests
   MuesliModeStyleTests
+  MuesliDarkOnlyAppearanceTests
   MarkdownEditorZoomTests
   ZoomDashboardWindowTests
   ZoomSheetFitTests

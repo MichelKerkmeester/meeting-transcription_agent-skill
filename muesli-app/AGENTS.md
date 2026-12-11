@@ -152,7 +152,7 @@ sync with token or pattern changes.
   for AppKit, including onboarding, settings, chat and auxiliary windows. Keep
   SF Symbols in the system symbol font and code in a system monospaced font.
   Reuse font registration and caches; do not load/register fonts per view render.
-- Use the shared type hierarchy: page title 26 bold; section titles 20/18
+- Use the shared type hierarchy: page title 26 semibold; section titles 20/18
   semibold; headline 15 semibold; reading 15; body/row labels 14; callout 13;
   helper text 12; metadata 11. Settings group headings use 12 semibold.
   Do not shrink instructions or warnings into metadata to make them fit.
@@ -164,24 +164,29 @@ sync with token or pattern changes.
   controls and clear selection states. Avoid ornamental blur, gradients,
   shadows or animation that add rendering cost or impair legibility. Preserve
   native focus, hit testing, selection, IME and undo; honor Reduce Motion.
-- Use shared semantic colors in Light, Dark, System and Ultra Dark. Ultra Dark
-  has black backgrounds, white primary accents and stronger text/borders;
-  switches use `MuesliTheme.toggleAccent` to retain the saved color. Filled
-  accent buttons use `onAccent`. Preserve meaningful recording/error colors.
-  Ultra Dark is selectable only in Settings → Appearance.
-- Each mode takes its values from one Style Reference in
-  `design-system/styles/`: Light from Granola, Dark from Raycast, Ultra Dark
-  from Warp. Read `design-system/styles/mapping.md` before choosing a color:
-  a new role takes its value from the same style as its neighbours, and a
-  changed value changes the mapping's role map in the same commit, because
-  `MuesliModeStyleTests` fails when the theme and the map differ.
+- muesli has one appearance, Dark. Never add a light, system or alternate
+  theme branch, an appearance setting or a `colorScheme` check that picks
+  colors; use the shared semantic colors of `MuesliTheme`, which are fixed.
+  Windows and panels take `MuesliTheme.appKitAppearanceName`. Switches use
+  `MuesliTheme.toggleAccent` and filled accent buttons use `onAccent`, so the
+  saved accent preset shows. Preserve meaningful recording/error colors.
+- Dark takes its values from the Raycast Style Reference in
+  `design-system/styles/raycast/`. Read `design-system/styles/mapping.md`
+  before choosing a color, radius or depth: it holds the role map, the text
+  hierarchy and a ledger of every Raycast rule as applied, adapted or not
+  applied. A new role takes its value from Raycast, and a changed value changes
+  the mapping in the same commit, because `MuesliModeStyleTests` fails when the
+  theme and the map differ. Coral `#FF6363` is never an action color.
+- Shapes follow Raycast: buttons and fields 8 (`cornerMedium`), badges 6
+  (`cornerSmall`), cards 16 (`cornerLarge`). Edges are hairlines
+  (`surfaceBorder`, `#363739`), not shadows.
 - User-facing branding is lowercase `muesli`. Never rename bundle identifiers,
   executable names, Application Support directories, database paths or keychain
   identities as part of copy cleanup.
 - Settings order is General, Dictations, Meetings, Appearance, Experimental.
   iCloud Sync belongs in General; Computer Use, Quill and Cotypist belong in
   Experimental. The meeting-chat sidebar destination is Chat.
-- Verify normal and narrow windows and all affected themes. Native text inserted
+- Verify normal and narrow windows. Native text inserted
   by presets, dictation or restoration must use the same adaptive typography as
   typed text; plain text-storage replacement must not drop font/color attributes.
 

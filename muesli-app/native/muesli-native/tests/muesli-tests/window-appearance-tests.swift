@@ -68,127 +68,54 @@ struct WindowAppearanceTests {
         #expect(SidebarOrder.tabs(from: defaults.string(forKey: SidebarOrder.preferenceKey) ?? "") == SidebarOrder.defaults)
     }
 
-    @Test("Ultra Dark resolves black backgrounds and white accents")
-    func ultraDarkPalette() throws {
-        let original = MuesliTheme.appearance.ultraDark
-        MuesliTheme.appearance.ultraDark = true
-        defer { MuesliTheme.appearance.ultraDark = original }
-        let appearance = try #require(NSAppearance(named: .darkAqua))
-        appearance.performAsCurrentDrawingAppearance {
-            let background = MuesliTheme.backgroundDeepNSColor.usingColorSpace(.deviceRGB)!
-            let accent = NSColor(MuesliTheme.defaultAccent).usingColorSpace(.deviceRGB)!
-            let foreground = NSColor(MuesliTheme.onAccent).usingColorSpace(.deviceRGB)!
-            #expect(background.redComponent == 0 && background.greenComponent == 0 && background.blueComponent == 0)
-            #expect(accent.redComponent == 1 && accent.greenComponent == 1 && accent.blueComponent == 1)
-            #expect(foreground.redComponent == 0)
+    @Test("the theme draws its dark values whatever the system appearance")
+    func themeDrawsItsDarkValues() throws {
+        for name in [NSAppearance.Name.aqua, .darkAqua] {
+            let appearance = try #require(NSAppearance(named: name))
+            appearance.performAsCurrentDrawingAppearance {
+                let background = MuesliTheme.backgroundDeepNSColor.usingColorSpace(.sRGB)!
+                func channel(_ value: CGFloat) -> Int { Int((min(max(value, 0), 1) * 255).rounded()) }
+                let resolved = (channel(background.redComponent) << 16)
+                    | (channel(background.greenComponent) << 8)
+                    | channel(background.blueComponent)
+                #expect(resolved == MuesliTheme.backgroundDeepHex,
+                        "backgroundDeep resolved \(String(format: "%06X", resolved)) in \(name.rawValue)")
+
+                let accent = NSColor(MuesliTheme.defaultAccent).usingColorSpace(.sRGB)!
+                #expect(accent.blueComponent > accent.redComponent)
+            }
         }
+        #expect(MuesliTheme.appKitAppearanceName == .darkAqua)
     }
 
-    @Test("Ultra Dark switches retain the saved accent while primary actions stay white")
-    func ultraDarkToggleAccent() throws {
-        let originalMode = MuesliTheme.appearance.ultraDark
+    @Test("switches and primary actions show the saved accent")
+    func savedAccentDrivesActions() throws {
         let originalAccent = MuesliTheme.accentOverrideHex
-        defer {
-            MuesliTheme.appearance.ultraDark = originalMode
-            MuesliTheme.accentOverrideHex = originalAccent
-        }
-        MuesliTheme.appearance.ultraDark = true
+        defer { MuesliTheme.accentOverrideHex = originalAccent }
         let appearance = try #require(NSAppearance(named: .darkAqua))
         appearance.performAsCurrentDrawingAppearance {
-            MuesliTheme.accentOverrideHex = nil
-            let defaultToggle = NSColor(MuesliTheme.toggleAccent).usingColorSpace(.deviceRGB)!
-            #expect(defaultToggle.blueComponent > defaultToggle.redComponent)
             MuesliTheme.accentOverrideHex = "FF0000"
-            let customToggle = NSColor(MuesliTheme.toggleAccent).usingColorSpace(.deviceRGB)!
-            #expect(customToggle.redComponent == 1 && customToggle.greenComponent == 0)
-            let action = NSColor(MuesliTheme.accent).usingColorSpace(.deviceRGB)!
-            #expect(action.redComponent == 1 && action.greenComponent == 1 && action.blueComponent == 1)
+            let savedToggle = NSColor(MuesliTheme.toggleAccent).usingColorSpace(.sRGB)!
+            let savedAction = NSColor(MuesliTheme.accent).usingColorSpace(.sRGB)!
+            #expect(savedToggle.redComponent == 1 && savedToggle.greenComponent == 0)
+            #expect(savedAction.redComponent == 1 && savedAction.greenComponent == 0)
+
+            MuesliTheme.accentOverrideHex = nil
+            let defaultToggle = NSColor(MuesliTheme.toggleAccent).usingColorSpace(.sRGB)!
+            let defaultAction = NSColor(MuesliTheme.accent).usingColorSpace(.sRGB)!
+            func channel(_ value: CGFloat) -> Int { Int((min(max(value, 0), 1) * 255).rounded()) }
+            for color in [defaultToggle, defaultAction] {
+                let resolved = (channel(color.redComponent) << 16)
+                    | (channel(color.greenComponent) << 8)
+                    | channel(color.blueComponent)
+                #expect(resolved == MuesliTheme.defaultAccentHex,
+                        "the accent resolved \(String(format: "%06X", resolved)) with no saved accent")
+            }
         }
     }
 
-    @Test("ordinary Dark keeps its colored accent and layered background")
-    func ordinaryDarkPalette() throws {
-        let original = MuesliTheme.appearance.ultraDark
-        MuesliTheme.appearance.ultraDark = false
-        defer { MuesliTheme.appearance.ultraDark = original }
-        let appearance = try #require(NSAppearance(named: .darkAqua))
-        appearance.performAsCurrentDrawingAppearance {
-            let background = MuesliTheme.backgroundDeepNSColor.usingColorSpace(.deviceRGB)!
-            let accent = NSColor(MuesliTheme.defaultAccent).usingColorSpace(.deviceRGB)!
-            #expect(background.redComponent > 0)
-            #expect(accent.blueComponent > accent.redComponent)
-        }
-    }
-
-    @Test("dark mode maps to the dark AppKit appearance")
-    func darkModeMapsToDarkAqua() {
-        #expect(AppAppearanceMode.dark.appearanceName == .darkAqua)
-    }
-
-    @Test("light mode maps to the light AppKit appearance")
-    func lightModeMapsToAqua() {
-        #expect(AppAppearanceMode.light.appearanceName == .aqua)
-    }
-
-    @Test("system appearance clears AppKit overrides")
-    func systemAppearanceInherits() {
-        #expect(AppAppearanceMode.system.appearanceName == nil)
-    }
-
-    @Test("legacy appearance preferences retain their selected theme", arguments: [true, false])
-    func legacyAppearance(dark: Bool) throws {
-        let data = Data("{\"dark_mode\":\(dark)}".utf8)
-        let config = try JSONDecoder().decode(AppConfig.self, from: data)
-        #expect(config.appearanceMode == (dark ? .dark : .light))
-    }
-
-    @Test("system choice persists and explicit themes clear it")
-    func appearanceRoundTrip() throws {
-        var config = AppConfig()
-        for mode in [AppAppearanceMode.system, .ultraDark, .light, .ultraDark, .system, .dark] {
-            config.appearanceMode = mode
-            let saved = try JSONDecoder().decode(AppConfig.self, from: JSONEncoder().encode(config))
-            #expect(saved.appearanceMode == mode)
-            #expect(saved.followSystemAppearance == (mode == .system))
-            #expect(saved.ultraDarkAppearance == (mode == .ultraDark))
-        }
-    }
-
-    @Test("appearance uses the shared settings executor and persists each choice")
-    func appearanceSetting() async throws {
-        // Create AppKit before applying a setting, including when this suite runs alone.
-        _ = NSApplication.shared
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let store = DictationStore(databaseURL: directory.appendingPathComponent("muesli.db"))
-        try store.migrateIfNeeded()
-        let configStore = makeTestConfigStore(supportDirectory: directory)
-        let controller = MuesliController(
-            runtime: RuntimePaths(repoRoot: directory, menuIcon: nil, appIcon: nil, bundlePath: nil),
-            dictationStore: store, configStore: configStore)
-        let setting = try #require(controller.settingsDefinitions().first { $0.id == "appearance" })
-        #expect(setting.snapshot(config: controller.config).choices.map(\.id) == ["light", "system", "dark", "ultra_dark"])
-        let sidebarSetting = controller.appearanceDefinition()
-        #expect(sidebarSetting.id == setting.id)
-        #expect(sidebarSetting.snapshot(config: controller.config).choices.map(\.id)
-            == setting.snapshot(config: controller.config).choices.map(\.id))
-        #expect(setting.snapshot(config: controller.config, source: .voice).unavailable["ultra_dark"] != nil)
-        #expect(setting.snapshot(config: controller.config, source: .manualUI).unavailable["ultra_dark"] == nil)
-        #expect(!AppAppearanceMode.quickChoices.contains(.ultraDark))
-        let originalAppearance = NSApp?.appearance
-        defer { NSApp?.appearance = originalAppearance }
-        for mode in [AppAppearanceMode.light, .ultraDark, .dark, .system] {
-            try await controller.applySetting("appearance", value: mode.rawValue)
-            #expect(controller.appState.config.appearanceMode == mode)
-            #expect(configStore.load().appearanceMode == mode)
-            #expect(sidebarSetting.read(configStore.load()) == mode.rawValue)
-            if let app = NSApp { #expect(app.appearance?.name == mode.appearanceName) }
-        }
-    }
-
-    @Test("live dashboard releases explicit appearance when switching to System")
-    func liveDashboardReturnsToSystem() async throws {
+    @Test("the live dashboard always takes the dark appearance")
+    func liveDashboardTakesTheDarkAppearance() async throws {
         let app = NSApplication.shared
         let originalAppearance = app.appearance
         defer { app.appearance = originalAppearance }
@@ -206,16 +133,14 @@ struct WindowAppearanceTests {
         dashboard.show()
         defer { dashboard.close() }
         let window = try #require(dashboard.presentationWindow)
-        for mode in [AppAppearanceMode.light, .ultraDark, .system, .dark, .system] {
-            try await controller.applySetting("appearance", value: mode.rawValue)
-            dashboard.applyThemeAppearance()
-            // Let SwiftUI commit its appearance preferences to the actual hosting window.
-            try await Task.sleep(for: .milliseconds(200))
-            window.contentView?.layoutSubtreeIfNeeded()
-            #expect(window.appearance?.name == mode.appearanceName)
-            let expected = mode == .ultraDark ? NSAppearance.Name.darkAqua : (mode.appearanceName ?? app.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]))
-            #expect(window.contentView?.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == expected)
-        }
+        // A user whose system runs light still gets the dark theme.
+        app.appearance = NSAppearance(named: .aqua)
+        dashboard.applyThemeAppearance()
+        // Let SwiftUI commit its appearance preferences to the actual hosting window.
+        try await Task.sleep(for: .milliseconds(200))
+        window.contentView?.layoutSubtreeIfNeeded()
+        #expect(window.appearance?.name == .darkAqua)
+        #expect(window.contentView?.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua)
     }
 
     @Test("settings breakpoint preserves native editor focus selection and undo")

@@ -131,7 +131,7 @@ struct ComputerUseLocalPlannerBenchmarkTests {
         let model = try #require(ComputerUseLocalPlanner.models.first { $0.available && (selected == nil || selected == $0.id) })
         let cases = [
             ("sound", "Turn sound effects off.", "off"),
-            ("dark_mode", "Turn dark mode on.", "on"),
+            ("mute_system_audio", "Turn mute system audio during dictation on.", "on"),
             ("pause_media", "Turn pause media during dictation on.", "on"),
             ("open_dashboard", "Turn open dashboard on launch off.", "off"),
             ("indicator_style", "Change recording indicator style to notch.", "notch")
@@ -143,7 +143,7 @@ struct ComputerUseLocalPlannerBenchmarkTests {
         var records: [[String: Any]] = []
         if #available(macOS 15, *) { await Gemma4LiteRTTranscriber.shared.shutdown() }
         func values(_ c: AppConfig) -> [String: String] {
-            ["sound": c.soundEnabled ? "on" : "off", "dark_mode": c.darkMode ? "on" : "off",
+            ["sound": c.soundEnabled ? "on" : "off", "mute_system_audio": c.muteSystemAudioDuringDictation ? "on" : "off",
              "pause_media": c.pauseMediaDuringDictation ? "on" : "off",
              "open_dashboard": c.openDashboardOnLaunch ? "on" : "off",
              "indicator_style": c.recordingIndicatorStyle.rawValue]
@@ -153,7 +153,7 @@ struct ComputerUseLocalPlannerBenchmarkTests {
                 var config = AppConfig()
                 config.computerUsePlannerModel = model.id
                 config.soundEnabled = true
-                config.darkMode = false
+                config.muteSystemAudioDuringDictation = false
                 config.pauseMediaDuringDictation = false
                 config.openDashboardOnLaunch = true
                 config.selectRecordingIndicatorStyle(.classic)
@@ -174,7 +174,7 @@ struct ComputerUseLocalPlannerBenchmarkTests {
                 }
                 let settings = [
                     toggle("sound", "Sound effects", \.soundEnabled),
-                    toggle("dark_mode", "Dark mode", \.darkMode),
+                    toggle("mute_system_audio", "Mute system audio during dictation", \.muteSystemAudioDuringDictation),
                     toggle("pause_media", "Pause media during dictation", \.pauseMediaDuringDictation),
                     toggle("open_dashboard", "Open dashboard on launch", \.openDashboardOnLaunch),
                     MuesliSetting(id: "indicator_style", label: "Recording indicator style",

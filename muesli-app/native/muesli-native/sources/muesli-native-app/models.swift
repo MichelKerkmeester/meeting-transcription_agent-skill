@@ -2216,41 +2216,7 @@ enum OnboardingUseCase: String, Codable, CaseIterable {
     }
 }
 
-// MARK: - 29. APP APPEARANCE MODE
-enum AppAppearanceMode: String, CaseIterable {
-    case light, system, dark, ultraDark = "ultra_dark"
-
-    static let quickChoices: [Self] = [.light, .system, .dark]
-
-    var label: String {
-        switch self {
-        case .light: "Light"
-        case .system: "Follow System"
-        case .dark: "Dark"
-        case .ultraDark: "Ultra Dark"
-        }
-    }
-
-    var symbol: String {
-        switch self {
-        case .light: "sun.max"
-        case .system: "desktopcomputer"
-        case .dark: "moon"
-        case .ultraDark: "moon.fill"
-        }
-    }
-
-    var appearanceName: NSAppearance.Name? {
-        switch self {
-        case .light: .aqua
-        case .system: nil
-        case .dark: .darkAqua
-        case .ultraDark: .darkAqua
-        }
-    }
-}
-
-// MARK: - 30. COTYPIST SUGGESTION LENGTH
+// MARK: - 29. COTYPIST SUGGESTION LENGTH
 /// How much Cotypist suggests at once.
 enum CotypistSuggestionLength: String, Codable, CaseIterable {
     case word, phrase, sentence
@@ -2272,7 +2238,7 @@ enum CotypistSuggestionLength: String, Codable, CaseIterable {
     }
 }
 
-// MARK: - 31. COTYPIST FREQUENCY
+// MARK: - 30. COTYPIST FREQUENCY
 /// How sure the model must be before Cotypist shows anything.
 enum CotypistFrequency: String, Codable, CaseIterable {
     case fewer, balanced, more
@@ -2286,7 +2252,7 @@ enum CotypistFrequency: String, Codable, CaseIterable {
     }
 }
 
-// MARK: - 32. COTYPIST WORD PAUSE
+// MARK: - 31. COTYPIST WORD PAUSE
 /// How long a pause inside a word before Cotypist completes it.
 enum CotypistWordPause: String, Codable, CaseIterable {
     case fast, normal, relaxed
@@ -2308,12 +2274,12 @@ enum CotypistWordPause: String, Codable, CaseIterable {
     }
 }
 
-// MARK: - 33. LEGACY AUTO STOP CODING KEY
+// MARK: - 32. LEGACY AUTO STOP CODING KEY
 private enum LegacyAutoStopCodingKey: String, CodingKey {
     case zoomMeetingAutoStopEnabled = "zoom_meeting_auto_stop_enabled"
 }
 
-// MARK: - 34. APP CONFIG
+// MARK: - 33. APP CONFIG
 struct AppConfig: Codable, Equatable {
     var dictationHotkey: HotkeyConfig = .default
     var enablePushToTalk: Bool = true
@@ -2376,18 +2342,6 @@ struct AppConfig: Codable, Equatable {
     /// Splits microphone audio into "Local speaker N" labels for in-person meetings.
     var diarizeMicrophoneAudio: Bool = false
     var waveformCacheOrphanCleanupMigrationApplied: Bool = false
-    var darkMode: Bool = true
-    var followSystemAppearance: Bool = false
-    var ultraDarkAppearance: Bool = false
-    // Retain dark_mode for older configurations; following the system is opt-in.
-    var appearanceMode: AppAppearanceMode {
-        get { followSystemAppearance ? .system : (ultraDarkAppearance ? .ultraDark : (darkMode ? .dark : .light)) }
-        set {
-            followSystemAppearance = newValue == .system
-            ultraDarkAppearance = newValue == .ultraDark
-            if newValue != .system { darkMode = newValue == .dark || newValue == .ultraDark }
-        }
-    }
     var enableDoubleTapDictation: Bool = true
     var enableBufferedLiveDictation: Bool = false
     /// Only applies when the dictation shortcut is a key combination.
@@ -2610,9 +2564,8 @@ struct AppConfig: Codable, Equatable {
         case autoRetranscribeAfterMeeting = "auto_retranscribe_after_meeting"
         case diarizeMicrophoneAudio = "diarize_microphone_audio"
         case waveformCacheOrphanCleanupMigrationApplied = "waveform_cache_orphan_cleanup_migration_applied"
-        case darkMode = "dark_mode"
-        case followSystemAppearance = "follow_system_appearance"
-        case ultraDarkAppearance = "ultra_dark_appearance"
+        // A config saved before muesli became dark-only may still carry the three removed
+        // appearance keys; decoding ignores keys it does not know, and muesli is always dark.
         case enableDoubleTapDictation = "enable_double_tap_dictation"
         case enableBufferedLiveDictation = "enable_buffered_live_dictation"
         case dictationCombinationActivation = "dictation_combination_activation"
@@ -2862,9 +2815,6 @@ struct AppConfig: Codable, Equatable {
         waveformCacheOrphanCleanupMigrationApplied =
             (try? c.decode(Bool.self, forKey: .waveformCacheOrphanCleanupMigrationApplied))
             ?? defaults.waveformCacheOrphanCleanupMigrationApplied
-        darkMode = (try? c.decode(Bool.self, forKey: .darkMode)) ?? defaults.darkMode
-        followSystemAppearance = (try? c.decode(Bool.self, forKey: .followSystemAppearance)) ?? defaults.followSystemAppearance
-        ultraDarkAppearance = (try? c.decode(Bool.self, forKey: .ultraDarkAppearance)) ?? defaults.ultraDarkAppearance
         iCloudSyncEnabled = (try? c.decode(Bool.self, forKey: .iCloudSyncEnabled)) ?? defaults.iCloudSyncEnabled
         showIOSCompanionPrompt = (try? c.decode(Bool.self, forKey: .showIOSCompanionPrompt)) ?? defaults.showIOSCompanionPrompt
         enableDoubleTapDictation = (try? c.decode(Bool.self, forKey: .enableDoubleTapDictation)) ?? defaults.enableDoubleTapDictation
@@ -3152,7 +3102,7 @@ struct AppConfig: Codable, Equatable {
     }
 }
 
-// MARK: - 35. WINDOW FRAME
+// MARK: - 34. WINDOW FRAME
 struct WindowFrame: Codable, Equatable {
     let x: Double
     let y: Double
@@ -3160,7 +3110,7 @@ struct WindowFrame: Codable, Equatable {
     let height: Double
 }
 
-// MARK: - 36. CG POINT CODABLE
+// MARK: - 35. CG POINT CODABLE
 struct CGPointCodable: Codable, Equatable {
     let x: Double
     let y: Double
@@ -3195,7 +3145,7 @@ struct CGPointCodable: Codable, Equatable {
     }
 }
 
-// MARK: - 37. DICTATION STATE
+// MARK: - 36. DICTATION STATE
 enum DictationState: String {
     case idle
     case preparing
@@ -3203,7 +3153,7 @@ enum DictationState: String {
     case transcribing
 }
 
-// MARK: - 38. APP CONFIG EXTENSION
+// MARK: - 37. APP CONFIG EXTENSION
 extension AppConfig {
     var timeTurnerRetentionPolicy: VisualMemoryRetentionPolicy {
         VisualMemoryRetentionPolicy(screenshotDays: timeTurnerScreenshotRetention == "forever" ? nil : (Int(timeTurnerScreenshotRetention) ?? 7),

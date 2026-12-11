@@ -4252,14 +4252,14 @@ Desired user-visible outcome: The badge takes the captured chord and Escape leav
 ### MUE-217 | Theme and appearance
 
 #### Description
-**Ultra Dark** turns every background black, keeps the saved accent on the switches and marks the accent color row, and **Light** returns a light window without a restart.
+The **Appearance** pane has no theme choice, the window stays dark when the Mac is set to Light, and a chosen accent reaches the switches and primary buttons.
 
 #### Scenario Contract
-Prompt: `I want to switch muesli to the darkest theme and check that my accent color still shows.`
+Prompt: `I want to check that muesli is always dark and that my accent color still shows.`
 
 Needs: none
 
-Desired user-visible outcome: **Ultra Dark** turns the backgrounds black and the accent marks white while the switches that are on keep the saved accent, and **Light** returns a light window without a restart.
+Desired user-visible outcome: The pane has no theme choice, the window stays dark when the Mac is set to Light, a chosen accent reaches the switches and primary buttons, and the three text levels stay distinct.
 
 #### Test Execution
 > **Feature File:** [MUE-217](app-shell/theme.md)

@@ -39,7 +39,7 @@ The app carries the descriptors `gemma`, `lfm`, `qwen08` and `qwen`. The local p
 | `native/muesli-native/sources/muesli-native-app/qwen3-post-processor.swift` | Shared | line 472: loadBot validates the descriptor before it creates the LLM |
 | `native/muesli-native/sources/muesli-native-app/cleanup-model-release.swift` | Shared | line 62: artifact maps a catalog release onto a ManagedCleanupModel |
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | Draws the "Cleanup model" row or the "View cleanup models" button when no model fits |
-| `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | line 124: cleanupModelDefinitions builds the choices for the `cleanup_on_device_model` setting |
+| `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | line 107: cleanupModelDefinitions builds the choices for the `cleanup_on_device_model` setting |
 
 ### Validation And Tests
 

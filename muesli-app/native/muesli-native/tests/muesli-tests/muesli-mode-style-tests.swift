@@ -13,6 +13,8 @@ struct MuesliModeStyleTests {
     private static let minimumText = 4.5
     private static let minimumEdge = 3.0
     private static let minimumAccentText = 6.0
+    /// One text step must read this many times the step below it, so the three stay apart.
+    private static let minimumTextStep = 1.6
 
     /// The roles the published table governs, in the order the table lists them.
     private static let mappedRoles = [
@@ -33,8 +35,9 @@ struct MuesliModeStyleTests {
 
     /// Reads the role table the design system publishes, so one table decides the theme values
     /// and a drift fails here instead of reaching a screen. A missing marker or a row that is
-    /// not exactly four cells returns nil, which keeps a malformed table loud rather than short.
-    static func roleMap(from text: String) -> [String: [String: String]]? {
+    /// not exactly a role and its Dark cell returns nil, which keeps a malformed table loud
+    /// rather than short.
+    static func roleMap(from text: String) -> [String: String]? {
         let lines = text.components(separatedBy: "\n")
         guard
             let start = lines.firstIndex(where: { $0.contains("<!-- role-map:start -->") }),
@@ -42,16 +45,16 @@ struct MuesliModeStyleTests {
             start < end
         else { return nil }
 
-        var map: [String: [String: String]] = [:]
+        var map: [String: String] = [:]
         for line in lines[(start + 1)..<end] {
             let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
             if trimmed.isEmpty { continue }
             let cells = tableCells(trimmed)
-            guard cells.count == 4 else { return nil }
+            guard cells.count == 2 else { return nil }
             // The first row names the columns and the second draws the rule under it.
             if cells[0].lowercased() == "role" { continue }
             if cells.allSatisfy({ cell in !cell.isEmpty && cell.allSatisfy { $0 == "-" || $0 == ":" } }) { continue }
-            map[cells[0]] = ["light": cells[1], "dark": cells[2], "ultradark": cells[3]]
+            map[cells[0]] = cells[1]
         }
         return map
     }
@@ -93,11 +96,8 @@ struct MuesliModeStyleTests {
         let map = try #require(Self.roleMap(from: try Self.mappingText()))
         #expect(Set(map.keys) == Set(Self.mappedRoles), "the map names \(map.keys.sorted()), not the themed roles")
         for role in Self.mappedRoles {
-            let cells = try #require(map[role], "the table has no row for \(role)")
-            for mode in ["light", "dark", "ultradark"] {
-                let cell = try #require(cells[mode], "\(role) has no \(mode) cell")
-                #expect(Self.parseCell(cell) != nil, "\(role) has an unreadable \(mode) cell: \(cell)")
-            }
+            let cell = try #require(map[role], "the table has no row for \(role)")
+            #expect(Self.parseCell(cell) != nil, "\(role) has an unreadable cell: \(cell)")
         }
     }
 
@@ -105,20 +105,20 @@ struct MuesliModeStyleTests {
     func readerRefusesBrokenMap() {
         let withoutEnd = """
         <!-- role-map:start -->
-        | Role | Light | Dark | Ultra Dark |
-        | --- | --- | --- | --- |
-        | backgroundDeep | #000000 | #000000 | #000000 |
+        | Role | Dark |
+        | --- | --- |
+        | backgroundDeep | #000000 |
         """
         #expect(Self.roleMap(from: withoutEnd) == nil)
 
-        let shortRow = """
+        let extraCell = """
         <!-- role-map:start -->
-        | Role | Light | Dark | Ultra Dark |
-        | --- | --- | --- | --- |
+        | Role | Dark |
+        | --- | --- |
         | backgroundDeep | #000000 | #000000 |
         <!-- role-map:end -->
         """
-        #expect(Self.roleMap(from: shortRow) == nil)
+        #expect(Self.roleMap(from: extraCell) == nil)
 
         #expect(Self.parseCell("#12345") == nil)
         #expect(Self.parseCell("blue") == nil)
@@ -133,51 +133,35 @@ struct MuesliModeStyleTests {
         #expect(inked?.alpha == 0.28)
     }
 
-    @Test("every role resolves to its mapped value", arguments: ["light", "dark", "ultradark"])
-    func everyRoleResolvesToMappedValue(mode: String) throws {
-        let originalMode = MuesliTheme.appearance.ultraDark
+    @Test("every role resolves to its mapped value")
+    func everyRoleResolvesToMappedValue() throws {
         let originalAccent = MuesliTheme.accentOverrideHex
-        defer {
-            MuesliTheme.appearance.ultraDark = originalMode
-            MuesliTheme.accentOverrideHex = originalAccent
-        }
+        defer { MuesliTheme.accentOverrideHex = originalAccent }
         MuesliTheme.accentOverrideHex = nil
-        MuesliTheme.appearance.ultraDark = mode == "ultradark"
-        let appearance = try #require(NSAppearance(named: mode == "light" ? .aqua : .darkAqua))
+        let appearance = try #require(NSAppearance(named: .darkAqua))
         let map = try #require(Self.roleMap(from: try Self.mappingText()))
 
         for entry in Self.roleColors {
-            let cell = try #require(map[entry.role]?[mode], "the table has no \(mode) cell for \(entry.role)")
-            let expected = try #require(Self.parseCell(cell), "\(entry.role) has an unreadable \(mode) cell: \(cell)")
+            let cell = try #require(map[entry.role], "the table has no cell for \(entry.role)")
+            let expected = try #require(Self.parseCell(cell), "\(entry.role) has an unreadable cell: \(cell)")
             let resolved = Self.resolveRGBA(entry.color, in: appearance)
             #expect(Self.matches(resolved.rgb, expected.rgb) && abs(resolved.alpha - expected.alpha) <= 0.01,
-                    "\(entry.role) in \(mode): the map says \(cell), the theme resolves \(Self.hex(resolved.rgb)) at \(Self.decimal(resolved.alpha))")
+                    "\(entry.role): the map says \(cell), the theme resolves \(Self.hex(resolved.rgb)) at \(Self.decimal(resolved.alpha))")
         }
 
-        // AppKit callers read the two defaults directly, so the constants follow the table too.
-        if mode != "ultradark" {
-            let lightCell = try #require(map["defaultAccent"]?["light"])
-            let darkCell = try #require(map["defaultAccent"]?["dark"])
-            let light = try #require(Self.parseCell(lightCell))
-            let dark = try #require(Self.parseCell(darkCell))
-            #expect(Self.matches(MuesliTheme.defaultAccentLightHex, light.rgb),
-                    "defaultAccentLightHex should follow the Light cell \(lightCell), it is \(Self.hex(MuesliTheme.defaultAccentLightHex))")
-            #expect(Self.matches(MuesliTheme.defaultAccentDarkHex, dark.rgb),
-                    "defaultAccentDarkHex should follow the Dark cell \(darkCell), it is \(Self.hex(MuesliTheme.defaultAccentDarkHex))")
-        }
+        // AppKit callers read the hex constant directly, so it follows the table too.
+        let accentCell = try #require(map["defaultAccent"])
+        let accent = try #require(Self.parseCell(accentCell))
+        #expect(Self.matches(MuesliTheme.defaultAccentHex, accent.rgb),
+                "defaultAccentHex should follow the cell \(accentCell), it is \(Self.hex(MuesliTheme.defaultAccentHex))")
     }
 
-    @Test("text reads at 4.5:1 on every surface of its mode", arguments: ["light", "dark", "ultradark"])
-    func textContrastOnEverySurface(mode: String) throws {
-        let originalMode = MuesliTheme.appearance.ultraDark
+    @Test("text reads at 4.5:1 on every surface")
+    func textContrastOnEverySurface() throws {
         let originalAccent = MuesliTheme.accentOverrideHex
-        defer {
-            MuesliTheme.appearance.ultraDark = originalMode
-            MuesliTheme.accentOverrideHex = originalAccent
-        }
+        defer { MuesliTheme.accentOverrideHex = originalAccent }
         MuesliTheme.accentOverrideHex = nil
-        MuesliTheme.appearance.ultraDark = mode == "ultradark"
-        let appearance = try #require(NSAppearance(named: mode == "light" ? .aqua : .darkAqua))
+        let appearance = try #require(NSAppearance(named: .darkAqua))
 
         let surfaces = Self.surfaceColors.map { (role: $0.role, hex: Self.resolve($0.color, in: appearance)) }
         let inks = Self.roleColors
@@ -189,22 +173,32 @@ struct MuesliModeStyleTests {
                 let composited = MuesliContrast.composite(ink.rgba.rgb, opacity: ink.rgba.alpha, over: surface.hex)
                 let ratio = MuesliContrast.ratio(composited, surface.hex)
                 #expect(ratio >= Self.minimumText,
-                        "\(ink.role) in \(mode) reads \(Self.decimal(ratio)):1 on \(surface.role) \(Self.hex(surface.hex))")
+                        "\(ink.role) reads \(Self.decimal(ratio)):1 on \(surface.role) \(Self.hex(surface.hex))")
             }
         }
     }
 
-    @Test("a field edge reads at 3:1 on raised, base and primary", arguments: ["light", "dark", "ultradark"])
-    func fieldEdgeContrast(mode: String) throws {
-        let originalMode = MuesliTheme.appearance.ultraDark
+    @Test("each text step reads at least 1.6 times the next")
+    func textStepsStayApart() throws {
+        let appearance = try #require(NSAppearance(named: .darkAqua))
+        let primary = Self.resolve(MuesliTheme.textPrimary, in: appearance)
+        let secondary = Self.resolve(MuesliTheme.textSecondary, in: appearance)
+        let tertiary = Self.resolve(MuesliTheme.textTertiary, in: appearance)
+
+        let primaryOverSecondary = MuesliContrast.ratio(primary, secondary)
+        #expect(primaryOverSecondary >= Self.minimumTextStep,
+                "textPrimary reads \(Self.decimal(primaryOverSecondary)) times textSecondary")
+        let secondaryOverTertiary = MuesliContrast.ratio(secondary, tertiary)
+        #expect(secondaryOverTertiary >= Self.minimumTextStep,
+                "textSecondary reads \(Self.decimal(secondaryOverTertiary)) times textTertiary")
+    }
+
+    @Test("a field edge reads at 3:1 on raised, base and primary")
+    func fieldEdgeContrast() throws {
         let originalAccent = MuesliTheme.accentOverrideHex
-        defer {
-            MuesliTheme.appearance.ultraDark = originalMode
-            MuesliTheme.accentOverrideHex = originalAccent
-        }
+        defer { MuesliTheme.accentOverrideHex = originalAccent }
         MuesliTheme.accentOverrideHex = nil
-        MuesliTheme.appearance.ultraDark = mode == "ultradark"
-        let appearance = try #require(NSAppearance(named: mode == "light" ? .aqua : .darkAqua))
+        let appearance = try #require(NSAppearance(named: .darkAqua))
 
         let edge = Self.resolveRGBA(MuesliTheme.borderStrong, in: appearance)
         let surfaces: [(role: String, hex: Int)] = [
@@ -216,20 +210,15 @@ struct MuesliModeStyleTests {
             let ink = MuesliContrast.composite(edge.rgb, opacity: edge.alpha, over: surface.hex)
             let ratio = MuesliContrast.ratio(ink, surface.hex)
             #expect(ratio >= Self.minimumEdge,
-                    "the field edge in \(mode) reads \(Self.decimal(ratio)):1 on \(surface.role) \(Self.hex(surface.hex))")
+                    "the field edge reads \(Self.decimal(ratio)):1 on \(surface.role) \(Self.hex(surface.hex))")
         }
     }
 
-    @Test("Ultra Dark accent text keeps 6:1 on every Ultra Dark surface and accent tint")
-    func ultraDarkAccentTextContrast() throws {
-        let originalMode = MuesliTheme.appearance.ultraDark
+    @Test("accent text keeps 6:1 on every surface and on accent tints over the tint surfaces")
+    func accentTextContrast() throws {
         let originalAccent = MuesliTheme.accentOverrideHex
-        defer {
-            MuesliTheme.appearance.ultraDark = originalMode
-            MuesliTheme.accentOverrideHex = originalAccent
-        }
+        defer { MuesliTheme.accentOverrideHex = originalAccent }
         MuesliTheme.accentOverrideHex = nil
-        MuesliTheme.appearance.ultraDark = true
         let appearance = try #require(NSAppearance(named: .darkAqua))
 
         let surfaces = Self.surfaceColors.map { (role: $0.role, hex: Self.resolve($0.color, in: appearance)) }
@@ -239,21 +228,24 @@ struct MuesliModeStyleTests {
         for surface in surfaces {
             let plain = MuesliContrast.ratio(text.rgb, surface.hex)
             #expect(plain >= Self.minimumAccentText,
-                    "accent text reads \(Self.decimal(plain)):1 on \(surface.role) \(Self.hex(surface.hex)) in Ultra Dark")
+                    "accent text reads \(Self.decimal(plain)):1 on \(surface.role) \(Self.hex(surface.hex))")
+            // Tinted controls sit on the deep, base and raised surfaces only, as the palette
+            // derivation assumes, so the blends are measured there.
+            guard MuesliTheme.tintBaseHexes().contains(surface.hex) else { continue }
             for tint in tints {
                 // The tinted control states are fills, so the ink is measured on the blend.
                 let tinted = MuesliContrast.composite(fill.rgb, opacity: tint, over: surface.hex)
                 let ratio = MuesliContrast.ratio(text.rgb, tinted)
                 #expect(ratio >= Self.minimumAccentText,
-                        "accent text reads \(Self.decimal(ratio)):1 on the \(Self.decimal(tint)) tint of \(surface.role) \(Self.hex(surface.hex)) in Ultra Dark")
+                        "accent text reads \(Self.decimal(ratio)):1 on the \(Self.decimal(tint)) tint of \(surface.role) \(Self.hex(surface.hex))")
             }
         }
     }
 
     // MARK: - Helpers
 
-    /// The theme color behind each mapped role, read at call time so an appearance switch made
-    /// just before the read is the one the colors were built for.
+    /// The theme color behind each mapped role, read at call time so a changed role is the one
+    /// the checks measure.
     private static var roleColors: [(role: String, color: Color)] {
         [
             ("backgroundDeep", MuesliTheme.backgroundDeep),

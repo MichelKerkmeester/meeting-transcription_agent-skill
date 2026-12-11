@@ -35,8 +35,8 @@ A keep answer reaches `persistTemporaryRecordingAsync`. That function checks the
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2371: meetingRecordingSavePolicy stores the choice and defaults to never |
-| `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Handler | line 188: settingsDefinitions declares the "Save meeting recordings" menu |
+| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2337: meetingRecordingSavePolicy stores the choice and defaults to never |
+| `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Handler | line 171: settingsDefinitions declares the "Save meeting recordings" menu |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 10501: shouldRetainMeetingRecording maps the policy and the file state to a keep or discard answer |
 | `native/muesli-native/sources/muesli-native-app/meeting-session.swift` | Handler | line 1396: setupRetainedRecordingWriterIfNeeded opens the retained track only when the policy is not never |
 | `native/muesli-native/sources/muesli-native-app/meeting-recording-writer.swift` | Shared | line 242: persistTemporaryRecordingAsync validates the temporary audio and writes the recording file |

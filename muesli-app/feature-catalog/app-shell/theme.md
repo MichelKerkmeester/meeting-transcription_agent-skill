@@ -1,9 +1,10 @@
 ---
 title: "Theme and appearance"
-description: "MuesliTheme holds the colors, fonts and spacing that the screens draw from, with a Light, Dark or Ultra Dark palette."
+description: "MuesliTheme holds the colors, fonts and spacing the screens draw from, one Dark palette taken from the Raycast Style Reference."
 trigger_phrases:
   - "theme and appearance"
-  - "ultra dark"
+  - "dark only"
+  - "raycast style"
   - "accent color"
   - "dark mode"
 version: 1.0.0.0
@@ -13,19 +14,19 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-MuesliTheme holds the colors, fonts and spacing that the screens draw from, with a Light, Dark or Ultra Dark palette.
+MuesliTheme holds the colors, fonts and spacing that the screens draw from, in one Dark palette taken from the Raycast Style Reference.
 
-A user meets it in the "Appearance" pane of the "Settings" screen, where the theme and the accent color are chosen.
+A user meets it in the "Appearance" pane of the "Settings" screen, where the accent color is chosen. There is no theme choice.
 
 ---
 
 ## 2. HOW IT WORKS
 
-`MuesliTheme` declares named roles instead of raw colors. The background, surface and text roles are built with `Color.adaptive`, and only `surfaceBorder` and `borderStrong` with `Color.adaptiveAlpha`, so one role resolves to its Light or its Dark value when it is drawn. The accent roles come from `MuesliAccentPalette`. Each mode takes its values from one Style Reference in `design-system/styles/`, Granola for Light, Raycast for Dark and Warp for Ultra Dark, and `design-system/styles/mapping.md` maps each token to its role. With no saved accent the accent is the style accent, olive in Light and blue in Dark.
+`MuesliTheme` declares named roles instead of raw colors. Every background, surface, text, semantic and radius role is one fixed Dark value, taken from the Raycast Style Reference in `design-system/styles/raycast/`; `design-system/styles/mapping.md` maps each token to its role and records the contrast.
 
-Ultra Dark is the `ultraDark` flag on `MuesliTheme.appearance`. While it is true, every background role and every filled surface role resolves to black or near black, and `surfaceBorder` becomes a translucent white. `accent` becomes white. `toggleAccent` keeps the saved accent so switches stay readable. `applyAppThemeAppearance` reads `appearanceMode` from the configuration, sets that flag and sets `NSApp.appearance` from `AppAppearanceMode.appearanceName`.
+`MuesliAccentPalette` derives `accent`, `onAccent`, `accentText` and the state shades from the saved accent, so the default is Electric Sky `#63A1FF`. `applyAppThemeAppearance` sets `NSApp.appearance` to `MuesliTheme.appKitAppearanceName`, which is `.darkAqua`, so windows, panels, native controls and AppKit chrome stay dark whatever macOS draws.
 
-`AppAppearanceMode` holds the choices "Light", "Follow System", "Dark" and "Ultra Dark". The "Appearance" pane shows them through the `appearance` setting and stores an accent preset through `accent_color`. `MuesliTheme.font` and the helpers `title1`, `headline`, `body`, `caption` and `metadata` return Nunito Sans through `AppFonts`. A monospaced request returns the system monospaced font.
+A configuration that still holds `dark_mode`, `follow_system_appearance` or `ultra_dark_appearance` loads without error, keeps every other setting and is written back without those keys.
 
 ---
 
@@ -35,19 +36,19 @@ Ultra Dark is the `ultraDark` flag on `MuesliTheme.appearance`. While it is true
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/muesli-theme.swift` | Shared | line 144: MuesliTheme declares the color, type, spacing and radius roles and the Ultra Dark flag |
-| `design-system/styles/mapping.md` | Shared | Maps each Style Reference token to its theme role per mode |
-| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | `AppAppearanceMode` names the modes with their labels and their `NSAppearance` name |
-| `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | `appearanceDefinition` publishes the theme choices and keeps Ultra Dark for manual settings |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `applyAppThemeAppearance` applies the saved mode to the theme and to app level chrome |
-| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | Draws the "Appearance" pane with the theme picker and the accent swatches |
+| `native/muesli-native/sources/muesli-native-app/muesli-theme.swift` | Shared | line 139: MuesliTheme declares the fixed Dark color, type, spacing and radius roles, `appKitAppearanceName` is `.darkAqua`, and no Ultra Dark flag remains |
+| `design-system/styles/mapping.md` | Shared | Maps each Raycast Style Reference token to its one Dark theme role and records the contrast |
+| `native/muesli-native/sources/muesli-native-app/muesli-accent-palette.swift` | Shared | line 45: MuesliAccentPalette derives the accent fill, label, text and state shades from the saved accent |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 2411: applyAppThemeAppearance sets `NSApp.appearance` to `MuesliTheme.appKitAppearanceName` |
+| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 2669: settingsSection draws the "Appearance" pane with the accent swatches and no theme picker |
 
 ### Validation And Tests
 
 | File | Type | Role |
 |---|---|---|
-| `native/muesli-native/tests/muesli-tests/muesli-color-roles-tests.swift` | Automated test | Checks the contrast of accent text and accent fills over the theme surfaces and tints |
-| `native/muesli-native/tests/muesli-tests/muesli-mode-style-tests.swift` | Automated test | Checks every role against the role map of each mode, text contrast on every surface and the field edge |
+| `native/muesli-native/tests/muesli-tests/muesli-color-roles-tests.swift` | Automated test | Checks the contrast of accent text and accent fills over the one Dark set of surfaces and tints |
+| `native/muesli-native/tests/muesli-tests/muesli-mode-style-tests.swift` | Automated test | Checks every role against the one-column role map, the field edge and the 1.6 times spacing between text steps |
+| `native/muesli-native/tests/muesli-tests/muesli-dark-only-appearance-tests.swift` | Automated test | Checks that an old config loads as Dark with its other settings and that no setting, picker or voice choice offers another appearance |
 
 ---
 
@@ -60,4 +61,4 @@ Ultra Dark is the `ultraDark` flag on `MuesliTheme.appearance`. While it is true
 
 Related references:
 - [settings-window.md](settings-window.md) - The screen that holds the Appearance pane
-- [menu-bar-icon.md](menu-bar-icon.md) - The icon setting that sits beside the theme controls
+- [menu-bar-icon.md](menu-bar-icon.md) - The icon setting that sits beside the accent controls

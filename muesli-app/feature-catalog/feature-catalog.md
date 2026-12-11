@@ -3940,7 +3940,7 @@ The dashboard window holds every muesli screen in one resizable window and bring
 
 #### Current Reality
 
-Upstream feature. It starts at `RecentHistoryWindowController` in `recent-history-window-controller.swift`.
+Upstream feature that the fork feature `dark-only-raycast` changed. It starts at `RecentHistoryWindowController` in `recent-history-window-controller.swift`.
 
 #### Source Files
 
@@ -4112,7 +4112,7 @@ See [`app-shell/shortcuts-screen.md`](app-shell/shortcuts-screen.md) for full im
 
 #### Description
 
-MuesliTheme holds the colors, fonts and spacing that the screens draw from, with a Light, Dark or Ultra Dark palette.
+MuesliTheme holds the colors, fonts and spacing that the screens draw from, in one Dark palette taken from the Raycast Style Reference.
 
 #### Current Reality
 
@@ -4443,3 +4443,4 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `live-meeting-layout` | [Sidebar navigation](app-shell/sidebar.md) | fork-changed |
 | `live-meeting-layout` | [Rich text notes editor](meetings-library/rich-text-editor.md) | fork-changed |
 | `mode-style-references` | [Theme and appearance](app-shell/theme.md) | fork-changed |
+| `dark-only-raycast` | [Dashboard window](app-shell/dashboard-window.md) | fork-changed |

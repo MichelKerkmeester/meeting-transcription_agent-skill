@@ -2402,18 +2402,18 @@ public final class MuesliController: NSObject {
         return saved
     }
 
-    /// Applies the configured theme to app-level chrome. The fullscreen
-    /// titlebar, menus, and panels resolve against `NSApp.appearance` rather
-    /// than any individual window's appearance, so syncing only the window
-    /// leaves fullscreen chrome following the OS theme instead of the app's.
-    /// Also refreshes the dashboard window's own appearance.
+    /// Applies the one dark appearance to app-level chrome, so fullscreen
+    /// titlebars, menus and panels match it. Those resolve against
+    /// `NSApp.appearance` rather than any individual window's appearance, so
+    /// syncing only the window leaves fullscreen chrome following the OS
+    /// appearance instead of the app's. Also refreshes the dashboard window's
+    /// own appearance.
     func applyAppThemeAppearance() {
         // NSApp is an implicitly unwrapped optional and is nil under `swift test`, where no
         // NSApplication is ever created. Touching it there traps and takes the whole test
         // bundle down, so bind it rather than forcing it.
-        MuesliTheme.appearance.ultraDark = config.appearanceMode == .ultraDark
         if let app = NSApp {
-            app.appearance = config.appearanceMode.appearanceName.flatMap { NSAppearance(named: $0) }
+            app.appearance = NSAppearance(named: MuesliTheme.appKitAppearanceName)
         }
         historyWindowController?.applyThemeAppearance()
     }

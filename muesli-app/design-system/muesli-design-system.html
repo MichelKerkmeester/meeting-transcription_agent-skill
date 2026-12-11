@@ -19,14 +19,16 @@
     --bg-hover: #161719;
     --surface-primary: #1B1C1E;
     --surface-selected: #252628;
-    --text-primary: #E6E6E6;
-    --text-secondary: #9C9C9D;
+    --text-primary: #FFFFFF;
+    --text-secondary: #B4B4B5;
     --text-tertiary: #8C8D8D;
     --accent: #63A1FF;
     --recording: #EF4444;
     --transcribing: #F59E0B;
     --success: #34D399;
-    --border: rgba(255,255,255,0.08);
+    --border: rgba(255,255,255,0.19);
+    --border-strong: rgba(255,255,255,0.36);
+    --top-highlight: rgba(255,255,255,0.10);
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -62,7 +64,7 @@
   }
   .cover h1 {
     font-size: 42px;
-    font-weight: 700;
+    font-weight: 600;
     letter-spacing: -0.02em;
     margin-bottom: 8px;
   }
@@ -121,7 +123,7 @@
     margin: 16px 0;
   }
   .swatch {
-    border-radius: 10px;
+    border-radius: 8px;
     overflow: hidden;
     border: 1px solid var(--border);
   }
@@ -251,7 +253,7 @@
   .indicator-card {
     background: var(--bg-raised);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 16px;
     padding: 20px;
   }
   .indicator-card .state-name {
@@ -319,7 +321,7 @@
   .component-preview {
     background: var(--bg-base);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 16px;
     padding: 24px;
     margin: 12px 0;
   }
@@ -328,7 +330,7 @@
     background: var(--accent);
     color: var(--on-accent);
     padding: 8px 20px;
-    border-radius: 6px;
+    border-radius: 8px;
     font-size: 14px;
     font-weight: 500;
   }
@@ -337,17 +339,18 @@
     background: var(--surface-primary);
     color: var(--text-secondary);
     padding: 5px 8px;
-    border-radius: 6px;
+    border-radius: 8px;
     font-size: 11px;
     font-weight: 500;
     border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 var(--top-highlight);
   }
   .btn-disabled {
     display: inline-block;
     background: var(--surface-primary);
     color: var(--text-tertiary);
     padding: 5px 8px;
-    border-radius: 6px;
+    border-radius: 8px;
     font-size: 11px;
     font-weight: 500;
     cursor: not-allowed;
@@ -355,7 +358,7 @@
   .card-demo {
     background: var(--bg-raised);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 16px;
     padding: 16px;
     max-width: 320px;
   }
@@ -371,12 +374,6 @@
   }
 
   :root { --accent-subtle: rgba(99,161,255,0.15); --reading-size: 15px; --reading-width: 720px; --page-inset: 32px; }
-  :root[data-theme="light"] {
-    --bg-deep:#F7F7F2; --bg-base:#FFFFFF; --bg-raised:#F1F1EC; --bg-hover:#EAEBE5;
-    --surface-primary:#E0E0DC; --surface-selected:#E5EACD;
-    --text-primary:#0E0F0C; --text-secondary:#454745; --text-tertiary:#636360;
-    --accent:#5B6F00; --accent-subtle:rgba(91,111,0,0.15); --border:rgba(0,0,0,0.11);
-  }
   /* Accessible roles for the Default accent. Native values are derived per saved accent by
      MuesliAccentPalette; these specimens approximate the Default result. */
   :root {
@@ -384,29 +381,15 @@
     --recording-fill:#DC2626; --on-success:#000; --join-action:#33B887; --join-action-secondary:#26946B;
     --destructive-text:#F87171; --success-text:#34D399; --warning-text:#F59E0B;
   }
-  :root[data-theme="light"] {
-    --toggle-accent:#5B6F00; --on-toggle-accent:#FFF; --on-accent:#FFF; --accent-shade:#000; --accent-text:#3A4700;
-    --destructive-text:#B91C1C; --success-text:#065F46; --warning-text:#92400E;
-  }
-  :root[data-theme="ultra"] {
-    --bg-deep:#000; --bg-base:#000; --bg-raised:#121212; --bg-hover:#1E1E1D;
-    --surface-primary:#181818; --surface-selected:#292928; --text-primary:#FAF9F6;
-    --text-secondary:#B4B4B2; --text-tertiary:#90908E;
-    --accent:#FFF; --accent-subtle:rgba(255,255,255,.15); --border:rgba(255,255,255,.28); --on-accent:#000;
-    --accent-shade:#000; --accent-text:#FFF;
-  }
   /* Resting depth (MuesliControlDepth): solid 1px edges only, approximated with unblurred inset
      box-shadows. Lip = darker lower edge; rim = inset edge in the hover shade. */
-  :root { --lip-lifted:rgba(0,0,0,.26); --lip-edge:rgba(0,0,0,.20); --rim-lifted:10%; --rim-tinted:14%; }
-  :root[data-theme="light"] { --lip-lifted:rgba(0,0,0,.14); --lip-edge:rgba(0,0,0,.06); }
-  :root[data-theme="ultra"] { --lip-edge:transparent; }
-  /* Increase Contrast. The Ultra Dark rule above still removes the neutral lip. */
+  :root { --lip-lifted:rgba(0,0,0,.26); --rim-lifted:10%; --rim-tinted:14%; }
+  /* Increase Contrast strengthens the edges of the filled controls. */
   @media (prefers-contrast: more) {
-    :root { --lip-lifted:rgba(0,0,0,.40); --lip-edge:rgba(0,0,0,.32); --rim-lifted:20%; --rim-tinted:26%; }
-    :root[data-theme="light"] { --lip-lifted:rgba(0,0,0,.24); --lip-edge:rgba(0,0,0,.12); }
+    :root { --lip-lifted:rgba(0,0,0,.40); --rim-lifted:20%; --rim-tinted:26%; --top-highlight:rgba(255,255,255,.16); }
   }
   /* Shared control feedback (MuesliButtonStyle): color and edges only, no motion under Reduce Motion. */
-  .mb { font:inherit; font-size:12px; font-weight:500; height:26px; padding:0 10px; border-radius:6px; border:1px solid transparent; transition:background-color .12s ease-out, box-shadow .12s ease-out, transform .14s ease-out; }
+  .mb { font:inherit; font-size:12px; font-weight:500; height:26px; padding:0 10px; border-radius:8px; border:1px solid transparent; transition:background-color .12s ease-out, box-shadow .12s ease-out, transform .14s ease-out; }
   /* Pressed color is immediate and depth drops at once; the visual compression never changes layout. */
   .mb:active:not(:disabled) { transition:transform .06s ease-out; transform:scale(.98); box-shadow:none; }
   .mb:disabled { box-shadow:none; }
@@ -414,13 +397,13 @@
   .mb-primary { --rim:color-mix(in srgb, var(--accent-shade) var(--rim-lifted), transparent); }
   .mb-success { --rim:color-mix(in srgb, #FFF var(--rim-lifted), transparent); }
   .mb-recording { --rim:color-mix(in srgb, #000 var(--rim-lifted), transparent); }
-  /* Native draws the neutral lip beneath the 1pt border; inside the border here. */
-  .mb-secondary, .mb-raised { box-shadow:inset 0 -1px 0 var(--lip-edge); }
+  /* A 1pt white highlight along the top edge, as Raycast draws it, instead of a dark lip. */
+  .mb-secondary, .mb-raised { box-shadow:inset 0 1px 0 var(--top-highlight); }
   .mb-tinted { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--accent) var(--rim-tinted), transparent); }
   .mb-quiet { background:transparent; color:var(--text-secondary); }
   .mb-quiet:hover, .mb-quiet:focus-visible { background:color-mix(in srgb, var(--text-primary) 6%, transparent); }
   .mb-quiet:active { background:color-mix(in srgb, var(--text-primary) 11%, transparent); }
-  .mb-raised { background:var(--bg-raised, var(--surface-primary)); color:var(--text-secondary); border-color:var(--border); border-radius:999px; }
+  .mb-raised { background:var(--bg-raised, var(--surface-primary)); color:var(--text-secondary); border-color:var(--border); border-radius:8px; }
   @media (prefers-reduced-motion: reduce) { .mb, .mb:active:not(:disabled) { transition:none; transform:none; } }
   .mb-primary { background:var(--accent); color:var(--on-accent); }
   .mb-primary:hover, .mb-primary:focus-visible { background:color-mix(in srgb, var(--accent) 92%, var(--accent-shade)); }
@@ -439,7 +422,7 @@
   .mb-recording { background:var(--recording-fill); color:#FFF; }
   .mb-recording:hover, .mb-recording:focus-visible { background:color-mix(in srgb, var(--recording-fill) 92%, black); }
   .mb:disabled { background:var(--surface-primary); color:var(--text-tertiary); border-color:transparent; cursor:not-allowed; }
-  .settings-specimen { background:var(--bg-raised); border:1px solid var(--border); border-radius:10px; padding:16px; }
+  .settings-specimen { background:var(--bg-raised); border:1px solid var(--border); border-radius:16px; padding:16px; }
   .settings-specimen-row { display:flex; align-items:center; gap:20px; justify-content:space-between; padding:12px 0; }
   .switch-demo { width:34px; height:20px; border-radius:12px; background:var(--toggle-accent); padding:2px; flex-shrink:0; }
   .switch-demo::after { content:""; display:block; margin-left:auto; width:16px; height:16px; border-radius:50%; background:white; }
@@ -447,7 +430,7 @@
   .reference-toolbar { position:sticky; top:0; z-index:2; display:flex; justify-content:space-between; gap:16px; padding:12px 24px; background:var(--bg-base); border-bottom:1px solid var(--border); font-size:13px; }
   a { color:var(--accent); }
   button { font:inherit; cursor:pointer; }
-  .reference-toolbar button, .quiet-button { color:var(--accent); background:var(--accent-subtle); border:0; padding:6px 12px; border-radius:6px; }
+  .reference-toolbar button, .quiet-button { color:var(--accent); background:var(--accent-subtle); border:0; padding:6px 12px; border-radius:8px; }
   button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
   .pattern-note { font-size:13px; color:var(--text-secondary); margin:12px 0; }
   .reading-sample { font-size:var(--reading-size); line-height:1.6; max-width:var(--reading-width); }
@@ -457,7 +440,7 @@
   .history-row p { font-size:14px; color:var(--text-secondary); }
   .metadata { display:block; font-size:12px; color:var(--text-secondary); }
   .stats-demo { display:flex; gap:16px; min-width:650px; }
-  .stat-demo { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:8px; padding:16px; background:var(--bg-raised); border:1px solid var(--border); border-radius:10px; }
+  .stat-demo { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:8px; padding:16px; background:var(--bg-raised); border:1px solid var(--border); border-radius:16px; }
   .stat-demo:hover { background:var(--bg-hover); border-color:var(--accent); }
   .stat-demo .stat-icon { display:grid; place-items:center; height:24px; font-size:20px; color:var(--accent); }
   .stat-demo .stat-icon svg { width:20px; height:20px; }
@@ -502,7 +485,6 @@
 <body>
 <nav class="reference-toolbar" aria-label="Reference preview">
   <a href="#ui-polish">UI patterns · PR #584</a>
-  <label>Preview <select id="theme-toggle"><option value="dark">Dark</option><option value="light">Light</option><option value="ultra">Ultra Dark</option></select></label>
 </nav>
 
 <!-- COVER -->
@@ -516,34 +498,34 @@
 <!-- 1. COLORS -->
 <section class="page-break">
   <h2><span class="num">01</span> Color System</h2>
-  <p class="section-desc">Adaptive colors with dark and light mode variants. Built on layered backgrounds for depth perception. Each mode takes its values from one Style Reference: Light from Granola, Dark from Raycast and Ultra Dark from Warp. <a href="styles/mapping.md">styles/mapping.md</a> maps every token to its role and records the contrast.</p>
+  <p class="section-desc">One Dark palette, built on layered backgrounds for depth. Every value comes from the Raycast Style Reference. <a href="styles/mapping.md">styles/mapping.md</a> maps every token to its role and records the contrast.</p>
 
   <h3>Backgrounds (Layered)</h3>
   <div class="swatches">
-    <div class="swatch"><div class="color-block" style="background:#040506"></div><div class="info"><div class="name">backgroundDeep</div><div class="hex">#040506 / #F7F7F2</div></div></div>
-    <div class="swatch"><div class="color-block" style="background:#07080A"></div><div class="info"><div class="name">backgroundBase</div><div class="hex">#07080A / #FFFFFF</div></div></div>
-    <div class="swatch"><div class="color-block" style="background:#111214"></div><div class="info"><div class="name">backgroundRaised</div><div class="hex">#111214 / #F1F1EC</div></div></div>
-    <div class="swatch"><div class="color-block" style="background:#161719"></div><div class="info"><div class="name">backgroundHover</div><div class="hex">#161719 / #EAEBE5</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#040506"></div><div class="info"><div class="name">backgroundDeep</div><div class="hex">#040506</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#07080A"></div><div class="info"><div class="name">backgroundBase</div><div class="hex">#07080A</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#111214"></div><div class="info"><div class="name">backgroundRaised</div><div class="hex">#111214</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#161719"></div><div class="info"><div class="name">backgroundHover</div><div class="hex">#161719</div></div></div>
   </div>
 
   <h3>Surfaces</h3>
   <div class="swatches">
-    <div class="swatch"><div class="color-block" style="background:#1B1C1E"></div><div class="info"><div class="name">surfacePrimary</div><div class="hex">#1B1C1E / #E0E0DC</div></div></div>
-    <div class="swatch"><div class="color-block" style="background:#252628"></div><div class="info"><div class="name">surfaceSelected</div><div class="hex">#252628 / #E5EACD</div></div></div>
-    <div class="swatch"><div class="color-block" style="background:rgba(255,255,255,0.08)"></div><div class="info"><div class="name">surfaceBorder</div><div class="hex">White 8% / Black 11%</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#1B1C1E"></div><div class="info"><div class="name">surfacePrimary</div><div class="hex">#1B1C1E</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#252628"></div><div class="info"><div class="name">surfaceSelected</div><div class="hex">#252628</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:rgba(255,255,255,0.19)"></div><div class="info"><div class="name">surfaceBorder</div><div class="hex">White 19%</div></div></div>
   </div>
 
   <h3>Text Hierarchy</h3>
   <table>
-    <tr><th>Token</th><th>Dark Mode</th><th>Light Mode</th><th>Usage</th></tr>
-    <tr><td><code>textPrimary</code></td><td>#E6E6E6</td><td>#0E0F0C</td><td>Headings, body text</td></tr>
-    <tr><td><code>textSecondary</code></td><td>#9C9C9D</td><td>#454745</td><td>Labels, metadata</td></tr>
-    <tr><td><code>textTertiary</code></td><td>#8C8D8D</td><td>#636360</td><td>Hints, disabled, timestamps</td></tr>
+    <tr><th>Token</th><th>Value</th><th>Usage</th></tr>
+    <tr><td><code>textPrimary</code></td><td>#FFFFFF</td><td>Headings, body text</td></tr>
+    <tr><td><code>textSecondary</code></td><td>#B4B4B5</td><td>Labels, metadata</td></tr>
+    <tr><td><code>textTertiary</code></td><td>#8C8D8D</td><td>Hints, disabled, timestamps</td></tr>
   </table>
 
   <h3>Accent & Semantic</h3>
   <div class="swatches">
-    <div class="swatch"><div class="color-block" style="background:#63A1FF"></div><div class="info"><div class="name">accent</div><div class="hex">#63A1FF / #5B6F00</div></div></div>
+    <div class="swatch"><div class="color-block" style="background:#63A1FF"></div><div class="info"><div class="name">accent</div><div class="hex">#63A1FF</div></div></div>
     <div class="swatch"><div class="color-block" style="background:#EF4444"></div><div class="info"><div class="name">recording</div><div class="hex">#EF4444</div></div></div>
     <div class="swatch"><div class="color-block" style="background:#F59E0B"></div><div class="info"><div class="name">transcribing</div><div class="hex">#F59E0B</div></div></div>
     <div class="swatch"><div class="color-block" style="background:#34D399"></div><div class="info"><div class="name">success</div><div class="hex">#34D399</div></div></div>
@@ -551,18 +533,18 @@
   </div>
 
   <h3 id="color-roles">Accessible foreground roles</h3>
-  <p class="section-desc">Fills keep the raw saved accent and semantic hues. Text and glyphs use a role chosen for the surface they sit on, so accent labels reach 6:1 on neutral and tinted surfaces, filled-button labels at least 4.5:1, and state glyphs 3:1 in Light, Dark and Ultra Dark.</p>
+  <p class="section-desc">Fills keep the raw saved accent and semantic hues. Text and glyphs use a role chosen for the surface they sit on, so accent labels reach 6:1 on neutral and tinted surfaces, filled-button labels at least 4.5:1, and state glyphs 3:1.</p>
   <table>
-    <tr><th>Role</th><th>Rule</th><th>Ultra Dark</th></tr>
-    <tr><td><code>accent</code> / <code>toggleAccent</code></td><td>Raw saved accent (by default the style accent: Granola olive in Light, Raycast blue in Dark) for fills, selection and switches</td><td>Actions white; switches keep the saved accent</td></tr>
-    <tr><td><code>onAccent</code></td><td>Black or white, whichever contrasts more with the resolved fill (Default: white in Light, black in Dark)</td><td>Black</td></tr>
-    <tr><td><code>accentText</code></td><td>Same-hue shade of the saved accent, deepened in Light and lightened in Dark only until it reaches 6:1 on every neutral surface and on accent tints up to the pressed state. Never a fill.</td><td>White</td></tr>
-    <tr><td><code>accentStateShade</code></td><td>Hover/pressed overlay on accent fills (8% / 16%), moving the fill away from its label</td><td>Black</td></tr>
-    <tr><td><code>onSuccess</code></td><td>Dark ink on <code>success</code> fills; never <code>onAccent</code></td><td>Same</td></tr>
-    <tr><td><code>recordingFill</code></td><td>#DC2626 with white labels for labelled Stop/Record; <code>recording</code> stays for dots, waveforms and badges</td><td>Same</td></tr>
-    <tr><td><code>destructiveText</code></td><td>#B91C1C / #F87171 for destructive labels, trash glyphs and errors, including red tints up to 16%</td><td>#F87171</td></tr>
-    <tr><td><code>successText</code> / <code>warningText</code></td><td>#065F46 / #92400E in Light; #34D399 / #F59E0B in Dark</td><td>Dark values</td></tr>
-    <tr><td><code>joinAction</code></td><td>Join split buttons in the dashboard and notification, with dark ink</td><td>Same</td></tr>
+    <tr><th>Role</th><th>Rule</th></tr>
+    <tr><td><code>accent</code> / <code>toggleAccent</code></td><td>Raw saved accent (by default Raycast Electric Sky) for fills, selection and switches</td></tr>
+    <tr><td><code>onAccent</code></td><td>Black or white, whichever contrasts more with the resolved fill (Default: black on Electric Sky)</td></tr>
+    <tr><td><code>accentText</code></td><td>Same-hue shade of the saved accent, lightened only until it reaches 6:1 on every neutral surface and on accent tints up to the pressed state. Never a fill.</td></tr>
+    <tr><td><code>accentStateShade</code></td><td>Hover/pressed overlay on accent fills (8% / 16%), moving the fill away from its label</td></tr>
+    <tr><td><code>onSuccess</code></td><td>Dark ink on <code>success</code> fills; never <code>onAccent</code></td></tr>
+    <tr><td><code>recordingFill</code></td><td>#DC2626 with white labels for labelled Stop/Record; <code>recording</code> stays for dots, waveforms and badges</td></tr>
+    <tr><td><code>destructiveText</code></td><td>#F87171 for destructive labels, trash glyphs and errors, including red tints up to 16%</td></tr>
+    <tr><td><code>successText</code> / <code>warningText</code></td><td>#34D399 / #F59E0B</td></tr>
+    <tr><td><code>joinAction</code></td><td>Join split buttons in the dashboard and notification, with dark ink</td></tr>
   </table>
   <p class="pattern-note">Roles are derived once when the accent changes and cached per swatch; rendering does no contrast math. Native controls (switches, popups, alerts, bordered-prominent buttons) keep their system rendering and are verified on screen.</p>
 </section>
@@ -573,7 +555,7 @@
   <p class="section-desc">Nunito Sans is the standard across onboarding, chat, settings and auxiliary windows. Use MuesliTheme for SwiftUI and AppFonts for AppKit. The seven bundled faces are loaded locally in this reference. SF Symbols retain system fonts; code retains a system monospaced face.</p>
 
   <h3>Type Scale</h3>
-  <div class="type-sample"><div class="meta-row"><span class="size-label">title1 &middot; 26pt Bold</span></div><div style="font-size:26px;font-weight:700">Meeting Summary</div></div>
+  <div class="type-sample"><div class="meta-row"><span class="size-label">title1 &middot; 26pt Semibold</span></div><div style="font-size:26px;font-weight:600">Meeting Summary</div></div>
   <div class="type-sample"><div class="meta-row"><span class="size-label">title2 &middot; 20pt Semi</span></div><div style="font-size:20px;font-weight:600">Dictations</div></div>
   <div class="type-sample"><div class="meta-row"><span class="size-label">title3 &middot; 18pt Semi</span></div><div style="font-size:18px;font-weight:600">No meetings yet</div></div>
   <div class="type-sample"><div class="meta-row"><span class="size-label">headline &middot; 15pt Semi</span></div><div style="font-size:15px;font-weight:600">Sprint Planning Call</div></div>
@@ -591,7 +573,7 @@
     <div style="font-size:12px;font-weight:600;color:var(--text-secondary)">GENERAL</div>
     <div class="settings-specimen-row"><span style="font-size:14px">Open dashboard on launch</span><span class="switch-demo" role="img" aria-label="Enabled toggle with saved accent color"></span></div>
   </div>
-  <p class="pattern-note">Ultra Dark: black backgrounds, white primary accents, stronger text and borders. Toggles retain the saved accent color; status colors retain their meaning. Only Settings → Appearance offers Ultra Dark. Settings order: General, Dictations, Meetings, Appearance, Experimental. Computer Use, Quill and Cotypist belong in Experimental.</p>
+  <p class="pattern-note">Dark is the only theme: near-black backgrounds, white primary text, stronger borders and the saved accent on switches and primary buttons. Status colors keep their meaning. Settings order: General, Dictations, Meetings, Appearance, Experimental. Computer Use, Quill and Cotypist belong in Experimental.</p>
   <h3>Special Variants</h3>
   <table>
     <tr><th>Variant</th><th>Usage</th><th>Example</th></tr>
@@ -617,8 +599,8 @@
   <h3>Corner Radii</h3>
   <div class="radii-row">
     <div class="radius-demo"><div class="box" style="border-radius:6px"></div><div class="val">6pt</div><div class="lbl">Small</div></div>
-    <div class="radius-demo"><div class="box" style="border-radius:10px"></div><div class="val">10pt</div><div class="lbl">Medium</div></div>
-    <div class="radius-demo"><div class="box" style="border-radius:14px"></div><div class="val">14pt</div><div class="lbl">Large</div></div>
+    <div class="radius-demo"><div class="box" style="border-radius:8px"></div><div class="val">8pt</div><div class="lbl">Medium</div></div>
+    <div class="radius-demo"><div class="box" style="border-radius:16px"></div><div class="val">16pt</div><div class="lbl">Large</div></div>
     <div class="radius-demo"><div class="box" style="border-radius:20px"></div><div class="val">20pt</div><div class="lbl">XL</div></div>
     <div class="radius-demo"><div class="box" style="border-radius:32px"></div><div class="val">h/2</div><div class="lbl">Pill</div></div>
   </div>
@@ -673,8 +655,8 @@
   <div class="component-preview"><div style="font-size:13px;color:var(--text-secondary)">Most-used apps</div><div style="font-size:12px;color:var(--text-secondary);margin-top:4px">Based on your last 30 days of dictation.</div><div class="demo-row" style="margin-top:12px"><span style="font-size:14px">Example app</span><span class="push-right" style="color:var(--accent-text);font-size:13px">Customize</span><span aria-label="Dismiss suggestion" style="padding:4px;color:var(--text-secondary)">×</span></div></div>
   <p class="pattern-note">Suggestion titles use sentence-case callout text, app names use body text and usage uses caption text. Dismiss sits beside Customize and stays dismissed across launches; Add App still supports manual selection. Time Turner shows only Screen history and Set up while off; detailed capture, exclusions and storage settings appear when enabled. Saved settings and retention behavior are unchanged.</p>
   <h3>New-feature discovery</h3>
-  <div class="component-preview"><span style="font-size:14px">Chat</span> <span style="font-size:11px;font-weight:600;color:#fff;background:#2861C7;border-radius:999px;padding:1px 5px">New</span></div>
-  <p class="pattern-note">A small static badge marks a major feature introduced in 0.8.6: Chat, Time Turner, Granola import, Cotypist, live dictation or App Formatting. The native fill follows the saved accent, deepening pale colors for at least 4.5:1 contrast with white text (also in Ultra Dark). Each badge disappears after that feature is used and stays dismissed across launches; viewing the page or tour does not dismiss it. No pulse, shadow or separate click target.</p>
+  <div class="component-preview"><span style="font-size:14px">Chat</span> <span style="font-size:11px;font-weight:600;color:#fff;background:var(--surface-primary);border-radius:6px;padding:1px 6px">New</span></div>
+  <p class="pattern-note">A small static badge marks a major feature introduced in 0.8.6: Chat, Time Turner, Granola import, Cotypist, live dictation or App Formatting. The neutral tag is Graphite with white text; status badges keep their hue tints. Each badge disappears after that feature is used and stays dismissed across launches; viewing the page or tour does not dismiss it. No pulse, shadow or separate click target.</p>
   <h3>Indicator iconography and states</h3>
   <p class="pattern-note">Source-audited against origin/main at <code>e1b52117</code>, October 31, 2026. These are static browser specimens. Validate native rendering, motion, and pointer behavior in the app before treating them as pixel-accurate screenshots.</p>
   <table>
@@ -741,7 +723,7 @@
     <tr><td>Navy</td><td><code>#12365B</code></td><td>Primary transparent waveform lockup and wordmark</td></tr>
     <tr><td>Monochrome</td><td><code>#000000</code> / <code>#FFFFFF</code></td><td>Black and white logo variants</td></tr>
   </table>
-  <p class="pattern-note">Brand colors belong to these assets. Native UI controls continue to use the adaptive accent documented in the color section. Use the original app icon for app identity; use the transparent waveform lockup for brand layouts. Wordmarks contain outlined Nunito Sans lettering and require no installed font. Preserve the supplied spacing and aspect ratio.</p>
+  <p class="pattern-note">Brand colors belong to these assets. Native UI controls continue to use the saved accent documented in the color section. Use the original app icon for app identity; use the transparent waveform lockup for brand layouts. Wordmarks contain outlined Nunito Sans lettering and require no installed font. Preserve the supplied spacing and aspect ratio.</p>
   <p class="pattern-note">The live recording indicator uses amplitude-driven animation. Its illustrative bars elsewhere in this guide describe runtime behavior and are not replacement brand artwork. Do not reconstruct the logo with CSS bars or simplified bar-count presets.</p>
   <p><a href="assets/brand/assets.json">Local asset index</a> &middot; <a href="https://muesli.works/brand/assets.json">Published asset index</a></p>
 </section>
@@ -811,27 +793,27 @@
       <div style="background:var(--join-action);color:#000;font-size:11px;font-weight:600;padding:5px 10px;border-radius:5px 0 0 5px">Join &amp; Transcribe</div>
       <div style="background:var(--join-action-secondary);color:#000;font-size:11px;padding:5px 6px;border-radius:0 5px 5px 0;border-left:1px solid rgba(0,0,0,0.15)">&#x25BE;</div>
     </div>
-    <div style="display:inline-block;background:#5B6F00;color:#FFF;font-size:11px;font-weight:500;padding:5px 14px;border-radius:6px">Start Transcribing</div>
+    <div style="display:inline-block;background:var(--accent);color:#000;font-size:11px;font-weight:500;padding:5px 14px;border-radius:8px">Start Transcribing</div>
   </div>
   <table>
     <tr><th>Variant</th><th>Background</th><th>Text</th><th>Padding</th><th>Radius</th></tr>
-    <tr><td>Primary</td><td><code>accent</code></td><td><code>onAccent</code></td><td>H:20 V:8</td><td>6pt</td></tr>
-    <tr><td>Secondary / Icon</td><td><code>surfacePrimary</code></td><td><code>textSecondary</code></td><td>H:8 V:5</td><td>6pt</td></tr>
+    <tr><td>Primary</td><td><code>accent</code></td><td><code>onAccent</code></td><td>H:20 V:8</td><td>8pt</td></tr>
+    <tr><td>Secondary / Icon</td><td><code>surfacePrimary</code></td><td><code>textSecondary</code></td><td>H:8 V:5</td><td>8pt</td></tr>
     <tr><td>Join &amp; Transcribe (split)</td><td><code>joinAction</code></td><td><code>onJoinAction</code> (dark ink), 10pt semi</td><td>H:10 V:5 + chevron 6pt</td><td>5pt (split left/right)</td></tr>
     <tr><td>Join &amp; Transcribe (inline)</td><td><code>joinAction</code></td><td><code>onJoinAction</code>, 10pt medium</td><td>H:8 V:4</td><td>5pt</td></tr>
-    <tr><td>Notification Start</td><td>#5B6F00, the Light default accent</td><td>White</td><td>30pt high</td><td>6pt</td></tr>
-    <tr><td>Disabled</td><td><code>surfacePrimary</code></td><td><code>textTertiary</code></td><td>H:8 V:5</td><td>6pt</td></tr>
+    <tr><td>Notification Start</td><td>#63A1FF, the default accent</td><td>Dark label</td><td>30pt high</td><td>8pt</td></tr>
+    <tr><td>Disabled</td><td><code>surfacePrimary</code></td><td><code>textTertiary</code></td><td>H:8 V:5</td><td>8pt</td></tr>
   </table>
 
   <h3 id="floating-glass">Floating Liquid Glass prototype</h3>
-  <p class="pattern-note">Native macOS 26 regular glass is limited to the sidebar collapse/expand button. Ultra Dark, Reduce Transparency, Increase Contrast, disabled controls and older macOS retain solid raised controls. Reduce Motion disables interactive glass reactions. Reading surfaces, rows and the expanded editor stay solid. The persistent chat input on Timeline, Dictations, Meetings and Chat stays solid and editable: a slim full-width line at rest, expanding its controls on focus or draft text, with 24pt outer margins. Sidebar Chat houses previous threads above the same input. A paperclip on the right of the bottom controls row, immediately before Send/Stop, opens the native image/PDF/Markdown/plain-text picker. It appears with the other expanded controls. Attachment cards sit above the editor and above sent question text. PDF first-page and image previews are rendered off the main thread at thumbnail size, with file names and removal controls; text files retain a compact document card. Never decode full originals during view rendering. Keep the provider disclosure at 12pt: originals stay in place; the selected provider receives images and only the document pages it requests. On-device Gemma reads document text locally. File-only drafts keep the composer expanded. Native rendering is authoritative; the outline specimen below shows placement and shape only, not simulated refraction.</p>
+  <p class="pattern-note">Native macOS 26 regular glass is limited to the sidebar collapse/expand button. Reduce Transparency, Increase Contrast, disabled controls and older macOS retain solid raised controls. Reduce Motion disables interactive glass reactions. Reading surfaces, rows and the expanded editor stay solid. The persistent chat input on Timeline, Dictations, Meetings and Chat stays solid and editable: a slim full-width line at rest, expanding its controls on focus or draft text, with 24pt outer margins. Sidebar Chat houses previous threads above the same input. A paperclip on the right of the bottom controls row, immediately before Send/Stop, opens the native image/PDF/Markdown/plain-text picker. It appears with the other expanded controls. Attachment cards sit above the editor and above sent question text. PDF first-page and image previews are rendered off the main thread at thumbnail size, with file names and removal controls; text files retain a compact document card. Never decode full originals during view rendering. Keep the provider disclosure at 12pt: originals stay in place; the selected provider receives images and only the document pages it requests. On-device Gemma reads document text locally. File-only drafts keep the composer expanded. Native rendering is authoritative; the outline specimen below shows placement and shape only, not simulated refraction.</p>
   <div class="component-preview demo-row">
     <span aria-label="Sidebar toggle placement" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--border);border-radius:50%">◧</span>
     <span style="display:inline-flex;align-items:center;justify-content:space-between;gap:32px;padding:8px 14px;border:1px solid var(--border);border-radius:999px;flex:1">What’s on your mind? <span aria-hidden="true">↑</span></span>
   </div>
 
   <h3 id="control-feedback">Shared control feedback</h3>
-  <p class="pattern-note">Custom buttons use <code>MuesliButtonStyle</code>: the label keeps its existing padding, height, width and type; the style supplies fill, border, foreground and a full-shape hit area. Hover and keyboard focus raise one flat color step; press raises a second. Enabled controls rest with restrained depth made of solid 1pt edges (<code>MuesliControlDepth</code>): filled primary, success and recording buttons have a darker lower lip and an inset rim in their hover shade; secondary and raised buttons have a neutral lip under the bottom border (none in Ultra Dark); tinted buttons have a quieter accent rim. The lip exposes the lower edge of the opaque face, so the color under the label, and its contrast, never change. Increase Contrast strengthens the edges. Disabled controls are flat and use <code>surfacePrimary</code> with <code>textTertiary</code> once, without extra opacity. Pressing removes the depth and shows the pressed color immediately, and compresses the drawn control to 0.98 (0.06s in, 0.14s release); layout and the full hit region do not move, and the action never waits. Reduce Motion removes the scale and the fades but keeps the instant color and depth change. Full-width list rows (<code>compresses: false</code>), quiet controls and sidebar navigation stay flat with a pressed fill. No gradients, blur shadows, springs or offsets. Quiet controls use fills, never outlines; only keyboard focus draws a ring. Icon and text actions have at least a 28pt hit region with the padding inside the label; align them by those actual label bounds, never with negative outer padding, so adjacent targets do not overlap. Native focus rings remain. This specimen approximates the edges with unblurred inset box-shadows.</p>
+  <p class="pattern-note">Custom buttons use <code>MuesliButtonStyle</code>: the label keeps its existing padding, height, width and type; the style supplies fill, border, foreground and a full-shape hit area. Hover and keyboard focus raise one flat color step; press raises a second. Enabled controls rest with restrained depth made of solid 1pt edges (<code>MuesliControlDepth</code>): filled primary, success and recording buttons have a darker lower lip and an inset rim in their hover shade; secondary and raised buttons draw a 1pt white highlight along their top edge; tinted buttons have a quieter accent rim. The lip exposes the lower edge of the opaque face, so the color under the label, and its contrast, never change. Increase Contrast strengthens the edges. Disabled controls are flat and use <code>surfacePrimary</code> with <code>textTertiary</code> once, without extra opacity. Pressing removes the depth and shows the pressed color immediately, and compresses the drawn control to 0.98 (0.06s in, 0.14s release); layout and the full hit region do not move, and the action never waits. Reduce Motion removes the scale and the fades but keeps the instant color and depth change. Full-width list rows (<code>compresses: false</code>), quiet controls and sidebar navigation stay flat with a pressed fill. No gradients, blur shadows, springs or offsets. Quiet controls use fills, never outlines; only keyboard focus draws a ring. Icon and text actions have at least a 28pt hit region with the padding inside the label; align them by those actual label bounds, never with negative outer padding, so adjacent targets do not overlap. Native focus rings remain. This specimen approximates the edges with unblurred inset box-shadows.</p>
   <div class="component-preview demo-row">
     <button class="mb mb-primary">Sign in</button>
     <button class="mb mb-secondary">Open</button>
@@ -846,15 +828,15 @@
   <table>
     <tr><th>Kind</th><th>Rest</th><th>Resting depth</th><th>Hover / focus</th><th>Pressed</th><th>Used by</th></tr>
     <tr><td><code>.primary</code></td><td><code>accent</code> + <code>onAccent</code></td><td>Lifted: lip + shade rim</td><td>+ shade 8%</td><td>+ shade 16%, flat</td><td>Onboarding Continue, sign-in, Quick Note, Resume, chat Send</td></tr>
-    <tr><td><code>.secondary</code></td><td><code>surfacePrimary</code>, border</td><td>Edge: neutral lip (not Ultra Dark)</td><td>+ text 6%</td><td>+ text 11%, flat</td><td>Settings/About/template/prompt actions, Back/Skip, chat Stop and chips</td></tr>
+    <tr><td><code>.secondary</code></td><td><code>surfacePrimary</code>, border</td><td>Edge: 1px white top highlight</td><td>+ text 6%</td><td>+ text 11%, flat</td><td>Settings/About/template/prompt actions, Back/Skip, chat Stop and chips</td></tr>
     <tr><td><code>.tinted</code></td><td>accent 15% + <code>accentText</code></td><td>Rim: accent 14%</td><td>21%</td><td>27%, flat</td><td>Grant, Models Download/Set Active, folder pill</td></tr>
     <tr><td><code>.destructive</code> / <code>.destructiveTinted</code></td><td>clear or red 10% + <code>destructiveText</code></td><td>Flat</td><td>red 13%</td><td>red 16%</td><td>Clear history, Delete</td></tr>
     <tr><td><code>.success</code> / <code>.recording</code></td><td>semantic fill + own foreground</td><td>Lifted: lip + rim toward higher contrast</td><td>8% toward higher contrast</td><td>16%, flat</td><td>Donate, Stop, Stop Voice Note</td></tr>
-    <tr><td><code>.raised</code></td><td><code>backgroundRaised</code>, border</td><td>Edge: neutral lip (not Ultra Dark)</td><td>+ text 6%</td><td>+ text 11%, flat</td><td>Field-like launchers; solid glass fallback</td></tr>
+    <tr><td><code>.raised</code></td><td><code>backgroundRaised</code>, border</td><td>Edge: 1px white top highlight</td><td>+ text 6%</td><td>+ text 11%, flat</td><td>Field-like launchers; solid glass fallback</td></tr>
     <tr><td><code>.quiet</code></td><td>no chrome; label keeps its color</td><td>Flat (as is any <code>compresses: false</code> button)</td><td>+ text 6% fill</td><td>+ text 11% fill</td><td>Icon buttons, text actions (Change…, Sign Out), chat footer, popover rows, full-width list rows</td></tr>
   </table>
   <p class="pattern-note">Row actions that appear on hover also appear while one of them has keyboard focus. Gesture rows that host drag and drop, context menus or nested buttons stay gestures; they gain button and selected traits and Space/Return activation when full keyboard navigation is on. They show hover and selection fills but no mouse-down fill, because that needs a zero-distance gesture that competes with dragging. Asynchronous actions show progress or a confirmation at click time and refuse repeats; Insights refresh keeps the previous results visible. Repeating motion (sync spinner, onboarding preparation bar, long-title marquee) is static under Reduce Motion.</p>
-  <p style="font-size:12px;color:var(--text-tertiary);margin-top:8px">Disabled state: no border, <code>not-allowed</code> cursor, tooltip explains why. Used for actions unavailable on the current system (e.g. a model requiring a newer macOS) — see Models tab, issue #479.</p>
+  <p style="font-size:12px;color:var(--text-tertiary);margin-top:8px">Disabled state: no border, <code>not-allowed</code> cursor, tooltip explains why. Used for actions unavailable on the current system (e.g. a model requiring a newer macOS): see Models tab, issue #479.</p>
 
   <h3>History Rows</h3>
   <div class="component-preview">
@@ -869,8 +851,8 @@
   </table>
   <p class="pattern-note">Meeting rows use 16pt padding; timeline/dictation rows use 20pt horizontal and 16pt vertical padding. Long dictations show a three-line preview with Show more / Show less. Copy always includes the complete text. Card outlines remain on statistics and grouped settings, where they establish a useful boundary.</p>
 
-  <h3>Model Card — Incompatible State</h3>
-  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Models tab: a model gated to a newer macOS than the current system is marked <strong>Incompatible</strong> — the title, status badge, description text, Download/Set&nbsp;Active button, and any language picker all read as disabled (<code>textTertiary</code>), with an inline reason instead of a doomed download attempt (issue #479). No progress bar is ever shown for this state. The Incompatible badge takes priority even when the model happens to be downloaded or active already (e.g. downloaded on a newer macOS, then this system was downgraded).</p>
+  <h3>Model Card: Incompatible State</h3>
+  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Models tab: a model gated to a newer macOS than the current system is marked <strong>Incompatible</strong>: the title, status badge, description text, Download/Set&nbsp;Active button, and any language picker all read as disabled (<code>textTertiary</code>), with an inline reason instead of a doomed download attempt (issue #479). No progress bar is ever shown for this state. The Incompatible badge takes priority even when the model happens to be downloaded or active already (e.g. downloaded on a newer macOS, then this system was downgraded).</p>
   <div class="component-preview" style="padding:0;display:flex;gap:16px;flex-wrap:wrap">
     <div class="card-demo" style="max-width:420px">
       <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
@@ -881,7 +863,7 @@
           </div>
           <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px;max-width:280px">Live text appears as you speak in more than 100 locales, with language auto-detection and punctuation.</div>
         </div>
-        <div style="font-size:11px;font-weight:500;color:var(--text-tertiary);background:var(--surface-primary);padding:3px 8px;border-radius:4px;white-space:nowrap">Incompatible</div>
+        <div style="font-size:11px;font-weight:500;color:var(--text-tertiary);background:var(--surface-primary);padding:3px 8px;border-radius:6px;white-space:nowrap">Incompatible</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--text-tertiary)">
         <span>&#x26A0;&#xFE0F;</span>
@@ -900,11 +882,11 @@
           </div>
           <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px;max-width:280px">The most deliberate option for difficult accents and tricky audio.</div>
         </div>
-        <div style="font-size:11px;font-weight:500;color:var(--text-tertiary);background:var(--surface-primary);padding:3px 8px;border-radius:4px;white-space:nowrap">Incompatible</div>
+        <div style="font-size:11px;font-weight:500;color:var(--text-tertiary);background:var(--surface-primary);padding:3px 8px;border-radius:6px;white-space:nowrap">Incompatible</div>
       </div>
       <div style="display:flex;align-items:center;gap:12px;margin-top:10px;opacity:0.5">
         <span style="font-size:12px;color:var(--text-tertiary);width:64px">Language</span>
-        <div style="font-size:12px;color:var(--text-secondary);border:1px solid var(--border);border-radius:6px;padding:4px 10px">French &#9662;</div>
+        <div style="font-size:12px;color:var(--text-secondary);border:1px solid var(--border-strong);border-radius:8px;padding:4px 10px">French &#9662;</div>
       </div>
       <div style="display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--text-tertiary)">
         <span>&#x26A0;&#xFE0F;</span>
@@ -919,7 +901,7 @@
   <h3>Meeting Notification Panel</h3>
   <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Top-right floating notification for upcoming and in-progress calendar meetings.</p>
   <div class="component-preview" style="padding:0">
-    <div style="background:rgba(30,32,36,0.95);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;max-width:360px;border:1px solid rgba(255,255,255,0.06)">
+    <div style="background:rgba(30,32,36,0.95);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;max-width:360px;border:1px solid var(--border)">
       <div style="flex:1">
         <div style="font-size:13px;font-weight:600;color:var(--text-primary)">Upcoming meeting</div>
         <div style="font-size:11px;color:var(--text-secondary);margin-top:2px">Sprint Planning &middot; starts in 3 min</div>
@@ -1101,7 +1083,7 @@
   <h3>Reading &amp; Alignment</h3>
   <div class="component-preview reading-sample">
     <p>Useful content has the strongest contrast. Meeting notes and transcripts use 15pt text in a centered 720pt maximum column, with the text itself left-aligned.</p>
-    <details><summary>Show more — example interaction</summary><p>Long dictation previews expand in place. Copy and history actions continue to work on the full record, regardless of the preview state.</p></details>
+    <details><summary>Show more: example interaction</summary><p>Long dictation previews expand in place. Copy and history actions continue to work on the full record, regardless of the preview state.</p></details>
   </div>
   <p class="pattern-note">Page edges use 32pt insets. Source filters stay left-aligned with the list and Apps filter; labels stay centered inside their segments. Recording-indicator choice titles, captions, and the notch explanatory text are centered under the previews.</p>
 
@@ -1115,7 +1097,7 @@
     <div class="accent-example"><i style="background:#ec4899;color:#000"></i>Pink</div>
     <div class="accent-example"><i class="selected" style="background:var(--toggle-accent);color:var(--on-toggle-accent)" aria-label="Selected">✓</i>Default</div>
   </div>
-  <p class="pattern-note">Default is the style accent: Raycast's blue #63A1FF in dark mode, Granola's olive #5B6F00 in light mode. Its stored legacy value, 1e1e2e, is a sentinel, never a dark swatch. Custom colors use their literal hex. Swatches preview the color switches use, including in Ultra Dark (where primary actions stay white). The selected checkmark and ring use the swatch's own black-or-white foreground; accessibility announces the name and selected state.</p>
+  <p class="pattern-note">Default is the style accent: Raycast's Electric Sky #63A1FF. Its stored legacy value, 1e1e2e, is a sentinel, never a swatch. Custom colors use their literal hex. Swatches preview the color that switches and primary buttons use. The selected checkmark and ring use the swatch's own black-or-white foreground; accessibility announces the name and selected state.</p>
 
   <h3>Supporting Actions</h3>
   <div class="component-preview demo-row"><div><strong>Insights sharing</strong><span class="metadata">A visible action beside the time-range controls</span></div><span class="push-right" style="display:inline-flex;align-items:center;gap:7px;background:var(--accent);color:var(--on-accent);padding:8px 14px;border-radius:6px;font-size:13px;font-weight:600"><svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M5 6H2V17H14V6H11M8 12V1M4 5L8 1L12 5" stroke-linecap="round" stroke-linejoin="round"/></svg>Share</span></div>
@@ -1131,7 +1113,7 @@
   <div class="component-preview demo-row"><span>Correction and meeting notifications</span><span class="notification-dismiss" role="img" aria-label="Dismiss button specimen"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1L9 9M9 1L1 9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></span></div>
   <p class="pattern-note">Production uses an image-only SF Symbol xmark at 10pt medium in a 22pt circular NSButton. Do not use a text multiplication sign: its baseline shifts the mark down. The accessibility label and tooltip are Dismiss. Native 1×/2× rendering was verified; this SVG is only a browser specimen.</p>
 
-  <h3>Single-Line Notch — First Clearance Pass</h3>
+  <h3>Single-Line Notch: First Clearance Pass</h3>
   <div class="component-preview preview-scroll">
     <div class="notch-schematic" role="img" aria-label="110-point title wing, camera gap, 78-point control wing, then 32 points freed at the right edge">
       <div class="notch-demo"><div class="notch-left">▥ <strong>Listening</strong></div><div class="notch-camera"></div><div class="notch-right"><span class="notch-wave"></span><span class="notch-stop">■</span><span class="notch-cancel">×</span></div></div><div class="clearance-demo">32pt</div>
@@ -1200,7 +1182,7 @@
     </div>
     <p style="font-size:12px;color:var(--text-secondary);margin-top:12px">Stops anonymous usage and error analytics from being sent to TelemetryDeck. Applies immediately on this Mac. Requests already sent cannot be recalled.</p>
   </div>
-  <p class="pattern-note">Use the shared compact switch, off by default, and wrapping helper text. The privacy preference is separate from automatic issue-reporting prompts. The enabled switch retains the saved accent in Ultra Dark.</p>
+  <p class="pattern-note">Use the shared compact switch, off by default, and wrapping helper text. The privacy preference is separate from automatic issue-reporting prompts. An enabled switch keeps the saved accent.</p>
 
   <h3>Timeline Privacy Mode</h3>
   <p class="pattern-note">Timeline omits the inline iCloud companion/status card. The compact header sync control and Settings → General retain sync setup, status and recovery actions.</p>
@@ -1210,7 +1192,7 @@
     </div>
     <p class="pattern-note">Of new activity on this Mac, only meetings and their recordings are saved. Time Turner and Cotypist are paused.</p>
   </div>
-  <p class="pattern-note">The native switch sits beside Timeline filters below search, wrapping onto a trailing second row at narrow widths. Default off; use the saved switch accent in every theme. Anonymous analytics has its own independent control.</p>
+  <p class="pattern-note">The native switch sits beside Timeline filters below search, wrapping onto a trailing second row at narrow widths. Default off; use the saved switch accent. Anonymous analytics has its own independent control.</p>
 
   <h3>What's New in muesli 0.8.6</h3>
   <div class="component-preview" style="max-width:380px;display:block;padding:20px;border:1px solid var(--border);border-radius:8px;background:var(--bg-raised)">
@@ -1235,11 +1217,5 @@
   <p>muesli design language system &middot; Updated October 30, 2026</p>
   <p style="margin-top:4px">Source of truth: <code>muesli-theme.swift</code> &middot; <code>floating-indicator-controller.swift</code> &middot; <code>sidebar-view.swift</code></p>
 </section>
-
-<script>
-  document.getElementById('theme-toggle').addEventListener('change', function () {
-    document.documentElement.dataset.theme = this.value;
-  });
-</script>
 </body>
 </html>

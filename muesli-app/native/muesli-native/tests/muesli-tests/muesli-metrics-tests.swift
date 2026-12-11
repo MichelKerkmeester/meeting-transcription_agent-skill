@@ -32,7 +32,7 @@ struct MuesliMetricsTests {
         }
         #expect(double.rem(CGSize(width: 260, height: 300)) == CGSize(width: 520, height: 600))
         #expect(MuesliMetrics(factor: 1.25).spacing8 == 10)
-        #expect(MuesliMetrics(factor: 0.5).cornerMedium == 5)
+        #expect(MuesliMetrics(factor: 0.5).cornerMedium == 4)
     }
 
     @Test("layout tokens keep their values at actual size and scale with the factor")
@@ -42,7 +42,7 @@ struct MuesliMetricsTests {
             (\.pageTop, 8), (\.pageInset, 32), (\.readingWidth, 720),
             (\.spacing4, 4), (\.spacing8, 8), (\.spacing12, 12), (\.spacing16, 16),
             (\.spacing20, 20), (\.spacing24, 24), (\.spacing32, 32),
-            (\.cornerSmall, 6), (\.cornerMedium, 10), (\.cornerLarge, 14), (\.cornerXL, 20),
+            (\.cornerSmall, 6), (\.cornerMedium, 8), (\.cornerLarge, 16), (\.cornerXL, 20),
         ]
         let double = MuesliMetrics(factor: 2)
         for (path, value) in expected {
@@ -96,7 +96,7 @@ struct MuesliMetricsTests {
     func fontsAtActualSize() {
         let metrics = MuesliMetrics.fixed
         #expect(metrics.font(size: 14) == MuesliTheme.unscaledFont(size: 14, weight: .regular, design: .default))
-        #expect(metrics.title1() == MuesliTheme.unscaledFont(size: 26, weight: .bold, design: .default))
+        #expect(metrics.title1() == MuesliTheme.unscaledFont(size: 26, weight: .semibold, design: .default))
         #expect(metrics.metadata() == MuesliTheme.unscaledFont(size: 11, weight: .medium, design: .default))
         #expect(metrics.font(size: 12, design: .monospaced) == Font.system(size: 12, weight: .regular, design: .monospaced))
         #expect(MuesliMetrics(factor: 2).body() == MuesliTheme.unscaledFont(size: 28, weight: .regular, design: .default))

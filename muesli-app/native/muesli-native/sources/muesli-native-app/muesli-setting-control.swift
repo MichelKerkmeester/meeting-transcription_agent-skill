@@ -8,7 +8,6 @@ import SwiftUI
 struct MuesliSettingControl: View {
     let controller: MuesliController
     let id: String
-    var compactAppearance = false
     var allowedChoiceIDs: Set<String>? = nil
     var onShortcutCapture: ((ShortcutAssignment, String) -> Void)? = nil
     @Environment(\.muesliSettingDefinitions) private var definitions
@@ -21,34 +20,7 @@ struct MuesliSettingControl: View {
         Group {
             if let setting = definitions.first(where: { $0.id == id }) {
                 let state = filteredSnapshot(setting)
-                if id == "appearance" {
-                    let columns = compactAppearance
-                        ? Array(repeating: GridItem(.fixed(rem(28)), spacing: rem(2)), count: state.choices.count)
-                        : Array(repeating: GridItem(.flexible(), spacing: rem(4)), count: 2)
-                    LazyVGrid(columns: columns, spacing: rem(4)) {
-                        ForEach(state.choices, id: \.id) { choice in
-                            Button { apply(choice.id) } label: {
-                                HStack(spacing: rem(6)) {
-                                    Image(systemName: AppAppearanceMode(rawValue: choice.id)?.symbol ?? "desktopcomputer")
-                                    if !compactAppearance { Text(choice.id == "system" ? "System" : choice.label) }
-                                }
-                                .font(MuesliTheme.font(size: compactAppearance ? 10 : 12, weight: .medium))
-                                .padding(.horizontal, compactAppearance ? 0 : rem(8))
-                                .frame(minWidth: rem(28), maxWidth: compactAppearance ? nil : .infinity, minHeight: compactAppearance ? rem(22) : rem(28))
-                                .foregroundStyle(state.current == choice.id ? MuesliTheme.accentText : MuesliTheme.textSecondary)
-                                .muesliSelectionOutline(state.current == choice.id, radius: rem(4))
-                            }
-                            .buttonStyle(.muesli(state.current == choice.id ? .tinted : .quiet, shape: .rounded(rem(4))))
-                            .disabled(state.unavailable[choice.id] != nil)
-                            .help(choice.label)
-                            .accessibilityLabel(choice.label)
-                            .accessibilityAddTraits(state.current == choice.id ? .isSelected : [])
-                        }
-                    }
-                    .padding(rem(2))
-                    .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
-                    .fixedSize(horizontal: compactAppearance, vertical: true)
-                } else if Set(state.choices.map(\.id)) == ["on", "off"] {
+                if Set(state.choices.map(\.id)) == ["on", "off"] {
                     VStack(alignment: .leading, spacing: rem(6)) {
                         HStack {
                             if state.unavailable["on"] != nil,

@@ -336,7 +336,7 @@ struct SidebarHitAreaTests {
         let sidebarItem = try sourceSection(
             in: source,
             from: "private func sidebarItem",
-            to: "private var darkModeToggle"
+            to: "private var navigationAnimation"
         )
 
         #expect(sidebarItem.contains(".frame(maxWidth: .infinity, alignment: .leading)"))

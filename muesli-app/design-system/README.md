@@ -1,6 +1,6 @@
 # muesli design reference
 
-Open `muesli-design-system.html` in a browser. It is a visual reference with Light, Dark and Ultra Dark previews. It loads the repository’s bundled Nunito Sans fonts locally; no remote font service is used. The **Dashboard & Notch Patterns** section records the UI work in PR #584, updated October 8, 2026.
+Open `muesli-design-system.html` in a browser. It is a visual reference of the one Dark appearance. It loads the repository’s bundled Nunito Sans fonts locally; no remote font service is used. The **Dashboard & Notch Patterns** section records the UI work in PR #584, updated October 8, 2026.
 
 For a local preview:
 
@@ -10,9 +10,9 @@ python3 -m http.server 8767 --bind 127.0.0.1
 
 Then open http://127.0.0.1:8767/design-system/muesli-design-system.html#typography.
 
-## Mode styles
+## Style reference
 
-Each appearance mode follows one measured Style Reference: Light follows Granola, Dark follows Raycast and Ultra Dark follows Warp, under the Ultra Dark rule of black backgrounds, white primary accents and stronger text. The references, with their source pages, sit in [`styles/`](./styles/), and [`styles/mapping.md`](./styles/mapping.md) maps every token to its `MuesliTheme` role per mode, with the accent, type and contrast decisions. Read the mapping before choosing a color. `MuesliModeStyleTests` reads its role map and fails when a theme value drifts from it, so a changed value changes the map in the same commit.
+muesli is Dark only, and Dark follows one measured Style Reference, Raycast. The reference, with its source page, sits in [`styles/raycast/`](./styles/raycast/), and [`styles/mapping.md`](./styles/mapping.md) maps every token to its `MuesliTheme` role, with the text hierarchy, the accent decision, the contrast table and a ledger of every Raycast rule as applied, adapted or not applied. Read the mapping before choosing a color, radius or depth. `MuesliModeStyleTests` reads its role map and fails when a theme value drifts from it, so a changed value changes the map in the same commit. The Light, Follow System and Ultra Dark modes and their Granola and Warp references were removed.
 
 ## Current visual language
 
@@ -25,7 +25,7 @@ and bold-italic faces use shared registration and caching, never per-render I/O.
 
 | Role | Size / weight |
 | --- | --- |
-| Page title | 26 bold |
+| Page title | 26 semibold |
 | Section title / smaller title | 20 / 18 semibold |
 | Headline | 15 semibold |
 | Reading | 15 regular; maximum column 720pt |

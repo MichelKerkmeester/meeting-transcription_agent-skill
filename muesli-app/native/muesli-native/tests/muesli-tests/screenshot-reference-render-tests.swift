@@ -2,14 +2,14 @@
 // MODULE: Screenshot Reference Render Tests
 // ───────────────────────────────────────────────────────────────
 // Draws the screenshot reference: every page, panel and shared component of the app from
-// invented fixture data, in Light, Dark and Ultra Dark, one PNG per state. It is never part of
+// invented fixture data, in Dark, one PNG per state. It is never part of
 // the normal gate: the suite is disabled unless MUESLI_SCREENSHOT_RENDER=1.
 //
 // Environment:
 //   MUESLI_SCREENSHOT_RENDER=1  enables the suite
 //   MUESLI_SCREENSHOT_ROOT      REQUIRED: the output folder. Screens go to screens/<theme>/ and
 //                               components to components/<theme>/, with manifest.tsv beside them.
-//   MUESLI_SCREENSHOT_THEMES    comma separated themes from light, dark, ultra-dark (default all)
+//   MUESLI_SCREENSHOT_THEMES    comma separated themes; dark is the only one (default dark)
 //   MUESLI_SCREENSHOT_ONLY      optional comma separated shot names, to redraw a few
 //   CFFIXED_USER_HOME           REQUIRED: a synthetic home folder. Several pages scan folders
 //                               under the home directory, so without it a page would read the
@@ -29,7 +29,7 @@ private let screenshotRenderEnabled = ProcessInfo.processInfo.environment["MUESL
 @Suite("Screenshot reference renders", .serialized, .enabled(if: screenshotRenderEnabled, "Set MUESLI_SCREENSHOT_RENDER=1 to draw the reference"))
 struct ScreenshotReferenceRenderTests {
     enum Theme: String, CaseIterable {
-        case light, dark, ultraDark = "ultra-dark"
+        case dark
     }
 
     /// One picture: a name, what state it shows, how big it is and how to build it.
@@ -46,7 +46,7 @@ struct ScreenshotReferenceRenderTests {
     private var environment: [String: String] { ProcessInfo.processInfo.environment }
 
     private var themes: [Theme] {
-        (environment["MUESLI_SCREENSHOT_THEMES"] ?? "light,dark,ultra-dark")
+        (environment["MUESLI_SCREENSHOT_THEMES"] ?? "dark")
             .split(separator: ",")
             .compactMap { Theme(rawValue: $0.trimmingCharacters(in: .whitespaces)) }
     }
@@ -73,7 +73,6 @@ struct ScreenshotReferenceRenderTests {
         let fixture = try Fixture.make()
         let empty = try Fixture.make(empty: true)
         defer {
-            MuesliTheme.appearance.ultraDark = false
             MuesliTheme.zoom.set(MuesliZoomStep(rawValue: 100)!)
         }
         MuesliTheme.zoom.set(MuesliZoomStep(rawValue: 100)!)
@@ -90,13 +89,10 @@ struct ScreenshotReferenceRenderTests {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 for shot in group.shots where only?.contains(shot.name) ?? true {
                     let target = shot.name.hasSuffix("-empty") || shot.name.contains("-empty-") ? empty : fixture
-                    // Set the theme before the view is built: a modifier such as a background
-                    // reads its color when the view is made, not when it draws.
-                    MuesliTheme.appearance.ultraDark = theme == .ultraDark
                     fixture.reset()
                     empty.reset()
                     shot.prepare(target)
-                    let result = await Capture.stable(shot.view(target), size: shot.size, fitWidth: shot.fitWidth, theme: theme)
+                    let result = await Capture.stable(shot.view(target), size: shot.size, fitWidth: shot.fitWidth)
                     guard let picture = result.picture else {
                         Issue.record("\(shot.name) drew nothing in \(theme.rawValue)")
                         continue
@@ -448,29 +444,26 @@ enum Capture {
     static func stable(
         _ content: AnyView,
         size: NSSize?,
-        fitWidth: CGFloat,
-        theme: ScreenshotReferenceRenderTests.Theme
+        fitWidth: CGFloat
     ) async -> (picture: NSBitmapImageRep?, stable: Bool) {
         var last: NSBitmapImageRep?
         for _ in 0..<5 {
-            guard let next = await render(content, size: size, fitWidth: fitWidth, theme: theme) else { continue }
+            guard let next = await render(content, size: size, fitWidth: fitWidth) else { continue }
             if let last, pixels(last) == pixels(next) { return (next, true) }
             last = next
         }
         return (last, false)
     }
 
-    /// Hosts the view in a borderless window with the theme's appearance and returns a capture
+    /// Hosts the view in a borderless window with the dark appearance and returns a capture
     /// once four captures in a row draw the same pixels, or the last one after about four seconds.
     private static func render(
         _ content: AnyView,
         size: NSSize?,
-        fitWidth: CGFloat,
-        theme: ScreenshotReferenceRenderTests.Theme
+        fitWidth: CGFloat
     ) async -> NSBitmapImageRep? {
         _ = NSApplication.shared
-        MuesliTheme.appearance.ultraDark = theme == .ultraDark
-        let appearance = NSAppearance(named: theme == .light ? .aqua : .darkAqua)
+        let appearance = NSAppearance(named: .darkAqua)
         let frameSize: NSSize
         if let size {
             frameSize = size

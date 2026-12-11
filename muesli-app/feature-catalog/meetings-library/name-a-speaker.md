@@ -51,7 +51,7 @@ The item that reads "Not" and then the shown name says the person is not that sp
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Handler | line 745: MeetingSpeakerLabelMenu draws the label as the menu and owns the popover it opens |
+| `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Handler | line 742: MeetingSpeakerLabelMenu draws the label as the menu and owns the popover it opens |
 | `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Shared | line 21: MeetingSpeakerNamesModel reads the names of one meeting and runs the three changes off the main actor |
 | `native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift` | Handler | line 460: addRowName decides when the picker offers the Add row, and performAdd runs the write and turns a failure into the error line |
 | `native/muesli-native/sources/muesli-core/speaker-assignment-service.swift` | Shared | line 31: assign refuses a reserved or unnumbered label and hands the chosen person to the store |

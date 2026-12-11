@@ -94,7 +94,7 @@ The tree shows the main entries. The folder holds more files than it lists.
 | `config-store.swift` | Defines `ConfigStore`. Loads and saves the app configuration and keeps API keys in a `CredentialVault`. |
 | `runtime-paths.swift` | Defines `RuntimePaths.resolve()`. Reads bundle resources or searches parent folders for a development asset root. |
 | `app-fonts.swift` | Defines `AppFonts`. Registers the Nunito Sans faces from `resources/fonts` and caches `NSFont` instances. |
-| `muesli-theme.swift` | Defines `MuesliTheme` colors and text styles plus the `MuesliThemeAppearance` Ultra Dark flag. |
+| `muesli-theme.swift` | Defines `MuesliTheme` colors and text styles plus the one dark appearance name. |
 | `muesli-setting.swift` | Defines `MuesliSetting` and the `apply` function in `MuesliSettings`. The apply path checks a selection before the setter runs and verifies the saved value. |
 | `muesli-settings-definitions.swift` | Adds the `MuesliSetting` definitions to `MuesliController` so the settings UI and the voice tools share one catalog. |
 | `dashboard-root-view.swift` | Defines `DashboardRootView`. Switches the selected `DashboardTab` into a detail view and presents the search sheet, the feature tour overlay and the incident sheet. |

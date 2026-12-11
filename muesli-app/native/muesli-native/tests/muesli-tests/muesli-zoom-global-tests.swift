@@ -115,8 +115,8 @@ struct MuesliZoomGlobalTests {
             ("spacing12", { MuesliTheme.spacing12 }, 12), ("spacing16", { MuesliTheme.spacing16 }, 16),
             ("spacing20", { MuesliTheme.spacing20 }, 20), ("spacing24", { MuesliTheme.spacing24 }, 24),
             ("spacing32", { MuesliTheme.spacing32 }, 32),
-            ("cornerSmall", { MuesliTheme.cornerSmall }, 6), ("cornerMedium", { MuesliTheme.cornerMedium }, 10),
-            ("cornerLarge", { MuesliTheme.cornerLarge }, 14), ("cornerXL", { MuesliTheme.cornerXL }, 20),
+            ("cornerSmall", { MuesliTheme.cornerSmall }, 6), ("cornerMedium", { MuesliTheme.cornerMedium }, 8),
+            ("cornerLarge", { MuesliTheme.cornerLarge }, 16), ("cornerXL", { MuesliTheme.cornerXL }, 20),
             ("rem", { rem(14) }, 14),
             ("live metrics", { MuesliTheme.metrics.rem(14) }, 14),
         ]

@@ -23,9 +23,9 @@ A person meets it as the main app window. The sidebar and the selected screen li
 
 `RecentHistoryWindowController` builds the window once. Later calls order the same window to the front. `buildWindow` creates a titled, closable, miniaturizable and resizable window with `fullSizeContentView`, sets the minimum content size from `DashboardWindowLayout` and hosts `DashboardRootView`.
 
-Opening the window applies the current theme through `applyAppearance`, calls `syncAppState` and activates the app. The controller counts open windows. `noteWindowOpened` switches the activation policy to `.regular` and `noteWindowClosed` returns it to `.accessory` when the last window closes.
+Opening the window applies the one dark appearance through `applyAppearance`, which sets `MuesliTheme.appKitAppearanceName` and the deep window background whatever macOS draws, calls `syncAppState` and activates the app. The controller counts open windows. `noteWindowOpened` switches the activation policy to `.regular` and `noteWindowClosed` returns it to `.accessory` when the last window closes.
 
-A local key monitor asks `TranscriptFind.commandFTarget` where Command-F goes: to the find bar of an open meeting that has a transcript to search, and otherwise into `focusSearchField`, which opens the global search panel. Shift-Command-F always opens the global search panel. A meeting can open the window in the compact meeting presentation, where `DashboardWindowPlacement.compactTrailingFrame` places it at the top trailing corner of the screen. A theme change calls `applyThemeAppearance` without rebuilding the window.
+A local key monitor asks `TranscriptFind.commandFTarget` where Command-F goes: to the find bar of an open meeting that has a transcript to search, and otherwise into `focusSearchField`, which opens the global search panel. Shift-Command-F always opens the global search panel. A meeting can open the window in the compact meeting presentation, where `DashboardWindowPlacement.compactTrailingFrame` places it at the top trailing corner of the screen. `applyThemeAppearance` reapplies that appearance without rebuilding the window.
 
 ---
 
@@ -43,7 +43,7 @@ A local key monitor asks `TranscriptFind.commandFTarget` where Command-F goes: t
 
 | File | Type | Role |
 |---|---|---|
-| `native/muesli-native/tests/muesli-tests/window-appearance-tests.swift` | Automated test | Opens a live `RecentHistoryWindowController` and checks `DashboardWindowPlacement.compactTrailingFrame` against display frames |
+| `native/muesli-native/tests/muesli-tests/window-appearance-tests.swift` | Automated test | Opens a live `RecentHistoryWindowController`, checks `DashboardWindowPlacement.compactTrailingFrame` against display frames and checks that the window stays dark while the app is set to the light appearance |
 
 ---
 
@@ -52,7 +52,7 @@ A local key monitor asks `TranscriptFind.commandFTarget` where Command-F goes: t
 - Group: App shell
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `app-shell/dashboard-window.md`
-- Origin: upstream
+- Origin: fork-changed (dark-only-raycast)
 
 Related references:
 - [sidebar.md](sidebar.md) - The navigation column inside the window

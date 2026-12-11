@@ -38,7 +38,7 @@ Each pane is a stack of `settingsSection` groups. "General" holds "Launch at log
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 99: SettingsView draws the pane picker, the selected pane content and the speaker rows of the "Transcription" section |
-| `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | line 663: add defines `speaker_voice_memory` with the label "Remember voices", plus `speaker_auto_naming` and `speaker_live_names` after it |
+| `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | line 668: add defines `speaker_voice_memory` with the label "Remember voices", plus `speaker_auto_naming` and `speaker_live_names` after it |
 | `native/muesli-native/sources/muesli-native-app/dashboard-root-view.swift` | Handler | Places `SettingsView` in the dashboard window for the settings tab |
 | `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | Declares `SettingsPane` and `selectedSettingsPane` |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | Opens the Settings screen and selects a pane for a permission request |
