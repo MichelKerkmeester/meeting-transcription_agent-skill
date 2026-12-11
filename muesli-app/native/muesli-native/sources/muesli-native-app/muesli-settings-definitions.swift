@@ -680,6 +680,7 @@ extension MuesliController {
              title: { $0 == .atStart ? "At start" : "\(Int($0.seconds / 60)) minutes before" })
         menu("meeting_join_action", "Default meeting join action", MeetingJoinDefaultAction.allCases, \.meetingJoinDefaultAction, title: { $0.buttonLabel })
         textMenu("recording_format", "Meeting recording format", MeetingRecordingFileFormat.allCases.map { .init(id: $0.rawValue, label: $0.displayName) }, \.meetingRecordingFileFormat)
+        toggle("auto_full_pass", "Re-transcribe the recording after each meeting", \.autoRetranscribeAfterMeeting)
         textMenu("export_content", "Meeting export content", MeetingExportContent.allCases.map { .init(id: $0.rawValue, label: $0.displayName) }, \.autoExportMarkdownContent)
         textMenu("export_format", "Meeting export format", MeetingAutoExportFileFormat.allCases.map { .init(id: $0.rawValue, label: $0.displayName) }, \.autoExportFileFormat)
         add("upcoming_meetings", "Upcoming meetings window", UpcomingMeetingsWindow.allCases.map { .init(id: $0.settingID, label: $0.label) },

@@ -8,11 +8,11 @@ enum WavWriter {
     static let channels: UInt16 = 1
     static let bitsPerSample: UInt16 = 16
 
-    static func header(dataSize: Int) -> Data {
-        header(dataSize: UInt32(clamping: dataSize))
+    static func header(dataSize: Int, channels: UInt16 = WavWriter.channels) -> Data {
+        header(dataSize: UInt32(clamping: dataSize), channels: channels)
     }
 
-    static func header(dataSize: UInt32) -> Data {
+    static func header(dataSize: UInt32, channels: UInt16 = WavWriter.channels) -> Data {
         let byteRate = sampleRate * UInt32(channels) * UInt32(bitsPerSample / 8)
         let blockAlign = channels * (bitsPerSample / 8)
         let (chunkSize, overflow) = dataSize.addingReportingOverflow(36)
@@ -35,7 +35,7 @@ enum WavWriter {
         return header
     }
 
-    /// Our incremental PCM files have a fixed 44-byte header. Keep only complete samples.
+    /// Our incremental PCM files have a fixed 44-byte header. Keep only complete frames.
     static func repairIncrementalWAV(at url: URL) throws -> Int64? {
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
         let handle = try FileHandle(forUpdating: url)
@@ -46,13 +46,16 @@ enum WavWriter {
         guard let prefix = try handle.read(upToCount: 44), prefix.count == 44,
               String(decoding: prefix.prefix(4), as: UTF8.self) == "RIFF",
               String(decoding: prefix[36..<40], as: UTF8.self) == "data" else { return nil }
-        let bytes = (size - 44) / 2 * 2
+        let declaredChannels = UInt16(prefix[22]) | (UInt16(prefix[23]) << 8)
+        let channels = declaredChannels == 0 ? 1 : declaredChannels
+        let blockAlign = Int64(channels) * 2
+        let bytes = (Int64(size) - 44) / blockAlign * blockAlign
         guard bytes <= UInt32.max - 36 else { return nil }
-        try handle.truncate(atOffset: bytes + 44)
+        try handle.truncate(atOffset: UInt64(bytes) + 44)
         try handle.seek(toOffset: 0)
-        try handle.write(contentsOf: header(dataSize: UInt32(bytes)))
+        try handle.write(contentsOf: header(dataSize: UInt32(bytes), channels: channels))
         try handle.synchronize()
-        return Int64(bytes / 2) / 16
+        return Int64(bytes / blockAlign) / 16
     }
 
     /// Write Float32 samples to a temporary 16kHz mono Int16 WAV file.

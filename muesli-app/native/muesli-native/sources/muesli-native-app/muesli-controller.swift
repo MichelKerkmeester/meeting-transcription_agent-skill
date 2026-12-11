@@ -292,6 +292,7 @@ enum MeetingRetranscriptionError: Error, LocalizedError {
     case recordingUnavailable
     case noDownloadedTranscriptionModel
     case emptyTranscript
+    case editedDuringPass
     case failedToSave(underlying: Error)
 
     var errorDescription: String? {
@@ -306,6 +307,8 @@ enum MeetingRetranscriptionError: Error, LocalizedError {
             return "Download a transcription model before re-transcribing this meeting."
         case .emptyTranscript:
             return "Re-transcription finished, but no speech was detected in the saved recording."
+        case .editedDuringPass:
+            return "The meeting was edited while the full pass ran, so your version was kept."
         case .failedToSave(let underlying):
             return "The re-transcribed meeting could not be saved. \(underlying.localizedDescription)"
         }
@@ -991,6 +994,7 @@ public final class MuesliController: NSObject {
     private var backgroundMeetingProcessingCount = 0
     private var activeMeetingResummaryCount = 0
     private var meetingRetranscriptionTasks: [Int64: Task<Void, Never>] = [:]
+    private var automaticFullPassMeetingIDs: Set<Int64> = []
     private var isShuttingDown = false
     private var modelFileMutationTokens: Set<UUID> = []
     private var meetingProcessingStages: [UUID: MeetingProcessingStage] = [:]
@@ -7109,6 +7113,41 @@ public final class MuesliController: NSObject {
         meetingRetranscriptionTasks[id]?.cancel()
     }
 
+    /// Runs a full pass over a meeting that just finished recording when the
+    /// setting asks for one. The guard keeps an edit made during the pass.
+    func startAutomaticFullPassIfEnabled(meetingID: Int64?, awaitingRetentionDecision: Bool) {
+        guard let id = meetingID,
+              let meeting = self.meeting(id: id),
+              MeetingFullPassPolicy.shouldStart(
+                  enabled: config.autoRetranscribeAfterMeeting,
+                  savedRecordingPath: meeting.savedRecordingPath,
+                  awaitingRetentionDecision: awaitingRetentionDecision,
+                  status: meeting.status
+              ),
+              canRetranscribeMeeting(meeting),
+              selectedMeetingTranscriptionBackend.supportsMeetingTranscription,
+              selectedMeetingTranscriptionBackend.isDownloaded else {
+            fputs("[muesli-native] automatic full pass skipped for meeting \(meetingID.map { String($0) } ?? "none")\n", stderr)
+            return
+        }
+        automaticFullPassMeetingIDs.insert(id)
+        retranscribe(
+            meeting: meeting,
+            editGuard: MeetingFullPassGuard(transcript: meeting.rawTranscript, formattedNotes: meeting.formattedNotes)
+        ) { [weak self] _ in
+            self?.automaticFullPassMeetingIDs.remove(id)
+        }
+    }
+
+    /// Cancels every automatic full pass and stops counting it as running.
+    func releaseAutomaticFullPasses() {
+        for id in automaticFullPassMeetingIDs {
+            cancelMeetingRetranscription(id: id)
+            meetingRetranscriptionTasks[id] = nil
+        }
+        automaticFullPassMeetingIDs.removeAll()
+    }
+
     func canRetranscribeMeeting(_ meeting: MeetingRecord) -> Bool {
         !isShuttingDown && meetingRetranscriptionTasks.isEmpty && appState.modelFileMutationCount == 0 && appState.activeAudioImportCount == 0 && !isMeetingRecording() && !isStartingMeetingRecording
             && backgroundMeetingProcessingCount == 0 && importTask == nil
@@ -7119,6 +7158,7 @@ public final class MuesliController: NSObject {
     func retranscribe(
         meeting: MeetingRecord,
         backend requestedBackend: BackendOption? = nil,
+        editGuard: MeetingFullPassGuard? = nil,
         completion: @escaping (Result<Void, Error>) -> Void = { _ in }
     ) {
         // Register synchronously: a second click cannot race task startup.
@@ -7187,50 +7227,110 @@ public final class MuesliController: NSObject {
                 await self.transcriptionCoordinator.setMeetingVocabularyTerms(MeetingVocabulary.hintTerms(from: snapshot.customWords))
                 try Task.checkCancellation()
                 self.appState.meetingRetranscriptions[meeting.id]?.phase = .transcribing
-                let transcription = try await self.transcriptionCoordinator.transcribeRecordedAudio(
-                    at: recordingURL,
-                    backend: backend,
-                    cohereLanguage: snapshot.resolvedCohereLanguage,
-                    bodhanLanguage: snapshot.resolvedBodhanLanguage,
-                    bodhanOutputMode: snapshot.resolvedBodhanOutputMode,
-                    whisperLanguage: snapshot.resolvedWhisperLanguage,
-                    qwen3AsrLanguage: snapshot.resolvedQwen3AsrLanguage,
-                    parakeetLanguage: snapshot.resolvedParakeetLanguage,
-                    appleSpeechLanguage: snapshot.resolvedAppleSpeechLanguage,
-                    progress: { [weak self] fraction, preview in
-                        await MainActor.run {
-                            self?.appState.meetingRetranscriptions[meeting.id]?.fraction = fraction
-                            self?.appState.meetingRetranscriptions[meeting.id]?.preview = preview
-                            self?.appState.meetingRetranscriptions[meeting.id]?.message = "Re-transcribing · \(Int(fraction * 100))%"
-                        }
-                    }
-                )
-                try Task.checkCancellation()
-                var rawTranscript = transcription.text.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !rawTranscript.isEmpty else {
-                    throw MeetingRetranscriptionError.emptyTranscript
-                }
-
-                self.appState.meetingRetranscriptions[meeting.id]?.phase = .diarizing
-                self.appState.meetingRetranscriptions[meeting.id]?.fraction = 0
-                self.appState.meetingRetranscriptions[meeting.id]?.message = "Loading speaker identification…"
                 let coordinator = self.transcriptionCoordinator
-                let diarization = try await RecordedTranscriptDiarization.applyCapturingPrints(to: transcription) { [weak self] in
-                    await coordinator.preloadDiarizer(trigger: .retranscription)
-                    return try await coordinator.diarizeRecordedAudioWithPrints(
+                var rawTranscript: String
+                var warning: String?
+                let speakerRoutes: [SpeakerRoutePrints]
+                if StereoRecordingFullPass.channelCount(of: recordingURL) >= 2 {
+                    // Each channel keeps its own side, so the pass reads local
+                    // and remote speech separately instead of one mixed track.
+                    let outcome = try await StereoRecordingFullPass.run(
+                        transcribe: { channel in
+                            try await coordinator.transcribeRecordedAudio(
+                                at: recordingURL,
+                                backend: backend,
+                                channel: channel,
+                                cohereLanguage: snapshot.resolvedCohereLanguage,
+                                bodhanLanguage: snapshot.resolvedBodhanLanguage,
+                                bodhanOutputMode: snapshot.resolvedBodhanOutputMode,
+                                whisperLanguage: snapshot.resolvedWhisperLanguage,
+                                qwen3AsrLanguage: snapshot.resolvedQwen3AsrLanguage,
+                                parakeetLanguage: snapshot.resolvedParakeetLanguage,
+                                appleSpeechLanguage: snapshot.resolvedAppleSpeechLanguage,
+                                progress: { [weak self] fraction, preview in
+                                    // One bar covers both channels, so the first
+                                    // fills its left half and the second fills
+                                    // the right half.
+                                    let scaled = channel == StereoRecordingFullPass.microphoneChannel
+                                        ? fraction / 2
+                                        : 0.5 + fraction / 2
+                                    await MainActor.run {
+                                        self?.appState.meetingRetranscriptions[meeting.id]?.fraction = scaled
+                                        self?.appState.meetingRetranscriptions[meeting.id]?.preview = preview
+                                        self?.appState.meetingRetranscriptions[meeting.id]?.message = "Re-transcribing · \(Int(scaled * 100))%"
+                                    }
+                                }
+                            )
+                        },
+                        diarize: { channel in
+                            await coordinator.preloadDiarizer(trigger: .retranscription)
+                            return try await coordinator.diarizeRecordedAudioWithPrints(
+                                at: recordingURL,
+                                channel: channel,
+                                progress: { [weak self] fraction in
+                                    await MainActor.run {
+                                        self?.appState.meetingRetranscriptions[meeting.id]?.fraction = fraction
+                                        self?.appState.meetingRetranscriptions[meeting.id]?.message = "Identifying speakers · \(Int(fraction * 100))%"
+                                    }
+                                }
+                            )
+                        },
+                        diarizeMicrophone: snapshot.diarizeMicrophoneAudio,
+                        meetingStart: AudioFileImportController.importedTranscriptTimelineStart()
+                    )
+                    guard !outcome.transcript.isEmpty else {
+                        throw MeetingRetranscriptionError.emptyTranscript
+                    }
+                    rawTranscript = await MeetingVocabulary.applyOffMain(to: outcome.transcript, customWords: snapshot.customWords).text
+                    warning = outcome.warning
+                    speakerRoutes = outcome.routes
+                } else {
+                    let transcription = try await coordinator.transcribeRecordedAudio(
                         at: recordingURL,
-                        progress: { [weak self] fraction in
+                        backend: backend,
+                        cohereLanguage: snapshot.resolvedCohereLanguage,
+                        bodhanLanguage: snapshot.resolvedBodhanLanguage,
+                        bodhanOutputMode: snapshot.resolvedBodhanOutputMode,
+                        whisperLanguage: snapshot.resolvedWhisperLanguage,
+                        qwen3AsrLanguage: snapshot.resolvedQwen3AsrLanguage,
+                        parakeetLanguage: snapshot.resolvedParakeetLanguage,
+                        appleSpeechLanguage: snapshot.resolvedAppleSpeechLanguage,
+                        progress: { [weak self] fraction, preview in
                             await MainActor.run {
                                 self?.appState.meetingRetranscriptions[meeting.id]?.fraction = fraction
-                                self?.appState.meetingRetranscriptions[meeting.id]?.message = "Identifying speakers · \(Int(fraction * 100))%"
+                                self?.appState.meetingRetranscriptions[meeting.id]?.preview = preview
+                                self?.appState.meetingRetranscriptions[meeting.id]?.message = "Re-transcribing · \(Int(fraction * 100))%"
                             }
                         }
                     )
+                    try Task.checkCancellation()
+                    rawTranscript = transcription.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !rawTranscript.isEmpty else {
+                        throw MeetingRetranscriptionError.emptyTranscript
+                    }
+
+                    self.appState.meetingRetranscriptions[meeting.id]?.phase = .diarizing
+                    self.appState.meetingRetranscriptions[meeting.id]?.fraction = 0
+                    self.appState.meetingRetranscriptions[meeting.id]?.message = "Loading speaker identification…"
+                    let diarization = try await RecordedTranscriptDiarization.applyCapturingPrints(to: transcription) { [weak self] in
+                        await coordinator.preloadDiarizer(trigger: .retranscription)
+                        return try await coordinator.diarizeRecordedAudioWithPrints(
+                            at: recordingURL,
+                            progress: { [weak self] fraction in
+                                await MainActor.run {
+                                    self?.appState.meetingRetranscriptions[meeting.id]?.fraction = fraction
+                                    self?.appState.meetingRetranscriptions[meeting.id]?.message = "Identifying speakers · \(Int(fraction * 100))%"
+                                }
+                            }
+                        )
+                    }
+                    try Task.checkCancellation()
+                    rawTranscript = await MeetingVocabulary.applyOffMain(to: diarization.outcome.transcript, customWords: snapshot.customWords).text
+                    warning = diarization.outcome.warning
+                    speakerRoutes = diarization.routePrints.map { [$0] } ?? []
                 }
-                try Task.checkCancellation()
-                rawTranscript = await MeetingVocabulary.applyOffMain(to: diarization.outcome.transcript, customWords: snapshot.customWords).text
-                self.appState.meetingRetranscriptions[meeting.id]?.warning = diarization.outcome.warning
-                let speakerNaming = SpeakerRetranscriptionNaming.prepare(meetingID: meeting.id, transcript: rawTranscript, routePrints: diarization.routePrints, config: snapshot, store: self.dictationStore)
+                self.appState.meetingRetranscriptions[meeting.id]?.warning = warning
+                let speakerNaming = SpeakerRetranscriptionNaming.prepare(meetingID: meeting.id, transcript: rawTranscript, routes: speakerRoutes, config: snapshot, store: self.dictationStore)
 
                 let templateSnapshot = self.meetingTemplateSnapshot(for: meeting)
                 let participantNames = await self.summaryParticipantNames(meetingID: meeting.id)
@@ -7265,6 +7365,10 @@ public final class MuesliController: NSObject {
 
                 do {
                     try Task.checkCancellation()
+                    if let editGuard, let current = self.meeting(id: meeting.id),
+                       !editGuard.allowsReplacing(transcript: current.rawTranscript, formattedNotes: current.formattedNotes) {
+                        throw MeetingRetranscriptionError.editedDuringPass
+                    }
                     try self.dictationStore.updateMeetingTranscriptAndSummary(
                         id: meeting.id,
                         rawTranscript: rawTranscript,
@@ -7278,7 +7382,7 @@ public final class MuesliController: NSObject {
                     if error is CancellationError { throw error }
                     throw MeetingRetranscriptionError.failedToSave(underlying: error)
                 }
-                SpeakerRetranscriptionNaming.refreshAndApply(meetingID: meeting.id, transcript: rawTranscript, routePrints: diarization.routePrints, config: snapshot, store: self.dictationStore)
+                SpeakerRetranscriptionNaming.refreshAndApply(meetingID: meeting.id, transcript: rawTranscript, routes: speakerRoutes, config: snapshot, store: self.dictationStore)
 
                 if let summaryFailureWarning {
                     let previousWarning = self.appState.meetingRetranscriptions[meeting.id]?.warning
@@ -7293,7 +7397,9 @@ public final class MuesliController: NSObject {
                 self.appState.meetingRetranscriptions[meeting.id]?.phase = .completed
                 self.appState.meetingRetranscriptions[meeting.id]?.message = "Re-transcription complete"
                 self.appState.meetingRetranscriptions[meeting.id]?.preview = ""
-                self.enqueueOrShowMeetingCompletionNotification(meetingID: meeting.id, title: meeting.title)
+                if editGuard == nil {
+                    self.enqueueOrShowMeetingCompletionNotification(meetingID: meeting.id, title: meeting.title)
+                }
                 completion(.success(()))
             } catch {
                 fputs("[muesli-native] failed to re-transcribe meeting \(meeting.id): \(ContentPrivacy.shared.logDescription(error))\n", stderr)
@@ -8364,6 +8470,11 @@ public final class MuesliController: NSObject {
         inheritedFolderID: Int64? = nil,
         previousMeetingNotes: String? = nil
     ) -> Bool {
+        // A live meeting needs the model the automatic pass holds, so it never
+        // starts behind one. The pass guard keeps the earlier transcript. A
+        // cancelled task stays registered until it unwinds, which would make the
+        // check below refuse the meeting, so its entry is released here.
+        releaseAutomaticFullPasses()
         guard ensureNoMeetingRetranscription() else { return false }
         guard !isMeetingRecording(), !isStartingMeetingRecording else { return false }
         guard ensureRecordingAccess(pastesText: false) else { return false }
@@ -9972,6 +10083,12 @@ public final class MuesliController: NSObject {
                     meetingID: completedMeetingID,
                     title: meetingTitle
                 )
+                if failedLiveMeetingID == nil {
+                    self.startAutomaticFullPassIfEnabled(
+                        meetingID: completedMeetingID,
+                        awaitingRetentionDecision: deferredRetentionDecision
+                    )
+                }
                 self.updateMeetingNotificationVisibility()
             }
         }

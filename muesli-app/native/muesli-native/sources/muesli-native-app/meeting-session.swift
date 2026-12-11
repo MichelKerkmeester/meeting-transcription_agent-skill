@@ -673,7 +673,7 @@ final class MeetingSession {
                 chunkTimingTracker.start()
                 systemChunkTimingTracker.start()
                 try prepareRealtimeAudioPipeline(vadManager: nil)
-                retainedRecordingWriter = try MeetingRecordingWriter()
+                retainedRecordingWriter = try MeetingRecordingWriter(channels: 2)
             }
             try await captureLifecycle.start()
         } catch {
@@ -1400,7 +1400,7 @@ final class MeetingSession {
         guard config.meetingRecordingSavePolicy != .never else { return }
 
         do {
-            retainedRecordingWriter = try MeetingRecordingWriter()
+            retainedRecordingWriter = try MeetingRecordingWriter(channels: 2)
         } catch {
             retainedRecordingWriterError = error
             fputs("[meeting] failed to prepare retained recording writer: \(ContentPrivacy.shared.logDescription(error))\n", stderr)

@@ -1,3 +1,4 @@
 {
-  "auto_record_detected_meeting_platforms": ["slack"]
+  "auto_record_detected_meeting_platforms": ["slack"],
+  "meeting_recording_file_format": "wav"
 }

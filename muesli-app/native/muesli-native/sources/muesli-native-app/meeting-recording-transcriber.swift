@@ -10,6 +10,8 @@ import MuesliCore
 // MARK: - 2. RECORDING AUDIO WINDOW READER
 /// Disk-backed reader for URL-based ASR. Only one window exists
 /// at a time; the caller must finish inference before requesting the next one.
+/// Chunks are written as mono because saved captures can carry microphone and
+/// system audio on separate channels.
 final class RecordingAudioWindowReader {
     struct Window {
         let url: URL
@@ -25,10 +27,14 @@ final class RecordingAudioWindowReader {
     private var finished = false
     private let quietCuts: Bool
     private let minimumSeconds: Double
+    private let channel: Int?
+    private let mono: AVAudioFormat
 
-    init(url: URL, seconds: Double, overlapSeconds: Double, quietCuts: Bool = false, minimumSeconds: Double = 0) throws {
+    init(url: URL, seconds: Double, overlapSeconds: Double, quietCuts: Bool = false,
+         minimumSeconds: Double = 0, channel: Int? = nil) throws {
         self.minimumSeconds = minimumSeconds
         self.quietCuts = quietCuts
+        self.channel = channel
         file = try AVAudioFile(forReading: url)
         let rate = file.processingFormat.sampleRate
         guard rate.isFinite, rate > 0, file.length > 0,
@@ -39,6 +45,7 @@ final class RecordingAudioWindowReader {
         }
         capacity = AVAudioFrameCount(rate * seconds)
         overlap = AVAudioFramePosition(rate * overlapSeconds)
+        mono = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)!
         directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("meeting-replay-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -46,6 +53,34 @@ final class RecordingAudioWindowReader {
 
     func close() { try? FileManager.default.removeItem(at: directory) }
     deinit { close() }
+
+    /// Saved captures can carry the microphone and system audio on separate
+    /// channels. Speech backends expect one channel, so chunks are written and
+    /// probed as mono; an explicit channel narrows one voice instead of mixing
+    /// two simultaneous speakers into one stream.
+    private func monoBuffer(from buffer: AVAudioPCMBuffer) throws -> AVAudioPCMBuffer {
+        let channelCount = Int(buffer.format.channelCount)
+        guard buffer.frameLength > 0, channelCount > 0,
+              let source = buffer.floatChannelData,
+              let output = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: buffer.frameLength),
+              let destination = output.floatChannelData?[0] else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        output.frameLength = buffer.frameLength
+        let frames = Int(buffer.frameLength)
+        if channelCount == 1 {
+            destination.update(from: source[0], count: frames)
+        } else if let channel, channel < channelCount {
+            destination.update(from: source[channel], count: frames)
+        } else {
+            for frame in 0..<frames {
+                var sum: Float = 0
+                for index in 0..<channelCount { sum += source[index][frame] }
+                destination[frame] = sum / Float(channelCount)
+            }
+        }
+        return output
+    }
 
     func next() throws -> Window? {
         try Task.checkCancellation()
@@ -61,10 +96,11 @@ final class RecordingAudioWindowReader {
             while samples.count < Int(count) {
                 try Task.checkCancellation()
                 try file.read(into: probe, frameCount: count - AVAudioFrameCount(samples.count))
-                guard probe.frameLength > 0, let channel = probe.floatChannelData?[0] else {
+                let probeMono = try monoBuffer(from: probe)
+                guard let sample = probeMono.floatChannelData?[0] else {
                     throw CocoaError(.fileReadCorruptFile)
                 }
-                samples.append(contentsOf: UnsafeBufferPointer(start: channel, count: Int(probe.frameLength)))
+                samples.append(contentsOf: UnsafeBufferPointer(start: sample, count: Int(probeMono.frameLength)))
             }
             count = AVAudioFrameCount(FeedbackCaptureTranscript.quietCut(samples: samples, sampleRate: rate))
             file.framePosition = start
@@ -77,7 +113,7 @@ final class RecordingAudioWindowReader {
             guard let buffer = AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: count) else {
                 throw CocoaError(.fileReadTooLarge)
             }
-            let writer = try AVAudioFile(forWriting: url, settings: file.processingFormat.settings)
+            let writer = try AVAudioFile(forWriting: url, settings: mono.settings)
             // AVAudioFile can return a short read before EOF (including WAV).
             // Fill this window without accumulating another PCM buffer or
             // accidentally turning the final decoder tail into a tiny ASR chunk.
@@ -86,13 +122,13 @@ final class RecordingAudioWindowReader {
                 try Task.checkCancellation()
                 try file.read(into: buffer, frameCount: remaining)
                 guard buffer.frameLength > 0 else { throw CocoaError(.fileReadCorruptFile) }
-                try writer.write(from: buffer)
+                try writer.write(from: try monoBuffer(from: buffer))
                 remaining -= buffer.frameLength
             }
             // Padding is decoder-only: source positions and capture bounds stay real.
             let padding = max(0, Int(rate * minimumSeconds) - Int(count))
             if padding > 0 {
-                guard let silence = AVAudioPCMBuffer(pcmFormat: file.processingFormat,
+                guard let silence = AVAudioPCMBuffer(pcmFormat: mono,
                     frameCapacity: AVAudioFrameCount(padding)) else { throw CocoaError(.fileReadTooLarge) }
                 silence.frameLength = silence.frameCapacity
                 for buffer in UnsafeMutableAudioBufferListPointer(silence.mutableAudioBufferList) {
@@ -123,9 +159,12 @@ final class DiarizationPCMWindowReader {
     private let file: AVAudioFile
     private let buffer: AVAudioPCMBuffer
     private let scratch: AVAudioPCMBuffer
+    private let channel: Int?
     private let converter = AudioConverter()
 
-    init(url: URL, seconds: Double = RecordedAudioDiarizationSession.windowSeconds) throws {
+    init(url: URL, seconds: Double = RecordedAudioDiarizationSession.windowSeconds,
+         channel: Int? = nil) throws {
+        self.channel = channel
         file = try AVAudioFile(forReading: url, commonFormat: .pcmFormatFloat32, interleaved: false)
         let format = file.processingFormat
         let frames = format.sampleRate * seconds
@@ -162,7 +201,35 @@ final class DiarizationPCMWindowReader {
         }
         // FluidAudio directly extracts 16 kHz mono Float32; other input formats
         // convert only this bounded window, not the entire recording.
-        let samples = try converter.resampleBuffer(buffer)
+        let input: AVAudioPCMBuffer
+        let channelCount = Int(buffer.format.channelCount)
+        if channelCount > 1 {
+            // FluidAudio's converter never sets `downmix`, so a two-channel buffer
+            // reaches it as its first channel only. Narrow to the chosen channel,
+            // or average all of them, before resampling.
+            guard let monoFormat = AVAudioFormat(standardFormatWithSampleRate: buffer.format.sampleRate,
+                                                 channels: 1),
+                  let mono = AVAudioPCMBuffer(pcmFormat: monoFormat, frameCapacity: buffer.frameLength),
+                  let source = buffer.floatChannelData,
+                  let destination = mono.floatChannelData?[0] else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            mono.frameLength = buffer.frameLength
+            let frames = Int(buffer.frameLength)
+            if let channel, channel < channelCount {
+                destination.update(from: source[channel], count: frames)
+            } else {
+                for frame in 0..<frames {
+                    var sum: Float = 0
+                    for index in 0..<channelCount { sum += source[index][frame] }
+                    destination[frame] = sum / Float(channelCount)
+                }
+            }
+            input = mono
+        } else {
+            input = buffer
+        }
+        let samples = try converter.resampleBuffer(input)
         let end = file.framePosition
         let rate = file.processingFormat.sampleRate
         return Window(samples: samples, start: Double(start) / rate,
@@ -247,10 +314,12 @@ actor MeetingRecordingTranscriber {
 
     func transcribe(
         url: URL,
+        channel: Int? = nil,
         infer: @Sendable (URL) async throws -> SpeechTranscriptionResult,
         progress: @Sendable (Double, String) async -> Void
     ) async throws -> SpeechTranscriptionResult {
-        let reader = try RecordingAudioWindowReader(url: url, seconds: Self.windowSeconds, overlapSeconds: Self.overlapSeconds)
+        let reader = try RecordingAudioWindowReader(url: url, seconds: Self.windowSeconds,
+                                                    overlapSeconds: Self.overlapSeconds, channel: channel)
         defer { reader.close() }
         var transcript = ""
         var previousWindowText = ""

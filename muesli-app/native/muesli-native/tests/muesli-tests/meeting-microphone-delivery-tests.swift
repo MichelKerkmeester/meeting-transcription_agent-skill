@@ -328,7 +328,8 @@ struct MeetingMicrophoneDeliveryTests {
         let expected: [Int16] = [16383, 16383, 0, 0, 0, 0, 0, 16383, 16383, 16383]
         #expect(try pcm(urls.0) == expected)
         #expect(try pcm(urls.1) == reference)
-        #expect(try pcm(urls.2) == expected.map { Int16((Int($0) + 100) / 2) })
+        // Microphone and system stay on their own channels of the retained recording.
+        #expect(try pcm(urls.2) == zip(expected, reference).flatMap { [$0, $1] })
         #expect(try pcm(urls.3) == expected)
         #expect(video.withLock { $0 } == expected)
         if !handoffRoute {
@@ -465,9 +466,9 @@ struct MeetingMicrophoneDeliveryTests {
         #expect(try pcm(urls.0) == expectedMic)
         // The actual system transcription chunk.
         #expect(try pcm(urls.1) == expectedSystem)
-        let mixed = zip(expectedMic, expectedSystem).map { Int16((Int($0) + Int($1)) / 2) }
-        // Neither side lost from the retained recording.
-        #expect(try pcm(urls.2) == mixed)
+        let interleaved = zip(expectedMic, expectedSystem).flatMap { [$0, $1] }
+        // Neither side lost from the retained recording, each on its own channel.
+        #expect(try pcm(urls.2) == interleaved)
         // Mic diarization shares the cleaned mic timeline.
         #expect(try pcm(urls.3) == expectedMic)
     }
@@ -501,7 +502,8 @@ struct MeetingMicrophoneDeliveryTests {
         }
         let pcm = try Data(contentsOf: #require(result.retainedRecordingURL)).dropFirst(44)
             .withUnsafeBytes { Array($0.bindMemory(to: Int16.self)) }
-        #expect(pcm == [16_383, 16_383, 16_383])
+        // Microphone in channel 0; the system channel stays silent.
+        #expect(pcm == [16_383, 0, 16_383, 0, 16_383, 0])
         #expect(result.templateSnapshot.id == selected.id)
         #expect(result.templateSnapshot.prompt == selected.prompt)
         #expect(result.rawTranscript.isEmpty)
@@ -710,7 +712,8 @@ struct MeetingMicrophoneDeliveryTests {
         }
         #expect(try pcm(urls.0) == after)
         #expect(try pcm(urls.1).isEmpty)
-        #expect(try pcm(urls.2) == before.map { $0 / 2 } + after)
+        // The system side was silence, so channel 1 holds zeros beside the microphone.
+        #expect(try pcm(urls.2) == (before + after).flatMap { [$0, 0] })
         // One track across chunk rotation, pause/resume and the final flush.
         #expect(urls.3 == diarizationURL)
         #expect(try pcm(urls.3) == before + after)

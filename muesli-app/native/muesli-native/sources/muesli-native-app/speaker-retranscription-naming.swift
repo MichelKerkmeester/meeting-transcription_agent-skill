@@ -27,15 +27,17 @@ enum SpeakerRetranscriptionNaming {
 
     /// Plans the rows on the caller's actor, which is the main actor for a
     /// re-transcription, and does only local database reads and vector math.
+    /// Every route of the pass can contribute prints, because one full pass may
+    /// diarize both channels and the transcript shows both sets of labels.
     static func prepare(
         meetingID: Int64,
         transcript: String,
-        routePrints: SpeakerRoutePrints?,
+        routes: [SpeakerRoutePrints],
         config: AppConfig,
         store: DictationStore,
         now: Date = Date()
     ) -> Prepared {
-        guard let routePrints, !routePrints.prints.isEmpty else {
+        guard routes.contains(where: { !$0.prints.isEmpty }) else {
             return Prepared(summaryTranscript: transcript, step: .keepRows)
         }
         guard !SpeakerIdentityCapture.transcriptLabels(in: transcript).isEmpty else {
@@ -57,7 +59,7 @@ enum SpeakerRetranscriptionNaming {
             let newPrints = SpeakerIdentityCapture.candidateVoiceprints(
                 meetingID: meetingID,
                 transcript: transcript,
-                routes: [routePrints],
+                routes: routes.filter { !$0.prints.isEmpty },
                 skippingLabels: [],
                 batchID: batchID,
                 now: now
@@ -107,6 +109,26 @@ enum SpeakerRetranscriptionNaming {
         }
     }
 
+    /// One route is the common case of a recorded meeting, so it reads as a list
+    /// of one.
+    static func prepare(
+        meetingID: Int64,
+        transcript: String,
+        routePrints: SpeakerRoutePrints?,
+        config: AppConfig,
+        store: DictationStore,
+        now: Date = Date()
+    ) -> Prepared {
+        prepare(
+            meetingID: meetingID,
+            transcript: transcript,
+            routes: routePrints.map { [$0] } ?? [],
+            config: config,
+            store: store,
+            now: now
+        )
+    }
+
     /// Applies the plan after the new transcript is saved, so a failure here
     /// leaves the transcript in place and only loses names.
     static func apply(_ prepared: Prepared, meetingID: Int64, store: DictationStore) {
@@ -148,18 +170,36 @@ enum SpeakerRetranscriptionNaming {
     static func refreshAndApply(
         meetingID: Int64,
         transcript: String,
-        routePrints: SpeakerRoutePrints?,
+        routes: [SpeakerRoutePrints],
         config: AppConfig,
         store: DictationStore
     ) {
         let fresh = prepare(
             meetingID: meetingID,
             transcript: transcript,
-            routePrints: routePrints,
+            routes: routes,
             config: config,
             store: store
         )
         apply(fresh, meetingID: meetingID, store: store)
+    }
+
+    /// One route is the common case of a recorded meeting, so it reads as a list
+    /// of one.
+    static func refreshAndApply(
+        meetingID: Int64,
+        transcript: String,
+        routePrints: SpeakerRoutePrints?,
+        config: AppConfig,
+        store: DictationStore
+    ) {
+        refreshAndApply(
+            meetingID: meetingID,
+            transcript: transcript,
+            routes: routePrints.map { [$0] } ?? [],
+            config: config,
+            store: store
+        )
     }
 }
 
