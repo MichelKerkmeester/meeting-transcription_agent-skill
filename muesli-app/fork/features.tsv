@@ -22,3 +22,10 @@ agent-terminal	-	feature
 cli-speaker-assignment	-	feature
 cli-dictionary	-	feature
 main-window-zoom	-	feature
+two-channel-recording	-	feature
+automatic-full-pass	-	feature
+mlx-speech-models	-	feature
+meeting-notes-toolbar	-	feature
+meetings-list-review	-	feature
+transcript-and-player-review	-	feature
+live-meeting-layout	-	feature

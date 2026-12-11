@@ -19,13 +19,35 @@ struct MarkdownEditorCommand: Equatable {
         case bold
         case bullet
         case checkbox
+        case mark
     }
 
     let id = UUID()
     let kind: Kind
 }
 
-// MARK: - 4. MARKDOWN RICH TEXT EDITOR
+// MARK: - 4. MEETING MARK
+/// A mark the operator drops into the notes while recording. The clock format
+/// matches the transcript timestamps so a mark can later line up with a line.
+enum MeetingMark {
+    /// "[HH:mm:ss] " for a date, in the given time zone, with a POSIX locale.
+    static func prefix(for date: Date, timeZone: TimeZone) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "HH:mm:ss"
+        return "[\(formatter.string(from: date))] "
+    }
+
+    /// The text to insert so the mark starts its own line: a newline first unless
+    /// the cursor is at the start of the text or right after a newline.
+    static func insertion(prefix: String, textBeforeCursor: String) -> String {
+        guard let lastCharacter = textBeforeCursor.last else { return prefix }
+        return lastCharacter == "\n" ? prefix : "\n" + prefix
+    }
+}
+
+// MARK: - 5. MARKDOWN RICH TEXT EDITOR
 struct MarkdownRichTextEditor: NSViewRepresentable {
     @Binding var text: String
     @Binding var command: MarkdownEditorCommand?
@@ -313,6 +335,8 @@ struct MarkdownRichTextEditor: NSViewRepresentable {
                 insertLinePrefix("• ", in: textView)
             case .checkbox:
                 insertLinePrefix("☐ ", in: textView)
+            case .mark:
+                insertMark(in: textView)
             }
             usesMarkdownStyling = true
             let markdown = serializedMarkdown(from: textView)
@@ -605,6 +629,20 @@ struct MarkdownRichTextEditor: NSViewRepresentable {
             return line
         }
 
+        /// Marks the current moment by starting a new notes line with the clock time.
+        /// The text goes through the text view's own insertion path so one undo step
+        /// puts the notes back the way they were.
+        private func insertMark(in textView: NSTextView) {
+            let selection = textView.selectedRange()
+            let full = textView.string as NSString
+            let cursor = min(selection.location, full.length)
+            let remaining = max(full.length - cursor, 0)
+            let replacement = NSRange(location: cursor, length: min(selection.length, remaining))
+            let prefix = MeetingMark.prefix(for: Date(), timeZone: .current)
+            let insertion = MeetingMark.insertion(prefix: prefix, textBeforeCursor: full.substring(to: cursor))
+            textView.insertText(insertion, replacementRange: replacement)
+        }
+
         private func continueListIfNeeded(in textView: NSTextView, affectedCharRange: NSRange) {
             let full = textView.string as NSString
             let paragraphRange = full.paragraphRange(for: affectedCharRange)
@@ -755,7 +793,7 @@ struct MarkdownRichTextEditor: NSViewRepresentable {
     }
 }
 
-// MARK: - 5. PLACEHOLDER TEXT VIEW
+// MARK: - 6. PLACEHOLDER TEXT VIEW
 private final class PlaceholderTextView: NSTextView {
     var placeholder: String = "" {
         didSet { needsDisplay = true }
@@ -780,7 +818,7 @@ private final class PlaceholderTextView: NSTextView {
     }
 }
 
-// MARK: - 6. ARRAY EXTENSION
+// MARK: - 7. ARRAY EXTENSION
 private extension Array where Element == NSValue {
     func clamped(to stringLength: Int) -> [NSValue] {
         map { value in
@@ -792,7 +830,7 @@ private extension Array where Element == NSValue {
     }
 }
 
-// MARK: - 7. NS STRING EXTENSION
+// MARK: - 8. NS STRING EXTENSION
 private extension NSString {
     func paragraphRanges(for range: NSRange) -> [NSRange] {
         let safeRange = NSRange(location: min(range.location, length), length: min(range.length, max(length - range.location, 0)))

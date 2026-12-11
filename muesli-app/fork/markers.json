@@ -15,5 +15,12 @@
   "agent-terminal": "A shell in your agent folder for claude, opencode or pi.",
   "cli-speaker-assignment": "speakers review: meeting ",
   "cli-dictionary": "Muesli saved its own copy of the dictionary over this change",
-  "main-window-zoom": "dashboard.zoom.v1"
+  "main-window-zoom": "dashboard.zoom.v1",
+  "two-channel-recording": "explicit AAC encode failed, using the preset export",
+  "automatic-full-pass": "auto_retranscribe_after_meeting",
+  "mlx-speech-models": "MUESLI_MLX_METALLIB",
+  "meeting-notes-toolbar": "Put back the notes from before the last Regenerate",
+  "meetings-list-review": "Start a Quick Note or import a recording to create your first meeting note.",
+  "transcript-and-player-review": "Find in transcript",
+  "live-meeting-layout": "Add a notes line with the current time (Command-Shift-M)"
 }

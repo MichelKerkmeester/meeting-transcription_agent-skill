@@ -351,6 +351,8 @@ final class AppState {
     var searchResultDictations: [DictationRecord] = []
     var searchResultMeetings: [MeetingRecord] = []
     var focusSearchField: Bool = false
+    /// Bumped when Command F should focus the open meeting's transcript find field.
+    var transcriptFindRequest = 0
     var isSearchActive: Bool { !searchQuery.isEmpty }
 
     // Navigation
@@ -403,6 +405,8 @@ final class AppState {
     var vidshotDetailReturnsToTimeline = false
     var meetingSourceReturnsToTimeTurner = false
     var meetingChatDocumentTarget: MeetingChatDocumentTarget?
+    /// Set when global search opens a meeting, so the meeting shows the match.
+    var meetingSearchTarget: MeetingSearchTarget?
     var insightsReturnTab: DashboardTab = .timeline
     var insightsBackLabel: String {
         insightsReturnTab == .dictations ? "Back to Dictations" : "Back to Timeline"

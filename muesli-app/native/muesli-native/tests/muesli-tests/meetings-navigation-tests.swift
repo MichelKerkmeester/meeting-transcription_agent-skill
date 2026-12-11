@@ -2672,6 +2672,251 @@ struct MeetingBrowserLogicTests {
         }
     }
 
+    @Test("title query narrows meetings case and diacritic insensitively")
+    func titleQueryNarrowsMeetings() {
+        let now = Date(timeIntervalSince1970: 1_710_000_000)
+        let calendar = Calendar(identifier: .gregorian)
+        let meetings = [
+            makeMeeting(id: 1, daysAgo: 1, title: "Quarterly planning"),
+            makeMeeting(id: 2, daysAgo: 2, title: "Design review"),
+            makeMeeting(id: 3, daysAgo: 3, title: "Planning retro")
+        ]
+
+        let matching = MeetingBrowserLogic.presentation(
+            from: meetings,
+            filter: .all,
+            sort: .newestFirst,
+            titleQuery: "plan",
+            now: now,
+            calendar: calendar
+        )
+        #expect(matching.meetings.map(\.id) == [1, 3])
+
+        let paddedAndUppercased = MeetingBrowserLogic.presentation(
+            from: meetings,
+            filter: .all,
+            sort: .newestFirst,
+            titleQuery: "  PLAN ",
+            now: now,
+            calendar: calendar
+        )
+        #expect(paddedAndUppercased.meetings.map(\.id) == [1, 3])
+    }
+
+    @Test("title query ignores accents")
+    func titleQueryIgnoresAccents() {
+        let now = Date(timeIntervalSince1970: 1_710_000_000)
+        let calendar = Calendar(identifier: .gregorian)
+        let meetings = [
+            makeMeeting(id: 1, daysAgo: 1, title: "resume sync"),
+            makeMeeting(id: 2, daysAgo: 2, title: "Weekly sync")
+        ]
+
+        let filtered = MeetingBrowserLogic.presentation(
+            from: meetings,
+            filter: .all,
+            sort: .newestFirst,
+            titleQuery: "Résumé",
+            now: now,
+            calendar: calendar
+        )
+
+        #expect(filtered.meetings.map(\.id) == [1])
+    }
+
+    @Test("blank title queries keep every meeting and the chosen sort order")
+    func blankTitleQueryKeepsAllMeetings() {
+        let now = Date(timeIntervalSince1970: 1_710_000_000)
+        let calendar = Calendar(identifier: .gregorian)
+        let meetings = [
+            makeMeeting(id: 1, daysAgo: 1, title: "Planning"),
+            makeMeeting(id: 2, daysAgo: 2, title: "Review"),
+            makeMeeting(id: 3, daysAgo: 3, title: "Retro")
+        ]
+
+        for query in ["", "   "] {
+            let newestFirst = MeetingBrowserLogic.presentation(
+                from: meetings,
+                filter: .all,
+                sort: .newestFirst,
+                titleQuery: query,
+                now: now,
+                calendar: calendar
+            )
+            #expect(newestFirst.meetings.map(\.id) == [1, 2, 3])
+
+            let oldestFirst = MeetingBrowserLogic.presentation(
+                from: meetings,
+                filter: .all,
+                sort: .oldestFirst,
+                titleQuery: query,
+                now: now,
+                calendar: calendar
+            )
+            #expect(oldestFirst.meetings.map(\.id) == [3, 2, 1])
+        }
+    }
+
+    @Test("title query leaves the chosen sort order alone")
+    func titleQueryKeepsSortOrder() {
+        let now = Date(timeIntervalSince1970: 1_710_000_000)
+        let calendar = Calendar(identifier: .gregorian)
+        let meetings = [
+            makeMeeting(id: 1, daysAgo: 1, title: "Planning A"),
+            makeMeeting(id: 2, daysAgo: 2, title: "Planning B"),
+            makeMeeting(id: 3, daysAgo: 3, title: "Design C")
+        ]
+
+        let newestFirst = MeetingBrowserLogic.presentation(
+            from: meetings,
+            filter: .all,
+            sort: .newestFirst,
+            titleQuery: "planning",
+            now: now,
+            calendar: calendar
+        )
+        #expect(newestFirst.meetings.map(\.id) == [1, 2])
+
+        let oldestFirst = MeetingBrowserLogic.presentation(
+            from: meetings,
+            filter: .all,
+            sort: .oldestFirst,
+            titleQuery: "planning",
+            now: now,
+            calendar: calendar
+        )
+        #expect(oldestFirst.meetings.map(\.id) == [2, 1])
+    }
+
+    @Test("title query still marks follow-ups from meetings it hides")
+    func titleQueryKeepsFollowUpMarkers() {
+        let now = Date(timeIntervalSince1970: 1_710_000_000)
+        let calendar = Calendar(identifier: .gregorian)
+        let meetings = [
+            makeFollowUpMeeting(
+                id: 1,
+                rawDate: Self.isoDate(daysAgo: 3, now: now, calendar: calendar),
+                title: "Quarterly planning",
+                followUpToID: nil
+            ),
+            makeFollowUpMeeting(
+                id: 2,
+                rawDate: Self.isoDate(daysAgo: 2, now: now, calendar: calendar),
+                title: "Unrelated follow-up",
+                followUpToID: 1
+            )
+        ]
+
+        let filtered = MeetingBrowserLogic.presentation(
+            from: meetings,
+            filter: .all,
+            sort: .newestFirst,
+            titleQuery: "plan",
+            now: now,
+            calendar: calendar
+        )
+
+        #expect(filtered.meetings.map(\.id) == [1])
+        #expect(filtered.meetingIDsWithFollowUps == [1])
+    }
+
+    @Test("day groups split newest-first meetings at each start of day")
+    func dayGroupsSplitNewestFirst() {
+        let now = Date(timeIntervalSince1970: 1_710_000_000)
+        let calendar = Self.utcCalendar()
+        guard let olderDay = calendar.date(byAdding: .day, value: -3, to: now) else {
+            Issue.record("Expected a day three days before now")
+            return
+        }
+        let olderStart = calendar.startOfDay(for: olderDay)
+        let meetings = [
+            makeMeeting(id: 1, rawDate: Self.isoDate(daysAgo: 0, now: now, calendar: calendar), title: "Today A"),
+            makeMeeting(id: 2, rawDate: Self.isoDate(daysAgo: 0, now: now, calendar: calendar), title: "Today B"),
+            makeMeeting(id: 3, rawDate: Self.isoDate(daysAgo: 1, now: now, calendar: calendar), title: "Yesterday"),
+            makeMeeting(id: 4, rawDate: Self.isoDate(daysAgo: 3, now: now, calendar: calendar), title: "Older")
+        ]
+
+        let groups = MeetingBrowserLogic.dayGroups(meetings, now: now, calendar: calendar)
+
+        #expect(groups.map(\.header) == [
+            "Today",
+            "Yesterday",
+            olderStart.formatted(.dateTime.weekday(.wide).day().month(.wide))
+        ])
+        #expect(groups.map { $0.meetings.map(\.id) } == [[1, 2], [3], [4]])
+    }
+
+    @Test("day groups keep the oldest-first input order")
+    func dayGroupsKeepOldestFirstOrder() {
+        let now = Date(timeIntervalSince1970: 1_710_000_000)
+        let calendar = Self.utcCalendar()
+        guard let olderDay = calendar.date(byAdding: .day, value: -2, to: now) else {
+            Issue.record("Expected a day two days before now")
+            return
+        }
+        let olderStart = calendar.startOfDay(for: olderDay)
+        let meetings = [
+            makeMeeting(id: 1, rawDate: Self.isoDate(daysAgo: 2, now: now, calendar: calendar), title: "Older"),
+            makeMeeting(id: 2, rawDate: Self.isoDate(daysAgo: 1, now: now, calendar: calendar), title: "Yesterday"),
+            makeMeeting(id: 3, rawDate: Self.isoDate(daysAgo: 0, now: now, calendar: calendar), title: "Today")
+        ]
+
+        let groups = MeetingBrowserLogic.dayGroups(meetings, now: now, calendar: calendar)
+
+        #expect(groups.map(\.header) == [
+            olderStart.formatted(.dateTime.weekday(.wide).day().month(.wide)),
+            "Yesterday",
+            "Today"
+        ])
+        #expect(groups.map { $0.meetings.map(\.id) } == [[1], [2], [3]])
+    }
+
+    @Test("unparseable start times group under distant past at their input position")
+    func dayGroupsKeepUnparseableDatesInInputOrder() {
+        let now = Date(timeIntervalSince1970: 1_710_000_000)
+        let calendar = Self.utcCalendar()
+        let meetings = [
+            makeMeeting(id: 1, rawDate: Self.isoDate(daysAgo: 0, now: now, calendar: calendar), title: "Today"),
+            makeMeeting(id: 2, rawDate: Self.isoDate(daysAgo: 1, now: now, calendar: calendar), title: "Yesterday"),
+            makeMeeting(id: 3, rawDate: "not-a-date", title: "Invalid")
+        ]
+
+        let groups = MeetingBrowserLogic.dayGroups(meetings, now: now, calendar: calendar)
+
+        #expect(groups.count == 3)
+        #expect(groups.last?.id == calendar.startOfDay(for: Date.distantPast))
+        #expect(groups.last?.meetings.map(\.id) == [3])
+    }
+
+    private static func utcCalendar() -> Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    private func makeFollowUpMeeting(
+        id: Int64,
+        rawDate: String,
+        title: String,
+        followUpToID: Int64?
+    ) -> MeetingRecord {
+        MeetingRecord(
+            id: id,
+            title: title,
+            startTime: rawDate,
+            durationSeconds: 1800,
+            rawTranscript: "Transcript",
+            formattedNotes: "## Summary",
+            wordCount: 42,
+            folderID: nil,
+            selectedTemplateID: MeetingTemplates.autoID,
+            selectedTemplateName: "Auto",
+            selectedTemplateKind: .auto,
+            selectedTemplatePrompt: "",
+            followUpToID: followUpToID
+        )
+    }
+
     private static func isoDate(daysAgo: Int, now: Date, calendar: Calendar) -> String {
         let date = calendar.date(byAdding: .day, value: -daysAgo, to: now) ?? now
         let formatter = ISO8601DateFormatter()
@@ -2707,5 +2952,82 @@ struct MeetingBrowserLogicTests {
             selectedTemplateKind: .auto,
             selectedTemplatePrompt: ""
         )
+    }
+
+    @Test("empty state offers clearing filters when the filters hide every meeting")
+    func emptyStateActionsWithFilters() {
+        let actions = MeetingBrowserLogic.emptyStateActions(hasFilters: true)
+
+        #expect(actions == [.clearFilters])
+    }
+
+    @Test("empty state offers both ways to create a meeting when the scope holds none")
+    func emptyStateActionsWithoutFilters() {
+        let actions: [MeetingBrowserLogic.MeetingsEmptyStateAction] = MeetingBrowserLogic.emptyStateActions(hasFilters: false)
+
+        #expect(actions == [.quickNote, .importAudio])
+    }
+
+    @Test("time until start counts minutes under an hour")
+    func timeUntilLabelCountsMinutes() {
+        let now = Date(timeIntervalSince1970: 1_710_000_000)
+
+        func label(startingIn minutes: Double) -> String? {
+            let start = now.addingTimeInterval(minutes * 60)
+            return MeetingBrowserLogic.timeUntilLabel(start: start, end: start.addingTimeInterval(1_800), now: now)
+        }
+
+        #expect(label(startingIn: 1) == "in 1 min")
+        #expect(label(startingIn: 12) == "in 12 min")
+        #expect(label(startingIn: 59) == "in 59 min")
+    }
+
+    @Test("time until start switches to hours at sixty minutes and stops after twelve")
+    func timeUntilLabelCountsHours() {
+        let now = Date(timeIntervalSince1970: 1_710_000_000)
+
+        func label(startingIn minutes: Double) -> String? {
+            let start = now.addingTimeInterval(minutes * 60)
+            return MeetingBrowserLogic.timeUntilLabel(start: start, end: start.addingTimeInterval(1_800), now: now)
+        }
+
+        #expect(label(startingIn: 60) == "in 1 h")
+        #expect(label(startingIn: 65) == "in 1 h 5 min")
+        #expect(label(startingIn: 719) == "in 11 h 59 min")
+        #expect(label(startingIn: 720) == "in 12 h")
+        #expect(label(startingIn: 721) == nil)
+    }
+
+    @Test("time until start rounds a partial minute up to the next hour")
+    func timeUntilLabelRoundsPartialMinuteUp() {
+        let now = Date(timeIntervalSince1970: 1_710_000_000)
+        let start = now.addingTimeInterval(59.5 * 60)
+
+        let label = MeetingBrowserLogic.timeUntilLabel(start: start, end: start.addingTimeInterval(1_800), now: now)
+
+        #expect(label == "in 1 h")
+    }
+
+    @Test("time until start reports now from the start instant until the end")
+    func timeUntilLabelReportsNowWhileRunning() {
+        let now = Date(timeIntervalSince1970: 1_710_000_000)
+
+        #expect(MeetingBrowserLogic.timeUntilLabel(start: now, end: now.addingTimeInterval(1_800), now: now) == "now")
+
+        let runningSince = now.addingTimeInterval(-10 * 60)
+        #expect(
+            MeetingBrowserLogic.timeUntilLabel(start: runningSince, end: runningSince.addingTimeInterval(1_800), now: now) == "now"
+        )
+    }
+
+    @Test("time until start says nothing once the event has ended")
+    func timeUntilLabelSilentAfterEnd() {
+        let now = Date(timeIntervalSince1970: 1_710_000_000)
+        let endedStart = now.addingTimeInterval(-60 * 60)
+        let endedEnd = endedStart.addingTimeInterval(1_800)
+
+        #expect(MeetingBrowserLogic.timeUntilLabel(start: endedStart, end: endedEnd, now: now) == nil)
+
+        #expect(MeetingBrowserLogic.timeUntilLabel(start: now, end: now, now: now) == nil)
     }
 }
