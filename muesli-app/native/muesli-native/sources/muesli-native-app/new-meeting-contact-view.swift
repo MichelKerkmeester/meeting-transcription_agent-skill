@@ -53,11 +53,16 @@ struct NewMeetingContactView: View {
                 }
                 .keyboardShortcut(.cancelAction)
 
-                Button("Save Contact") {
+                Button {
                     save()
+                } label: {
+                    Text("Save Contact")
+                        .font(MuesliTheme.font(size: 12, weight: .semibold))
+                        .padding(.horizontal, MuesliTheme.spacing12)
+                        .frame(minHeight: rem(28))
                 }
                 .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.muesli(.primary))
                 .disabled(!draft.canSave || isSaving)
             }
         }
@@ -88,9 +93,10 @@ struct NewMeetingContactView: View {
                 .font(MuesliTheme.callout())
                 .foregroundStyle(MuesliTheme.textSecondary)
                 .frame(width: rem(78), alignment: .trailing)
-            TextField(label, text: text)
-                .textFieldStyle(.roundedBorder)
+            TextField("", text: text)
+                .textFieldStyle(.plain)
                 .focused($focusedField, equals: field)
+                .muesliField(label, value: text.wrappedValue, isFocused: focusedField == field)
                 .frame(minWidth: rem(270))
         }
     }

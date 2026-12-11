@@ -268,8 +268,8 @@ struct DictationsView: View {
             }
             .foregroundStyle(selectedFilter != .all ? MuesliTheme.accentText : MuesliTheme.textTertiary)
             .padding(.horizontal, selectedFilter != .all ? rem(8) : 0)
-            .padding(.vertical, rem(3))
-            .background(selectedFilter != .all ? MuesliTheme.accent.opacity(0.12) : Color.clear)
+            .padding(.vertical, rem(4))
+            .background(selectedFilter != .all ? MuesliTheme.accent.opacity(MuesliTheme.opacitySubtle) : Color.clear)
             .clipShape(Capsule())
         }
         .menuStyle(.borderlessButton)

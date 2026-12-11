@@ -56,6 +56,7 @@ struct MeetingTemplatesManagerView: View {
     @State private var showPromptValidationError = false
     @State private var templateToDelete: CustomMeetingTemplate?
     @State private var transferMessage: String?
+    @FocusState private var nameFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing20) {
@@ -190,7 +191,7 @@ struct MeetingTemplatesManagerView: View {
                 .foregroundStyle(MuesliTheme.textTertiary)
         }
         .padding(.horizontal, MuesliTheme.spacing12)
-        .padding(.vertical, rem(10))
+        .padding(.vertical, rem(8))
         .background(MuesliTheme.backgroundRaised)
         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
         .overlay(
@@ -249,15 +250,11 @@ struct MeetingTemplatesManagerView: View {
                 Text("Name")
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textSecondary)
-                TextField("Customer follow-up", text: $draftTemplateName)
-                    .textFieldStyle(.roundedBorder)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: rem(6))
-                            .strokeBorder(
-                                showNameValidationError ? MuesliTheme.recording.opacity(0.75) : .clear,
-                                lineWidth: 1
-                            )
-                    }
+                TextField("", text: $draftTemplateName)
+                    .textFieldStyle(.plain)
+                    .focused($nameFocused)
+                    .muesliField("Customer follow-up", value: draftTemplateName, isFocused: nameFocused,
+                                  isInvalid: showNameValidationError, accessibilityLabel: "Template name")
                     .onChange(of: draftTemplateName) { _, newValue in
                         if !newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             showNameValidationError = false
@@ -288,7 +285,7 @@ struct MeetingTemplatesManagerView: View {
                     .overlay(
                         RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
                             .strokeBorder(
-                                showPromptValidationError ? MuesliTheme.recording.opacity(0.75) : MuesliTheme.surfaceBorder,
+                                showPromptValidationError ? MuesliTheme.recording.opacity(MuesliTheme.opacityHeavy) : MuesliTheme.surfaceBorder,
                                 lineWidth: 1
                             )
                     )
@@ -315,7 +312,7 @@ struct MeetingTemplatesManagerView: View {
             }
         }
         .padding(MuesliTheme.spacing12)
-        .background(MuesliTheme.surfacePrimary.opacity(0.45))
+        .background(MuesliTheme.surfacePrimary.opacity(MuesliTheme.opacityMedium))
         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
         .overlay(
             RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
@@ -421,7 +418,7 @@ struct MeetingTemplatesManagerView: View {
                                 RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
                                     .fill(
                                         draftTemplateIcon == icon.symbolName
-                                            ? MuesliTheme.accent.opacity(0.12)
+                                            ? MuesliTheme.accent.opacity(MuesliTheme.opacitySubtle)
                                             : MuesliTheme.backgroundRaised
                                     )
                             )
@@ -429,7 +426,7 @@ struct MeetingTemplatesManagerView: View {
                                 RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
                                     .strokeBorder(
                                         draftTemplateIcon == icon.symbolName
-                                            ? MuesliTheme.accent.opacity(0.35)
+                                            ? MuesliTheme.accent.opacity(MuesliTheme.opacityMedium)
                                             : MuesliTheme.surfaceBorder,
                                         lineWidth: 1
                                     )
@@ -512,7 +509,7 @@ struct MeetingTemplatesManagerView: View {
                     .font(MuesliTheme.font(size: 13, weight: .medium))
             }
             .padding(.horizontal, MuesliTheme.spacing12)
-            .padding(.vertical, rem(7))
+            .padding(.vertical, rem(6))
         }
         .buttonStyle(.muesli(isDestructive ? .destructiveTinted : .secondary))
     }

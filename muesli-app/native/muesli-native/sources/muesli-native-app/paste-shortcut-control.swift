@@ -153,7 +153,7 @@ struct PasteShortcutControl: View {
             if let message = recorder.message {
                 Text(message)
                     .font(MuesliTheme.font(.caption))
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(MuesliTheme.textSecondary)
                     .multilineTextAlignment(.trailing)
                     .accessibilityLabel(message)
             }

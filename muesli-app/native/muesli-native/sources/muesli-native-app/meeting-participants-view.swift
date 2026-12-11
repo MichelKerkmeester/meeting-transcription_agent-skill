@@ -167,7 +167,7 @@ struct MeetingParticipantsView: View {
                 }
                 .font(MuesliTheme.caption())
                 .foregroundStyle(MuesliTheme.textSecondary)
-                .padding(.horizontal, rem(10))
+                .padding(.horizontal, rem(8))
                 .frame(height: MeetingHeaderLayout.contextControlHeight)
                 .frame(maxWidth: rem(220))
                 .background(MuesliTheme.backgroundRaised)
@@ -315,7 +315,7 @@ struct MeetingParticipantsView: View {
                 Label("Create New Contact…", systemImage: "person.badge.plus")
             }
         } label: {
-            HStack(spacing: rem(5)) {
+            HStack(spacing: rem(6)) {
                 Image(systemName: "person.badge.plus")
                 Text("Add person")
                 Image(systemName: "chevron.down")
@@ -323,7 +323,7 @@ struct MeetingParticipantsView: View {
             }
             .font(MuesliTheme.caption())
             .foregroundStyle(MuesliTheme.textSecondary)
-            .padding(.horizontal, rem(9))
+            .padding(.horizontal, rem(8))
             .frame(height: MeetingHeaderLayout.contextControlHeight)
             .background(MuesliTheme.backgroundRaised)
             .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))

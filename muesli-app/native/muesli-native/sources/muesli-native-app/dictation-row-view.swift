@@ -85,26 +85,26 @@ struct DictationRowView: View {
                     HStack(alignment: .firstTextBaseline, spacing: MuesliTheme.spacing8) {
                         if isComputerUseCommand {
                             Text("CUA")
-                                .font(.system(size: rem(10), weight: .bold, design: .monospaced))
+                                .font(.system(size: rem(11), weight: .semibold, design: .monospaced))
                                 .foregroundStyle(MuesliTheme.accentText)
-                                .padding(.horizontal, rem(5))
+                                .padding(.horizontal, rem(4))
                                 .padding(.vertical, rem(2))
                                 .background(MuesliTheme.accentSubtle)
                                 .clipShape(RoundedRectangle(cornerRadius: rem(4)))
                         }
 
                         if isQuilTransformation {
-                            HStack(spacing: rem(3)) {
+                            HStack(spacing: rem(4)) {
                                 Image(nsImage: QuillIcon.image())
                                     .renderingMode(.template)
                                     .resizable()
                                     .scaledToFit()
                                     .frame(width: rem(10), height: rem(10))
                                 Text("QUILL")
-                                    .font(.system(size: rem(10), weight: .bold, design: .monospaced))
+                                    .font(.system(size: rem(11), weight: .semibold, design: .monospaced))
                             }
                                 .foregroundStyle(MuesliTheme.accentText)
-                                .padding(.horizontal, rem(5))
+                                .padding(.horizontal, rem(4))
                                 .padding(.vertical, rem(2))
                                 .background(MuesliTheme.accentSubtle)
                                 .clipShape(RoundedRectangle(cornerRadius: rem(4)))
@@ -276,7 +276,7 @@ struct DictationRowView: View {
     private func computerUseTraceView(_ trace: ComputerUseTraceRecord) -> some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing12) {
             Divider()
-                .opacity(0.5)
+                .opacity(MuesliTheme.opacityMedium)
 
             VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
                 ForEach(trace.events) { event in
@@ -295,7 +295,7 @@ struct DictationRowView: View {
 
                             if let status = ComputerUseTraceFormatter.displayStatus(for: event) {
                                 Text(status)
-                                    .font(.system(size: rem(10), weight: .medium, design: .monospaced))
+                                    .font(.system(size: rem(11), weight: .medium, design: .monospaced))
                                     .foregroundStyle(statusColor(status))
                             }
                         }

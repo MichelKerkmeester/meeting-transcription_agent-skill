@@ -496,3 +496,152 @@ extension View {
         }
     }
 }
+
+// MARK: - 15. MUESLI FIELD
+/// The two inks of a field. They are named so a test can hold them apart: a plain native field
+/// draws its own title in the value's color and weight, so an empty field would read as filled.
+enum MuesliFieldStyle {
+    /// Typed text.
+    static var valueColor: Color { MuesliTheme.textPrimary }
+    /// The prompt an empty field shows: dimmer than typed text, and still legible as a label.
+    static var placeholderColor: Color { MuesliTheme.textPlaceholder }
+}
+
+extension View {
+    /// A native text field in Muesli chrome: a raised fill, a 3:1 edge, the small radius, a 28 pt
+    /// height and an accent focus ring. The native field stays inside, so input methods, undo and
+    /// dictation keep working. Pass the field untitled, `TextField("", ...)`, with its text as
+    /// `value`: the style draws the placeholder in the placeholder role while `value` is empty,
+    /// and names the field for VoiceOver. A field with no placeholder, such as a number, passes
+    /// nil and an `accessibilityLabel`. An invalid field draws its edge in the destructive role.
+    func muesliField(
+        _ placeholder: String?,
+        value: String,
+        isFocused: Bool,
+        isInvalid: Bool = false,
+        leadingSymbol: String? = nil,
+        trailingAligned: Bool = false,
+        font: Font = MuesliTheme.body(),
+        accessibilityLabel: String? = nil
+    ) -> some View {
+        HStack(spacing: MuesliTheme.spacing4) {
+            if let leadingSymbol {
+                Image(systemName: leadingSymbol)
+                    .font(.system(size: rem(12)))
+                    .foregroundStyle(MuesliTheme.textTertiary)
+                    .accessibilityHidden(true)
+            }
+            ZStack(alignment: trailingAligned ? .trailing : .leading) {
+                // AppKit draws a resting field's text in its cell, which sets the bundled font
+                // heavier than SwiftUI text does. The style draws the resting text and the
+                // placeholder itself and shows the native text only while the field edits.
+                if !isFocused || value.isEmpty {
+                    Text(value.isEmpty ? (placeholder ?? "") : value)
+                        .foregroundStyle(value.isEmpty ? MuesliFieldStyle.placeholderColor : MuesliFieldStyle.valueColor)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+                self
+                    .foregroundStyle(isFocused ? MuesliFieldStyle.valueColor : Color.clear)
+                    .accessibilityLabel(accessibilityLabel ?? placeholder ?? "")
+            }
+        }
+        .font(font)
+        .padding(.horizontal, MuesliTheme.spacing8)
+        .frame(minHeight: rem(28))
+        .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
+        .overlay {
+            RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
+                .strokeBorder(
+                    isFocused ? MuesliTheme.accentText : (isInvalid ? MuesliTheme.destructiveText : MuesliTheme.borderStrong),
+                    lineWidth: isFocused ? rem(2) : 1
+                )
+                .allowsHitTesting(false)
+        }
+    }
+}
+
+// MARK: - 16. MUESLI BADGE
+
+/// The hue a badge carries. A status badge takes the hue of the state it reports; a badge that
+/// only names something takes `neutral`, because a hue there would read as a state.
+enum MuesliBadgeTone {
+    case accent, success, warning, destructive, neutral
+}
+
+/// The one small badge look: metadata text on a tint of its own hue, capped by a capsule. Use it
+/// for a status, a source or a tag, so every badge in the app shares one size, one shape and one
+/// fill rule. Text stays at the metadata size so a badge never competes with the content beside it.
+struct MuesliBadge: View {
+    let text: String
+    var tone: MuesliBadgeTone = .neutral
+    /// Fixed pitch for a short identifier that is read as a token, such as a device name.
+    var monospaced = false
+    /// A leading glyph, for a badge whose source is read at a glance rather than word by word.
+    var symbol: String? = nil
+
+    var body: some View {
+        HStack(spacing: rem(3)) {
+            if let symbol {
+                Image(systemName: symbol)
+                    .font(MuesliTheme.font(size: 11, weight: .semibold))
+                    .accessibilityHidden(true)
+            }
+            Text(text)
+                .font(MuesliTheme.font(size: 11, weight: .medium, design: monospaced ? .monospaced : .default))
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+        .foregroundStyle(toneColor)
+        .padding(.horizontal, rem(6))
+        .padding(.vertical, rem(2))
+        .background(toneFill, in: Capsule())
+        // A badge keeps its natural width until its column runs out, then truncates its text
+        // rather than spilling past the column.
+        .fixedSize(horizontal: false, vertical: true)
+        .layoutPriority(1)
+    }
+
+    /// Text roles rather than raw hues, so the label keeps its contrast on the tint in every
+    /// appearance and in Ultra Dark.
+    private var toneColor: Color {
+        switch tone {
+        case .accent: return MuesliTheme.accentText
+        case .success: return MuesliTheme.successText
+        case .warning: return MuesliTheme.warningText
+        case .destructive: return MuesliTheme.destructiveText
+        case .neutral: return MuesliTheme.textSecondary
+        }
+    }
+
+    /// One tint strength for every hue, so two badges side by side weigh the same.
+    private var toneFill: Color {
+        switch tone {
+        case .accent: return MuesliTheme.accent.opacity(0.12)
+        case .success: return MuesliTheme.success.opacity(0.12)
+        case .warning: return MuesliTheme.transcribing.opacity(0.12)
+        case .destructive: return MuesliTheme.recording.opacity(0.12)
+        case .neutral: return MuesliTheme.surfacePrimary
+        }
+    }
+}
+
+// MARK: - 17. MUESLI CARD
+
+extension View {
+    /// The one card chrome: a raised fill, a hairline edge and the medium radius. A card groups a
+    /// block of content, so it leaves the inset to the page that knows its density. It never
+    /// carries a state hue; a state belongs to a badge or a glyph inside it.
+    func muesliCard(inset: CGFloat = MuesliTheme.spacing16) -> some View {
+        self
+            .padding(inset)
+            .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
+            .overlay {
+                RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
+                    .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+    }
+}

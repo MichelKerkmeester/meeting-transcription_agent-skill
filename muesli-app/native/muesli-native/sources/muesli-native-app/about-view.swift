@@ -27,9 +27,7 @@ struct AboutView<AnalyticsControl: View>: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MuesliTheme.spacing32) {
-                Text("About")
-                    .font(MuesliTheme.title1())
-                    .foregroundStyle(MuesliTheme.textPrimary)
+                PageTitle("About")
 
                 if let banner = updateBanner {
                     updateBannerView(banner)
@@ -183,8 +181,7 @@ struct AboutView<AnalyticsControl: View>: View {
 
                 Spacer(minLength: MuesliTheme.spacing32)
             }
-            .padding(.horizontal, MuesliTheme.spacing32)
-            .padding(.top, MuesliTheme.pageTop)
+            .muesliPage()
             .padding(.bottom, MuesliTheme.spacing32)
         }
         .background(MuesliTheme.backgroundBase)
@@ -206,13 +203,7 @@ struct AboutView<AnalyticsControl: View>: View {
         VStack(alignment: .leading, spacing: 0) {
             content()
         }
-        .padding(MuesliTheme.spacing20)
-        .background(MuesliTheme.backgroundRaised)
-        .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
-        .overlay(
-            RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
-                .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
-        )
+        .muesliCard(inset: MuesliTheme.spacing20)
     }
 
     private struct UpdateBanner {
@@ -321,11 +312,11 @@ struct AboutView<AnalyticsControl: View>: View {
             Spacer(minLength: MuesliTheme.spacing16)
         }
         .padding(MuesliTheme.spacing16)
-        .background(banner.tint.opacity(0.14))
+        .background(banner.tint.opacity(MuesliTheme.opacitySubtle))
         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
         .overlay(
             RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
-                .strokeBorder(banner.tint.opacity(0.45), lineWidth: 1)
+                .strokeBorder(banner.tint.opacity(MuesliTheme.opacityMedium), lineWidth: 1)
         )
     }
 
@@ -359,7 +350,7 @@ struct AboutView<AnalyticsControl: View>: View {
     @ViewBuilder
     private func actionButton(_ title: String, icon: String? = nil, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: rem(5)) {
+            HStack(spacing: rem(6)) {
                 if let icon {
                     Image(systemName: icon)
                         .font(.system(size: rem(11)))

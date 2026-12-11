@@ -10,6 +10,9 @@ struct MeetingMediaView: View {
     let controller: MuesliController
     let appState: AppState
     var showsStartControl = true
+    /// The transport that the transcript beside this view drives, so both play the same
+    /// recording from the same position.
+    var playback: MeetingPlaybackModel? = nil
     @State private var mode = "Screen"
     @State private var selectedID: String?
     @State private var player: AVPlayer?
@@ -32,7 +35,7 @@ struct MeetingMediaView: View {
                     if memory.recordingMeetingID == meeting.id {
                         Label(memory.pauseState.isPaused ? "Screen paused" : "Recording screen", systemImage: "record.circle")
                             .foregroundStyle(memory.pauseState.isPaused ? Color.secondary : .red)
-                        Text(memory.sourceName).lineLimit(1).foregroundStyle(.secondary)
+                        Text(memory.sourceName).lineLimit(1).foregroundStyle(MuesliTheme.textSecondary)
                         Spacer()
                         Button(memory.pauseState.userPaused ? "Resume screen" : "Pause screen") { controller.toggleMeetingScreenPause() }
                             .disabled(memory.isFinalizing || memory.isPreparing || appState.isMeetingRecordingPaused)
@@ -40,7 +43,7 @@ struct MeetingMediaView: View {
                     } else if showsStartControl {
                         Button { controller.startMeetingScreenRecording() } label: { Label("Record Screen…", systemImage: "record.circle") }
                             .disabled(memory.isPreparing || memory.isFinalizing || appState.isMeetingRecordingPaused)
-                        Text("Screen capture starts only after confirmation").font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
+                        Text("Screen capture starts only after confirmation").font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.textSecondary)
                     }
                 }
             }
@@ -51,7 +54,7 @@ struct MeetingMediaView: View {
                 Button("Review permissions", action: controller.showPermissionsSettings)
             }
             if memory.messageMeetingID == meeting.id, let message = memory.message {
-                HStack { Text(message).font(MuesliTheme.font(.caption)).foregroundStyle(.orange); Spacer(); Button("Dismiss") { memory.message = nil } }
+                HStack { Text(message).font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.warningText); Spacer(); Button("Dismiss") { memory.message = nil } }
             }
             if !clips.isEmpty && hasSeparateAudio {
                 // Tinted and compact: a media view option among small system buttons.
@@ -78,9 +81,9 @@ struct MeetingMediaView: View {
                     .accessibilityLabel("Recording")
                 }
                 if let player { MeetingVideoPlayerView(player: player).frame(minHeight: rem(220), idealHeight: rem(330), maxHeight: rem(400)) }
-                if let loadError { Text(loadError).foregroundStyle(.secondary) }
+                if let loadError { Text(loadError).foregroundStyle(MuesliTheme.textSecondary) }
             } else if let path = meeting.savedRecordingPath, FileManager.default.fileExists(atPath: path) {
-                MeetingRecordingPlayerView(recordingPath: path)
+                MeetingRecordingPlayerView(recordingPath: path, playback: playback)
             }
         }
         .task(id: "\(mode)-\(hasSeparateAudio)-\(selected?.id ?? "none")") {

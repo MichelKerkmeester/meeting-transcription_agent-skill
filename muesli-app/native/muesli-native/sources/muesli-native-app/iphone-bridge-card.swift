@@ -567,10 +567,15 @@ struct IPhoneBridgeQRCodeSheet: View {
             }
 
             HStack(spacing: MuesliTheme.spacing8) {
-                Button("Open iPhone app page") { NSWorkspace.shared.open(installURL) }
-                    .buttonStyle(.bordered)
+                Button { NSWorkspace.shared.open(installURL) } label: {
+                    Text("Open iPhone app page")
+                        .font(MuesliTheme.font(size: 12, weight: .semibold))
+                        .padding(.horizontal, MuesliTheme.spacing12)
+                        .frame(minHeight: rem(28))
+                }
+                .buttonStyle(.muesli(.secondary))
 
-                Button(didCopySetupLink ? "Copied!" : "Copy setup link") {
+                Button {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(deepLinkURL.absoluteString, forType: .string)
                     didCopySetupLink = true
@@ -578,8 +583,13 @@ struct IPhoneBridgeQRCodeSheet: View {
                         try? await Task.sleep(for: .milliseconds(1500))
                         didCopySetupLink = false
                     }
+                } label: {
+                    Text(didCopySetupLink ? "Copied!" : "Copy setup link")
+                        .font(MuesliTheme.font(size: 12, weight: .semibold))
+                        .padding(.horizontal, MuesliTheme.spacing12)
+                        .frame(minHeight: rem(28))
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.muesli(.secondary))
             }
         }
         .padding(MuesliTheme.spacing20)

@@ -460,7 +460,7 @@ struct OnboardingView: View {
                         .frame(width: rem(24), height: rem(24))
 
                     Circle()
-                        .stroke(MuesliTheme.accent.opacity(0.7), lineWidth: 1)
+                        .stroke(MuesliTheme.accent.opacity(MuesliTheme.opacityStrong), lineWidth: 1)
                         .frame(width: rem(24), height: rem(24))
                 } else {
                     ProgressView()
@@ -472,23 +472,24 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: rem(1)) {
                 Text(modelDownloadIndicatorTitle)
                     .font(MuesliTheme.font(size: 11, weight: .semibold, design: .rounded))
-                    .foregroundStyle(modelDownloadError == nil ? MuesliTheme.textSecondary : MuesliTheme.recording)
+                    .foregroundStyle(modelDownloadError == nil ? MuesliTheme.textSecondary : MuesliTheme.destructiveText)
                     .lineLimit(1)
                 Text(modelDownloadIndicatorDetail(progress: progress))
-                    .font(MuesliTheme.font(size: 10, weight: .medium, design: .rounded))
+                    .font(MuesliTheme.font(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(MuesliTheme.textTertiary)
                     .lineLimit(1)
             }
         }
-        .padding(.horizontal, rem(10))
-        .padding(.vertical, rem(7))
+        .padding(.horizontal, rem(8))
+        .padding(.vertical, rem(6))
+        // Near solid, so the bar stays legible over the content scrolling under it.
         .background(MuesliTheme.backgroundRaised.opacity(0.94))
         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
         .overlay(
             RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
                 .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
         )
-        .shadow(color: .black.opacity(0.28), radius: rem(12), x: 0, y: rem(6))
+        .shadow(color: .black.opacity(MuesliTheme.opacityLight), radius: rem(12), x: 0, y: rem(6))
         .frame(width: rem(260), alignment: .leading)
         .transition(.opacity.combined(with: .move(edge: .top)))
         .animation(MuesliMotion.animation(.easeInOut(duration: 0.2), reduceMotion: reduceMotion), value: shouldShowModelDownloadIndicator)
@@ -716,13 +717,13 @@ struct OnboardingView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(spacing: rem(5)) {
+            VStack(spacing: rem(6)) {
                 Image(systemName: icon)
                     .font(.system(size: rem(20), weight: .medium))
                 Text(title)
                     .font(MuesliTheme.font(size: 12, weight: .semibold))
                 Text(subtitle)
-                    .font(MuesliTheme.font(size: 10))
+                    .font(MuesliTheme.font(size: 11))
                     .foregroundStyle(selected ? MuesliTheme.onAccent : MuesliTheme.textTertiary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -740,7 +741,7 @@ struct OnboardingView: View {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: rem(14), weight: .semibold))
                         .foregroundStyle(MuesliTheme.onAccent)
-                        .padding(rem(7))
+                        .padding(rem(6))
                         .transition(.scale.combined(with: .opacity))
                 }
             }
@@ -866,9 +867,9 @@ struct OnboardingView: View {
                             .foregroundStyle(incompatibilityReason == nil ? MuesliTheme.textPrimary : MuesliTheme.textTertiary)
                         if option == BackendOption.onboardingDefault {
                             Text("Recommended")
-                                .font(MuesliTheme.font(size: 9, weight: .semibold))
+                                .font(MuesliTheme.font(size: 11, weight: .semibold))
                                 .foregroundStyle(MuesliTheme.onAccent)
-                                .padding(.horizontal, rem(5))
+                                .padding(.horizontal, rem(4))
                                 .padding(.vertical, rem(1))
                                 .background(MuesliTheme.accent)
                                 .clipShape(RoundedRectangle(cornerRadius: rem(3)))
@@ -1000,7 +1001,7 @@ struct OnboardingView: View {
 
                 Image(systemName: step.icon)
                     .font(.system(size: rem(48), weight: .light))
-                    .foregroundStyle(isConfirmingGrant ? MuesliTheme.success : MuesliTheme.accent)
+                    .foregroundStyle(isConfirmingGrant ? MuesliTheme.successText : MuesliTheme.accentText)
                     .frame(height: rem(64))
 
                 Button {
@@ -1062,25 +1063,23 @@ struct OnboardingView: View {
                         .font(MuesliTheme.font(size: 11))
                         .foregroundStyle(MuesliTheme.textTertiary)
                 } else {
-                    Button {
+                    MuesliTextButton(
+                        "Not seeing a prompt? Open System Settings",
+                        font: MuesliTheme.font(size: 11),
+                        color: MuesliTheme.accentText
+                    ) {
                         openSystemSettingsForPermission(at: displayIndex)
-                    } label: {
-                        Text("Not seeing a prompt? Open System Settings")
-                            .font(MuesliTheme.font(size: 11))
-                            .foregroundStyle(MuesliTheme.accentText)
                     }
-                    .buttonStyle(.plain)
                 }
 
                 if step.name == "Input Monitoring", grantingPermissionName == step.name {
-                    Button {
+                    MuesliTextButton(
+                        "Need to add muesli manually? Open Applications",
+                        font: MuesliTheme.font(size: 11),
+                        color: MuesliTheme.textTertiary
+                    ) {
                         openApplicationsFolder()
-                    } label: {
-                        Text("Need to add muesli manually? Open Applications")
-                            .font(MuesliTheme.font(size: 11))
-                            .foregroundStyle(MuesliTheme.textTertiary)
                     }
-                    .buttonStyle(.plain)
                 }
 
                 if selectedUseCase.canSwitchToVoiceNotesOnly && step.name == "Accessibility" {
@@ -1091,7 +1090,7 @@ struct OnboardingView: View {
                             Text("Use Voice Notes instead")
                                 .font(MuesliTheme.font(size: 12, weight: .semibold))
                             Text("Keeps the hotkey, skips paste permission")
-                                .font(MuesliTheme.font(size: 10, weight: .medium))
+                                .font(MuesliTheme.font(size: 11, weight: .medium))
                                 .foregroundStyle(MuesliTheme.textTertiary)
                         }
                         .foregroundStyle(MuesliTheme.textSecondary)
@@ -1105,7 +1104,7 @@ struct OnboardingView: View {
                 VStack(spacing: MuesliTheme.spacing8) {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: rem(48)))
-                        .foregroundStyle(MuesliTheme.success)
+                        .foregroundStyle(MuesliTheme.successText)
 
                     Text("All permissions granted")
                         .font(MuesliTheme.title1())
@@ -1205,7 +1204,7 @@ struct OnboardingView: View {
         HStack(spacing: MuesliTheme.spacing12) {
             Image(systemName: icon)
                 .font(.system(size: rem(16), weight: .medium))
-                .foregroundStyle(MuesliTheme.accent)
+                .foregroundStyle(MuesliTheme.accentText)
                 .frame(width: rem(28))
 
             VStack(alignment: .leading, spacing: rem(1)) {
@@ -1222,7 +1221,7 @@ struct OnboardingView: View {
             if granted {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: rem(18)))
-                    .foregroundStyle(MuesliTheme.success)
+                    .foregroundStyle(MuesliTheme.successText)
                     .transition(.scale.combined(with: .opacity))
             } else {
                 Button(action: action) {
@@ -1511,7 +1510,7 @@ struct OnboardingView: View {
                         .overlay {
                             if isRecordingHotkey {
                                 RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
-                                    .strokeBorder(MuesliTheme.accent.opacity(0.3), lineWidth: 1)
+                                    .strokeBorder(MuesliTheme.accent.opacity(MuesliTheme.opacityLight), lineWidth: 1)
                             }
                         }
                 }
@@ -1581,7 +1580,7 @@ struct OnboardingView: View {
                             .font(MuesliTheme.font(size: 11, weight: .medium, design: .rounded))
                             .foregroundStyle(MuesliTheme.textTertiary)
                         Text("This usually takes 20-60 seconds the first time.")
-                            .font(MuesliTheme.font(size: 10, weight: .medium, design: .rounded))
+                            .font(MuesliTheme.font(size: 11, weight: .medium, design: .rounded))
                             .foregroundStyle(MuesliTheme.textTertiary)
                         RotatingPreparationHint(messages: modelPreparationHints)
                             .padding(.top, rem(2))
@@ -1606,17 +1605,18 @@ struct OnboardingView: View {
                     if let modelDownloadError {
                         Text(modelDownloadError)
                             .font(MuesliTheme.captionMedium())
-                            .foregroundStyle(.red)
+                            .foregroundStyle(MuesliTheme.destructiveText)
                             .lineLimit(2)
 
-                        Button("Retry Download") {
+                        MuesliTextButton(
+                            "Retry Download",
+                            font: MuesliTheme.font(size: 12, weight: .medium),
+                            color: MuesliTheme.accentText
+                        ) {
                             self.modelDownloadError = nil
                             self.modelDownloadSnapshot = nil
                             ensureModelDownloadStarted()
                         }
-                        .buttonStyle(.plain)
-                        .font(MuesliTheme.font(size: 12, weight: .medium))
-                        .foregroundStyle(MuesliTheme.accentText)
                     }
                 }
             } else {
@@ -1631,7 +1631,7 @@ struct OnboardingView: View {
                         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
                         .overlay(
                             RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
-                                .strokeBorder(dictationTestResult != nil ? MuesliTheme.success.opacity(0.5) : MuesliTheme.surfaceBorder, lineWidth: 1)
+                                .strokeBorder(dictationTestResult != nil ? MuesliTheme.success.opacity(MuesliTheme.opacityMedium) : MuesliTheme.surfaceBorder, lineWidth: 1)
                         )
 
                     if isDictationTesting {
@@ -1657,17 +1657,17 @@ struct OnboardingView: View {
                     if let dictationTestError {
                         Text(dictationTestError)
                             .font(MuesliTheme.captionMedium())
-                            .foregroundStyle(.red)
+                            .foregroundStyle(MuesliTheme.destructiveText)
                             .lineLimit(2)
                     }
 
                     if dictationTestResult != nil {
                         HStack(spacing: rem(6)) {
                             Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(MuesliTheme.success)
+                                .foregroundStyle(MuesliTheme.successText)
                             Text("Dictation is working!")
                                 .font(MuesliTheme.body())
-                                .foregroundStyle(MuesliTheme.success)
+                                .foregroundStyle(MuesliTheme.successText)
                         }
                     }
                 }
@@ -1842,7 +1842,7 @@ struct OnboardingView: View {
                         switch claudeCodeAuthStatus {
                         case .signedIn:
                             Label("Claude Code is signed in and ready", systemImage: "checkmark.circle.fill")
-                                .foregroundStyle(MuesliTheme.success)
+                                .foregroundStyle(MuesliTheme.successText)
                         case .signedOut:
                             if isWaitingForClaudeCodeSignIn {
                                 HStack(spacing: rem(6)) {
@@ -1867,7 +1867,7 @@ struct OnboardingView: View {
                     }
                     if let claudeCodeSignInError {
                         Text(claudeCodeSignInError)
-                            .foregroundStyle(.red)
+                            .foregroundStyle(MuesliTheme.destructiveText)
                             .multilineTextAlignment(.center)
                     }
                 }
@@ -1904,7 +1904,7 @@ struct OnboardingView: View {
                             .frame(width: rem(6), height: rem(6))
                         Text("No authentication required")
                             .font(MuesliTheme.font(size: 11))
-                            .foregroundStyle(MuesliTheme.success)
+                            .foregroundStyle(MuesliTheme.successText)
                     }
                 }
             } else if summaryBackend == .openRouter {
@@ -2019,7 +2019,7 @@ struct OnboardingView: View {
                             .frame(width: rem(6), height: rem(6))
                         Text(apiKey.isEmpty ? "No API key" : "Key entered")
                             .font(MuesliTheme.font(size: 11))
-                            .foregroundStyle(apiKey.isEmpty ? MuesliTheme.textTertiary : MuesliTheme.success)
+                            .foregroundStyle(apiKey.isEmpty ? MuesliTheme.textTertiary : MuesliTheme.successText)
                     }
                 }
             }
@@ -2032,7 +2032,7 @@ struct OnboardingView: View {
     private func providerTab(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(MuesliTheme.font(size: 12, weight: selected ? .semibold : .regular))
+                .font(MuesliTheme.font(size: 12, weight: .regular))
                 .foregroundStyle(selected ? MuesliTheme.textPrimary : MuesliTheme.textSecondary)
                 .frame(width: rem(80))
                 .padding(.vertical, MuesliTheme.spacing8)
@@ -2570,7 +2570,7 @@ private struct RotatingPreparationHint: View {
 
     var body: some View {
         Text(messages.isEmpty ? "" : messages[index % messages.count])
-            .font(MuesliTheme.font(size: 10, weight: .medium, design: .rounded))
+            .font(MuesliTheme.font(size: 11, weight: .medium, design: .rounded))
             .foregroundStyle(MuesliTheme.textTertiary)
             .multilineTextAlignment(.center)
             .lineLimit(1)

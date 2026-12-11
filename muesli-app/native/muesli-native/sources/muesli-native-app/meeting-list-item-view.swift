@@ -100,6 +100,7 @@ struct MeetingListItemView: View {
                 }
                 Text(formatMeta())
                     .font(MuesliTheme.caption())
+                    .monospacedDigit()
                     .foregroundStyle(MuesliTheme.textSecondary)
 
                 if let sourceIndicator = sourceIndicator {
@@ -172,7 +173,7 @@ struct MeetingListItemView: View {
         Image(systemName: systemName)
             .font(.system(size: rem(11), weight: .semibold))
             .foregroundStyle(MuesliTheme.accentText)
-            .frame(width: rem(24), height: rem(24))
+            .frame(width: rem(28), height: rem(28))
             .help(help)
             .accessibilityLabel(help)
     }
@@ -200,7 +201,7 @@ struct MeetingListItemView: View {
                         ? MuesliTheme.accentText
                         : (isHovering ? MuesliTheme.textSecondary : MuesliTheme.textTertiary)
                 )
-                .frame(width: rem(24), height: rem(24))
+                .frame(width: rem(28), height: rem(28))
         }
         .buttonStyle(.muesli(.quiet))
         .help("Move to folder")
@@ -280,7 +281,7 @@ struct MeetingListItemView: View {
             Image(systemName: "trash")
                 .font(.system(size: rem(11)))
                 .foregroundStyle(isRevealed ? MuesliTheme.destructiveText : MuesliTheme.textTertiary)
-                .frame(width: rem(24), height: rem(24))
+                .frame(width: rem(28), height: rem(28))
         }
         .buttonStyle(.muesli(.quiet))
         .focused($isDeleteFocused)
@@ -292,13 +293,7 @@ struct MeetingListItemView: View {
     // MARK: - 2. FORMATTING
 
     private var statusBadge: some View {
-        Text(record.status.displayLabel)
-            .font(MuesliTheme.font(size: 10, weight: .semibold))
-            .foregroundStyle(record.status.displayTextColor)
-            .padding(.horizontal, rem(6))
-            .padding(.vertical, rem(2))
-            .background(record.status.displayColor.opacity(0.12))
-            .clipShape(Capsule())
+        MuesliBadge(text: record.status.displayLabel, tone: record.status.badgeTone)
     }
 
     private var sourceIndicator: AnyView? {
@@ -333,17 +328,11 @@ struct MeetingListItemView: View {
     }
 
     private func sourceBadge(icon: String, label: String, help: String) -> some View {
-        HStack(spacing: rem(4)) {
-            Image(systemName: icon)
-                .font(.system(size: rem(10), weight: .semibold))
-            Text(label)
-                .font(MuesliTheme.font(size: 10, weight: .semibold))
-        }
-        .foregroundStyle(isImportedAudio ? MuesliTheme.accentText : MuesliTheme.textSecondary)
-        .padding(.horizontal, rem(6))
-        .padding(.vertical, rem(2))
-        .background((isImportedAudio ? MuesliTheme.accent : MuesliTheme.textSecondary).opacity(0.12))
-        .clipShape(Capsule())
+        MuesliBadge(
+            text: label,
+            tone: isImportedAudio ? .accent : .neutral,
+            symbol: icon
+        )
         .help(help)
         .accessibilityLabel(help)
     }
@@ -379,4 +368,17 @@ struct MeetingListItemView: View {
         return MeetingPreviewText.snippet(from: source)
     }
 
+}
+
+private extension MeetingStatus {
+    /// The badge hue a row shows for this state, matching the hue its dot already uses: red while
+    /// it records or needs attention, amber while it works, green when it is done, neutral for a note.
+    var badgeTone: MuesliBadgeTone {
+        switch self {
+        case .recording, .failed: return .destructive
+        case .processing: return .warning
+        case .completed: return .success
+        case .noteOnly: return .neutral
+        }
+    }
 }

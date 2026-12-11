@@ -25,7 +25,7 @@ struct StatsHeaderView: View {
         HStack(spacing: MuesliTheme.spacing16) {
             StatCard(
                 icon: "flame.fill",
-                iconColor: Color(hex: 0xF5A623),
+                iconColor: MuesliTheme.textSecondary,
                 value: "\(dictationStats.currentStreakDays)",
                 label: "day streak",
                 accessibilityHint: "Open streak insights",
@@ -33,7 +33,7 @@ struct StatsHeaderView: View {
             )
             StatCard(
                 icon: "character.cursor.ibeam",
-                iconColor: MuesliTheme.accent,
+                iconColor: MuesliTheme.textSecondary,
                 value: formatWordCount(dictationStats.totalWords),
                 label: "words dictated",
                 accessibilityHint: "Open word activity insights",
@@ -41,7 +41,7 @@ struct StatsHeaderView: View {
             )
             StatCard(
                 icon: "gauge.with.dots.needle.33percent",
-                iconColor: MuesliTheme.success,
+                iconColor: MuesliTheme.textSecondary,
                 value: String(format: "%.0f", dictationStats.averageWPM),
                 label: "avg WPM",
                 accessibilityHint: "Open speaking pace insights",
@@ -50,7 +50,7 @@ struct StatsHeaderView: View {
             if showsMeetingStat {
                 StatCard(
                     icon: "person.2.fill",
-                    iconColor: MuesliTheme.accent,
+                    iconColor: MuesliTheme.textSecondary,
                     value: "\(meetingStats.totalMeetings)",
                     label: "meetings",
                     accessibilityHint: "Open meeting insights",
@@ -102,7 +102,7 @@ private struct StatCard: View {
             .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
             .overlay(
                 RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
-                    .strokeBorder(isHovered ? MuesliTheme.accent.opacity(0.38) : MuesliTheme.surfaceBorder, lineWidth: 1)
+                    .strokeBorder(isHovered ? MuesliTheme.textSecondary : MuesliTheme.surfaceBorder, lineWidth: 1)
             )
             .contentShape(Rectangle())
         }
@@ -120,8 +120,25 @@ private struct InsightsStatButtonStyle: ButtonStyle {
     let reduceMotion: Bool
 
     func makeBody(configuration: Configuration) -> some View {
+        InsightsStatTile(configuration: configuration, reduceMotion: reduceMotion)
+    }
+}
+
+private struct InsightsStatTile: View {
+    let configuration: ButtonStyleConfiguration
+    let reduceMotion: Bool
+    @Environment(\.isFocused) private var isFocused
+
+    var body: some View {
         configuration.label
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.1), value: configuration.isPressed)
+            .overlay {
+                if isFocused {
+                    RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
+                        .strokeBorder(MuesliTheme.accentText, lineWidth: rem(2))
+                        .allowsHitTesting(false)
+                }
+            }
     }
 }

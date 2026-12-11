@@ -18,7 +18,7 @@ struct DiagnosticIncidentReportView: View {
             HStack(alignment: .top, spacing: MuesliTheme.spacing12) {
                 Image(systemName: isManualReport ? "exclamationmark.bubble.fill" : "exclamationmark.triangle.fill")
                     .font(.system(size: rem(20), weight: .semibold))
-                    .foregroundStyle(isManualReport ? MuesliTheme.accent : .orange)
+                    .foregroundStyle(isManualReport ? MuesliTheme.accentText : MuesliTheme.warningText)
                 VStack(alignment: .leading, spacing: MuesliTheme.spacing4) {
                     Text(isManualReport ? "Report a Problem" : "Diagnostic Failure Detected")
                         .font(MuesliTheme.title3())
@@ -39,11 +39,11 @@ struct DiagnosticIncidentReportView: View {
                     diagnosticSummaryRow("Meaning", value: incident.errorFingerprint.summary)
                 }
                 .padding(MuesliTheme.spacing12)
-                .background(Color.orange.opacity(0.10))
+                .background(MuesliTheme.transcribing.opacity(MuesliTheme.opacitySubtle))
                 .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
                 .overlay(
                     RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
-                        .stroke(Color.orange.opacity(0.24), lineWidth: 1)
+                        .stroke(MuesliTheme.transcribing.opacity(MuesliTheme.opacityLight), lineWidth: 1)
                 )
             }
 

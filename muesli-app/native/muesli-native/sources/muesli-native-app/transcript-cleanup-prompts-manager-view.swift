@@ -18,6 +18,7 @@ struct TranscriptCleanupPromptsManagerView: View {
     @State private var nameValidationMessage: String?
     @State private var showPromptValidationError = false
     @State private var promptToDelete: CustomTranscriptCleanupPrompt?
+    @FocusState private var nameFocused: Bool
 
     private var activePromptID: String {
         appState.config.activeTranscriptCleanupPromptId
@@ -151,7 +152,7 @@ struct TranscriptCleanupPromptsManagerView: View {
                 .foregroundStyle(MuesliTheme.textTertiary)
         }
         .padding(.horizontal, MuesliTheme.spacing12)
-        .padding(.vertical, rem(10))
+        .padding(.vertical, rem(8))
         .background(MuesliTheme.backgroundRaised)
         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
         .overlay(
@@ -219,7 +220,7 @@ struct TranscriptCleanupPromptsManagerView: View {
                             .foregroundStyle(MuesliTheme.textPrimary)
                         if isActive {
                             Text("Active")
-                                .font(MuesliTheme.font(size: 10, weight: .semibold))
+                                .font(MuesliTheme.font(size: 11, weight: .semibold))
                                 .foregroundStyle(MuesliTheme.accentText)
                                 .padding(.horizontal, rem(6))
                                 .padding(.vertical, rem(2))
@@ -243,7 +244,7 @@ struct TranscriptCleanupPromptsManagerView: View {
         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
         .overlay(
             RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
-                .strokeBorder(isActive ? MuesliTheme.accent.opacity(0.35) : MuesliTheme.surfaceBorder, lineWidth: 1)
+                .strokeBorder(isActive ? MuesliTheme.accent.opacity(MuesliTheme.opacityMedium) : MuesliTheme.surfaceBorder, lineWidth: 1)
         )
     }
 
@@ -257,15 +258,11 @@ struct TranscriptCleanupPromptsManagerView: View {
                 Text("Name")
                     .font(MuesliTheme.caption())
                     .foregroundStyle(MuesliTheme.textSecondary)
-                TextField("Context-aware cleanup", text: $draftPromptName)
-                    .textFieldStyle(.roundedBorder)
-                    .overlay {
-                        RoundedRectangle(cornerRadius: rem(6))
-                            .strokeBorder(
-                                nameValidationMessage == nil ? .clear : MuesliTheme.recording.opacity(0.75),
-                                lineWidth: 1
-                            )
-                    }
+                TextField("", text: $draftPromptName)
+                    .textFieldStyle(.plain)
+                    .focused($nameFocused)
+                    .muesliField("Context-aware cleanup", value: draftPromptName, isFocused: nameFocused,
+                                  isInvalid: nameValidationMessage != nil, accessibilityLabel: "Prompt name")
                     .onChange(of: draftPromptName) { _, newValue in
                         if !newValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             nameValidationMessage = nil
@@ -293,7 +290,7 @@ struct TranscriptCleanupPromptsManagerView: View {
                     .overlay(
                         RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
                             .strokeBorder(
-                                showPromptValidationError ? MuesliTheme.recording.opacity(0.75) : MuesliTheme.surfaceBorder,
+                                showPromptValidationError ? MuesliTheme.recording.opacity(MuesliTheme.opacityHeavy) : MuesliTheme.surfaceBorder,
                                 lineWidth: 1
                             )
                     )
@@ -320,7 +317,7 @@ struct TranscriptCleanupPromptsManagerView: View {
             }
         }
         .padding(MuesliTheme.spacing12)
-        .background(MuesliTheme.surfacePrimary.opacity(0.45))
+        .background(MuesliTheme.surfacePrimary.opacity(MuesliTheme.opacityMedium))
         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
         .overlay(
             RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)

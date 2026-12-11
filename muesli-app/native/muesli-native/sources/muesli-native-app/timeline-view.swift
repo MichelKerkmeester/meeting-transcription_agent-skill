@@ -15,6 +15,7 @@ struct TimelineView: View {
     @State private var playingVidshotID: String?
     @State private var contentFilter = "All activity"
     @State private var search = ""
+    @FocusState private var searchFocused: Bool
     @State private var searchRows: [TimelineEntry] = []
     @State private var searchLimit = 50
     @State private var searchHasMore = false
@@ -83,14 +84,17 @@ struct TimelineView: View {
             DictationFormattingSetupCard(appState: appState, controller: controller)
 
             HStack {
-                TextField("Search activity…", text: $search).textFieldStyle(.roundedBorder)
+                TextField("", text: $search)
+                    .textFieldStyle(.plain)
+                    .focused($searchFocused)
+                    .muesliField("Search activity…", value: search, isFocused: searchFocused, leadingSymbol: "magnifyingglass")
                 Picker("Activity", selection: $contentFilter) {
                     ForEach(["All activity", "Meetings", "Dictations", "Cotypist", "Quill", "Vidshots"], id: \.self) { Text($0) }
                 }
                 .labelsHidden()
                 .accessibilityLabel("Activity")
                 .frame(width: rem(180))
-            }.padding(.horizontal, MuesliTheme.pageInset).padding(.bottom, rem(12))
+            }.padding(.horizontal, MuesliTheme.pageInset).padding(.bottom, MuesliTheme.spacing8)
 
             filterBar
                 .padding(.horizontal, MuesliTheme.pageInset)
@@ -143,7 +147,7 @@ struct TimelineView: View {
                     privacyControl
                     dateFilterMenu
                 }
-                VStack(alignment: .leading, spacing: rem(10)) {
+                VStack(alignment: .leading, spacing: rem(12)) {
                     originControls
                     HStack {
                         Spacer(minLength: 0)
@@ -221,11 +225,11 @@ struct TimelineView: View {
                     : MuesliTheme.accentText
             )
             .padding(.horizontal, appState.timelineDateFilter == .all ? 0 : rem(8))
-            .padding(.vertical, rem(3))
+            .padding(.vertical, rem(4))
             .background(
                 appState.timelineDateFilter == .all
                     ? Color.clear
-                    : MuesliTheme.accent.opacity(0.12)
+                    : MuesliTheme.accent.opacity(MuesliTheme.opacitySubtle)
             )
             .clipShape(Capsule())
         }
@@ -236,15 +240,11 @@ struct TimelineView: View {
     private var emptyState: some View {
         VStack(spacing: MuesliTheme.spacing12) {
             Spacer()
-            Image(systemName: "clock.badge.questionmark")
-                .font(.system(size: rem(40), weight: .thin))
-                .foregroundStyle(MuesliTheme.textTertiary)
-            Text(emptyStateTitle)
-                .font(MuesliTheme.title3())
-                .foregroundStyle(MuesliTheme.textSecondary)
-            Text("Try another search, source, app, or time range")
-                .font(MuesliTheme.callout())
-                .foregroundStyle(MuesliTheme.textTertiary)
+            MuesliEmptyState(
+                symbol: "clock.badge.questionmark",
+                title: emptyStateTitle,
+                detail: "Try another search, source, app, or time range"
+            )
             Spacer()
         }
         .frame(maxWidth: .infinity, minHeight: rem(200))
@@ -380,11 +380,11 @@ struct VidshotsPage: View {
                     }
                     .padding(.horizontal, MuesliTheme.pageInset)
                     if records.isEmpty {
-                        ContentUnavailableView {
-                            Label { Text("No Vidshots yet") } icon: { VidshotIcon().frame(width: rem(36), height: rem(36)) }
-                        } description: {
-                            Text("Record a window or screen region to create a Vidshot.")
-                        }
+                        MuesliEmptyState(
+                            symbol: "video",
+                            title: "No Vidshots yet",
+                            detail: "Record a window or screen region to create a Vidshot."
+                        )
                         .frame(maxWidth: .infinity, minHeight: rem(250))
                     } else {
                         LazyVStack(spacing: 0) {
@@ -690,11 +690,11 @@ private struct TimelineMeetingRow: View {
                         .lineLimit(1)
 
                     Text(record.status.displayLabel)
-                        .font(MuesliTheme.font(size: 10, weight: .semibold))
+                        .font(MuesliTheme.font(size: 11, weight: .semibold))
                         .foregroundStyle(record.status.displayTextColor)
                         .padding(.horizontal, rem(6))
                         .padding(.vertical, rem(2))
-                        .background(record.status.displayColor.opacity(0.12))
+                        .background(record.status.displayColor.opacity(MuesliTheme.opacitySubtle))
                         .clipShape(Capsule())
 
                     if let label = SyncOriginDisplay.badgeLabel(forMeetingSource: record.source) {
@@ -843,14 +843,14 @@ private struct TimelineCotypistRow: View {
     private var hidden: Int { max(record.acceptances.count - Self.maxShown, 0) }
 
     private var badge: some View {
-        HStack(spacing: rem(3)) {
+        HStack(spacing: rem(4)) {
             Image(systemName: "text.cursor")
                 .font(.system(size: rem(9), weight: .bold))
             Text("COTYPIST")
-                .font(.system(size: rem(10), weight: .bold, design: .monospaced))
+                .font(.system(size: rem(11), weight: .semibold, design: .monospaced))
         }
         .foregroundStyle(MuesliTheme.accentText)
-        .padding(.horizontal, rem(5))
+        .padding(.horizontal, rem(4))
         .padding(.vertical, rem(2))
         .background(MuesliTheme.accentSubtle)
         .clipShape(RoundedRectangle(cornerRadius: rem(4)))
@@ -895,7 +895,7 @@ private struct TimelineQuillRow: View {
             VStack(alignment: .leading, spacing: rem(12)) {
                 Button { expanded.toggle() } label: {
                     HStack(alignment: .firstTextBaseline) {
-                        HStack(spacing: rem(3)) {
+                        HStack(spacing: rem(4)) {
                             Image(nsImage: QuillIcon.image())
                                 .renderingMode(.template)
                                 .resizable()
@@ -906,7 +906,7 @@ private struct TimelineQuillRow: View {
                                 .font(MuesliTheme.caption())
                         }
                         .foregroundStyle(MuesliTheme.accentText)
-                        .padding(.horizontal, rem(5))
+                        .padding(.horizontal, rem(4))
                         .padding(.vertical, rem(2))
                         .background(MuesliTheme.accentSubtle)
                         .clipShape(RoundedRectangle(cornerRadius: rem(4)))
@@ -937,8 +937,10 @@ private struct TimelineQuillRow: View {
                                 HStack(spacing: rem(4)) {
                                     AIIcon(copiedTurn == turn.id ? .check : .copy, size: rem(16))
                                     Text(copiedTurn == turn.id ? "Copied" : "Copy answer")
-                                }.font(MuesliTheme.caption())
-                            }.buttonStyle(.plain)
+                                }
+                                .font(MuesliTheme.caption())
+                                .frame(minHeight: rem(28))
+                            }.buttonStyle(.muesli(.quiet))
                         }.padding(.vertical, rem(8))
                         if turn.id != fullConversation?.turns.last?.id { Divider() }
                     }
@@ -946,8 +948,9 @@ private struct TimelineQuillRow: View {
                     Text(last.answer).font(MuesliTheme.body()).foregroundStyle(MuesliTheme.textSecondary).lineLimit(2)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: onDelete) { AIIcon(.trash, size: rem(16)) }
-                .buttonStyle(.plain).help("Delete Quill conversation").accessibilityLabel("Delete Quill conversation")
+            Button(action: onDelete) { AIIcon(.trash, size: rem(16)).frame(width: rem(28), height: rem(28)) }
+                .buttonStyle(.muesli(.quiet))
+                .help("Delete Quill conversation").accessibilityLabel("Delete Quill conversation")
         }
         .padding(.horizontal, MuesliTheme.spacing20).padding(.vertical, MuesliTheme.spacing16)
         .task(id: QuillTimelineLoadKey(expanded: expanded, turnCount: record.turnCount, preview: record.turns)) {

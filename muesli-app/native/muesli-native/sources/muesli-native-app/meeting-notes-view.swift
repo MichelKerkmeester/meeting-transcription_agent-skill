@@ -8,6 +8,10 @@ struct MeetingNotesView: View {
     let markdown: String
     var highlightedRange: NSRange? = nil
     var footer: AnyView? = nil
+    var onToggleCheckbox: ((Int) -> Void)? = nil
+    /// On a meeting page the notes start at the page's left edge, under the title, and keep the
+    /// reading measure. Elsewhere, such as inside a bordered box, they keep an inset and center.
+    var alignsToPageEdge = false
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -15,16 +19,16 @@ struct MeetingNotesView: View {
             LazyVStack(alignment: .leading, spacing: MuesliTheme.spacing4) {
                 let lines = markdown.components(separatedBy: .newlines)
                 ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
-                    markdownLine(line)
+                    markdownLine(line, index: index)
                         .background(index == highlightedLine ? MuesliTheme.surfaceSelected : Color.clear)
                         .id(index)
                 }
                 if let footer { footer.padding(.top, MuesliTheme.spacing24) }
             }
             .frame(maxWidth: MuesliTheme.readingWidth, alignment: .leading)
-            .padding(.horizontal, MuesliTheme.spacing24)
+            .padding(.horizontal, alignsToPageEdge ? 0 : MuesliTheme.spacing24)
             .padding(.vertical, MuesliTheme.spacing16)
-            .frame(maxWidth: .infinity, alignment: .center)
+            .frame(maxWidth: .infinity, alignment: alignsToPageEdge ? .leading : .center)
             .textSelection(.enabled)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -38,7 +42,7 @@ struct MeetingNotesView: View {
     }
 
     @ViewBuilder
-    private func markdownLine(_ rawLine: String) -> some View {
+    private func markdownLine(_ rawLine: String, index: Int) -> some View {
         let line = rawLine.trimmingCharacters(in: .whitespaces)
         let indentLevel = Self.indentLevel(for: rawLine)
         if line.isEmpty {
@@ -63,16 +67,16 @@ struct MeetingNotesView: View {
                 .padding(.top, MuesliTheme.spacing4)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else if line.hasPrefix("- [ ] ") {
-            listRow(text: String(line.dropFirst(6)), indentLevel: indentLevel, systemImage: "square")
+            listRow(text: String(line.dropFirst(6)), indentLevel: indentLevel, systemImage: "square", lineIndex: index)
         } else if line.hasPrefix("- [x] ") || line.hasPrefix("- [X] ") {
-            listRow(text: String(line.dropFirst(6)), indentLevel: indentLevel, systemImage: "checkmark.square", iconColor: MuesliTheme.success)
+            listRow(text: String(line.dropFirst(6)), indentLevel: indentLevel, systemImage: "checkmark.square", iconColor: MuesliTheme.successText, lineIndex: index, checked: true)
         } else if line.hasPrefix("- ") {
             listRow(text: String(line.dropFirst(2)), indentLevel: indentLevel)
         } else if let numbered = Self.numberedListContent(from: line) {
             HStack(alignment: .firstTextBaseline, spacing: MuesliTheme.spacing8) {
                 Text(numbered.marker)
                     .font(MuesliTheme.reading())
-                    .foregroundStyle(MuesliTheme.textTertiary)
+                    .foregroundStyle(MuesliTheme.textSecondary)
                     .frame(width: rem(22), alignment: .trailing)
                 Text(Self.inline(numbered.text))
                     .font(MuesliTheme.reading())
@@ -96,14 +100,34 @@ struct MeetingNotesView: View {
         text: String,
         indentLevel: Int,
         systemImage: String? = nil,
-        iconColor: Color = MuesliTheme.textTertiary
+        iconColor: Color = MuesliTheme.textTertiary,
+        lineIndex: Int? = nil,
+        checked: Bool = false
     ) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: MuesliTheme.spacing8) {
             if let systemImage {
-                Image(systemName: systemImage)
-                    .font(.system(size: rem(12)))
-                    .foregroundStyle(iconColor)
-                    .frame(width: rem(14), alignment: .center)
+                if let toggle = onToggleCheckbox, let lineIndex {
+                    // The glyph alone is the click target, so a drag across the row text still
+                    // selects text instead of ticking a box on the way past.
+                    Button {
+                        toggle(lineIndex)
+                    } label: {
+                        Image(systemName: systemImage)
+                            .font(.system(size: rem(12)))
+                            .foregroundStyle(iconColor)
+                            .frame(minWidth: rem(28), minHeight: rem(28))
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .frame(width: rem(14), height: rem(14))
+                    .help(checked ? "Mark as not done" : "Mark as done")
+                    .accessibilityLabel(checked ? "Mark as not done" : "Mark as done")
+                } else {
+                    Image(systemName: systemImage)
+                        .font(.system(size: rem(12)))
+                        .foregroundStyle(iconColor)
+                        .frame(width: rem(14), alignment: .center)
+                }
             } else {
                 Circle()
                     .fill(MuesliTheme.textTertiary)
@@ -149,5 +173,33 @@ struct MeetingNotesView: View {
         let text = line[range.upperBound...].trimmingCharacters(in: .whitespaces)
         guard !marker.isEmpty, !text.isEmpty else { return nil }
         return (String(marker), text)
+    }
+}
+
+/// The checkbox line rules for stored notes, kept out of the view so a click can
+/// flip one line of the saved text without re-parsing the rendered document.
+enum MeetingNotesCheckbox {
+    /// The markdown with the checkbox on line `index` flipped, or nil when that
+    /// line is not a checkbox line or the index is out of range.
+    static func toggled(_ markdown: String, line index: Int) -> String? {
+        var lines = markdown.components(separatedBy: "\n")
+        guard lines.indices.contains(index) else { return nil }
+        let line = lines[index]
+        // A document written on Windows carries a carriage return on every line, so
+        // the line ending is lifted off before the marker is read and put back after.
+        let carriageReturn = line.hasSuffix("\r") ? "\r" : ""
+        let content = carriageReturn.isEmpty ? line : String(line.dropLast())
+        let indentation = content.prefix { character in character == " " || character == "\t" }
+        let body = content.dropFirst(indentation.count)
+        let marker: String
+        if body.hasPrefix("- [ ] ") {
+            marker = "- [x] "
+        } else if body.hasPrefix("- [x] ") || body.hasPrefix("- [X] ") {
+            marker = "- [ ] "
+        } else {
+            return nil
+        }
+        lines[index] = String(indentation) + marker + String(body.dropFirst(6)) + carriageReturn
+        return lines.joined(separator: "\n")
     }
 }

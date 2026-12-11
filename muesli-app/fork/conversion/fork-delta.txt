@@ -1,17 +1,20 @@
 native/AIElementsSwift/Package.swift
 native/MuesliNative/Package.swift
 native/MuesliNative/Sources/MuesliCLI/MuesliCLI.swift
+native/MuesliNative/Sources/MuesliCLI/TranscribeCommand.swift
 native/MuesliNative/Sources/MuesliCore/CustomWordDictionary.swift
 native/MuesliNative/Sources/MuesliCore/CustomWordMatcher.swift
 native/MuesliNative/Sources/MuesliCore/GlobalSearchIndex.swift
 native/MuesliNative/Sources/MuesliCore/GlobalSearchService.swift
 native/MuesliNative/Sources/MuesliCore/InsightsWordAnalyzer.swift
+native/MuesliNative/Sources/MuesliCore/ManagedASRModelDownloads.swift
 native/MuesliNative/Sources/MuesliCore/MeetingChatRetrieval.swift
 native/MuesliNative/Sources/MuesliCore/MeetingTemplates.swift
 native/MuesliNative/Sources/MuesliCore/MuesliPaths.swift
 native/MuesliNative/Sources/MuesliNativeApp/AboutView.swift
 native/MuesliNative/Sources/MuesliNativeApp/AccessibilityPermissionGuideController.swift
 native/MuesliNative/Sources/MuesliNativeApp/AppDelegate.swift
+native/MuesliNative/Sources/MuesliNativeApp/AppState.swift
 native/MuesliNative/Sources/MuesliNativeApp/AudioFileImportController.swift
 native/MuesliNative/Sources/MuesliNativeApp/CalendarIntegrationViews.swift
 native/MuesliNative/Sources/MuesliNativeApp/ClaudeLogoShape.swift
@@ -35,11 +38,14 @@ native/MuesliNative/Sources/MuesliNativeApp/GranolaImportView.swift
 native/MuesliNative/Sources/MuesliNativeApp/IPhoneBridgeCard.swift
 native/MuesliNative/Sources/MuesliNativeApp/InsightsShareView.swift
 native/MuesliNative/Sources/MuesliNativeApp/InsightsView.swift
+native/MuesliNative/Sources/MuesliNativeApp/LiveTranscriptView.swift
 native/MuesliNative/Sources/MuesliNativeApp/LocalStorageUsageView.swift
 native/MuesliNative/Sources/MuesliNativeApp/MarkdownRichTextEditor.swift
+native/MuesliNative/Sources/MuesliNativeApp/MeetingChatCitationView.swift
 native/MuesliNative/Sources/MuesliNativeApp/MeetingChatDraftView.swift
 native/MuesliNative/Sources/MuesliNativeApp/MeetingChatModelPicker.swift
 native/MuesliNative/Sources/MuesliNativeApp/MeetingChatScopePicker.swift
+native/MuesliNative/Sources/MuesliNativeApp/MeetingChatView.swift
 native/MuesliNative/Sources/MuesliNativeApp/MeetingDetailView.swift
 native/MuesliNative/Sources/MuesliNativeApp/MeetingHookRunner.swift
 native/MuesliNative/Sources/MuesliNativeApp/MeetingListItemView.swift
@@ -49,6 +55,8 @@ native/MuesliNative/Sources/MuesliNativeApp/MeetingNotesView.swift
 native/MuesliNative/Sources/MuesliNativeApp/MeetingParticipantsView.swift
 native/MuesliNative/Sources/MuesliNativeApp/MeetingPreparationBanner.swift
 native/MuesliNative/Sources/MuesliNativeApp/MeetingRecordingPlayerView.swift
+native/MuesliNative/Sources/MuesliNativeApp/MeetingRecordingTranscriber.swift
+native/MuesliNative/Sources/MuesliNativeApp/MeetingRecordingWriter.swift
 native/MuesliNative/Sources/MuesliNativeApp/MeetingScreenSourcePicker.swift
 native/MuesliNative/Sources/MuesliNativeApp/MeetingSession.swift
 native/MuesliNative/Sources/MuesliNativeApp/MeetingSummaryClient.swift
@@ -59,7 +67,9 @@ native/MuesliNative/Sources/MuesliNativeApp/ModelsView.swift
 native/MuesliNative/Sources/MuesliNativeApp/MuesliControlStyles.swift
 native/MuesliNative/Sources/MuesliNativeApp/MuesliController.swift
 native/MuesliNative/Sources/MuesliNativeApp/MuesliSettingControl.swift
+native/MuesliNative/Sources/MuesliNativeApp/MuesliSettingsDefinitions.swift
 native/MuesliNative/Sources/MuesliNativeApp/MuesliTheme.swift
+native/MuesliNative/Sources/MuesliNativeApp/NativeFileTranscriber.swift
 native/MuesliNative/Sources/MuesliNativeApp/NewFeatureBadge.swift
 native/MuesliNative/Sources/MuesliNativeApp/NewMeetingContactView.swift
 native/MuesliNative/Sources/MuesliNativeApp/NotchIndicatorController.swift
@@ -76,6 +86,7 @@ native/MuesliNative/Sources/MuesliNativeApp/SearchResultsView.swift
 native/MuesliNative/Sources/MuesliNativeApp/SettingsRowLayout.swift
 native/MuesliNative/Sources/MuesliNativeApp/SettingsView.swift
 native/MuesliNative/Sources/MuesliNativeApp/ShortcutsView.swift
+native/MuesliNative/Sources/MuesliNativeApp/SidebarOrder.swift
 native/MuesliNative/Sources/MuesliNativeApp/SidebarView.swift
 native/MuesliNative/Sources/MuesliNativeApp/StatsHeaderView.swift
 native/MuesliNative/Sources/MuesliNativeApp/StreamingVadController.swift
@@ -92,6 +103,7 @@ native/MuesliNative/Sources/MuesliNativeApp/TimelineView.swift
 native/MuesliNative/Sources/MuesliNativeApp/TranscriptCleanupPromptsManagerView.swift
 native/MuesliNative/Sources/MuesliNativeApp/TranscriptionRuntime.swift
 native/MuesliNative/Sources/MuesliNativeApp/VisualMemoryController.swift
+native/MuesliNative/Sources/MuesliNativeApp/WavWriter.swift
 native/MuesliNative/Sources/MuesliNativeApp/WhisperCppBackend.swift
 native/MuesliNative/Tests/MuesliTests/CustomWordDictionaryTests.swift
 native/MuesliNative/Tests/MuesliTests/CustomWordMatcherTests.swift
@@ -108,6 +120,7 @@ native/MuesliNative/Tests/MuesliTests/MeetingNotificationControllerTests.swift
 native/MuesliNative/Tests/MuesliTests/MeetingSessionDiagnosticsTests.swift
 native/MuesliNative/Tests/MuesliTests/MeetingSummaryClientTests.swift
 native/MuesliNative/Tests/MuesliTests/MeetingTemplatesDefaultFallbackTests.swift
+native/MuesliNative/Tests/MuesliTests/MeetingsNavigationTests.swift
 native/MuesliNative/Tests/MuesliTests/ModelsTests.swift
 native/MuesliNative/Tests/MuesliTests/MuesliCLITests.swift
 native/MuesliNative/Tests/MuesliTests/StreamingVadControllerTests.swift
@@ -132,13 +145,21 @@ only-new native/muesli-native/sources/muesli-native-app/agent-terminal-view.swif
 only-new native/muesli-native/sources/muesli-native-app/chat-terminal-page.swift
 only-new native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift
 only-new native/muesli-native/sources/muesli-native-app/dictionary-external-change-relay.swift
+only-new native/muesli-native/sources/muesli-native-app/meeting-full-pass-policy.swift
+only-new native/muesli-native/sources/muesli-native-app/meeting-playback-model.swift
+only-new native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift
 only-new native/muesli-native/sources/muesli-native-app/meeting-template-file-operations.swift
 only-new native/muesli-native/sources/muesli-native-app/meeting-vocabulary.swift
+only-new native/muesli-native/sources/muesli-native-app/mlx-speech-backend.swift
+only-new native/muesli-native/sources/muesli-native-app/muesli-empty-state.swift
 only-new native/muesli-native/sources/muesli-native-app/muesli-segmented-switch.swift
 only-new native/muesli-native/sources/muesli-native-app/muesli-zoom.swift
 only-new native/muesli-native/sources/muesli-native-app/native-recording-diarizer.swift
+only-new native/muesli-native/sources/muesli-native-app/people-view.swift
 only-new native/muesli-native/sources/muesli-native-app/speaker-core-bridge.swift
 only-new native/muesli-native/sources/muesli-native-app/speaker-name-change-relay.swift
+only-new native/muesli-native/sources/muesli-native-app/speaker-retranscription-naming.swift
+only-new native/muesli-native/sources/muesli-native-app/stereo-recording-full-pass.swift
 only-new native/muesli-native/sources/muesli-native-app/system-diarization-failure-log.swift
 only-new native/muesli-native/tests/muesli-tests/agent-terminal-folder-preparer-tests.swift
 only-new native/muesli-native/tests/muesli-tests/agent-terminal-launch-plan-tests.swift
@@ -154,6 +175,12 @@ only-new native/muesli-native/tests/muesli-tests/dictionary-config-file-tests.sw
 only-new native/muesli-native/tests/muesli-tests/dictionary-external-change-tests.swift
 only-new native/muesli-native/tests/muesli-tests/fork-query-plan-tests.swift
 only-new native/muesli-native/tests/muesli-tests/markdown-editor-zoom-tests.swift
+only-new native/muesli-native/tests/muesli-tests/meeting-mark-moment-tests.swift
+only-new native/muesli-native/tests/muesli-tests/meeting-notes-checkbox-tests.swift
+only-new native/muesli-native/tests/muesli-tests/meeting-notes-switch-tests.swift
+only-new native/muesli-native/tests/muesli-tests/meeting-playback-model-tests.swift
+only-new native/muesli-native/tests/muesli-tests/meeting-regenerate-undo-tests.swift
+only-new native/muesli-native/tests/muesli-tests/meeting-search-target-tests.swift
 only-new native/muesli-native/tests/muesli-tests/meeting-template-file-operations-tests.swift
 only-new native/muesli-native/tests/muesli-tests/meeting-vocabulary-corpus-tests.swift
 only-new native/muesli-native/tests/muesli-tests/meeting-vocabulary-tests.swift
@@ -161,10 +188,16 @@ only-new native/muesli-native/tests/muesli-tests/muesli-metrics-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-zoom-global-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-zoom-state-global-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-zoom-tests.swift
+only-new native/muesli-native/tests/muesli-tests/recording-side-by-side-tests.swift
+only-new native/muesli-native/tests/muesli-tests/search-excerpt-highlight-tests.swift
 only-new native/muesli-native/tests/muesli-tests/speaker-cli-read-tests.swift
 only-new native/muesli-native/tests/muesli-tests/speaker-cli-review-tests.swift
 only-new native/muesli-native/tests/muesli-tests/speaker-cli-support.swift
 only-new native/muesli-native/tests/muesli-tests/speaker-cli-write-tests.swift
 only-new native/muesli-native/tests/muesli-tests/speaker-cross-process-tests.swift
 only-new native/muesli-native/tests/muesli-tests/speaker-roster-tests.swift
+only-new native/muesli-native/tests/muesli-tests/transcript-find-tests.swift
+only-new native/muesli-native/tests/muesli-tests/transcript-play-from-line-tests.swift
+only-new native/muesli-native/tests/muesli-tests/transcript-speaker-row-tests.swift
+only-new native/muesli-native/tests/muesli-tests/ui-polish-convention-tests.swift
 only-new native/muesli-native/tests/muesli-tests/zoom-menu-tests.swift

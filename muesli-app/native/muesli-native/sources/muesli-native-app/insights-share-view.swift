@@ -68,10 +68,11 @@ struct InsightsShareSheet: View {
             if let saveErrorMessage {
                 HStack(alignment: .top, spacing: rem(10)) {
                     Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.red)
+                        .foregroundStyle(MuesliTheme.destructiveText)
                     VStack(alignment: .leading, spacing: rem(2)) {
                         Text("The image couldn’t be saved")
                             .font(MuesliTheme.font(size: 12, weight: .semibold))
+                            .foregroundStyle(MuesliTheme.destructiveText)
                         Text(saveErrorMessage)
                             .font(MuesliTheme.caption())
                             .foregroundStyle(.secondary)
@@ -88,9 +89,9 @@ struct InsightsShareSheet: View {
                     .accessibilityLabel("Dismiss save error")
                 }
                 .padding(rem(10))
-                .background(Color.red.opacity(0.08))
+                .background(MuesliTheme.recording.opacity(0.08))
                 .clipShape(RoundedRectangle(cornerRadius: rem(9)))
-                .overlay(RoundedRectangle(cornerRadius: rem(9)).strokeBorder(Color.red.opacity(0.18)))
+                .overlay(RoundedRectangle(cornerRadius: rem(9)).strokeBorder(MuesliTheme.recording.opacity(0.18)))
             }
 
             HStack(spacing: rem(10)) {
@@ -111,8 +112,11 @@ struct InsightsShareSheet: View {
                     shareImage()
                 } label: {
                     Label("Share…", systemImage: "square.and.arrow.up")
+                        .font(MuesliTheme.font(size: 12, weight: .semibold))
+                        .padding(.horizontal, MuesliTheme.spacing12)
+                        .frame(minHeight: rem(28))
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.muesli(.primary))
 
                 Spacer()
 

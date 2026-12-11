@@ -110,10 +110,10 @@ struct MeetingChatView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: rem(12)) {
                         Text("Chat").font(MuesliTheme.title1())
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, rem(24))
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, MuesliTheme.pageInset)
                         recentChats
                     }.frame(maxWidth: rem(752)).frame(maxWidth: .infinity)
-                        .padding(.top, rem(40))
+                        .padding(.top, MuesliTheme.pageTop)
                 }
             } else {
                 if !docked || (expanded && (!coordinator.turns.isEmpty || coordinator.isLoadingConversation)) {
@@ -253,7 +253,7 @@ struct MeetingChatView: View {
             .disabled(coordinator.isBusy)
             .accessibilityIdentifier("chat.historyTasks")
             if docked {
-                VStack(alignment: .leading, spacing: rem(3)) {
+                VStack(alignment: .leading, spacing: rem(4)) {
                     Text("Chat").font(MuesliTheme.font(size: 13, weight: .semibold))
                     if let title = coordinator.sessions.first(where: { $0.id == coordinator.selectedSessionID })?.title {
                         Text(title).font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.textSecondary).lineLimit(1)
@@ -289,15 +289,15 @@ struct MeetingChatView: View {
                 Label { Text("New chat") } icon: { AIIcon(.squarePen, size: rem(16)) }
                     .padding(.horizontal, rem(8)).frame(height: rem(32)).contentShape(Rectangle())
             }.buttonStyle(.muesli(.quiet)).disabled(coordinator.isBusy || coordinator.isUpdatingChat).help("Start a new conversation")
-        }.padding(.horizontal, rem(24)).padding(.vertical, rem(14))
+        }.padding(.horizontal, rem(24)).padding(.vertical, rem(12))
     }
 
     private var history: some View {
-        VStack(alignment: .leading, spacing: rem(10)) {
+        VStack(alignment: .leading, spacing: rem(12)) {
             Text("Conversations").font(MuesliTheme.font(size: 11, weight: .medium))
-                .foregroundStyle(MuesliTheme.textSecondary).padding(.horizontal, rem(14)).padding(.top, rem(16))
+                .foregroundStyle(MuesliTheme.textSecondary).padding(.horizontal, rem(12)).padding(.top, rem(16))
             ScrollView {
-                LazyVStack(spacing: rem(3)) {
+                LazyVStack(spacing: rem(4)) {
                     ForEach(coordinator.sessions) { session in
                         let pending = coordinator.pendingChatMutations[session.id]
                         Button { coordinator.selectChat(id: session.id); showHistory = false; expanded = true } label: {
@@ -306,11 +306,11 @@ struct MeetingChatView: View {
                                     Text(session.title).font(MuesliTheme.font(size: 12, weight: .regular)).lineLimit(2)
                                         .foregroundStyle(coordinator.selectedSessionID == session.id ? MuesliTheme.textPrimary : MuesliTheme.textSecondary)
                                     Text(pending.map(Self.pendingLabel) ?? session.updatedAt.formatted(.dateTime.month(.abbreviated).day()))
-                                        .font(MuesliTheme.font(size: 10)).foregroundStyle(MuesliTheme.textTertiary)
+                                        .font(MuesliTheme.font(size: 11)).foregroundStyle(MuesliTheme.textTertiary)
                                 }
                                 Spacer(minLength: 0)
                                 if pending != nil { ProgressView().controlSize(MuesliTheme.controlSize(.mini)) }
-                            }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, rem(10)).padding(.vertical, rem(9))
+                            }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, rem(8)).padding(.vertical, rem(8))
                                 .contentShape(Rectangle())
                         }.buttonStyle(.muesli(coordinator.selectedSessionID == session.id ? .raised : .quiet, shape: .rounded(rem(7)), bordered: false, compresses: false))
                             .disabled(pending != nil)
@@ -322,7 +322,7 @@ struct MeetingChatView: View {
                     }
                 }.padding(.horizontal, rem(6)).padding(.bottom, rem(12))
             }
-        }.frame(maxWidth: .infinity).background(MuesliTheme.backgroundDeep.opacity(0.55))
+        }.frame(maxWidth: .infinity).background(MuesliTheme.backgroundDeep.opacity(MuesliTheme.opacityStrong))
     }
 
     private var recentChats: some View {
@@ -349,7 +349,7 @@ struct MeetingChatView: View {
                         .disabled(pending != nil)
                 }
             }
-        }.padding(.horizontal, rem(24)).padding(.bottom, rem(24))
+        }.padding(.horizontal, MuesliTheme.pageInset).padding(.bottom, rem(24))
     }
 
     static func pendingLabel(_ mutation: MeetingChatPendingMutation) -> String {
@@ -376,7 +376,7 @@ struct MeetingChatView: View {
             else if let mention { mentionSuggestions(mention) }
             if coordinator.isBusy && coordinator.activeTurnID == nil {
                 AIShimmer(coordinator.phase.isEmpty ? "Saving question" : coordinator.phase)
-                    .padding(.horizontal, rem(4)).padding(.bottom, rem(3))
+                    .padding(.horizontal, rem(4)).padding(.bottom, rem(4))
             }
             AIPromptInput(isFocused: composerFocused, isCompact: composerIsCompact, header: {
                 VStack(alignment: .leading, spacing: rem(6)) {
@@ -406,7 +406,7 @@ struct MeetingChatView: View {
                         .buttonStyle(.muesli(.quiet)).help("Attach a meeting with @")
                         .accessibilityLabel("Attach a meeting").disabled(footerControlsDisabled)
                     Button { showScope = true } label: {
-                        HStack(spacing: rem(5)) {
+                        HStack(spacing: rem(6)) {
                             AIIcon(.slidersHorizontal, size: rem(16))
                             if attachedMeetingIDs?.isEmpty != false { Text(scopeLabel).font(MuesliTheme.font(.caption)).lineLimit(1) }
                             if let dates = MeetingChatScopePresentation.dateLabel(coordinator.scope) {
@@ -419,7 +419,7 @@ struct MeetingChatView: View {
                         .disabled(footerControlsDisabled)
                     Spacer(minLength: rem(4))
                     Button { showModelPicker = true } label: {
-                        HStack(spacing: rem(5)) {
+                        HStack(spacing: rem(6)) {
                             Text(MeetingSummaryBackendOption.resolved(requestConfig.meetingSummaryBackend) == .gemmaMLX
                                 ? (Gemma4LiteRTModel.generalPurpose.first { $0.nativeChatModelID == requestConfig.gemmaChatModel }?.label ?? "Gemma 4")
                                 : MeetingTextGenerationClient.model(requestConfig)).lineLimit(1)
@@ -474,7 +474,7 @@ struct MeetingChatView: View {
             }
             if !composerIsCompact {
                 Text("↵ Send · ⇧↵ New line")
-                    .font(MuesliTheme.font(size: 10)).foregroundStyle(MuesliTheme.textSecondary)
+                    .font(MuesliTheme.font(size: 11)).foregroundStyle(MuesliTheme.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }.frame(maxWidth: .infinity).padding(.horizontal, rem(24)).padding(.top, rem(8)).padding(.bottom, rem(12))
@@ -496,7 +496,7 @@ struct MeetingChatView: View {
     }
 
     private func attachmentChips(_ ids: [Int64]) -> some View {
-        VStack(alignment: .leading, spacing: rem(7)) {
+        VStack(alignment: .leading, spacing: rem(8)) {
             if !ids.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: rem(6)) {
@@ -534,7 +534,7 @@ struct MeetingChatView: View {
                                         Image(systemName: skill.icon).foregroundStyle(MuesliTheme.accentText)
                                         Text(skill.title).font(MuesliTheme.callout()).lineLimit(1)
                                         Spacer(minLength: rem(4))
-                                        if skill.personal { Text("Personal").font(MuesliTheme.caption()).foregroundStyle(.secondary) }
+                                        if skill.personal { Text("Personal").font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textSecondary) }
                                         if index == skillIndex {
                                             Image(systemName: "return").foregroundStyle(MuesliTheme.textSecondary)
                                                 .accessibilityHidden(true)
@@ -618,21 +618,21 @@ struct MeetingChatView: View {
             HStack {
                 Label { Text("Attach a meeting") } icon: { AIIcon(.atSign, size: rem(16)) }.font(MuesliTheme.font(.caption).weight(.semibold))
                 Spacer()
-                Text("↑↓ Choose · ↵ Attach · Esc Close").font(MuesliTheme.font(size: 10)).foregroundStyle(MuesliTheme.textSecondary)
+                Text("↑↓ Choose · ↵ Attach · Esc Close").font(MuesliTheme.font(size: 11)).foregroundStyle(MuesliTheme.textSecondary)
             }.padding(rem(12))
             Divider()
             if mentionMatches.isEmpty {
                 Text("No saved meetings match “\(mention.query)”.")
-                    .font(MuesliTheme.font(.callout)).foregroundStyle(MuesliTheme.textSecondary).padding(rem(14))
+                    .font(MuesliTheme.font(.callout)).foregroundStyle(MuesliTheme.textSecondary).padding(rem(12))
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(spacing: 0) {
                 ForEach(Array(mentionMatches.enumerated()), id: \.element.id) { index, meeting in
                     Button { attachMeeting(meeting, mention: mention) } label: {
-                        HStack(spacing: rem(10)) {
+                        HStack(spacing: rem(12)) {
                             AIIcon(.fileText, size: rem(16)).foregroundStyle(MuesliTheme.textSecondary)
-                            VStack(alignment: .leading, spacing: rem(3)) {
+                            VStack(alignment: .leading, spacing: rem(4)) {
                                 Text(meeting.title).font(MuesliTheme.font(size: 13, weight: .medium)).lineLimit(1)
                                 Text(meeting.startDate, format: .dateTime.month(.abbreviated).day().year())
                                     .font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.textSecondary)
@@ -641,7 +641,7 @@ struct MeetingChatView: View {
                             if attachedMeetingIDs?.contains(meeting.id) == true {
                                 AIIcon(.check, size: rem(16)).foregroundStyle(MuesliTheme.textSecondary)
                             }
-                        }.padding(.horizontal, rem(12)).padding(.vertical, rem(9)).contentShape(Rectangle())
+                        }.padding(.horizontal, rem(12)).padding(.vertical, rem(8)).contentShape(Rectangle())
                             .background(index == mentionIndex ? MuesliTheme.surfaceSelected : Color.clear)
                     }.id(index).buttonStyle(.plain).accessibilityLabel("Attach \(meeting.title), \(meeting.startDate.formatted(date: .abbreviated, time: .omitted))")
                 }
@@ -653,7 +653,7 @@ struct MeetingChatView: View {
             if attachedMeetingIDs == nil {
                 Divider()
                 Text("Attaching a meeting narrows this chat to attached meetings and clears date filters.")
-                    .font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textSecondary).padding(rem(10))
+                    .font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textSecondary).padding(rem(8))
             }
         }.background(MuesliTheme.backgroundBase, in: RoundedRectangle(cornerRadius: rem(12)))
             .clipShape(RoundedRectangle(cornerRadius: rem(12)))
@@ -761,7 +761,7 @@ struct MeetingChatView: View {
             } ?? turn.question
             HoverMessageActions(alignment: .trailing) {
                 AIMessage(role: .user) {
-                    VStack(alignment: .leading, spacing: rem(10)) {
+                    VStack(alignment: .leading, spacing: rem(12)) {
                         if let files = turn.fileAttachments, !files.isEmpty {
                             filePreviews(files, editable: false, allowsPreview: turn.state != .sourceDeleted)
                         }
@@ -774,9 +774,9 @@ struct MeetingChatView: View {
             }
             HoverMessageActions(alignment: .leading) {
                 AIMessage(role: .assistant) {
-                    VStack(alignment: .leading, spacing: rem(14)) {
+                    VStack(alignment: .leading, spacing: rem(16)) {
                         if turn.state.isPending {
-                            VStack(alignment: .leading, spacing: rem(10)) {
+                            VStack(alignment: .leading, spacing: rem(12)) {
                                 // Streaming reasoning already provides its own thinking indicator.
                                 if !(turn.id == coordinator.activityTurnID && coordinator.reasoningIsStreaming && !visibleReasoningSummaries.isEmpty) {
                                     MeetingChatWaitingLabel(phase: turn.id == coordinator.activeTurnID && !coordinator.phase.isEmpty
@@ -849,7 +849,7 @@ struct MeetingChatView: View {
     }
 
     private var activityRows: some View {
-        VStack(alignment: .leading, spacing: rem(10)) {
+        VStack(alignment: .leading, spacing: rem(12)) {
             ForEach(coordinator.activities) { activity in
                 AITool(title: activity.title, state: toolState(activity.state),
                        input: activity.detail.isEmpty ? nil : activity.detail,
@@ -869,7 +869,7 @@ struct MeetingChatView: View {
 
     @ViewBuilder private func answerActions(_ turn: MeetingChatTurn) -> some View {
         if let session = coordinator.sessions.first(where: { $0.id == turn.sessionID }) {
-            HStack(spacing: rem(14)) {
+            HStack(spacing: rem(16)) {
                 MeetingChatCopyButton(text: MeetingChatExporter.clipboardText(turn: turn))
                 Menu {
                     Button("Export answer…") { MeetingChatExporter.export(turn: turn, session: session, useEditedDraft: false, databaseURL: coordinator.store.databaseURL) }

@@ -34,6 +34,6 @@ struct RecordingControlLabel: View {
         }
         .fixedSize()
         .padding(.horizontal, MuesliTheme.spacing12)
-        .padding(.vertical, rem(7))
+        .padding(.vertical, rem(6))
     }
 }

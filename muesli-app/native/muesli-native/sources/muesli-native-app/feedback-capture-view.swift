@@ -92,7 +92,7 @@ struct FeedbackCaptureView: View {
                     }
                     HStack {
                         Text(selected.title).font(MuesliTheme.font(size: 15, weight: .semibold))
-                        Text(Date(timeIntervalSince1970: selected.createdAt).formatted()).foregroundStyle(.secondary)
+                        Text(Date(timeIntervalSince1970: selected.createdAt).formatted()).foregroundStyle(MuesliTheme.textSecondary)
                         Spacer()
                         Text(String(format: "%d:%02d", selected.durationMs / 60_000, (selected.durationMs / 1000) % 60)).monospacedDigit()
                     }
@@ -101,9 +101,9 @@ struct FeedbackCaptureView: View {
                         VStack(alignment: .leading, spacing: rem(8)) { copyButtons(selected) }
                     }
                     .foregroundStyle(MuesliTheme.accentText)
-                    if let copyMessage { Text(copyMessage).font(MuesliTheme.font(size: 12)).foregroundStyle(.secondary) }
+                    if let copyMessage { Text(copyMessage).font(MuesliTheme.font(size: 12)).foregroundStyle(MuesliTheme.textSecondary) }
                     Text("Paste support varies by destination app.")
-                        .font(MuesliTheme.font(size: 12)).foregroundStyle(.secondary)
+                        .font(MuesliTheme.font(size: 12)).foregroundStyle(MuesliTheme.textSecondary)
                     if videoURL != nil && audioURL != nil {
                         // Tinted and compact: a media view option below the copy buttons.
                         HStack(spacing: MuesliTheme.spacing8) {
@@ -123,7 +123,7 @@ struct FeedbackCaptureView: View {
                     } else if let audioURL {
                         MeetingRecordingPlayerView(recordingPath: audioURL.path).id(audioURL)
                     } else if manifest?.strokes.isEmpty != false {
-                        ContentUnavailableView("Media unavailable", systemImage: "video.slash", description: Text("The saved media may be missing or still recording."))
+                        MuesliEmptyState(symbol: "video.slash", title: "Media unavailable", detail: "The saved media may be missing or still recording.")
                     }
                     if let manifest {
                         VStack(alignment: .leading, spacing: rem(6)) {
@@ -146,10 +146,10 @@ struct FeedbackCaptureView: View {
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .textSelection(.enabled)
                             } else if let reason = FeedbackCaptureContext.unillustratedNarration(manifest).missingReason {
-                                Text("No transcript: \(reason)").foregroundStyle(.secondary)
+                                Text("No transcript: \(reason)").foregroundStyle(MuesliTheme.textSecondary)
                             } else {
                                 Text(selected.state == .processing ? "Transcribing narration…" : "No transcript saved")
-                                    .foregroundStyle(.secondary)
+                                    .foregroundStyle(MuesliTheme.textSecondary)
                             }
                         }
                     }
@@ -190,22 +190,22 @@ struct FeedbackCaptureView: View {
                         Button("Delete…", role: .destructive) { confirmDelete = true }
                             .disabled(loading || activeWriter)
                     }
-                    if manifest?.audio == nil, manifest?.video != nil, manifest?.transcript?.missing != nil { Text("Narration unavailable").foregroundStyle(.secondary) }
-                    if manifest?.video == nil, manifest?.audio != nil { Text("Audio only · video unavailable").foregroundStyle(.secondary) }
+                    if manifest?.audio == nil, manifest?.video != nil, manifest?.transcript?.missing != nil { Text("Narration unavailable").foregroundStyle(MuesliTheme.textSecondary) }
+                    if manifest?.video == nil, manifest?.audio != nil { Text("Audio only · video unavailable").foregroundStyle(MuesliTheme.textSecondary) }
                     ForEach(Array((manifest?.failures ?? []).enumerated()), id: \.offset) { _, failure in
-                        Text("\(failure.stage): \(failure.message)").font(MuesliTheme.font(size: 12)).foregroundStyle(.orange)
+                        Text("\(failure.stage): \(failure.message)").font(MuesliTheme.font(size: 12)).foregroundStyle(MuesliTheme.warningText)
                     }
 
                 } else if !loading {
-                    ContentUnavailableView {
-                        Label { Text("No Vidshots") } icon: { VidshotIcon().frame(width: rem(36), height: rem(36)) }
-                    } description: {
-                        Text("Enable Vidshot in Experimental settings, then select a window or region to record.")
-                    }
+                    MuesliEmptyState(
+                        symbol: "video",
+                        title: "No Vidshots",
+                        detail: "Enable Vidshot in Experimental settings, then select a window or region to record."
+                    )
                 }
-                if let state = controller.state, controller.hasAttempt { Text(state.title).foregroundStyle(.secondary) }
-                if let message { Text(message).foregroundStyle(.orange) }
-                if let error = controller.errorMessage { Text(error).font(MuesliTheme.font(size: 12)).foregroundStyle(.orange) }
+                if let state = controller.state, controller.hasAttempt { Text(state.title).foregroundStyle(MuesliTheme.textSecondary) }
+                if let message { Text(message).foregroundStyle(MuesliTheme.warningText) }
+                if let error = controller.errorMessage { Text(error).font(MuesliTheme.font(size: 12)).foregroundStyle(MuesliTheme.warningText) }
             }
             .padding(rem(24))
         }

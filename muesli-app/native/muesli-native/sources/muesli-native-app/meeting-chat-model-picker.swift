@@ -69,9 +69,9 @@ struct MeetingChatModelPicker: View {
                     .padding(rem(12))
             }
             Divider()
-            VStack(alignment: .leading, spacing: rem(7)) {
+            VStack(alignment: .leading, spacing: rem(8)) {
                 Text("Shared with meeting summaries")
-                    .font(MuesliTheme.font(size: 10)).foregroundStyle(.secondary)
+                    .font(MuesliTheme.font(size: 11)).foregroundStyle(MuesliTheme.textSecondary)
                 Button {
                     openSettings()
                 } label: { Label { Text("AI Settings…") } icon: { AIIcon(.slidersHorizontal, size: rem(16)) } }.buttonStyle(.borderless).font(MuesliTheme.font(.caption))

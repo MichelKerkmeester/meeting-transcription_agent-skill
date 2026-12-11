@@ -217,8 +217,11 @@ struct TimeTurnerRecapView: View {
                         || Set(model.includedInputs) != Set(TimeTurnerRecapInput.selected(controller.config)) {
                 Button { expanded = true; generate() } label: {
                     Label(model.hasGenerated ? "Update" : "Generate", systemImage: "sparkles")
+                        .font(MuesliTheme.font(size: 12, weight: .semibold))
+                        .padding(.horizontal, MuesliTheme.spacing12)
+                        .frame(minHeight: rem(28))
                 }
-                .buttonStyle(.borderedProminent).disabled(model.isLoading || generationUnavailable)
+                .buttonStyle(.muesli(.primary)).disabled(model.isLoading || generationUnavailable)
                 .help("Use \(selectedModel); keep previous versions")
             }
             if model.hasGenerated {

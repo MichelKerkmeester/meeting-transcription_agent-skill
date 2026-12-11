@@ -46,7 +46,7 @@ struct DictationFormattingSettingsView: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(rem(12))
-                        .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: rem(8)))
+                        .background(MuesliTheme.surfacePrimary, in: RoundedRectangle(cornerRadius: rem(8)))
 
                         DisclosureGroup("Customize style") {
                             VStack(alignment: .leading, spacing: rem(12)) {
@@ -66,7 +66,7 @@ struct DictationFormattingSettingsView: View {
                     }
                     .padding(.top, rem(12))
                 } label: {
-                    HStack(spacing: rem(10)) {
+                    HStack(spacing: rem(12)) {
                         TargetApplicationIconView(appName: rule.appName, bundleIdentifier: rule.bundleID, size: rem(28))
                             .accessibilityHidden(true)
                         Text(rule.appName).font(MuesliTheme.body())
@@ -218,20 +218,22 @@ private struct DictationFormattingTemplateSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var errorMessage: String?
+    @FocusState private var nameFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: rem(16)) {
             Text("Save a writing template").font(MuesliTheme.font(.title2).bold())
             Text("Reuse this style in other apps. Each app keeps its own copy of the formatting.")
                 .font(MuesliTheme.font(.callout)).foregroundStyle(MuesliTheme.textSecondary)
-            TextField("Template name", text: $name)
-                .textFieldStyle(.roundedBorder)
-                .accessibilityLabel("Template name")
+            TextField("", text: $name)
+                .textFieldStyle(.plain)
+                .focused($nameFocused)
+                .muesliField("Template name", value: name, isFocused: nameFocused)
             Text(rule.formatting.apply(to: DictationFormattingTemplate.previewText))
                 .font(MuesliTheme.font(.callout))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(rem(12))
-                .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: rem(8)))
+                .background(MuesliTheme.surfacePrimary, in: RoundedRectangle(cornerRadius: rem(8)))
             if let errorMessage {
                 SettingsNote(errorMessage, tone: .error)
             }
@@ -276,7 +278,7 @@ struct DictationFormattingSetupCard: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(rem(16))
-            .background(Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: rem(12)))
+            .background(MuesliTheme.surfacePrimary, in: RoundedRectangle(cornerRadius: rem(12)))
             .padding(.horizontal, MuesliTheme.pageInset)
             .padding(.bottom, MuesliTheme.spacing12)
         }

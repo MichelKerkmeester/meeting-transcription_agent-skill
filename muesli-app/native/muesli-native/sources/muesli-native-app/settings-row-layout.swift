@@ -35,7 +35,7 @@ struct SettingsSectionHeading: View {
     var newFeature: NewFeature? = nil
 
     var body: some View {
-        HStack(spacing: rem(5)) {
+        HStack(spacing: rem(6)) {
             if let icon {
                 Image(nsImage: icon)
                     .renderingMode(.template)
@@ -46,6 +46,7 @@ struct SettingsSectionHeading: View {
             Text(title)
                 .font(MuesliTheme.sectionHeading())
                 .textCase(.uppercase)
+                .tracking(rem(0.6))
             if let newFeature { NewFeatureBadge(feature: newFeature) }
         }
         .foregroundStyle(MuesliTheme.textSecondary)
@@ -123,7 +124,7 @@ struct SettingsRow<Control: View>: View {
     private var labelColumn: some View {
         VStack(alignment: .leading, spacing: 0) {
             if !label.isEmpty {
-                HStack(spacing: rem(5)) {
+                HStack(spacing: rem(6)) {
                     Text(label)
                         .font(MuesliTheme.body())
                         .foregroundStyle(MuesliTheme.textPrimary)

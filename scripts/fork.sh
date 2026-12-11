@@ -265,12 +265,36 @@ readonly TEST_FILTERS=(
   GranolaGuideZoomTests
   AIBubbleZoomTests
   MuesliMetricsTests
+  MuesliColorRolesTests
   MarkdownEditorZoomTests
   ZoomDashboardWindowTests
   ZoomSheetFitTests
   TimeTurnerFocusZoomTests
   SpeakerPickerKeyboardTests
   SpeakerPickerAddPersonTests
+  WavWriterChannelTests
+  MeetingRecordingChannelTests
+  MeetingRecordingStereoWriterTests
+  MeetingRecordingAACBitrateTests
+  MeetingRecordingFormatDefaultTests
+  StereoRecordingFullPassTests
+  SpeakerRetranscriptionRoutesTests
+  MeetingFullPassPolicyTests
+  MeetingMicrophoneDeliveryTests
+  MLXSpeechBackendTests
+  MLXSpeechWiringTests
+  UIPolishConventionTests
+  MeetingNotesSwitchTests
+  MeetingRegenerateUndoTests
+  MeetingPlaybackModelTests
+  SearchExcerptHighlightTests
+  MeetingMarkMomentTests
+  RecordingSideBySideTests
+  MeetingNotesCheckboxTests
+  TranscriptSpeakerRowTests
+  TranscriptFindTests
+  MeetingSearchTargetTests
+  TranscriptPlayFromLineTests
 )
 
 run_tests() {

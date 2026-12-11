@@ -33,7 +33,7 @@ struct MuesliSettingControl: View {
                                     if !compactAppearance { Text(choice.id == "system" ? "System" : choice.label) }
                                 }
                                 .font(MuesliTheme.font(size: compactAppearance ? 10 : 12, weight: .medium))
-                                .padding(.horizontal, compactAppearance ? 0 : rem(10))
+                                .padding(.horizontal, compactAppearance ? 0 : rem(8))
                                 .frame(minWidth: rem(28), maxWidth: compactAppearance ? nil : .infinity, minHeight: compactAppearance ? rem(22) : rem(28))
                                 .foregroundStyle(state.current == choice.id ? MuesliTheme.accentText : MuesliTheme.textSecondary)
                                 .muesliSelectionOutline(state.current == choice.id, radius: rem(4))
@@ -113,7 +113,7 @@ struct MuesliSettingControl: View {
                         .disabled(state.choices.isEmpty)
                 }
             } else {
-                Text("Setting unavailable").foregroundStyle(.secondary)
+                Text("Setting unavailable").foregroundStyle(MuesliTheme.textSecondary)
             }
         }
         .disabled(isApplying)

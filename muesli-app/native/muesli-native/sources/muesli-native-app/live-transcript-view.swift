@@ -52,7 +52,7 @@ struct LiveTranscriptBubble: View {
             VStack(alignment: .leading, spacing: m.rem(2)) {
                 if let speaker {
                     Text((provisionalName.map { "\($0) (provisional)" } ?? speaker) + (timestamp.map { "  \($0)" } ?? ""))
-                        .font(m.font(size: 10, weight: .medium))
+                        .font(m.font(size: 11, weight: .medium))
                         .foregroundStyle(MuesliTheme.textTertiary)
                         .help(provisionalName == nil ? "" : "Live guess. The saved transcript is named after the meeting ends.")
                 }
@@ -64,7 +64,7 @@ struct LiveTranscriptBubble: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, m.rem(10))
+            .padding(.horizontal, m.rem(8))
             .padding(.vertical, m.rem(6))
             .background(bubbleBackground)
             .clipShape(RoundedRectangle(cornerRadius: m.cornerSmall))
@@ -88,9 +88,9 @@ struct LiveTranscriptBubble: View {
     private var copyButton: some View {
         Button(action: copyMessage) {
             Image(systemName: didCopy ? "checkmark" : "doc.on.doc")
-                .font(.system(size: m.rem(9), weight: .semibold))
-                .foregroundStyle(didCopy ? MuesliTheme.success : MuesliTheme.textSecondary)
-                .frame(width: m.rem(18), height: m.rem(18))
+                .font(.system(size: m.rem(11), weight: .semibold))
+                .foregroundStyle(didCopy ? MuesliTheme.successText : MuesliTheme.textSecondary)
+                .frame(width: m.rem(28), height: m.rem(28))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -113,13 +113,13 @@ struct LiveTranscriptBubble: View {
 
     private var bubbleBackground: Color {
         if isPartial {
-            return isUser ? MuesliTheme.accent.opacity(0.06) : MuesliTheme.surfacePrimary.opacity(0.5)
+            return isUser ? MuesliTheme.accent.opacity(MuesliTheme.opacityFaint) : MuesliTheme.surfacePrimary.opacity(MuesliTheme.opacityMedium)
         }
-        return isUser ? MuesliTheme.accent.opacity(0.15) : MuesliTheme.surfacePrimary
+        return isUser ? MuesliTheme.accent.opacity(MuesliTheme.accentTintRest) : MuesliTheme.surfacePrimary
     }
 
     private var committedBorder: Color {
-        isUser ? MuesliTheme.accent.opacity(0.2) : MuesliTheme.surfaceBorder
+        isUser ? MuesliTheme.accent.opacity(MuesliTheme.opacityLight) : MuesliTheme.surfaceBorder
     }
 }
 
@@ -303,8 +303,10 @@ struct LiveTranscriptView: View {
                         } label: {
                             Label("New messages", systemImage: "arrow.up")
                                 .font(m.callout())
+                                .padding(.horizontal, m.spacing12)
+                                .frame(minHeight: m.rem(28))
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.muesli(.secondary))
                         .padding(.top, m.spacing8)
                     }
                 }
@@ -317,7 +319,7 @@ struct LiveTranscriptView: View {
                     Text(didCopy ? "Copied" : "Copy")
                         .font(m.font(size: 12, weight: .semibold))
                 }
-                .foregroundStyle(didCopy ? MuesliTheme.success : MuesliTheme.textPrimary)
+                .foregroundStyle(didCopy ? MuesliTheme.successText : MuesliTheme.textPrimary)
                 .padding(.horizontal, m.spacing12)
                 .frame(height: m.rem(30))
                 .background(MuesliTheme.surfacePrimary)

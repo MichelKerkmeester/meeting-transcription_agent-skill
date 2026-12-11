@@ -67,11 +67,8 @@ struct InsightsView: View {
                         }
                     }
                 }
-                .padding(.horizontal, MuesliTheme.pageInset)
-                .padding(.top, MuesliTheme.pageTop)
+                .muesliPage(wide: true)
                 .padding(.bottom, MuesliTheme.spacing32)
-                .frame(maxWidth: rem(1240), alignment: .leading)
-                .frame(maxWidth: .infinity)
             }
             .background(insightsBackground)
             .sheet(isPresented: $isSharing) {
@@ -100,7 +97,7 @@ struct InsightsView: View {
                 Spacer()
                 rangeControls
             }
-            VStack(alignment: .leading, spacing: rem(14)) {
+            VStack(alignment: .leading, spacing: rem(16)) {
                 headerIdentity
                 rangeControls
             }
@@ -195,11 +192,11 @@ struct InsightsView: View {
         } label: {
             Label("Share", systemImage: "square.and.arrow.up")
                 .labelStyle(.titleAndIcon)
+                .font(MuesliTheme.font(size: 12, weight: .semibold))
+                .padding(.horizontal, MuesliTheme.spacing12)
+                .frame(minHeight: rem(28))
         }
-        .buttonStyle(.borderedProminent)
-        .tint(MuesliTheme.accent)
-        .controlSize(MuesliTheme.controlSize(.large))
-        .font(MuesliTheme.font(size: 13, weight: .semibold))
+        .buttonStyle(.muesli(.primary))
         .fixedSize()
         .disabled(snapshot == nil)
         .help("Share an anonymous activity image")
@@ -207,7 +204,7 @@ struct InsightsView: View {
     }
 
     private func hero(_ data: InsightsSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: rem(22)) {
+        VStack(alignment: .leading, spacing: rem(24)) {
             VStack(alignment: .leading, spacing: rem(6)) {
                     Text("Your time with muesli")
                         .font(MuesliTheme.font(size: 18, weight: .semibold))
@@ -247,7 +244,7 @@ struct InsightsView: View {
                 RoundedRectangle(cornerRadius: rem(14))
                     .fill(MuesliTheme.backgroundRaised)
                 LinearGradient(
-                    colors: [MuesliTheme.accent.opacity(0.13), MuesliTheme.accent.opacity(0.025), .clear],
+                    colors: [MuesliTheme.accent.opacity(MuesliTheme.opacitySubtle), MuesliTheme.accent.opacity(MuesliTheme.opacityFaint), .clear],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
@@ -258,7 +255,7 @@ struct InsightsView: View {
     }
 
     private func activityPanel(_ data: InsightsSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: rem(18)) {
+        VStack(alignment: .leading, spacing: rem(20)) {
             HStack(alignment: .firstTextBaseline) {
                 panelTitle("DAILY ACTIVITY", subtitle: metric == .words ? "Words dictated each day" : "Meetings recorded each day")
                 Spacer()
@@ -283,7 +280,7 @@ struct InsightsView: View {
                 }
                 Text("LOUD")
             }
-            .font(MuesliTheme.font(size: 9, weight: .bold))
+            .font(MuesliTheme.font(size: 11, weight: .medium))
             .tracking(rem(1.2))
             .foregroundStyle(InsightsPalette.tertiaryText)
         }
@@ -326,7 +323,7 @@ struct InsightsView: View {
                     .foregroundStyle(InsightsPalette.secondaryText)
             }
             ForEach(rows.prefix(5)) { row in
-                VStack(alignment: .leading, spacing: rem(5)) {
+                VStack(alignment: .leading, spacing: rem(6)) {
                     HStack {
                         usageIdentity(row, showsAppIcon: showsAppIcons)
                         Spacer()
@@ -410,27 +407,27 @@ struct InsightsView: View {
                         .foregroundStyle(InsightsPalette.tertiaryText)
                 }
                 GeometryReader { geometry in
-                    HStack(spacing: rem(3)) {
+                    HStack(spacing: rem(4)) {
                         RoundedRectangle(cornerRadius: rem(4))
                             .fill(MuesliTheme.accent)
                             .frame(width: max(rem(4), geometry.size.width * dictationShare))
                         RoundedRectangle(cornerRadius: rem(4))
-                            .fill(MuesliTheme.accent.opacity(0.45))
+                            .fill(MuesliTheme.accent.opacity(MuesliTheme.opacityMedium))
                     }
                 }
                 .frame(height: rem(12))
                 HStack {
                     usageLegend("Dictated words", data.selected.dictationWords, MuesliTheme.accent)
                     Spacer()
-                    usageLegend("Meeting words", data.selected.meetingWords, MuesliTheme.accent.opacity(0.45))
+                    usageLegend("Meeting words", data.selected.meetingWords, MuesliTheme.accent.opacity(MuesliTheme.opacityMedium))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
             VStack(alignment: .leading, spacing: rem(16)) {
                 Text("OVERVIEW")
-                    .font(MuesliTheme.font(size: 10, weight: .bold)).tracking(rem(1.5))
-                    .foregroundStyle(InsightsPalette.tertiaryText)
+                    .font(MuesliTheme.font(size: 12, weight: .semibold)).tracking(rem(0.6))
+                    .foregroundStyle(MuesliTheme.textSecondary)
                 readout("Dictation sessions", format(data.selected.dictationSessions))
                 readout("Completed meetings", format(data.selected.meetings))
                 readout("Dictation pace", "\(Int(data.selected.averageWPM.rounded())) WPM")
@@ -438,7 +435,7 @@ struct InsightsView: View {
             }
             .padding(rem(20))
             .frame(width: rem(300), alignment: .leading)
-            .background(MuesliTheme.backgroundDeep.opacity(0.6))
+            .background(MuesliTheme.backgroundDeep.opacity(MuesliTheme.opacityStrong))
             .clipShape(RoundedRectangle(cornerRadius: rem(10)))
             .overlay(RoundedRectangle(cornerRadius: rem(10)).stroke(MuesliTheme.surfaceBorder))
         }
@@ -446,7 +443,7 @@ struct InsightsView: View {
     }
 
     private func streakPanel(_ data: InsightsSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: rem(18)) {
+        VStack(alignment: .leading, spacing: rem(20)) {
             panelTitle("STREAKS", subtitle: "Your consecutive dictation days")
             HStack(spacing: 0) {
                 streakDatum(data.currentStreakDays, label: "Current streak")
@@ -466,7 +463,7 @@ struct InsightsView: View {
     }
 
     private func cotypistPanel(_ data: InsightsCotypistTotals) -> some View {
-        VStack(alignment: .leading, spacing: rem(18)) {
+        VStack(alignment: .leading, spacing: rem(20)) {
             panelTitle("COTYPIST", subtitle: "Suggestions you accepted as you typed")
             HStack(spacing: 0) {
                 cotypistDatum(data.wordsAccepted.formatted(), label: "Words written for you")
@@ -536,7 +533,7 @@ struct InsightsView: View {
     }
 
     private var loadingState: some View {
-        VStack(spacing: rem(18)) {
+        VStack(spacing: rem(20)) {
             InsightsLoadingStatus()
             ForEach(0..<4, id: \.self) { index in
                 RoundedRectangle(cornerRadius: rem(14))
@@ -548,7 +545,7 @@ struct InsightsView: View {
                             RoundedRectangle(cornerRadius: rem(5)).fill(MuesliTheme.surfacePrimary).frame(width: rem(230), height: rem(30))
                         }.padding(rem(24))
                     }
-                    .opacity(0.72)
+                    .opacity(MuesliTheme.opacityHeavy)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -556,7 +553,7 @@ struct InsightsView: View {
     }
 
     private func errorState(_ message: String) -> some View {
-        VStack(spacing: rem(14)) {
+        VStack(spacing: rem(16)) {
             Image(systemName: "waveform.badge.exclamationmark")
                 .font(.system(size: rem(34), weight: .light))
                 .foregroundStyle(MuesliTheme.accentText)
@@ -598,7 +595,7 @@ struct InsightsView: View {
         ZStack {
             MuesliTheme.backgroundBase
             LinearGradient(
-                colors: [MuesliTheme.accent.opacity(0.045), .clear, MuesliTheme.accent.opacity(0.025)],
+                colors: [MuesliTheme.accent.opacity(MuesliTheme.opacityFaint), .clear, MuesliTheme.accent.opacity(MuesliTheme.opacityFaint)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
@@ -617,10 +614,10 @@ struct InsightsView: View {
     private func heroDatum(_ label: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: rem(4)) {
             Text(value).font(MuesliTheme.font(size: 18, weight: .semibold)).monospacedDigit()
-            Text(label.uppercased()).font(MuesliTheme.font(size: 9, weight: .bold)).tracking(rem(1.3)).foregroundStyle(InsightsPalette.tertiaryText)
+            Text(label.uppercased()).font(MuesliTheme.font(size: 12, weight: .semibold)).tracking(rem(0.6)).foregroundStyle(MuesliTheme.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, rem(18))
+        .padding(.horizontal, rem(16))
     }
 
     private func panelTitle(_ title: String, subtitle: String) -> some View {
@@ -631,7 +628,7 @@ struct InsightsView: View {
     }
 
     private func usageLegend(_ label: String, _ value: Int, _ color: Color) -> some View {
-        HStack(spacing: rem(7)) {
+        HStack(spacing: rem(8)) {
             Circle().fill(color).frame(width: rem(7), height: rem(7))
             Text(label).foregroundStyle(InsightsPalette.secondaryText)
             Text(format(value)).fontWeight(.semibold).monospacedDigit()
@@ -667,7 +664,7 @@ private struct InsightsLoadingStatus: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        HStack(spacing: rem(14)) {
+        HStack(spacing: rem(16)) {
             ProgressView()
                 .controlSize(MuesliTheme.controlSize(.small))
                 .tint(MuesliTheme.accent)
@@ -687,7 +684,7 @@ private struct InsightsLoadingStatus: View {
             Spacer()
             Image(systemName: "lock.shield.fill")
                 .font(.system(size: rem(17), weight: .medium))
-                .foregroundStyle(MuesliTheme.accent.opacity(0.8))
+                .foregroundStyle(MuesliTheme.accentText)
         }
         .padding(.horizontal, rem(20))
         .padding(.vertical, rem(16))
@@ -731,14 +728,10 @@ private enum InsightsMetric: CaseIterable {
 
 // MARK: - 7. INSIGHTS PALETTE
 private enum InsightsPalette {
-    static let secondaryText = Color.adaptiveAlpha(
-        dark: .white, darkAlpha: 0.70,
-        light: .black, lightAlpha: 0.72
-    )
-    static let tertiaryText = Color.adaptiveAlpha(
-        dark: .white, darkAlpha: 0.52,
-        light: .black, lightAlpha: 0.58
-    )
+    /// The labels under each figure follow the theme; only the heatmap and chart fills
+    /// keep their accent opacities.
+    static var secondaryText: Color { MuesliTheme.textSecondary }
+    static var tertiaryText: Color { MuesliTheme.textTertiary }
 
     static func intensity(_ level: Int) -> Color {
         switch level {
@@ -804,7 +797,7 @@ private struct ActivityHeatmap: View {
                         Color.clear.frame(width: rem(24), height: monthLabelHeight)
                         ForEach(Array(weekdayLabels.enumerated()), id: \.offset) { _, label in
                             Text(label)
-                                .font(MuesliTheme.font(size: 9, weight: .medium))
+                                .font(MuesliTheme.font(size: 11, weight: .medium))
                                 .foregroundStyle(InsightsPalette.tertiaryText)
                                 .frame(width: rem(24), height: cell, alignment: .trailing)
                         }
@@ -823,7 +816,7 @@ private struct ActivityHeatmap: View {
                                                 calendar: calendar
                                             ) {
                                                 Text(marker.formatted(.dateTime.month(.abbreviated)))
-                                                    .font(MuesliTheme.font(size: 9, weight: .medium))
+                                                    .font(MuesliTheme.font(size: 11, weight: .medium))
                                                     .foregroundStyle(InsightsPalette.tertiaryText)
                                                     .fixedSize()
                                             }
@@ -843,7 +836,7 @@ private struct ActivityHeatmap: View {
                                 .id(index)
                             }
                         }
-                        .padding(.vertical, rem(3))
+                        .padding(.vertical, rem(4))
                     }
                     .onAppear { scrollToCurrentMonth(proxy) }
                     .onChange(of: geometry.size.width) { _, _ in scrollToCurrentMonth(proxy) }
@@ -925,7 +918,7 @@ private struct ActivityHeatmapCell: View {
             .frame(width: size, height: size)
             .overlay {
                 if count > 0 {
-                    Circle().fill(Color.white.opacity(0.42)).frame(width: rem(2.5), height: rem(2.5))
+                    Circle().fill(Color.white.opacity(MuesliTheme.opacityMedium)).frame(width: rem(2.5), height: rem(2.5))
                 }
             }
             .overlay {
@@ -936,7 +929,7 @@ private struct ActivityHeatmapCell: View {
             }
             .onHover { isHovered = $0 }
             .popover(isPresented: $isHovered, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
-                VStack(alignment: .leading, spacing: rem(3)) {
+                VStack(alignment: .leading, spacing: rem(4)) {
                     Text(countText)
                         .font(MuesliTheme.font(size: 12, weight: .semibold))
                         .foregroundStyle(MuesliTheme.textPrimary)
@@ -945,7 +938,7 @@ private struct ActivityHeatmapCell: View {
                         .foregroundStyle(InsightsPalette.secondaryText)
                 }
                 .padding(.horizontal, rem(12))
-                .padding(.vertical, rem(9))
+                .padding(.vertical, rem(8))
                 .fixedSize()
                 .allowsHitTesting(false)
             }
@@ -964,7 +957,7 @@ private struct WordCloudPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: rem(16)) {
             Label(title, systemImage: icon)
-                .font(MuesliTheme.font(size: 10, weight: .bold))
+                .font(MuesliTheme.font(size: 11, weight: .medium))
                 .tracking(rem(1.5))
                 .foregroundStyle(InsightsPalette.tertiaryText)
             if words.isEmpty {
@@ -1072,11 +1065,11 @@ private extension InsightsRange {
 private extension View {
     func insightsPanel() -> some View {
         self
-            .padding(rem(22))
-            .background(MuesliTheme.backgroundRaised.opacity(0.82))
+            .padding(rem(24))
+            .background(MuesliTheme.backgroundRaised.opacity(MuesliTheme.opacityHeavy))
             .clipShape(RoundedRectangle(cornerRadius: rem(14)))
             .overlay(RoundedRectangle(cornerRadius: rem(14)).strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1))
-            .shadow(color: Color.black.opacity(0.07), radius: rem(14), y: rem(7))
+            .shadow(color: Color.black.opacity(MuesliTheme.opacityFaint), radius: rem(14), y: rem(7))
     }
 }
 

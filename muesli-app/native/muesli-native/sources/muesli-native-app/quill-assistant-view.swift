@@ -17,7 +17,7 @@ struct QuillAssistantContent: View {
         VStack(alignment: .leading, spacing: 10) {
             if let question, !question.isEmpty {
                 Text(question).font(MuesliTheme.fixed.caption())
-                    .foregroundStyle(.white.opacity(0.6))
+                    .foregroundStyle(.white.opacity(MuesliTheme.opacityStrong))
                     .lineLimit(3).help(question)
             }
             AIResponse(answer).font(MuesliTheme.fixed.body()).textSelection(.enabled)
@@ -83,7 +83,7 @@ struct QuillAssistantView: View {
                     .help("New conversation")
             }
             .font(MuesliTheme.fixed.caption())
-            .foregroundStyle(.white.opacity(0.65))
+            .foregroundStyle(.white.opacity(MuesliTheme.opacityStrong))
             .buttonStyle(.plain)
             .frame(height: QuillAssistantLayout.footerHeight)
         }

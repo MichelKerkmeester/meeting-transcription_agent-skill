@@ -789,7 +789,7 @@ struct MeetingSpeakerLabelMenu: View {
     private var speakerLabel: some View {
         HStack(spacing: MuesliTheme.spacing4) {
             Text(model.displayName(for: label))
-                .font(MuesliTheme.font(size: 10, weight: .medium))
+                .font(MuesliTheme.font(size: 11, weight: .medium))
                 .foregroundStyle(MuesliTheme.textTertiary)
             if model.isVoiceName(label) {
                 Image(systemName: "waveform")

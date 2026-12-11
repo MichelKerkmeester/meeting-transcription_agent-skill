@@ -61,7 +61,7 @@ struct RecordingIndicatorStylePicker: View {
                             .frame(maxWidth: .infinity, minHeight: rem(32), alignment: .top)
                     }
                     .padding(rem(12))
-                    .background(Color.primary.opacity(0.025))
+                    .background(MuesliTheme.surfacePrimary)
                     .clipShape(RoundedRectangle(cornerRadius: rem(12)))
                     .overlay {
                         RoundedRectangle(cornerRadius: rem(12))

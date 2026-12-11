@@ -73,7 +73,10 @@ struct MuesliMetrics: Equatable {
     var pageTop: CGFloat { rem(8) }
     var pageInset: CGFloat { rem(32) }
     var readingWidth: CGFloat { rem(720) }
+    var pageMaxWidth: CGFloat { rem(960) }
+    var pageWideMaxWidth: CGFloat { rem(1240) }
     var spacing4: CGFloat { rem(4) }
+    var spacing6: CGFloat { rem(6) }
     var spacing8: CGFloat { rem(8) }
     var spacing12: CGFloat { rem(12) }
     var spacing16: CGFloat { rem(16) }
@@ -180,6 +183,13 @@ enum MuesliTheme {
         light: .black, lightAlpha: 0.08
     )
     static var surfaceBorder: Color { appearance.ultraDark ? Color.white.opacity(0.28) : surfaceBorderStandard }
+    /// The edge of a field or checkbox, which must read at 3:1 on page and card surfaces. `surfaceBorder` is for dividers and cards.
+    static let borderStrongAlpha: (dark: CGFloat, light: CGFloat) = (dark: 0.36, light: 0.44)
+    private static let borderStrongStandard = Color.adaptiveAlpha(
+        dark: .white, darkAlpha: borderStrongAlpha.dark,
+        light: .black, lightAlpha: borderStrongAlpha.light
+    )
+    static var borderStrong: Color { appearance.ultraDark ? Color.white.opacity(borderStrongAlpha.dark) : borderStrongStandard }
 
     // MARK: - 3. TEXT HIERARCHY
 
@@ -198,6 +208,10 @@ enum MuesliTheme {
         light: .black, lightAlpha: 0.55
     )
     static var textTertiary: Color { appearance.ultraDark ? Color.white.opacity(0.65) : textTertiaryStandard }
+    /// The prompt inside an empty field. It is the tertiary step, so an empty field reads clearly
+    /// dimmer than a typed value, and it keeps 4.5:1 on the field fill because a placeholder is
+    /// often the only label a field shows. It adds no fourth text gray.
+    static var textPlaceholder: Color { textTertiary }
 
     // MARK: - 4. ACCENT
 
@@ -346,6 +360,8 @@ enum MuesliTheme {
     /// Comfortable long-form text, separate from compact control labels.
     static func reading() -> Font { metrics.reading() }
     static var readingWidth: CGFloat { metrics.readingWidth }
+    static var pageMaxWidth: CGFloat { metrics.pageMaxWidth }
+    static var pageWideMaxWidth: CGFloat { metrics.pageWideMaxWidth }
     static var pageInset: CGFloat { metrics.pageInset }
 
     static func body() -> Font { metrics.body() }
@@ -364,12 +380,22 @@ enum MuesliTheme {
     static var pageTop: CGFloat { metrics.pageTop }
 
     static var spacing4: CGFloat { metrics.spacing4 }
+    static var spacing6: CGFloat { metrics.spacing6 }
     static var spacing8: CGFloat { metrics.spacing8 }
     static var spacing12: CGFloat { metrics.spacing12 }
     static var spacing16: CGFloat { metrics.spacing16 }
     static var spacing20: CGFloat { metrics.spacing20 }
     static var spacing24: CGFloat { metrics.spacing24 }
     static var spacing32: CGFloat { metrics.spacing32 }
+
+    /// One set of opacities for fills, strokes and dimmed content, so two tints that mean the
+    /// same thing carry the same strength. The accent tints keep their own roles above.
+    static let opacityFaint: Double = 0.05
+    static let opacitySubtle: Double = 0.10
+    static let opacityLight: Double = 0.20
+    static let opacityMedium: Double = 0.40
+    static let opacityStrong: Double = 0.60
+    static let opacityHeavy: Double = 0.80
 
     // MARK: - 8. CORNER RADII
 
@@ -434,5 +460,51 @@ struct PageTitle: View {
             .font(MuesliTheme.title1())
             .foregroundStyle(MuesliTheme.textPrimary)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The page column every dashboard page shares: the shared top and side insets around a capped
+/// width that stays centered in the window with its content leading, so the page title and the
+/// left content edge sit in the same place from page to page, however wide the window is.
+extension View {
+    func muesliPage(wide: Bool = false) -> some View {
+        frame(maxWidth: wide ? MuesliTheme.pageWideMaxWidth : MuesliTheme.pageMaxWidth, alignment: .leading)
+            .padding(.horizontal, MuesliTheme.pageInset)
+            .padding(.top, MuesliTheme.pageTop)
+            .frame(maxWidth: .infinity, alignment: .top)
+    }
+}
+
+/// Page title with an optional subtitle and trailing actions aligned to the title's first baseline.
+struct PageHeader<Trailing: View>: View {
+    let title: String
+    let subtitle: String?
+    let trailing: Trailing
+
+    init(_ title: String, subtitle: String? = nil, @ViewBuilder trailing: () -> Trailing) {
+        self.title = title
+        self.subtitle = subtitle
+        self.trailing = trailing()
+    }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: MuesliTheme.spacing12) {
+            VStack(alignment: .leading, spacing: MuesliTheme.spacing4) {
+                PageTitle(title)
+                if let subtitle {
+                    Text(subtitle)
+                        .font(MuesliTheme.callout())
+                        .foregroundStyle(MuesliTheme.textSecondary)
+                }
+            }
+            trailing
+        }
+    }
+}
+
+extension PageHeader where Trailing == EmptyView {
+    init(_ title: String, subtitle: String? = nil) {
+        self.init(title, subtitle: subtitle) { EmptyView() }
     }
 }

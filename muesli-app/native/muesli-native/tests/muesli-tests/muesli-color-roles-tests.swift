@@ -192,6 +192,49 @@ struct MuesliColorRolesTests {
         }
     }
 
+    @Test("a field's placeholder reads clearly dimmer than its value and still at 4.5:1", arguments: ["light", "dark", "ultradark"])
+    func fieldPlaceholderAndValue(theme: String) throws {
+        let originalMode = MuesliTheme.appearance.ultraDark
+        defer { MuesliTheme.appearance.ultraDark = originalMode }
+        MuesliTheme.appearance.ultraDark = theme == "ultradark"
+        let appearance = try #require(NSAppearance(named: theme == "light" ? .aqua : .darkAqua))
+        // The field draws its own fill, and a field also sits straight on a page.
+        let surfaces: [Int] = theme == "ultradark"
+            ? [0x0A0A0A, 0x000000]
+            : [MuesliTheme.backgroundRaisedHex, MuesliTheme.backgroundBaseHex].map { theme == "dark" ? $0.dark : $0.light }
+        let value = Self.resolveRGBA(MuesliFieldStyle.valueColor, in: appearance)
+        let placeholder = Self.resolveRGBA(MuesliFieldStyle.placeholderColor, in: appearance)
+        #expect(value != placeholder, "the placeholder is drawn in the value color, so an empty field reads as filled (\(theme))")
+        for surface in surfaces {
+            let valueInk = MuesliContrast.composite(value.rgb, opacity: value.alpha, over: surface)
+            let placeholderInk = MuesliContrast.composite(placeholder.rgb, opacity: placeholder.alpha, over: surface)
+            let valueRatio = MuesliContrast.ratio(valueInk, surface)
+            let placeholderRatio = MuesliContrast.ratio(placeholderInk, surface)
+            // A placeholder is often the only label a field shows, so it is text and needs 4.5:1.
+            #expect(placeholderRatio >= Self.minimumText,
+                    "placeholder \(placeholderRatio) on \(String(format: "%06X", surface)) (\(theme))")
+            // Clearly dimmer: the value reads at least twice the contrast of the placeholder.
+            #expect(valueRatio >= 2 * placeholderRatio,
+                    "value \(valueRatio) against placeholder \(placeholderRatio) on \(String(format: "%06X", surface)) (\(theme))")
+        }
+    }
+
+    @Test("a field edge marks the field at 3:1 on its own fill and on the page", arguments: ["light", "dark", "ultradark"])
+    func fieldEdge(theme: String) throws {
+        let originalMode = MuesliTheme.appearance.ultraDark
+        defer { MuesliTheme.appearance.ultraDark = originalMode }
+        MuesliTheme.appearance.ultraDark = theme == "ultradark"
+        let appearance = try #require(NSAppearance(named: theme == "light" ? .aqua : .darkAqua))
+        let surfaces: [Int] = theme == "ultradark"
+            ? [0x0A0A0A, 0x000000, 0x121212]
+            : [MuesliTheme.backgroundRaisedHex, MuesliTheme.backgroundBaseHex].map { theme == "dark" ? $0.dark : $0.light }
+        let edge = Self.resolveRGBA(MuesliTheme.borderStrong, in: appearance)
+        for surface in surfaces {
+            let ink = MuesliContrast.composite(edge.rgb, opacity: edge.alpha, over: surface)
+            #expect(MuesliContrast.ratio(ink, surface) >= 3.0, "field edge on \(String(format: "%06X", surface)) (\(theme))")
+        }
+    }
+
     @Test("control state gives disabled and pressed precedence over hover or focus")
     func controlStatePrecedence() {
         #expect(MuesliControlState(isEnabled: false, isPressed: true, isHighlighted: true) == .disabled)
@@ -224,6 +267,25 @@ struct MuesliColorRolesTests {
             hex = (channel(rgb.redComponent) << 16) | (channel(rgb.greenComponent) << 8) | channel(rgb.blueComponent)
         }
         return hex
+    }
+
+    /// The resolved color with its alpha kept, for roles that are an ink at an opacity.
+    private static func resolveRGBA(_ color: Color, in appearance: NSAppearance) -> RGBA {
+        var result = RGBA(rgb: 0, alpha: 0)
+        appearance.performAsCurrentDrawingAppearance {
+            guard let rgb = NSColor(color).usingColorSpace(.sRGB) else { return }
+            func channel(_ value: CGFloat) -> Int { Int((min(max(value, 0), 1) * 255).rounded()) }
+            result = RGBA(
+                rgb: (channel(rgb.redComponent) << 16) | (channel(rgb.greenComponent) << 8) | channel(rgb.blueComponent),
+                alpha: Double(rgb.alphaComponent)
+            )
+        }
+        return result
+    }
+
+    private struct RGBA: Equatable {
+        let rgb: Int
+        let alpha: Double
     }
 
     /// Allows one 8-bit step of color-space rounding per channel.

@@ -114,9 +114,9 @@ struct CalendarAccessControl: View {
         VStack(spacing: rem(8)) {
             if permission.granted {
                 Label("Calendar access allowed", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(MuesliTheme.success)
+                    .foregroundStyle(MuesliTheme.successText)
             } else {
-                Button(permission.requesting ? "Requesting access…" : (permission.canRequest ? "Allow Calendar Access" : "Open Calendar Privacy Settings…")) {
+                Button {
                     permission.refresh()
                     guard permission.canRequest else {
                         CalendarIntegration.openPrivacy()
@@ -126,8 +126,13 @@ struct CalendarAccessControl: View {
                         await permission.requestAccess()
                         if permission.granted { await onGranted() }
                     }
+                } label: {
+                    Text(permission.requesting ? "Requesting access…" : (permission.canRequest ? "Allow Calendar Access" : "Open Calendar Privacy Settings…"))
+                        .font(MuesliTheme.font(size: 12, weight: .semibold))
+                        .padding(.horizontal, MuesliTheme.spacing12)
+                        .frame(minHeight: rem(28))
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.muesli(.primary))
                 .disabled(permission.requesting)
                 if !permission.canRequest {
                     Text("Allow muesli full Calendar access in Privacy & Security to show your meetings.")
@@ -136,7 +141,7 @@ struct CalendarAccessControl: View {
                 }
             }
             if let errorMessage = permission.errorMessage {
-                Text(errorMessage).font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.recording)
+                Text(errorMessage).font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.destructiveText)
             }
         }
         .onAppear { permission.refresh() }

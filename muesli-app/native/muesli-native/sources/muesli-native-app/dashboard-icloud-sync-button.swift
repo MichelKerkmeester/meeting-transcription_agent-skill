@@ -81,7 +81,7 @@ struct DashboardICloudSyncButton: View {
             .frame(width: rem(34), height: rem(34))
             .overlay {
                 Circle()
-                    .strokeBorder(tint.opacity(isEnabled || hasError ? 0.28 : 0.14), lineWidth: 1)
+                    .strokeBorder(tint.opacity(isEnabled || hasError ? MuesliTheme.opacityLight : MuesliTheme.opacitySubtle), lineWidth: 1)
             }
             .contentShape(Circle())
         }

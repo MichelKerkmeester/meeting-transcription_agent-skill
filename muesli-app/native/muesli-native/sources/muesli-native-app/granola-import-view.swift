@@ -42,7 +42,7 @@ struct GranolaImportView: View {
                             .disabled(busy)
                         if !records.isEmpty {
                             ForEach(Array(records.prefix(50).enumerated()), id: \.offset) { _, record in
-                                VStack(alignment: .leading, spacing: rem(3)) {
+                                VStack(alignment: .leading, spacing: rem(4)) {
                                     Text(record.title.isEmpty ? "Untitled document" : record.title).fontWeight(.medium)
                                     Text("Created \(record.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(record.workspace)")
                                         .font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.textSecondary)
@@ -52,16 +52,21 @@ struct GranolaImportView: View {
                             if records.count > 50 { Text("Previewing the first 50 meetings").font(MuesliTheme.font(.caption)) }
                         }
                     }
-                    if let errorMessage { Text(errorMessage).foregroundStyle(.red).textSelection(.enabled) }
+                    if let errorMessage { Text(errorMessage).foregroundStyle(MuesliTheme.destructiveText).textSelection(.enabled) }
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack {
                 if busy { ProgressView().controlSize(MuesliTheme.controlSize(.small)); Text("Processing export…") }
                 Spacer()
                 if report == nil && !records.isEmpty {
-                    Button("Import \(records.count) meetings") { importRecords() }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(records.isEmpty || busy)
+                    Button { importRecords() } label: {
+                        Text("Import \(records.count) meetings")
+                            .font(MuesliTheme.font(size: 12, weight: .semibold))
+                            .padding(.horizontal, MuesliTheme.spacing12)
+                            .frame(minHeight: rem(28))
+                    }
+                    .buttonStyle(.muesli(.primary))
+                    .disabled(records.isEmpty || busy)
                 }
             }
         }

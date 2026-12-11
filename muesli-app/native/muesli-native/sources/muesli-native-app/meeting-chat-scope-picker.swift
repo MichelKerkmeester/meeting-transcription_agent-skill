@@ -24,7 +24,7 @@ struct MeetingChatScopePicker: View {
         VStack(alignment: .leading, spacing: rem(16)) {
             Label { Text("Meeting context") } icon: { AIIcon(.archive, size: rem(20)) }.font(MuesliTheme.title2())
             Text("Choose the meetings this conversation can search. Earlier answers keep their original sources.")
-                .font(MuesliTheme.font(.callout)).foregroundStyle(.secondary)
+                .font(MuesliTheme.font(.callout)).foregroundStyle(MuesliTheme.textSecondary)
             // Tinted and compact: a scope filter in a sheet whose Apply button is the primary action.
             HStack(spacing: MuesliTheme.spacing8) {
                 Text("Search").accessibilityHidden(true)
@@ -42,11 +42,11 @@ struct MeetingChatScopePicker: View {
                     Text("Choose a folder").tag(Int64?.none)
                     ForEach(folders) { Text($0.name).tag(Optional($0.id)) }
                 }
-                Text("This folder only; subfolders are excluded.").font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
+                Text("This folder only; subfolders are excluded.").font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.textSecondary)
             }
             if mode == 2 {
-                HStack { AIIcon(.search, size: rem(16)).foregroundStyle(.secondary); TextField("Find meetings by title", text: $query).textFieldStyle(.plain) }
-                    .padding(rem(10)).background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: rem(8)))
+                HStack { AIIcon(.search, size: rem(16)).foregroundStyle(MuesliTheme.textSecondary); TextField("Find meetings by title", text: $query).textFieldStyle(.plain) }
+                    .padding(rem(8)).background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: rem(8)))
                 HStack {
                     Text(selected.isEmpty ? "No meetings selected" : "\(selected.count) selected")
                         .font(MuesliTheme.font(size: 12)).foregroundStyle(MuesliTheme.textSecondary)
@@ -58,7 +58,7 @@ struct MeetingChatScopePicker: View {
                 }
                 List(meetings.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }) { meeting in
                     Toggle(isOn: Binding(get: { selected.contains(meeting.id) }, set: { if $0 { selected.insert(meeting.id) } else { selected.remove(meeting.id) } })) {
-                        VStack(alignment: .leading) { Text(meeting.title); Text(meeting.startDate.formatted(date: .abbreviated, time: .shortened)).font(MuesliTheme.font(.caption)).foregroundStyle(.secondary) }
+                        VStack(alignment: .leading) { Text(meeting.title); Text(meeting.startDate.formatted(date: .abbreviated, time: .shortened)).font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.textSecondary) }
                     }.toggleStyle(.checkbox)
                 }.frame(height: rem(240))
             }
@@ -73,7 +73,7 @@ struct MeetingChatScopePicker: View {
             }
             HStack {
                 Spacer(); Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Apply") {
+                Button {
                     let selection: MeetingChatSelection
                     if mode == 1 { guard let folderID else { return }; selection = .folder(folderID) }
                     else { selection = mode == 2 ? .meetings(selected.sorted()) : .all }
@@ -83,7 +83,9 @@ struct MeetingChatScopePicker: View {
                     guard MeetingChatScopePolicy.validDates(candidate) else { return }
                     onChange(candidate)
                     dismiss()
-                }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction).disabled((mode == 1 && folderID == nil) || (datesEnabled && end < start))
+                } label: {
+                    Text("Apply").font(MuesliTheme.font(size: 12, weight: .semibold)).padding(.horizontal, MuesliTheme.spacing12).frame(minHeight: rem(28))
+                }.buttonStyle(.muesli(.primary)).keyboardShortcut(.defaultAction).disabled((mode == 1 && folderID == nil) || (datesEnabled && end < start))
             }
         }
         .padding(rem(24)).frame(width: rem(580))

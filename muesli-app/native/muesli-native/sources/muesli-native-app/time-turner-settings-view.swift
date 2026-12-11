@@ -269,17 +269,27 @@ struct TimeTurnerSetupView: View {
                 if step > 0 { Button("Back") { PermissionRestartResumeStore.shared.clear(); step -= 1 } }
                 Spacer()
                 if step < 2 {
-                    Button("Continue") {
+                    Button {
                         refresh()
                         if step == TimeTurnerSetupStep.permissions.rawValue {
                             guard ready else { return }
                             PermissionRestartResumeStore.shared.clear()
                         }
                         step += 1
-                    }.buttonStyle(.borderedProminent).disabled(step == 1 && !ready)
+                    } label: {
+                        Text("Continue")
+                            .font(MuesliTheme.font(size: 12, weight: .semibold))
+                            .padding(.horizontal, MuesliTheme.spacing12)
+                            .frame(minHeight: rem(28))
+                    }.buttonStyle(.muesli(.primary)).disabled(step == 1 && !ready)
                 } else {
-                    Button(appState.config.timeTurnerEnabled ? "Finish" : "Start Time Turner") { enable() }
-                        .buttonStyle(.borderedProminent).disabled(!ready || enabling)
+                    Button { enable() } label: {
+                        Text(appState.config.timeTurnerEnabled ? "Finish" : "Start Time Turner")
+                            .font(MuesliTheme.font(size: 12, weight: .semibold))
+                            .padding(.horizontal, MuesliTheme.spacing12)
+                            .frame(minHeight: rem(28))
+                    }
+                        .buttonStyle(.muesli(.primary)).disabled(!ready || enabling)
                 }
             }
         }.padding(rem(28)).frame(width: sheetSize.width, height: sheetSize.height)

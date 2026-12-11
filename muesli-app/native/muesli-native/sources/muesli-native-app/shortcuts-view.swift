@@ -37,13 +37,7 @@ struct ShortcutsView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: MuesliTheme.spacing24) {
-                    Text("Shortcuts")
-                        .font(MuesliTheme.title1())
-                        .foregroundStyle(MuesliTheme.textPrimary)
-
-                    Text("Choose your preferred shortcuts for dictation and computer use commands.")
-                        .font(MuesliTheme.body())
-                        .foregroundStyle(MuesliTheme.textSecondary)
+                    PageHeader("Shortcuts", subtitle: "Choose your preferred shortcuts for dictation and computer use commands.")
 
                     dictationShortcutSection
 
@@ -59,8 +53,7 @@ struct ShortcutsView: View {
 
                     resetButton
                 }
-                .padding(.horizontal, MuesliTheme.spacing32)
-                .padding(.top, MuesliTheme.pageTop)
+                .muesliPage()
                 .padding(.bottom, MuesliTheme.spacing32)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -351,7 +344,7 @@ struct ShortcutsView: View {
                             .resizable()
                             .scaledToFit()
                             .frame(width: rem(16), height: rem(16))
-                            .foregroundStyle(MuesliTheme.accent)
+                            .foregroundStyle(MuesliTheme.accentText)
                         Text("Quill")
                             .font(MuesliTheme.headline())
                             .foregroundStyle(MuesliTheme.textPrimary)
@@ -478,7 +471,7 @@ struct ShortcutsView: View {
     private var pushToTalkDisabledMessage: some View {
         HStack(spacing: MuesliTheme.spacing8) {
             Image(systemName: "info.circle")
-                .foregroundStyle(MuesliTheme.accent)
+                .foregroundStyle(MuesliTheme.accentText)
             Text(pushToTalkDisabledMessageText)
                 .font(MuesliTheme.caption())
                 .foregroundStyle(MuesliTheme.textSecondary)

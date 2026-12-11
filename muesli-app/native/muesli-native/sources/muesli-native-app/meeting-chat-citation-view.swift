@@ -42,19 +42,22 @@ struct MeetingChatCitationView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: rem(12)) {
             Label { Text(citation.kind.label) } icon: { AIIcon(.fileText, size: rem(14)) }
-                .font(MuesliTheme.font(.caption).weight(.medium)).foregroundStyle(.secondary)
+                .font(MuesliTheme.font(.caption).weight(.medium)).foregroundStyle(MuesliTheme.textSecondary)
             Text(citation.title).font(MuesliTheme.title3())
             Text("\(citation.startDate.formatted(date: .abbreviated, time: .shortened)) · \(citation.kind.label)\(citation.timestamp.map { " · \($0)" } ?? "")")
                 .font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textSecondary)
             ScrollView {
                 Text(shownExcerpt ?? citation.excerpt).font(MuesliTheme.reading()).lineSpacing(rem(5)).textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(rem(14))
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(rem(12))
             }.frame(maxHeight: rem(300)).background(MuesliTheme.backgroundDeep, in: RoundedRectangle(cornerRadius: rem(10)))
-            if changed { Text("This source changed since the answer was written.").font(MuesliTheme.font(.caption)).foregroundStyle(.orange) }
+            if changed { Text("This source changed since the answer was written.").font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.warningText) }
             if checked && !available { Text("This source is no longer available.").font(MuesliTheme.font(.caption)) }
             Button(action: onOpen) {
                 Label { Text("Open in meeting") } icon: { AIIcon(.arrowUpRight, size: rem(14)) }
-            }.buttonStyle(.borderedProminent).disabled(!available).accessibilityIdentifier("meeting-chat-open-source")
+                    .font(MuesliTheme.font(size: 12, weight: .semibold))
+                    .padding(.horizontal, MuesliTheme.spacing12)
+                    .frame(minHeight: rem(28))
+            }.buttonStyle(.muesli(.primary)).disabled(!available).accessibilityIdentifier("meeting-chat-open-source")
         }
         .padding(rem(20)).frame(width: rem(440))
         .task(id: "\(citation.id)|\(coordinator.sourceMutationVersion)") {
@@ -117,13 +120,13 @@ struct MeetingChatSourcesView: View {
         AIDisclosure(title: MeetingChatSourceGroup.label(for: citations), icon: .bookOpen, initiallyExpanded: initiallyExpanded) {
             VStack(alignment: .leading, spacing: rem(12)) {
                 ForEach(MeetingChatSourceGroup.grouped(citations)) { group in
-                    VStack(alignment: .leading, spacing: rem(7)) {
+                    VStack(alignment: .leading, spacing: rem(8)) {
                         HStack(alignment: .firstTextBaseline, spacing: rem(8)) {
-                            AIIcon(.fileText, size: rem(15)).foregroundStyle(.secondary)
+                            AIIcon(.fileText, size: rem(15)).foregroundStyle(MuesliTheme.textSecondary)
                             Text(group.title).font(MuesliTheme.font(.callout).weight(.medium)).lineLimit(2)
                             Spacer(minLength: 0)
                             Text(group.startDate, format: .dateTime.month(.abbreviated).day().year())
-                                .font(MuesliTheme.font(.caption2)).foregroundStyle(.secondary).fixedSize()
+                                .font(MuesliTheme.font(.caption2)).foregroundStyle(MuesliTheme.textSecondary).fixedSize()
                         }
                         ForEach(group.passages) { passage in
                             let preview = passage.preview(showing: shownExcerpts[passage.citation.sourceKey])

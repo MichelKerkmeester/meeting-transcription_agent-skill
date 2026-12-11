@@ -26,7 +26,7 @@ struct LocalStorageUsageView: View {
                 VStack(alignment: .leading, spacing: rem(4)) {
                     Text(usage.map { formatted($0.totalBytes) } ?? "Calculating…")
                         .font(MuesliTheme.font(size: 26, weight: .semibold, design: .rounded)).monospacedDigit()
-                    Text("muesli data and downloaded models").font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
+                    Text("muesli data and downloaded models").font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.textSecondary)
                 }
                 Spacer()
                 if isScanning { ProgressView().controlSize(MuesliTheme.controlSize(.small)) }
@@ -48,8 +48,8 @@ struct LocalStorageUsageView: View {
                 .accessibilityHidden(true)
 
                 ForEach(categories, id: \.0) { category, title, icon, color in
-                    VStack(spacing: rem(10)) {
-                        HStack(spacing: rem(10)) {
+                    VStack(spacing: rem(12)) {
+                        HStack(spacing: rem(12)) {
                             if category == .feedbackCaptures {
                                 VidshotIcon().frame(width: rem(16), height: rem(16)).foregroundStyle(color).frame(width: rem(20))
                             } else {
@@ -66,7 +66,7 @@ struct LocalStorageUsageView: View {
                                 .accessibilityValue(showModels ? "Expanded" : "Collapsed")
                             } else { Text(title) }
                             Spacer()
-                            Text(formatted(usage.bytes[category, default: 0])).monospacedDigit().foregroundStyle(.secondary)
+                            Text(formatted(usage.bytes[category, default: 0])).monospacedDigit().foregroundStyle(MuesliTheme.textSecondary)
                         }
                         if category == .models && showModels {
                             ForEach(usage.models) { model in
@@ -74,7 +74,7 @@ struct LocalStorageUsageView: View {
                                     Text(model.name).lineLimit(1).help(model.name)
                                     Spacer()
                                     Text(formatted(model.bytes)).monospacedDigit()
-                                }.font(MuesliTheme.font(.caption)).foregroundStyle(.secondary).padding(.leading, rem(30))
+                                }.font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.textSecondary).padding(.leading, rem(30))
                             }
                         }
                     }
@@ -85,9 +85,9 @@ struct LocalStorageUsageView: View {
                         .help("Allocated file sizes in muesli’s app data and known model folders. Model caches may also be used by other muesli builds or apps. The database includes dictation history. APFS sharing and compression can affect physical disk usage. App binaries, temporary recordings and system-managed caches are excluded.")
                     Spacer()
                     if let free = usage.freeBytes { Text("\(formatted(free)) available") }
-                }.font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
+                }.font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.textSecondary)
                 if usage.unavailableLocations > 0 {
-                    Text("Some files could not be measured. Totals may be incomplete.").font(MuesliTheme.font(.caption)).foregroundStyle(.secondary)
+                    Text("Some files could not be measured. Totals may be incomplete.").font(MuesliTheme.font(.caption)).foregroundStyle(MuesliTheme.textSecondary)
                 }
             }
         }

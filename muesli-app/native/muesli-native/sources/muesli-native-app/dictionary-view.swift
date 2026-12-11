@@ -14,9 +14,6 @@ private enum DictionaryRowMetrics {
     static var actionButtonSize: CGFloat { rem(28) }
     static var actionsWidth: CGFloat { actionButtonSize * 2 + MuesliTheme.spacing8 }
     static let suggestionPageSize = 10
-    /// The page reads as one column: past this width extra space becomes margin, so a row's
-    /// fields, threshold and actions stay within one glance instead of spreading apart.
-    static var contentWidth: CGFloat { rem(960) }
     static var compactControlHeight: CGFloat { rem(28) }
 }
 
@@ -35,6 +32,7 @@ struct DictionaryView: View {
     @State private var selection: Set<UUID> = []
     @State private var isConfirmingBulkDelete = false
     @FocusState private var isNewWordFocused: Bool
+    @FocusState private var isNewReplacementFocused: Bool
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: MuesliTheme.spacing24) {
@@ -42,11 +40,8 @@ struct DictionaryView: View {
                 section("Suggestions") { suggestionCard }
                 section("Words") { wordList }
             }
-            .frame(maxWidth: DictionaryRowMetrics.contentWidth, alignment: .leading)
-            .padding(.horizontal, MuesliTheme.pageInset)
-            .padding(.top, MuesliTheme.pageTop)
+            .muesliPage()
             .padding(.bottom, MuesliTheme.spacing32)
-            .frame(maxWidth: .infinity)
         }
         .background(MuesliTheme.backgroundBase)
         .onAppear {
@@ -106,13 +101,7 @@ struct DictionaryView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
-            HStack(spacing: MuesliTheme.spacing8) {
-                Text("Dictionary")
-                    .font(MuesliTheme.title1())
-                    .foregroundStyle(MuesliTheme.textPrimary)
-                    .fixedSize()
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: MuesliTheme.spacing16)
+            PageHeader("Dictionary") {
                 Button {
                     importDictionary()
                 } label: {
@@ -142,7 +131,7 @@ struct DictionaryView: View {
         Button(action: startAdding) {
             compactLabel("Add new", systemImage: "plus")
         }
-        .buttonStyle(DictionaryPrimaryButtonStyle())
+        .buttonStyle(.muesli(.primary))
     }
 
     private func startAdding() {
@@ -469,18 +458,21 @@ struct DictionaryView: View {
     private var addWordRow: some View {
         HStack(spacing: MuesliTheme.spacing8) {
             Color.clear.frame(width: DictionaryBrowserMetrics.selectionWidth)
-            TextField("Word", text: $newWord)
-                .textFieldStyle(.roundedBorder)
-                .frame(maxWidth: .infinity)
+            TextField("", text: $newWord)
+                .textFieldStyle(.plain)
                 .focused($isNewWordFocused)
+                .muesliField("Word", value: newWord, isFocused: isNewWordFocused)
+                .frame(maxWidth: .infinity)
                 .onSubmit(commitNewWord)
             Image(systemName: "arrow.right")
                 .font(.system(size: rem(10), weight: .semibold))
                 .foregroundStyle(MuesliTheme.textTertiary)
                 .frame(width: DictionaryRowMetrics.arrowWidth)
                 .accessibilityHidden(true)
-            TextField("Replace with", text: $newReplacement)
-                .textFieldStyle(.roundedBorder)
+            TextField("", text: $newReplacement)
+                .textFieldStyle(.plain)
+                .focused($isNewReplacementFocused)
+                .muesliField("Replace with", value: newReplacement, isFocused: isNewReplacementFocused)
                 .frame(maxWidth: .infinity)
                 .onSubmit(commitNewWord)
             ThresholdEditor(value: $newThreshold)
@@ -540,7 +532,7 @@ private struct DictionarySuggestionRow: View {
 
     var body: some View {
         HStack(spacing: MuesliTheme.spacing8) {
-            VStack(alignment: .leading, spacing: rem(3)) {
+            VStack(alignment: .leading, spacing: rem(4)) {
                 HStack(spacing: MuesliTheme.spacing8) {
                     Text(suggestion.observed)
                         .font(MuesliTheme.body())
@@ -614,6 +606,8 @@ private struct DictionaryWordEditorRow: View {
     @State private var draftWord: String
     @State private var draftReplacement: String
     @State private var draftThreshold: Double
+    @FocusState private var wordFocused: Bool
+    @FocusState private var replacementFocused: Bool
 
     init(word: CustomWord, controller: MuesliController, allTags: [String], isSelected: Bool, onToggleSelection: @escaping () -> Void) {
         self.word = word
@@ -643,8 +637,10 @@ private struct DictionaryWordEditorRow: View {
     var body: some View {
         HStack(spacing: MuesliTheme.spacing8) {
             DictionarySelectionToggle(isOn: isSelected, label: "Select \(word.word)", action: onToggleSelection)
-            TextField("Word", text: $draftWord)
-                .textFieldStyle(.roundedBorder)
+            TextField("", text: $draftWord)
+                .textFieldStyle(.plain)
+                .focused($wordFocused)
+                .muesliField("Word", value: draftWord, isFocused: wordFocused)
                 .frame(maxWidth: .infinity)
                 .onSubmit(save)
             Image(systemName: "arrow.right")
@@ -652,8 +648,10 @@ private struct DictionaryWordEditorRow: View {
                 .foregroundStyle(MuesliTheme.textTertiary)
                 .frame(width: DictionaryRowMetrics.arrowWidth)
                 .accessibilityHidden(true)
-            TextField("Replace with", text: $draftReplacement)
-                .textFieldStyle(.roundedBorder)
+            TextField("", text: $draftReplacement)
+                .textFieldStyle(.plain)
+                .focused($replacementFocused)
+                .muesliField("Replace with", value: draftReplacement, isFocused: replacementFocused)
                 .frame(maxWidth: .infinity)
                 .onSubmit(save)
             ThresholdEditor(value: $draftThreshold)
@@ -710,6 +708,7 @@ private struct ThresholdEditor: View {
 
     @State private var isPresented = false
     @State private var draftPercent = ""
+    @FocusState private var percentFocused: Bool
 
     private static let bounds = CustomWord.thresholdRange
     private static let sliderTint = Color.adaptive(dark: 0xFFFFFF, light: 0x000000)
@@ -719,7 +718,7 @@ private struct ThresholdEditor: View {
             draftPercent = Self.percentString(for: value)
             isPresented = true
         } label: {
-            HStack(spacing: rem(3)) {
+            HStack(spacing: rem(4)) {
                 Text(Self.label(for: value))
                 Image(systemName: "chevron.down")
                     .font(.system(size: rem(8), weight: .semibold))
@@ -759,9 +758,12 @@ private struct ThresholdEditor: View {
                     .foregroundStyle(MuesliTheme.textTertiary)
                 Spacer()
                 HStack(spacing: rem(4)) {
-                    TextField("85", text: $draftPercent)
-                        .textFieldStyle(.roundedBorder)
-                        .font(.system(size: rem(12), weight: .medium, design: .monospaced))
+                    TextField("", text: $draftPercent)
+                        .textFieldStyle(.plain)
+                        .focused($percentFocused)
+                        .muesliField("85", value: draftPercent, isFocused: percentFocused,
+                                      font: .system(size: rem(12), weight: .medium, design: .monospaced),
+                                      accessibilityLabel: "Threshold percent")
                         .frame(width: rem(48))
                         .onSubmit(commitDraftPercent)
                     Text("%")
@@ -787,7 +789,7 @@ private struct ThresholdEditor: View {
                 Spacer()
                 Text("\(Int(round(CustomWord.thresholdRange.upperBound * 100)))%")
             }
-            .font(.system(size: rem(10), weight: .medium, design: .monospaced))
+            .font(.system(size: rem(11), weight: .medium, design: .monospaced))
             .foregroundStyle(MuesliTheme.textTertiary)
         }
         .padding(MuesliTheme.spacing16)
@@ -841,7 +843,7 @@ private struct ThresholdSlider: View {
                     .fill(tint)
                     .frame(width: thumbSize, height: thumbSize)
                     .offset(x: min(max(thumbX - thumbSize / 2, 0), width - thumbSize))
-                    .shadow(color: .black.opacity(0.18), radius: rem(2), x: 0, y: rem(1))
+                    .shadow(color: .black.opacity(MuesliTheme.opacityLight), radius: rem(2), x: 0, y: rem(1))
             }
             .frame(height: thumbSize)
             .contentShape(Rectangle())
@@ -909,22 +911,3 @@ private struct DictionaryIconButton: View {
     }
 }
 
-// MARK: - 9. DICTIONARY PRIMARY BUTTON STYLE
-/// The page's one primary action. Dark appearances use the app's primary fill, a light blue with a
-/// dark label. In Light that fill is a deep blue that only a white label clears 4.5:1 on, so the
-/// action takes the tinted kind there instead: a light blue fill with a dark blue label.
-private struct DictionaryPrimaryButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        DictionaryPrimaryButtonChrome(configuration: configuration)
-    }
-}
-
-private struct DictionaryPrimaryButtonChrome: View {
-    let configuration: ButtonStyleConfiguration
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        MuesliButtonStyle(kind: colorScheme == .dark ? .primary : .tinted)
-            .makeBody(configuration: configuration)
-    }
-}

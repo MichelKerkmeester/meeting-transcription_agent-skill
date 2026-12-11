@@ -6,6 +6,70 @@ import AppKit
 import SwiftUI
 import MuesliCore
 
+// MARK: - EXCERPT HIGHLIGHT
+/// Tints the words a query matched so a reader can see why a row came back. The tint is a
+/// background fill rather than coloured text, which keeps the excerpt inside the secondary text
+/// role the rest of the row uses.
+enum SearchExcerptHighlight {
+    /// The query's words of 2 or more letters, lowercased, without duplicates, longest first.
+    static func terms(in query: String) -> [String] {
+        var seen = Set<String>()
+        for word in query.split(whereSeparator: { !($0.isLetter || $0.isNumber) }) {
+            let term = word.lowercased()
+            guard term.count >= 2 else { continue }
+            seen.insert(term)
+        }
+        return seen.sorted { left, right in
+            left.count == right.count ? left < right : left.count > right.count
+        }
+    }
+
+    /// Ranges in `text` that match any term, case and diacritic insensitive, merged where they
+    /// overlap, in text order.
+    static func ranges(in text: String, terms: [String]) -> [Range<String.Index>] {
+        var found: [Range<String.Index>] = []
+        for term in terms where !term.isEmpty {
+            var start = text.startIndex
+            while start < text.endIndex,
+                let match = text.range(of: term, options: [.caseInsensitive, .diacriticInsensitive],
+                    range: start..<text.endIndex) {
+                found.append(match)
+                start = match.upperBound
+            }
+        }
+        return merged(found)
+    }
+
+    /// Builds an AttributedString of `text` with a background tint on every matching range.
+    static func attributed(_ text: String, terms: [String], background: Color) -> AttributedString {
+        var attributed = AttributedString(text)
+        for range in ranges(in: text, terms: terms) {
+            guard let lower = AttributedString.Index(range.lowerBound, within: attributed),
+                let upper = AttributedString.Index(range.upperBound, within: attributed) else { continue }
+            attributed[lower..<upper].backgroundColor = background
+        }
+        return attributed
+    }
+
+    /// Sorts the ranges and folds the ones that touch or overlap, so a term that contains another
+    /// leaves one tinted run instead of two stacked fills.
+    private static func merged(_ ranges: [Range<String.Index>]) -> [Range<String.Index>] {
+        let ordered = ranges.sorted { left, right in
+            left.lowerBound == right.lowerBound
+                ? left.upperBound > right.upperBound : left.lowerBound < right.lowerBound
+        }
+        var result: [Range<String.Index>] = []
+        for range in ordered {
+            if let last = result.last, range.lowerBound <= last.upperBound {
+                result[result.count - 1] = last.lowerBound..<Swift.max(last.upperBound, range.upperBound)
+            } else {
+                result.append(range)
+            }
+        }
+        return result
+    }
+}
+
 // MARK: - 2. KIND PRESENTATION
 extension GlobalSearchKind {
     var searchLabel: String {
@@ -252,6 +316,7 @@ struct GlobalSearchPanel: View {
     @State private var copied = false
     @State private var navigationError: String?
     @State private var peopleSearchText = ""
+    @FocusState private var appFilterFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -271,7 +336,7 @@ struct GlobalSearchPanel: View {
                         chip(kind.searchLabel, kind: kind)
                         if kind == .meeting { peopleChip }
                     }
-                }.padding(.horizontal, rem(16)).padding(.vertical, rem(10))
+                }.padding(.horizontal, rem(16)).padding(.vertical, rem(8))
             }.scrollIndicators(.hidden)
             HStack(spacing: rem(12)) {
                 if !request.showsPeople || request.person != nil {
@@ -280,9 +345,12 @@ struct GlobalSearchPanel: View {
                 }.labelsHidden().frame(width: rem(145)).accessibilityLabel("Search date range")
                 }
                 if !request.showsPeople {
-                TextField("Filter by app…", text: $request.app)
-                    .textFieldStyle(.roundedBorder).frame(maxWidth: rem(220))
-                    .accessibilityLabel("Filter by app name or bundle ID")
+                TextField("", text: $request.app)
+                    .textFieldStyle(.plain)
+                    .focused($appFilterFocused)
+                    .muesliField("Filter by app…", value: request.app, isFocused: appFilterFocused,
+                                  leadingSymbol: "magnifyingglass", accessibilityLabel: "Filter by app name or bundle ID")
+                    .frame(maxWidth: rem(220))
                 }
                 if let person = request.person {
                     Button { request.person = nil; request.text = peopleSearchText } label: {
@@ -290,7 +358,7 @@ struct GlobalSearchPanel: View {
                     }.buttonStyle(.muesli(.quiet)).help("Back to people")
                 }
                 Spacer()
-            }.padding(.horizontal, rem(16)).padding(.bottom, rem(10))
+            }.padding(.horizontal, rem(16)).padding(.bottom, rem(8))
             Divider()
             if let message = navigationError ?? model.availabilityMessage {
                 HStack {
@@ -316,7 +384,7 @@ struct GlobalSearchPanel: View {
                                 ForEach(model.people, id: \.participantIdentifier) { person in
                                     personRow(person).id(person.participantIdentifier)
                                 }
-                            }.padding(rem(10))
+                            }.padding(rem(8))
                         }.onChange(of: model.selection) { _, id in
                             if let id { proxy.scrollTo(id) }
                         }
@@ -336,7 +404,7 @@ struct GlobalSearchPanel: View {
                                 Button("Show more meetings") { Task { await model.loadMore(request, using: controller.globalSearchWorker) } }
                                     .disabled(model.isLoading).padding(rem(12))
                             }
-                        }.padding(rem(10))
+                        }.padding(rem(8))
                     }
                     .onChange(of: model.selection) { _, id in
                         if let id { proxy.scrollTo(id) }
@@ -390,28 +458,37 @@ struct GlobalSearchPanel: View {
     }
 
     private func chip(_ title: String, kind: GlobalSearchKind?) -> some View {
-        Button { request.showsPeople = false; request.person = nil; request.kind = kind } label: {
+        let isOn = !request.showsPeople && request.kind == kind
+        return Button { request.showsPeople = false; request.person = nil; request.kind = kind } label: {
             Text(title).font(MuesliTheme.callout())
-                .padding(.horizontal, rem(10)).padding(.vertical, rem(6))
-                .background(!request.showsPeople && request.kind == kind ? MuesliTheme.accentSubtle : MuesliTheme.backgroundRaised)
-                .clipShape(Capsule()).contentShape(Capsule())
-        }.buttonStyle(.plain)
-            .accessibilityAddTraits(!request.showsPeople && request.kind == kind ? .isSelected : [])
+                .padding(.horizontal, rem(8)).frame(minHeight: rem(28))
+                .overlay {
+                    if isOn {
+                        Capsule().strokeBorder(MuesliTheme.textSecondary, lineWidth: 1).allowsHitTesting(false)
+                    }
+                }
+        }.buttonStyle(.muesli(isOn ? .tinted : .quiet, shape: .capsule))
+            .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private var peopleChip: some View {
-        Button { request.showsPeople = true; request.person = nil; request.kind = .meeting; request.app = "" } label: {
-            Text("People").font(MuesliTheme.callout()).padding(.horizontal, rem(10)).padding(.vertical, rem(6))
-                .background(request.showsPeople ? MuesliTheme.accentSubtle : MuesliTheme.backgroundRaised)
-                .clipShape(Capsule()).contentShape(Capsule())
-        }.buttonStyle(.plain).accessibilityAddTraits(request.showsPeople ? .isSelected : [])
+        let isOn = request.showsPeople
+        return Button { request.showsPeople = true; request.person = nil; request.kind = .meeting; request.app = "" } label: {
+            Text("People").font(MuesliTheme.callout()).padding(.horizontal, rem(8)).frame(minHeight: rem(28))
+                .overlay {
+                    if isOn {
+                        Capsule().strokeBorder(MuesliTheme.textSecondary, lineWidth: 1).allowsHitTesting(false)
+                    }
+                }
+        }.buttonStyle(.muesli(isOn ? .tinted : .quiet, shape: .capsule))
+            .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func personRow(_ person: MeetingParticipantDraft) -> some View {
         Button { model.selection = person.participantIdentifier; openSelection() } label: {
             HStack(spacing: rem(12)) {
-                Image(systemName: "person.crop.circle").font(.system(size: rem(23)))
-                    .foregroundStyle(MuesliTheme.accentText).frame(width: rem(34), height: rem(40))
+                PeopleMonogram(name: person.displayName)
+                    .frame(width: rem(34), height: rem(40))
                 VStack(alignment: .leading, spacing: rem(4)) {
                     Text(person.displayName).font(MuesliTheme.headline()).lineLimit(1)
                     if let email = person.emailAddress, !email.isEmpty {
@@ -433,7 +510,9 @@ struct GlobalSearchPanel: View {
                 VStack(alignment: .leading, spacing: rem(4)) {
                     Text(result.title.isEmpty ? result.kind.searchLabel : result.title)
                         .font(MuesliTheme.headline()).lineLimit(1)
-                    Text(result.excerpt.replacingOccurrences(of: "\n", with: " "))
+                    Text(SearchExcerptHighlight.attributed(
+                        result.excerpt.replacingOccurrences(of: "\n", with: " "),
+                        terms: SearchExcerptHighlight.terms(in: request.text), background: MuesliTheme.surfaceSelected))
                         .font(MuesliTheme.callout()).foregroundStyle(MuesliTheme.textSecondary).lineLimit(2)
                     HStack(spacing: rem(6)) {
                         Text(result.kind.searchLabel)
@@ -510,6 +589,8 @@ struct GlobalSearchPanel: View {
                     appState.selectedMeetingID = record.id
                     appState.selectedMeetingRecord = record
                     appState.meetingChatDocumentTarget = nil
+                    // A search result carries the words the operator typed, so the meeting can show them.
+                    appState.meetingSearchTarget = MeetingSearchTarget(meetingID: record.id, query: request.text)
                     appState.meetingsNavigationState = .document(record.id)
                     dismiss()
                 case .chat(let id):

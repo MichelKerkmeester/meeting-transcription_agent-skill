@@ -86,13 +86,7 @@ struct PeopleView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
-            Text("People")
-                .font(MuesliTheme.title1())
-                .foregroundStyle(MuesliTheme.textPrimary)
-                .accessibilityAddTraits(.isHeader)
-            SettingsNote("Voices this Mac remembers, so speakers in your meetings can be named.")
-        }
+        PageHeader("People", subtitle: "Voices this Mac remembers, so speakers in your meetings can be named.")
     }
 
     private var switchesSection: some View {
@@ -609,7 +603,7 @@ struct PeopleErrorNotice: View {
             }
             .overlay {
                 RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
-                    .strokeBorder(MuesliTheme.recording.opacity(0.2), lineWidth: 1)
+                    .strokeBorder(MuesliTheme.recording.opacity(MuesliTheme.opacityLight), lineWidth: 1)
                     .allowsHitTesting(false)
             }
     }

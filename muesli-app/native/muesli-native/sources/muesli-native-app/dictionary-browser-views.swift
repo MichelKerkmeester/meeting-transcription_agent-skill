@@ -50,6 +50,7 @@ struct DictionaryBrowserBar: View {
     let onClearSelection: () -> Void
 
     @State private var isAddingTag = false
+    @FocusState private var searchFocused: Bool
 
     private var tagSelection: Binding<DictionaryTagFilter> {
         Binding(
@@ -111,12 +112,10 @@ struct DictionaryBrowserBar: View {
     var body: some View {
         VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
             HStack(spacing: MuesliTheme.spacing8) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: rem(12), weight: .medium))
-                    .foregroundStyle(MuesliTheme.textTertiary)
-                    .accessibilityHidden(true)
-                TextField("Search words and replacements", text: $query.search)
-                    .textFieldStyle(.roundedBorder)
+                TextField("", text: $query.search)
+                    .textFieldStyle(.plain)
+                    .focused($searchFocused)
+                    .muesliField("Search words and replacements", value: query.search, isFocused: searchFocused, leadingSymbol: "magnifyingglass")
                     .frame(maxWidth: .infinity)
                 Picker("Sort", selection: $query.sort) {
                     ForEach(DictionarySort.allCases) { sort in
@@ -209,15 +208,7 @@ struct DictionaryTagsCell: View {
                         .foregroundStyle(MuesliTheme.textTertiary)
                 } else {
                     ForEach(Array(tags.prefix(DictionaryBrowserMetrics.visibleChipLimit)), id: \.self) { tag in
-                        Text(tag)
-                            .font(MuesliTheme.metadata())
-                            .foregroundStyle(MuesliTheme.textSecondary)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .padding(.horizontal, rem(6))
-                            .padding(.vertical, rem(3))
-                            .background(MuesliTheme.surfacePrimary)
-                            .clipShape(Capsule())
+                        MuesliBadge(text: tag)
                     }
                     if tags.count > DictionaryBrowserMetrics.visibleChipLimit {
                         Text("+\(tags.count - DictionaryBrowserMetrics.visibleChipLimit)")
@@ -250,6 +241,7 @@ struct DictionaryTagEditor: View {
     let onRemove: (String) -> Void
 
     @State private var draft = ""
+    @FocusState private var draftFocused: Bool
 
     private var unusedTags: [String] {
         let carried = Set(tags.map { $0.lowercased() })
@@ -291,8 +283,10 @@ struct DictionaryTagEditor: View {
                     }
                 }
             }
-            TextField("New tag", text: $draft)
-                .textFieldStyle(.roundedBorder)
+            TextField("", text: $draft)
+                .textFieldStyle(.plain)
+                .focused($draftFocused)
+                .muesliField("New tag", value: draft, isFocused: draftFocused)
                 .onSubmit(submitDraft)
             if !unusedTags.isEmpty {
                 Text("Existing tags")
@@ -309,7 +303,7 @@ struct DictionaryTagEditor: View {
                                     .foregroundStyle(MuesliTheme.textPrimary)
                                     .lineLimit(1)
                                     .frame(maxWidth: .infinity, alignment: .leading)
-                                    .padding(.vertical, rem(3))
+                                    .padding(.vertical, rem(4))
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)

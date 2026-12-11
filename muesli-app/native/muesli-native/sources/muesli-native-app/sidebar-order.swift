@@ -69,7 +69,7 @@ struct SidebarDragSourceModifier: ViewModifier {
                 Text(label)
                     .font(MuesliTheme.body())
                     .foregroundStyle(MuesliTheme.textPrimary)
-                    .padding(rem(10))
+                    .padding(rem(8))
                     .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: rem(8)))
             }
         } else {

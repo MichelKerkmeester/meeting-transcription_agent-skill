@@ -102,7 +102,7 @@ struct TargetApplicationFilterMenu: View {
                 }
             }
         } label: {
-            HStack(spacing: rem(5)) {
+            HStack(spacing: rem(6)) {
                 if let selection {
                     TargetApplicationIconView(
                         appName: selection.name,
@@ -122,7 +122,7 @@ struct TargetApplicationFilterMenu: View {
             .foregroundStyle(selection == nil ? MuesliTheme.textTertiary : MuesliTheme.accentText)
             .padding(.horizontal, rem(8))
             .padding(.vertical, rem(4))
-            .background(selection == nil ? Color.clear : MuesliTheme.accent.opacity(0.12))
+            .background(selection == nil ? Color.clear : MuesliTheme.accent.opacity(MuesliTheme.opacitySubtle))
             .clipShape(Capsule())
         }
         .menuStyle(.borderlessButton)

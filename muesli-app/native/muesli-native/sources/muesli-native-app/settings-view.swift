@@ -80,7 +80,7 @@ private struct ICloudLinkedDeviceRow: View {
 
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: rem(14), weight: .semibold))
-                .foregroundStyle(MuesliTheme.success)
+                .foregroundStyle(MuesliTheme.successText)
                 .accessibilityHidden(true)
         }
         .padding(.horizontal, MuesliTheme.spacing8)
@@ -141,6 +141,7 @@ struct SettingsView: View {
     }
 
     @State private var chatGPTSignInError: String?
+    @FocusState private var focusedIntegerLabel: String?
     @State private var isSigningInChatGPT = false
     @State private var openRouterSignInError: String?
     @State private var isSigningInOpenRouter = false
@@ -423,10 +424,7 @@ struct SettingsView: View {
         ScrollViewReader { scrollProxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: MuesliTheme.spacing24) {
-                    Text("Settings")
-                        .font(MuesliTheme.title1())
-                        .foregroundStyle(MuesliTheme.textPrimary)
-
+                    PageTitle("Settings")
                     settingsPanePicker
                     paneContent
                 }
@@ -764,7 +762,7 @@ struct SettingsView: View {
         HStack(spacing: MuesliTheme.spacing8) {
             Image(systemName: "exclamationmark.circle.fill")
                 .font(.system(size: rem(12), weight: .semibold))
-                .foregroundStyle(MuesliTheme.recording)
+                .foregroundStyle(MuesliTheme.destructiveText)
             SettingsNote("Requires approval in System Settings")
             Spacer(minLength: MuesliTheme.spacing12)
             accentActionButton("Open", systemImage: "arrow.up.forward.square") {
@@ -2100,7 +2098,7 @@ struct SettingsView: View {
         return HStack(spacing: MuesliTheme.spacing12) {
             Image(systemName: "cpu")
                 .font(.system(size: rem(14)))
-                .foregroundStyle(MuesliTheme.accent)
+                .foregroundStyle(MuesliTheme.accentText)
             VStack(alignment: .leading, spacing: rem(4)) {
                 Text("Typeahead model: \(model.label)")
                     .font(MuesliTheme.font(size: 13, weight: .medium))
@@ -2220,7 +2218,7 @@ struct SettingsView: View {
         HStack(spacing: MuesliTheme.spacing12) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: rem(18)))
-                .foregroundStyle(MuesliTheme.accent)
+                .foregroundStyle(MuesliTheme.accentText)
             VStack(alignment: .leading, spacing: rem(2)) {
                 Text("On in every app")
                     .font(MuesliTheme.font(size: 13, weight: .medium))
@@ -2253,12 +2251,9 @@ struct SettingsView: View {
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: rem(9), weight: .bold))
-                    .foregroundStyle(MuesliTheme.textTertiary)
-                    .frame(width: rem(18), height: rem(18))
-                    .background(MuesliTheme.surfaceBorder.opacity(0.6))
-                    .clipShape(Circle())
+                    .frame(width: rem(28), height: rem(28))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.muesli(.secondary, shape: .circle))
             .help("Turn Cotypist back on in \(name)")
             .accessibilityLabel("Remove \(name)")
         }
@@ -2281,17 +2276,11 @@ struct SettingsView: View {
                 Image(systemName: "plus").font(.system(size: rem(9), weight: .bold))
             }
             .font(MuesliTheme.font(size: 12, weight: .medium))
-            .foregroundStyle(MuesliTheme.textSecondary)
             .padding(.horizontal, rem(8))
-            .frame(height: rem(24))
-            .overlay(
-                RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
-                    // The dash pattern belongs to the unscaled hairline stroke, so it stays fixed too.
-                    .strokeBorder(MuesliTheme.surfaceBorder, style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
-            )
+            .frame(minHeight: rem(28))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.muesli(.secondary))
         .help("Keep Cotypist quiet in \(name)")
     }
 
@@ -2321,15 +2310,11 @@ struct SettingsView: View {
                 Text("Add app")
             }
             .font(MuesliTheme.font(size: 12, weight: .medium))
-            .foregroundStyle(MuesliTheme.textPrimary)
             .padding(.horizontal, rem(10))
-            .frame(height: rem(26))
-            .background(MuesliTheme.surfacePrimary)
-            .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
-            .overlay(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall).strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1))
+            .frame(minHeight: rem(28))
         }
         .menuStyle(.button)
-        .buttonStyle(.plain)
+        .buttonStyle(.muesli(.secondary))
         .menuIndicator(.hidden)
         .fixedSize()
     }
@@ -2502,9 +2487,16 @@ struct SettingsView: View {
                     Divider().background(MuesliTheme.surfaceBorder)
                     settingsRow(
                         "Recording format",
-                        description: "M4A is recommended for smaller files. WAV is lossless and uses more storage."
+                        description: "WAV is lossless and keeps your side and the other side on separate channels. M4A uses less storage."
                     ) {
                         settingsControl("recording_format")
+                    }
+                    Divider().background(MuesliTheme.surfaceBorder)
+                    settingsCompactRow(
+                        "Re-transcribe after each meeting",
+                        description: "When a meeting ends, the saved recording is transcribed again in full and replaces the live transcript. An edit you make in the meantime is kept."
+                    ) {
+                        settingsControl("auto_full_pass")
                     }
                 }
             }
@@ -3277,10 +3269,10 @@ struct SettingsView: View {
                     Image(systemName: "arrow.up.forward.square")
                         .font(.system(size: rem(11)))
                         .foregroundStyle(MuesliTheme.textSecondary)
-                        .frame(width: rem(20), height: rem(20))
+                        .frame(width: rem(28), height: rem(28))
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.muesli(.quiet))
                 .help("Open in System Settings")
                 .accessibilityLabel("Open \(name) in System Settings")
             }
@@ -3733,15 +3725,9 @@ struct SettingsView: View {
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, rem(8))
-            .frame(height: rem(28))
-            .background(MuesliTheme.surfacePrimary)
-            .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
-            .overlay(
-                RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
-                    .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
-            )
+            .frame(minHeight: rem(28))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.muesli(.secondary))
         .accessibilityLabel(item.title)
         .accessibilityValue(item.isEnabled ? "Included" : "Hidden")
     }
@@ -3806,16 +3792,9 @@ struct SettingsView: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: rem(11), weight: .semibold))
-                        .foregroundStyle(MuesliTheme.textSecondary)
                         .frame(width: rem(28), height: rem(28))
-                        .background(MuesliTheme.surfacePrimary)
-                        .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
-                                .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
-                        )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.muesli(.secondary))
                 .accessibilityLabel("Clear destination folder")
                 .help("Clear destination folder")
             }
@@ -3825,16 +3804,9 @@ struct SettingsView: View {
             } label: {
                 Image(systemName: "folder.badge.plus")
                     .font(.system(size: rem(12), weight: .medium))
-                    .foregroundStyle(MuesliTheme.textSecondary)
                     .frame(width: rem(28), height: rem(28))
-                    .background(MuesliTheme.surfacePrimary)
-                    .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
-                            .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
-                    )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.muesli(.secondary))
             .accessibilityLabel("Choose destination folder")
             .help("Choose destination folder")
         }
@@ -3880,16 +3852,9 @@ struct SettingsView: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: rem(11), weight: .semibold))
-                        .foregroundStyle(MuesliTheme.textSecondary)
                         .frame(width: rem(28), height: rem(28))
-                        .background(MuesliTheme.surfacePrimary)
-                        .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
-                                .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
-                        )
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.muesli(.secondary))
                 .help("Clear hook script")
             }
 
@@ -3898,16 +3863,9 @@ struct SettingsView: View {
             } label: {
                 Image(systemName: "folder")
                     .font(.system(size: rem(12), weight: .medium))
-                    .foregroundStyle(MuesliTheme.textSecondary)
                     .frame(width: rem(28), height: rem(28))
-                    .background(MuesliTheme.surfacePrimary)
-                    .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
-                            .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
-                    )
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.muesli(.secondary))
             .help("Choose hook script")
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -3941,12 +3899,13 @@ struct SettingsView: View {
         )
 
         return HStack(spacing: MuesliTheme.spacing8) {
-            TextField(label, value: clampedBinding, format: .number)
-                .textFieldStyle(.roundedBorder)
+            TextField("", value: clampedBinding, format: .number)
+                .textFieldStyle(.plain)
+                .focused($focusedIntegerLabel, equals: label)
+                .muesliField(nil, value: clampedValue.formatted(.number), isFocused: focusedIntegerLabel == label,
+                             trailingAligned: true, font: MuesliTheme.body().monospacedDigit(), accessibilityLabel: label)
                 .multilineTextAlignment(.trailing)
-                .monospacedDigit()
                 .frame(width: rem(72))
-                .accessibilityLabel(label)
 
             Text(unit(clampedValue))
                 .font(MuesliTheme.callout())

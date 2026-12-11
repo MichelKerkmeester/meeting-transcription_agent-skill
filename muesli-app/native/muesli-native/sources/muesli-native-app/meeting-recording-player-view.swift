@@ -322,36 +322,52 @@ private extension Data {
 }
 
 // MARK: - 6. MEETING RECORDING PLAYER VIEW
+
+/// Lets a caller hand in the playback model it already drives, and otherwise gives the player
+/// a model of its own so call sites that pass only a path stay unchanged.
 struct MeetingRecordingPlayerView: View {
     let recordingPath: String
+    private let sharedPlayback: MeetingPlaybackModel?
+
+    @StateObject private var ownPlayback = MeetingPlaybackModel()
+
+    init(recordingPath: String, playback: MeetingPlaybackModel? = nil) {
+        self.recordingPath = recordingPath
+        self.sharedPlayback = playback
+    }
+
+    var body: some View {
+        MeetingRecordingPlayerContent(recordingPath: recordingPath, playback: sharedPlayback ?? ownPlayback)
+    }
+}
+
+private struct MeetingRecordingPlayerContent: View {
+    let recordingPath: String
+    @ObservedObject var playback: MeetingPlaybackModel
 
     @State private var waveform: RecordingWaveformData?
-    @State private var player: AVAudioPlayer?
-    @State private var isPlaying = false
-    @State private var currentTime: TimeInterval = 0
     @State private var loadFailed = false
+    @State private var spaceMonitor: Any?
 
     private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         HStack(spacing: MuesliTheme.spacing12) {
             Button {
-                togglePlayback()
+                playback.toggle()
             } label: {
-                Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: rem(13), weight: .semibold))
-                    .foregroundStyle(MuesliTheme.textPrimary)
                     .frame(width: rem(34), height: rem(34))
-                    .background(MuesliTheme.surfacePrimary)
-                    .clipShape(Circle())
-                    .overlay(
-                        Circle()
-                            .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
-                    )
             }
-            .buttonStyle(.plain)
-            .disabled(player == nil)
-            .help(isPlaying ? "Pause recording" : "Play recording")
+            // The shared style draws the same fill and edge, and adds hover, press and focus.
+            .buttonStyle(.muesli(.secondary, shape: .circle))
+            .disabled(!playback.isLoaded)
+            .help(playback.isPlaying ? "Pause recording" : "Play recording")
+            .accessibilityLabel(playback.isPlaying ? "Pause recording" : "Play recording")
+
+            skipButton(systemImage: "gobackward.15", help: "Back 15 seconds", delta: -15)
+            skipButton(systemImage: "goforward.15", help: "Forward 15 seconds", delta: 15)
 
             Group {
                 if let waveform {
@@ -378,10 +394,12 @@ struct MeetingRecordingPlayerView: View {
             }
             .frame(height: rem(44))
 
-            Text("\(formatTime(currentTime)) / \(formatTime(duration))")
+            Text("\(formatTime(playback.currentTime)) / \(formatTime(duration))")
                 .font(.system(size: rem(12), weight: .medium, design: .monospaced))
                 .foregroundStyle(MuesliTheme.textSecondary)
                 .frame(minWidth: rem(88), alignment: .trailing)
+
+            speedMenu
         }
         .padding(.horizontal, MuesliTheme.spacing12)
         .padding(.vertical, MuesliTheme.spacing8)
@@ -395,75 +413,117 @@ struct MeetingRecordingPlayerView: View {
             await loadRecording()
         }
         .onReceive(timer) { _ in
-            guard let player else { return }
-            currentTime = player.currentTime
-            if !player.isPlaying, isPlaying {
-                isPlaying = false
-                if player.currentTime >= max(player.duration - 0.1, 0) {
-                    currentTime = 0
-                    player.currentTime = 0
-                }
-            }
+            playback.tick()
+        }
+        .onAppear {
+            installSpaceMonitor()
+        }
+        .onChange(of: playback.isLoaded) { _, _ in
+            installSpaceMonitor()
         }
         .onDisappear {
-            player?.stop()
-            player = nil
-            isPlaying = false
+            removeSpaceMonitor()
+            playback.unload()
         }
     }
 
+    private func skipButton(systemImage name: String, help: String, delta: TimeInterval) -> some View {
+        Button {
+            playback.skip(by: delta)
+        } label: {
+            Image(systemName: name)
+                .font(.system(size: rem(13), weight: .semibold))
+                .frame(width: rem(28), height: rem(28))
+        }
+        .buttonStyle(.muesli(.quiet))
+        .disabled(!playback.isLoaded)
+        .help(help)
+        .accessibilityLabel(help)
+    }
+
+    private var speedMenu: some View {
+        Menu {
+            ForEach(MeetingPlaybackModel.rates, id: \.self) { value in
+                Button {
+                    playback.setRate(value)
+                } label: {
+                    if value == playback.rate {
+                        Label(MeetingPlaybackModel.rateLabel(value), systemImage: "checkmark")
+                    } else {
+                        Text(MeetingPlaybackModel.rateLabel(value))
+                    }
+                }
+            }
+        } label: {
+            Text(MeetingPlaybackModel.rateLabel(playback.rate))
+                .font(MuesliTheme.font(size: 12, weight: .medium))
+                .monospacedDigit()
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .help("Playback speed")
+        .accessibilityLabel("Playback speed")
+    }
+
     private var duration: TimeInterval {
-        waveform?.duration ?? player?.duration ?? 0
+        waveform?.duration ?? playback.duration
     }
 
     private var progress: CGFloat {
         guard duration > 0 else { return 0 }
-        return min(max(currentTime / duration, 0), 1)
+        return min(max(playback.currentTime / duration, 0), 1)
     }
 
     @MainActor
     private func loadRecording() async {
-        player?.stop()
-        player = nil
+        playback.unload()
         waveform = nil
         loadFailed = false
-        currentTime = 0
-        isPlaying = false
 
         let url = URL(fileURLWithPath: recordingPath)
         do {
             let loadedWaveform = try await Task.detached(priority: .utility) {
                 try await RecordingWaveformCache.shared.waveform(for: url)
             }.value
-            let loadedPlayer = try AVAudioPlayer(contentsOf: url)
-            loadedPlayer.prepareToPlay()
+            try playback.load(url: url)
             waveform = loadedWaveform
-            player = loadedPlayer
         } catch {
             loadFailed = true
         }
     }
 
-    private func togglePlayback() {
-        guard let player else { return }
-        if player.isPlaying {
-            player.pause()
-            isPlaying = false
-        } else {
-            if player.currentTime >= max(player.duration - 0.1, 0) {
-                player.currentTime = 0
+    /// Space is free for the transport only while the player is on screen with a recording
+    /// loaded and no text view owns the keystroke. A local monitor is used because the player
+    /// has no key focus of its own to receive one.
+    private func installSpaceMonitor() {
+        removeSpaceMonitor()
+        guard playback.isLoaded else { return }
+        spaceMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            let blocked: NSEvent.ModifierFlags = [.command, .option, .control, .shift]
+            guard event.keyCode == 49,
+                  event.modifierFlags.intersection(blocked).isEmpty else { return event }
+            // The window is compared by identity value so no AppKit object is handed across
+            // the boundary into the main actor work below.
+            let eventWindow = event.window.map(ObjectIdentifier.init)
+            let consumed = MainActor.assumeIsolated { () -> Bool in
+                guard eventWindow == NSApp.keyWindow.map(ObjectIdentifier.init),
+                      MeetingPlaybackModel.spaceTogglesPlayback(firstResponder: NSApp.keyWindow?.firstResponder)
+                else { return false }
+                playback.toggle()
+                return true
             }
-            player.play()
-            isPlaying = true
+            return consumed ? nil : event
         }
-        currentTime = player.currentTime
+    }
+
+    private func removeSpaceMonitor() {
+        guard let spaceMonitor else { return }
+        NSEvent.removeMonitor(spaceMonitor)
+        self.spaceMonitor = nil
     }
 
     private func seek(to progress: CGFloat) {
-        guard let player else { return }
-        let clamped = min(max(progress, 0), 1)
-        player.currentTime = player.duration * Double(clamped)
-        currentTime = player.currentTime
+        playback.seek(toFraction: progress)
     }
 
     private func formatTime(_ seconds: TimeInterval) -> String {

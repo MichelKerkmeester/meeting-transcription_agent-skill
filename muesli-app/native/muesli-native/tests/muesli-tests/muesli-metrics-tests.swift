@@ -51,6 +51,35 @@ struct MuesliMetricsTests {
         }
     }
 
+    @Test("page width tokens are 960 and 1240 at actual size and scale with the factor")
+    func pageWidthTokens() {
+        let actual = MuesliMetrics.fixed
+        let expected: [(KeyPath<MuesliMetrics, CGFloat>, CGFloat)] = [
+            (\.pageMaxWidth, 960), (\.pageWideMaxWidth, 1240),
+        ]
+        let double = MuesliMetrics(factor: 2)
+        for (path, value) in expected {
+            #expect(actual[keyPath: path].bitPattern == value.bitPattern)
+            #expect(double[keyPath: path] == value * 2)
+        }
+    }
+
+    @Test("the 6 pt spacing step is 6 at actual size and scales with the factor")
+    func spacingSixToken() {
+        #expect(MuesliMetrics.fixed.spacing6.bitPattern == CGFloat(6).bitPattern)
+        #expect(MuesliMetrics(factor: 2).spacing6 == 12)
+        #expect(MuesliTheme.spacing6 == MuesliMetrics.fixed.spacing6)
+    }
+
+    @Test("the opacity set rises in fixed steps from faint to heavy")
+    func opacitySet() {
+        let values = [
+            MuesliTheme.opacityFaint, MuesliTheme.opacitySubtle, MuesliTheme.opacityLight,
+            MuesliTheme.opacityMedium, MuesliTheme.opacityStrong, MuesliTheme.opacityHeavy,
+        ]
+        #expect(values == [0.05, 0.10, 0.20, 0.40, 0.60, 0.80])
+    }
+
     @Test("the theme's static tokens read the live zoom, which tests leave at actual size")
     func themeTokensMatchLiveMetrics() {
         let live = MuesliMetrics.live

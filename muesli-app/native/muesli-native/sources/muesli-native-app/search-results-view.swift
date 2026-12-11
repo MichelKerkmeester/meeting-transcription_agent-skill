@@ -63,7 +63,7 @@ struct SearchResultsView: View {
         } label: {
             HStack(spacing: rem(6)) {
                 Text(tab.rawValue)
-                    .font(MuesliTheme.font(size: 13, weight: isSelected ? .semibold : .regular))
+                    .font(MuesliTheme.font(size: 13, weight: .regular))
                     .foregroundStyle(isSelected ? MuesliTheme.textPrimary : MuesliTheme.textTertiary)
                 Text("\(count)")
                     .font(MuesliTheme.font(size: 11, weight: .medium))
@@ -136,17 +136,9 @@ struct SearchResultsView: View {
 
     // MARK: - 3. EMPTY STATES
 
-    @ViewBuilder
     private var emptyState: some View {
-        VStack(spacing: MuesliTheme.spacing12) {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: rem(32)))
-                .foregroundStyle(MuesliTheme.textTertiary)
-            Text("No results for \"\(appState.searchQuery)\"")
-                .font(MuesliTheme.body())
-                .foregroundStyle(MuesliTheme.textSecondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        MuesliEmptyState(symbol: "magnifyingglass", title: "No results for \"\(appState.searchQuery)\"")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     @ViewBuilder

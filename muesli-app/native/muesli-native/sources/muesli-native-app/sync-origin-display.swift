@@ -55,13 +55,7 @@ struct SyncOriginBadge: View {
     var help: String = SyncOriginDisplay.iOSBadgeHelp
 
     var body: some View {
-        Text(label)
-            .font(.system(size: rem(10), weight: .bold, design: .monospaced))
-            .foregroundStyle(MuesliTheme.accentText)
-            .padding(.horizontal, rem(5))
-            .padding(.vertical, rem(2))
-            .background(MuesliTheme.accentSubtle)
-            .clipShape(RoundedRectangle(cornerRadius: rem(4)))
+        MuesliBadge(text: label, tone: .accent, monospaced: true)
             .help(help)
             .accessibilityLabel(help)
     }

@@ -178,8 +178,12 @@ struct SidebarView: View {
                     appState.selectedTab = .vidshots
                 } else if tab == .meetings {
                     // Mirror the expanded Meetings action: returning to the
-                    // rail must restore the browser, not leave a document open.
+                    // rail must restore the browser, not leave a document open,
+                    // unless a meeting is recording and the row leads back to it.
                     meetingsExpanded = true
+                    if appState.isMeetingRecording, controller.openActiveMeetingNotes() {
+                        return
+                    }
                     controller.showMeetingsHome()
                 } else if tab == .meetingChat {
                     controller.showMeetingChatIndex()
@@ -207,6 +211,19 @@ struct SidebarView: View {
         .help(tooltip ?? label)
         .accessibilityLabel(label)
         .accessibilityAddTraits(appState.selectedTab == tab ? .isSelected : [])
+        // The rail has no room for the elapsed time, so the Meetings icon carries
+        // the dot alone and the recording stays visible while collapsed.
+        .overlay(alignment: .topTrailing) {
+            if tab == .meetings, appState.isMeetingRecording {
+                Circle()
+                    .fill(appState.isMeetingRecordingPaused ? MuesliTheme.transcribing : MuesliTheme.recording)
+                    .frame(width: rem(7), height: rem(7))
+                    .offset(x: rem(-6), y: rem(6))
+                    .accessibilityLabel(appState.isMeetingRecordingPaused ? "Recording paused" : "Recording")
+                    // Decorative: clicks belong to the Meetings button underneath.
+                    .allowsHitTesting(false)
+            }
+        }
         // Match the expanded rows so a tour targeting the sidebar keeps its
         // spotlight when the rail is collapsed mid-tour.
         .featureTourTarget(tab.sidebarFeatureTourTarget)
@@ -369,7 +386,7 @@ struct SidebarView: View {
                         }
                     }
                     .frame(width: rem(22), height: rem(22))
-                    .foregroundStyle(MuesliTheme.accent)
+                    .foregroundStyle(MuesliTheme.accentText)
                     Text("muesli")
                         .font(MuesliTheme.title2())
                         .foregroundStyle(MuesliTheme.textPrimary)
@@ -424,6 +441,11 @@ struct SidebarView: View {
                     withAnimation(navigationAnimation) {
                         meetingsExpanded = true
                     }
+                    // While a meeting records, the row is the way back into the
+                    // live document rather than a way out of it.
+                    if appState.isMeetingRecording, controller.openActiveMeetingNotes() {
+                        return
+                    }
                     controller.showMeetingsHome()
                 } label: {
                     HStack(spacing: MuesliTheme.spacing12) {
@@ -432,8 +454,27 @@ struct SidebarView: View {
                             .foregroundStyle(isSelected ? MuesliTheme.accentText : MuesliTheme.textSecondary)
                             .frame(width: sidebarIconColumnWidth)
                         Text("Meetings")
-                            .font(MuesliTheme.font(size: 14, weight: isSelected ? .semibold : .medium))
+                            .font(MuesliTheme.font(size: 14, weight: .medium))
                             .foregroundStyle(isSelected ? MuesliTheme.textPrimary : MuesliTheme.textSecondary)
+                        if appState.isMeetingRecording {
+                            // A static dot and a counting number keep Reduce Motion
+                            // untouched while the recording stays visible here.
+                            HStack(spacing: rem(6)) {
+                                Circle()
+                                    .fill(appState.isMeetingRecordingPaused ? MuesliTheme.transcribing : MuesliTheme.recording)
+                                    .frame(width: rem(7), height: rem(7))
+                                if appState.isMeetingRecordingPaused {
+                                    Text("Paused")
+                                } else if let startedAt = controller.activeMeetingStartedAt {
+                                    Text(startedAt, style: .timer)
+                                }
+                            }
+                            .font(MuesliTheme.font(size: 12, weight: .medium))
+                            .monospacedDigit()
+                            .foregroundStyle(MuesliTheme.textSecondary)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityLabel(appState.isMeetingRecordingPaused ? "Recording paused" : "Recording")
+                        }
                         Spacer(minLength: 0)
                     }
                     .padding(.leading, sidebarRowHorizontalPadding)
@@ -509,7 +550,7 @@ struct SidebarView: View {
                                 controller.showMeetingsHome(folderID: folder.id)
                             }
                             .padding(.leading, CGFloat(depth) * folderDepthIndent)
-                            .opacity(draggingFolderID == folder.id ? 0.1 : 1)
+                            .opacity(draggingFolderID == folder.id ? MuesliTheme.opacitySubtle : 1)
                             .onDrag {
                                 draggingFolderID = folder.id
                                 dragOrderedFolders = appState.folders
@@ -558,7 +599,7 @@ struct SidebarView: View {
                     if appState.modelPreparationIsComplete {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: rem(15), weight: .semibold))
-                            .foregroundStyle(MuesliTheme.success)
+                            .foregroundStyle(MuesliTheme.successText)
                     } else if appState.isModelPreparingAfterDownload || appState.modelPreparationProgress == nil {
                         ProgressView()
                             .controlSize(MuesliTheme.controlSize(.small))
@@ -579,7 +620,7 @@ struct SidebarView: View {
                         .lineLimit(1)
                     if let detail = appState.modelPreparationDetail, !detail.isEmpty {
                         Text(detail)
-                            .font(MuesliTheme.font(size: 10, weight: .medium, design: .rounded))
+                            .font(MuesliTheme.font(size: 11, weight: .medium, design: .rounded))
                             .foregroundStyle(MuesliTheme.textTertiary)
                             .lineLimit(1)
                     }
@@ -638,7 +679,7 @@ struct SidebarView: View {
                     .foregroundStyle(isSelected ? MuesliTheme.accentText : MuesliTheme.textSecondary)
                     .frame(width: sidebarIconColumnWidth, height: sidebarIconColumnWidth, alignment: .center)
                 Text(label)
-                    .font(MuesliTheme.font(size: 14, weight: isSelected ? .semibold : .medium))
+                    .font(MuesliTheme.font(size: 14, weight: .medium))
                     .foregroundStyle(isSelected ? MuesliTheme.textPrimary : MuesliTheme.textSecondary)
                 Spacer()
                 if let feature = NewFeature.sidebar(tab) {
@@ -657,7 +698,6 @@ struct SidebarView: View {
                     .padding(.vertical, rem(4))
                     .background(MuesliTheme.accent)
                     .clipShape(Capsule())
-                    .shadow(color: MuesliTheme.accent.opacity(0.35), radius: rem(8), x: 0, y: rem(2))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(updateCTA.accessibilityLabel)
                     .help(updateCTA.tooltip)
@@ -785,7 +825,7 @@ struct SidebarView: View {
         .padding(.vertical, rem(6))
         .background(
             RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
-                .fill(MuesliTheme.surfaceSelected.opacity(0.6))
+                .fill(MuesliTheme.surfaceSelected.opacity(MuesliTheme.opacityStrong))
         )
     }
 
@@ -1050,7 +1090,7 @@ private struct SidebarRowFeedback: ViewModifier {
                     .overlay {
                         if isEnabled && isPressed {
                             RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
-                                .fill(MuesliTheme.textPrimary.opacity(0.04))
+                                .fill(MuesliTheme.textPrimary.opacity(MuesliTheme.opacityFaint))
                         }
                     }
                     .allowsHitTesting(false)

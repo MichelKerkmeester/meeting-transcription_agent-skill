@@ -36,7 +36,28 @@ struct MeetingBrowserPresentation {
     let meetingIDsWithFollowUps: Set<Int64>
 }
 
+struct MeetingDayGroup: Identifiable, Equatable {
+    let id: Date
+    let header: String
+    let meetings: [MeetingRecord]
+
+    // MeetingRecord carries no Equatable conformance, so the meeting ids are compared.
+    // They are the part of the row list a redraw can meaningfully observe.
+    static func == (lhs: MeetingDayGroup, rhs: MeetingDayGroup) -> Bool {
+        lhs.id == rhs.id
+            && lhs.header == rhs.header
+            && lhs.meetings.map(\.id) == rhs.meetings.map(\.id)
+    }
+}
+
 enum MeetingBrowserLogic {
+
+    enum MeetingsEmptyStateAction: Equatable {
+        case clearFilters
+        case quickNote
+        case importAudio
+    }
+
     static func availableFilters(
         for meetings: [MeetingRecord],
         now: Date = Date(),
@@ -77,10 +98,12 @@ enum MeetingBrowserLogic {
         from meetings: [MeetingRecord],
         filter: MeetingBrowserFilter,
         sort: MeetingBrowserSort,
+        titleQuery: String = "",
         now: Date = Date(),
         calendar: Calendar = .current
     ) -> MeetingBrowserPresentation {
         let threshold = threshold(for: filter, now: now, calendar: calendar)
+        let normalizedTitleQuery = titleQuery.trimmingCharacters(in: .whitespacesAndNewlines)
         var meetingIDsWithFollowUps = Set<Int64>()
         var filtered: [MeetingRecord] = []
 
@@ -88,7 +111,8 @@ enum MeetingBrowserLogic {
             if let followUpToID = meeting.followUpToID {
                 meetingIDsWithFollowUps.insert(followUpToID)
             }
-            if isAfterThreshold(meeting, threshold: threshold) {
+            if isAfterThreshold(meeting, threshold: threshold),
+               matchesTitleQuery(meeting, query: normalizedTitleQuery) {
                 filtered.append(meeting)
             }
         }
@@ -109,6 +133,77 @@ enum MeetingBrowserLogic {
             meetings: sorted,
             meetingIDsWithFollowUps: meetingIDsWithFollowUps
         )
+    }
+
+    /// A filter that hides every meeting is an invitation to undo it, while a scope
+    /// that truly holds no meetings is an invitation to create one.
+    static func emptyStateActions(hasFilters: Bool) -> [MeetingsEmptyStateAction] {
+        hasFilters ? [.clearFilters] : [.quickNote, .importAudio]
+    }
+
+    /// The wait until an upcoming event starts, rounded up to the next minute so a
+    /// running countdown never reads zero while the meeting is still ahead. Nil keeps
+    /// the row quiet for events too far out to count down and for events already over.
+    static func timeUntilLabel(start: Date, end: Date, now: Date) -> String? {
+        if now >= end { return nil }
+        if start <= now { return "now" }
+
+        let minutes = Int((start.timeIntervalSince(now) / 60).rounded(.up))
+        if minutes < 60 { return "in \(minutes) min" }
+        if minutes > 720 { return nil }
+
+        let hours = minutes / 60
+        let remainder = minutes % 60
+        return remainder == 0 ? "in \(hours) h" : "in \(hours) h \(remainder) min"
+    }
+
+    static func dayGroups(
+        _ meetings: [MeetingRecord],
+        now: Date,
+        calendar: Calendar
+    ) -> [MeetingDayGroup] {
+        var groups: [MeetingDayGroup] = []
+        var currentStart: Date?
+        var currentMeetings: [MeetingRecord] = []
+
+        func appendCurrentGroup() {
+            guard let currentStart else { return }
+            groups.append(MeetingDayGroup(
+                id: currentStart,
+                header: dayHeader(for: currentStart, now: now, calendar: calendar),
+                meetings: currentMeetings
+            ))
+        }
+
+        for meeting in meetings {
+            // An unparseable start time still needs a home; distantPast comes after
+            // every real day and keeps the input order the caller already chose.
+            let date = parseDate(meeting.startTime) ?? Date.distantPast
+            let start = calendar.startOfDay(for: date)
+            if start != currentStart {
+                appendCurrentGroup()
+                currentStart = start
+                currentMeetings = []
+            }
+            currentMeetings.append(meeting)
+        }
+        appendCurrentGroup()
+
+        return groups
+    }
+
+    private static func dayHeader(for day: Date, now: Date, calendar: Calendar) -> String {
+        if calendar.isDate(day, inSameDayAs: now) { return "Today" }
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
+           calendar.isDate(day, inSameDayAs: yesterday) {
+            return "Yesterday"
+        }
+        return day.formatted(.dateTime.weekday(.wide).day().month(.wide))
+    }
+
+    private static func matchesTitleQuery(_ meeting: MeetingRecord, query: String) -> Bool {
+        guard !query.isEmpty else { return true }
+        return meeting.title.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil
     }
 
     private static func threshold(
@@ -247,10 +342,12 @@ struct MeetingsView: View {
     let controller: MuesliController
     @State private var isGranolaImportPresented = false
     @State private var selectedFilter: MeetingBrowserFilter = .all
+    @State private var titleQuery = ""
     @State private var selectedSort: MeetingBrowserSort = .newestFirst
     @State private var showsPeople = false
     @State private var newMeetingHovered = false
     @FocusState private var newMeetingFocused: Bool
+    @FocusState private var titleQueryFocused: Bool
     // Bumped when the system locale changes so cached start-time labels redraw.
     @State private var localeChangeVersion = 0
 
@@ -262,7 +359,8 @@ struct MeetingsView: View {
         MeetingBrowserLogic.presentation(
             from: scopedMeetings,
             filter: selectedFilter,
-            sort: selectedSort
+            sort: selectedSort,
+            titleQuery: titleQuery
         )
     }
 
@@ -364,36 +462,46 @@ struct MeetingsView: View {
                     emptyState
                 } else {
                     LazyVStack(spacing: 0) {
-                        ForEach(presentation.meetings) { meeting in
-                            MeetingListItemView(
-                                record: meeting,
-                                isSelected: appState.selectedMeetingID == meeting.id,
-                                hasFollowUps: presentation.meetingIDsWithFollowUps.contains(meeting.id),
-                                localeVersion: localeChangeVersion,
-                                folders: appState.folders,
-                                browsedFolderID: appState.selectedFolderID,
-                                onSelect: { controller.showMeetingDocument(id: meeting.id) },
-                                onMove: { folderID in
-                                    controller.moveMeeting(id: meeting.id, toFolder: folderID)
-                                },
-                                onCreateFolderAndMove: { name in
-                                    controller.createFolderAndMoveMeeting(name: name, meetingID: meeting.id)
-                                },
-                                onDelete: controller.canDeleteMeeting(meeting) ? {
-                                    controller.deleteMeeting(id: meeting.id)
-                                } : nil
-                            )
+                        ForEach(MeetingBrowserLogic.dayGroups(presentation.meetings, now: Date(), calendar: .current)) { group in
+                            // Leading like the Timeline's day labels; the stack would center it.
+                            Text(group.header.uppercased())
+                                .font(MuesliTheme.font(size: 12, weight: .semibold))
+                                .tracking(rem(0.6))
+                                .foregroundStyle(MuesliTheme.textSecondary)
+                                .padding(.leading, MuesliTheme.spacing4)
+                                .padding(.top, MuesliTheme.spacing16)
+                                .padding(.bottom, MuesliTheme.spacing4)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .accessibilityAddTraits(.isHeader)
+                                .id("\(group.id)-\(localeChangeVersion)")
+                            ForEach(group.meetings) { meeting in
+                                MeetingListItemView(
+                                    record: meeting,
+                                    isSelected: appState.selectedMeetingID == meeting.id,
+                                    hasFollowUps: presentation.meetingIDsWithFollowUps.contains(meeting.id),
+                                    localeVersion: localeChangeVersion,
+                                    folders: appState.folders,
+                                    browsedFolderID: appState.selectedFolderID,
+                                    onSelect: { controller.showMeetingDocument(id: meeting.id) },
+                                    onMove: { folderID in
+                                        controller.moveMeeting(id: meeting.id, toFolder: folderID)
+                                    },
+                                    onCreateFolderAndMove: { name in
+                                        controller.createFolderAndMoveMeeting(name: name, meetingID: meeting.id)
+                                    },
+                                    onDelete: controller.canDeleteMeeting(meeting) ? {
+                                        controller.deleteMeeting(id: meeting.id)
+                                    } : nil
+                                )
+                            }
                         }
                     }
                 }
                 }
             }
-            .frame(maxWidth: rem(960), alignment: .leading)
-            .padding(.horizontal, MuesliTheme.pageInset)
-            .padding(.top, MuesliTheme.pageTop)
+            .muesliPage()
             // Leave the last row accessible above the floating action.
             .padding(.bottom, rem(96))
-            .frame(maxWidth: .infinity, alignment: .center)
         }
         .overlay(alignment: .bottomTrailing) {
             newMeetingButton
@@ -436,7 +544,7 @@ struct MeetingsView: View {
                     Image(systemName: "plus")
                         .font(.system(size: rem(9), weight: .bold))
                         .foregroundStyle(ink)
-                        .padding(rem(3))
+                        .padding(rem(4))
                         .background(fill, in: Circle())
                         .offset(x: rem(-7), y: rem(-7))
                         .allowsHitTesting(false)
@@ -447,7 +555,7 @@ struct MeetingsView: View {
                         .allowsHitTesting(false)
                 }
                 .contentShape(Circle())
-                .opacity(disabled ? 0.5 : 1)
+                .opacity(disabled ? MuesliTheme.opacityMedium : 1)
         }
         .buttonStyle(.plain)
         .focused($newMeetingFocused)
@@ -458,7 +566,7 @@ struct MeetingsView: View {
                 Text("Quick Note")
                     .font(MuesliTheme.callout())
                     .foregroundStyle(MuesliTheme.textPrimary)
-                    .padding(.horizontal, rem(10))
+                    .padding(.horizontal, rem(8))
                     .padding(.vertical, rem(6))
                     .background(MuesliTheme.surfacePrimary, in: RoundedRectangle(cornerRadius: rem(7)))
                     .overlay {
@@ -484,6 +592,25 @@ struct MeetingsView: View {
         let dayOfWeek: String
         let isToday: Bool
         let events: [UnifiedCalendarEvent]
+    }
+
+    /// Keeps the wait current on its own minute schedule, so a tick never rebuilds
+    /// the surrounding list to refresh one short label.
+    private struct UpcomingTimeUntilLabel: View {
+        let start: Date
+        let end: Date
+
+        var body: some View {
+            // The app keeps its own TimelineView, so name SwiftUI's one explicitly.
+            SwiftUI.TimelineView(.everyMinute) { context in
+                if let label = MeetingBrowserLogic.timeUntilLabel(start: start, end: end, now: context.date) {
+                    Text(label)
+                        .font(MuesliTheme.font(size: 11, weight: .medium))
+                        .monospacedDigit()
+                        .foregroundStyle(MuesliTheme.accentText)
+                }
+            }
+        }
     }
 
     private static let dayFormatter: DateFormatter = {
@@ -561,23 +688,23 @@ struct MeetingsView: View {
                     // Date column
                     VStack(alignment: .center, spacing: rem(2)) {
                         Text(group.dayNumber)
-                            .font(MuesliTheme.font(size: 24))
+                            .font(MuesliTheme.title2())
                             .foregroundStyle(group.isToday ? MuesliTheme.accentText : MuesliTheme.textPrimary)
                         Text(group.dayLabel)
                             .font(MuesliTheme.font(size: 11, weight: .medium))
                             .foregroundStyle(group.isToday ? MuesliTheme.accentText : MuesliTheme.textSecondary)
                         Text(group.dayOfWeek)
-                            .font(MuesliTheme.font(size: 10))
+                            .font(MuesliTheme.font(size: 11))
                             .foregroundStyle(MuesliTheme.textSecondary)
                     }
                     .frame(width: rem(60))
 
                     // Events column
-                    VStack(alignment: .leading, spacing: rem(10)) {
+                    VStack(alignment: .leading, spacing: rem(12)) {
                         ForEach(group.events) { event in
                             HStack(spacing: rem(8)) {
                                 RoundedRectangle(cornerRadius: rem(1.5))
-                                    .fill(group.isToday ? MuesliTheme.accent : MuesliTheme.textSecondary.opacity(0.4))
+                                    .fill(group.isToday ? MuesliTheme.accent : MuesliTheme.textSecondary.opacity(MuesliTheme.opacityMedium))
                                     .frame(width: rem(3), height: rem(36))
 
                                 VStack(alignment: .leading, spacing: rem(2)) {
@@ -586,9 +713,14 @@ struct MeetingsView: View {
                                         .foregroundStyle(MuesliTheme.textPrimary)
                                         .lineLimit(1)
 
-                                    Text(formatTimeRange(event))
-                                        .font(MuesliTheme.font(size: 11))
-                                        .foregroundStyle(MuesliTheme.textSecondary)
+                                    HStack(spacing: MuesliTheme.spacing8) {
+                                        Text(formatTimeRange(event))
+                                            .font(MuesliTheme.font(size: 11))
+                                            .monospacedDigit()
+                                            .foregroundStyle(MuesliTheme.textSecondary)
+
+                                        UpcomingTimeUntilLabel(start: event.startDate, end: event.endDate)
+                                    }
                                 }
 
                                 Spacer()
@@ -611,15 +743,15 @@ struct MeetingsView: View {
                                     }
                                 } label: {
                                     Text("Add to folder")
-                                        .font(MuesliTheme.font(size: 10, weight: .medium))
+                                        .font(MuesliTheme.font(size: 11, weight: .medium))
                                         .foregroundStyle(MuesliTheme.textSecondary)
                                         .padding(.horizontal, rem(8))
-                                        .padding(.vertical, rem(3))
+                                        .frame(minHeight: rem(28))
                                         .background(MuesliTheme.surfacePrimary)
-                                        .clipShape(RoundedRectangle(cornerRadius: rem(4)))
+                                        .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
                                         .overlay(
-                                            RoundedRectangle(cornerRadius: rem(4))
-                                                .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 0.5)
+                                            RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
+                                                .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
                                         )
                                 }
                                 .menuStyle(.borderlessButton)
@@ -637,13 +769,7 @@ struct MeetingsView: View {
                 }
             }
         }
-        .padding(rem(20))
-        .background(MuesliTheme.backgroundRaised)
-        .clipShape(RoundedRectangle(cornerRadius: rem(12)))
-        .overlay(
-            RoundedRectangle(cornerRadius: rem(12))
-                .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
-        )
+        .muesliCard(inset: rem(20))
     }
 
     private static let timeFormatter: DateFormatter = {
@@ -671,13 +797,13 @@ struct MeetingsView: View {
             } label: {
                 HStack(spacing: rem(4)) {
                     Image(systemName: armed.symbolName)
-                        .font(.system(size: rem(9)))
+                        .font(.system(size: rem(11)))
                     Text(armed.buttonLabel)
-                        .font(MuesliTheme.font(size: 10, weight: .medium))
+                        .font(MuesliTheme.font(size: 12, weight: .medium))
                 }
                 .foregroundStyle(MuesliTheme.onJoinAction)
                 .padding(.horizontal, rem(8))
-                .padding(.vertical, rem(4))
+                .frame(minHeight: rem(28))
                 .background(MuesliTheme.joinAction)
             }
             .buttonStyle(.plain)
@@ -692,10 +818,10 @@ struct MeetingsView: View {
                 }
             } label: {
                 MuesliTheme.menuLabelSymbol("chevron.down")
-                    .font(.system(size: rem(8), weight: .semibold))
+                    .font(.system(size: rem(10), weight: .semibold))
                     .foregroundStyle(MuesliTheme.onJoinAction)
-                    .padding(.horizontal, rem(5))
-                    .frame(maxHeight: .infinity)
+                    .padding(.horizontal, rem(8))
+                    .frame(minHeight: rem(28), maxHeight: .infinity)
                     .background(MuesliTheme.joinActionSecondary)
             }
             .menuStyle(.borderlessButton)
@@ -746,7 +872,7 @@ struct MeetingsView: View {
             Image(systemName: "xmark")
                 .font(.system(size: rem(9), weight: .medium))
                 .foregroundStyle(MuesliTheme.textSecondary)
-                .frame(width: rem(20), height: rem(20))
+                .frame(width: rem(28), height: rem(28))
         }
         .buttonStyle(.muesli(.quiet, shape: .circle))
         .help("Hide from Coming Up")
@@ -777,6 +903,7 @@ struct MeetingsView: View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: MuesliTheme.spacing12) {
                     browserOriginPicker
+                    browserTitleFilter
                     Spacer(minLength: MuesliTheme.spacing12)
                     browserSortAndFilter
                 }
@@ -784,6 +911,7 @@ struct MeetingsView: View {
 
                 VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
                     browserOriginPicker
+                    browserTitleFilter
                     browserSortAndFilter
                 }
             }
@@ -814,6 +942,15 @@ struct MeetingsView: View {
         }
     }
 
+    private var browserTitleFilter: some View {
+        TextField("", text: $titleQuery)
+            .textFieldStyle(.plain)
+            .focused($titleQueryFocused)
+            .muesliField("Filter by title", value: titleQuery, isFocused: titleQueryFocused, leadingSymbol: "magnifyingglass")
+            .frame(maxWidth: rem(220))
+            .accessibilityIdentifier("meetings.titleFilter")
+    }
+
     private var browserSortAndFilter: some View {
         HStack(spacing: MuesliTheme.spacing8) {
             sortButton
@@ -840,17 +977,10 @@ struct MeetingsView: View {
                         .lineLimit(1)
                     NewFeatureBadge(feature: .granolaImport)
                 }
-                .foregroundStyle(MuesliTheme.textPrimary)
                 .padding(.horizontal, MuesliTheme.spacing12)
-                .padding(.vertical, rem(8))
-                .background(MuesliTheme.surfacePrimary)
-                .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
-                .overlay(
-                    RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
-                        .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
-                )
+                .frame(minHeight: rem(28))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.muesli(.secondary))
             .disabled(appState.isMeetingRecording || appState.isMeetingStarting)
             .help("Import audio or meeting notes from Granola")
             .fixedSize()
@@ -987,8 +1117,8 @@ struct MeetingsView: View {
             }
             .foregroundStyle(selectedSort != .newestFirst ? MuesliTheme.accentText : MuesliTheme.textSecondary)
             .padding(.horizontal, rem(8))
-            .padding(.vertical, rem(3))
-            .background(selectedSort != .newestFirst ? MuesliTheme.accent.opacity(0.12) : MuesliTheme.surfacePrimary.opacity(0.5))
+            .padding(.vertical, rem(4))
+            .background(selectedSort != .newestFirst ? MuesliTheme.accent.opacity(MuesliTheme.opacitySubtle) : MuesliTheme.surfacePrimary.opacity(MuesliTheme.opacityMedium))
             .clipShape(Capsule())
         }
         .menuStyle(.borderlessButton)
@@ -1023,7 +1153,7 @@ struct MeetingsView: View {
             // Same target in both states: the "All" icon is no longer the only clickable area.
             .padding(.horizontal, rem(8))
             .frame(minWidth: rem(28), minHeight: rem(28))
-            .background(selectedFilter != .all ? MuesliTheme.accent.opacity(0.12) : Color.clear, in: Capsule())
+            .background(selectedFilter != .all ? MuesliTheme.accent.opacity(MuesliTheme.opacitySubtle) : Color.clear, in: Capsule())
             .contentShape(Capsule())
         }
         .help("Filter meetings by date")
@@ -1036,30 +1166,61 @@ struct MeetingsView: View {
         MeetingBrowserLogic.availableFilters(for: scopedMeetings)
     }
 
-    @ViewBuilder
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: MuesliTheme.spacing12) {
-            Image(systemName: appState.selectedFolderID == nil ? "person.2.wave.2" : "folder")
-                .font(.system(size: rem(30), weight: .thin))
-                .foregroundStyle(MuesliTheme.textTertiary)
-
-            Text(emptyStateTitle)
-                .font(MuesliTheme.title3())
-                .foregroundStyle(MuesliTheme.textSecondary)
-
-            Text(emptyStateInstruction)
-            .font(MuesliTheme.callout())
-            .foregroundStyle(MuesliTheme.textTertiary)
-            .frame(maxWidth: rem(320), alignment: .leading)
+        MuesliEmptyState(
+            symbol: appState.selectedFolderID == nil ? "person.2.wave.2" : "folder",
+            title: emptyStateTitle,
+            detail: emptyStateInstruction
+        ) {
+            emptyStateActions
         }
-        .padding(MuesliTheme.spacing24)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(MuesliTheme.backgroundRaised)
-        .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerXL))
-        .overlay(
-            RoundedRectangle(cornerRadius: MuesliTheme.cornerXL)
-                .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
-        )
+        .padding(.vertical, MuesliTheme.spacing32)
+    }
+
+    // Filters that hide every meeting make the empty state an undo, not a dead end.
+    private var emptyStateHasFilters: Bool {
+        !titleQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || appState.meetingOriginFilter != .all
+            || selectedFilter != .all
+    }
+
+    private var emptyStateActions: some View {
+        HStack(spacing: MuesliTheme.spacing8) {
+            if MeetingBrowserLogic.emptyStateActions(hasFilters: emptyStateHasFilters).contains(.clearFilters) {
+                Button { clearMeetingFilters() } label: {
+                    emptyStateActionLabel("Clear filters")
+                }
+                .buttonStyle(.muesli(.secondary))
+            } else {
+                Button {
+                    controller.startQuickNoteMeeting(folderID: appState.selectedFolderID)
+                } label: {
+                    emptyStateActionLabel("Quick Note")
+                }
+                .buttonStyle(.muesli(.secondary))
+                .disabled(appState.isMeetingRecording || appState.isMeetingStarting)
+
+                Button {
+                    controller.importAudioFile(folderID: appState.selectedFolderID)
+                } label: {
+                    emptyStateActionLabel("Import audio")
+                }
+                .buttonStyle(.muesli(.secondary))
+            }
+        }
+    }
+
+    private func emptyStateActionLabel(_ title: String) -> some View {
+        Text(title)
+            .font(MuesliTheme.font(size: 12, weight: .semibold))
+            .padding(.horizontal, MuesliTheme.spacing12)
+            .frame(minHeight: rem(28))
+    }
+
+    private func clearMeetingFilters() {
+        selectedFilter = .all
+        titleQuery = ""
+        controller.filterMeetings(origin: .all)
     }
 
     private var emptyStateTitle: String {
@@ -1074,11 +1235,14 @@ struct MeetingsView: View {
     }
 
     private var emptyStateInstruction: String {
-        if appState.meetingOriginFilter != .all || selectedFilter != .all {
+        if !titleQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return "Try another title, source, time range, or folder."
+        }
+        if emptyStateHasFilters {
             return "Try another source, time range, or folder."
         }
         return appState.selectedFolderID == nil
-            ? "Start a recording from the menu bar to create your first meeting note."
+            ? "Start a Quick Note or import a recording to create your first meeting note."
             : "Choose another folder or move a meeting here from the browser."
     }
 }
@@ -1103,6 +1267,7 @@ private struct MeetingPeopleDirectory: View {
     @State private var actionError: String?
     @State private var busy = false
     @State private var revision = 0
+    @FocusState private var peopleQueryFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: rem(16)) {
@@ -1125,16 +1290,19 @@ private struct MeetingPeopleDirectory: View {
                             }
                             Spacer()
                             Image(systemName: "chevron.right").foregroundStyle(MuesliTheme.textSecondary)
-                        }.padding(rem(12)).contentShape(Rectangle())
-                    }.buttonStyle(.plain)
+                        }.padding(.horizontal, rem(12)).frame(minHeight: rem(28)).contentShape(Rectangle())
+                    }.buttonStyle(.muesli(.quiet))
                 }
                 if moreMeetings {
                     Button("Show more meetings") { Task { await loadMeetings(selected, append: true) } }
                         .buttonStyle(.muesli(.quiet)).disabled(busy)
                 }
             } else {
-                TextField("Search people…", text: $query)
-                    .textFieldStyle(.roundedBorder).accessibilityLabel("Search people")
+                TextField("", text: $query)
+                    .textFieldStyle(.plain)
+                    .focused($peopleQueryFocused)
+                    .muesliField("Search people…", value: query, isFocused: peopleQueryFocused,
+                                  leadingSymbol: "magnifyingglass", accessibilityLabel: "Search people")
                 if !duplicates.isEmpty {
                     VStack(alignment: .leading, spacing: rem(8)) {
                         Label("Possible duplicates", systemImage: "person.2.fill")
@@ -1155,7 +1323,7 @@ private struct MeetingPeopleDirectory: View {
                                 Button { candidate = pair } label: {
                                     Text("Review")
                                         .font(MuesliTheme.callout())
-                                        .padding(.horizontal, rem(14))
+                                        .padding(.horizontal, rem(12))
                                         .padding(.vertical, rem(8))
                                 }
                                 .buttonStyle(.muesli(.secondary))
@@ -1168,12 +1336,12 @@ private struct MeetingPeopleDirectory: View {
                                     .fill(MuesliTheme.backgroundRaised)
                                     .overlay {
                                         RoundedRectangle(cornerRadius: rem(10))
-                                            .fill(MuesliTheme.warningText.opacity(0.10))
+                                            .fill(MuesliTheme.warningText.opacity(MuesliTheme.opacitySubtle))
                                     }
                             }
                             .overlay {
                                 RoundedRectangle(cornerRadius: rem(10))
-                                    .strokeBorder(MuesliTheme.warningText.opacity(0.35), lineWidth: 1)
+                                    .strokeBorder(MuesliTheme.warningText.opacity(MuesliTheme.opacityMedium), lineWidth: 1)
                                     .allowsHitTesting(false)
                             }
                         }
@@ -1186,7 +1354,7 @@ private struct MeetingPeopleDirectory: View {
                                 Text("\(merge.sourceName) → \(merge.targetName)")
                                 Spacer()
                                 Button("Undo") { Task { await undo(merge) } }.disabled(busy)
-                            }.padding(.vertical, rem(5))
+                            }.padding(.vertical, rem(4))
                         }
                     }
                 }
@@ -1200,7 +1368,7 @@ private struct MeetingPeopleDirectory: View {
                         ForEach(people, id: \.participantIdentifier) { person in
                             Button { selected = person } label: {
                                 HStack {
-                                    Image(systemName: "person.crop.circle").foregroundStyle(MuesliTheme.accentText)
+                                    PeopleMonogram(name: person.displayName)
                                     VStack(alignment: .leading, spacing: rem(4)) {
                                         Text(person.displayName).font(MuesliTheme.headline())
                                         if let email = person.emailAddress {
@@ -1209,18 +1377,18 @@ private struct MeetingPeopleDirectory: View {
                                     }
                                     Spacer()
                                     Image(systemName: "chevron.right").foregroundStyle(MuesliTheme.textSecondary)
-                                }.padding(rem(12)).contentShape(Rectangle())
-                            }.buttonStyle(.plain)
+                                }.padding(.horizontal, rem(12)).frame(minHeight: rem(28)).contentShape(Rectangle())
+                            }.buttonStyle(.muesli(.quiet))
                         }
                     }
                 }
             }
             Group {
-                if let peopleError { Text(peopleError) }
-                if let meetingsError { Text(meetingsError) }
-                if let reviewError { Text(reviewError) }
-                if let actionError { Text(actionError) }
-            }.font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textSecondary)
+                if let peopleError { PeopleErrorLine(message: peopleError) }
+                if let meetingsError { PeopleErrorLine(message: meetingsError) }
+                if let reviewError { PeopleErrorLine(message: reviewError) }
+                if let actionError { PeopleErrorLine(message: actionError) }
+            }
         }
         .task(id: "\(query)|\(revision)") {
             do {

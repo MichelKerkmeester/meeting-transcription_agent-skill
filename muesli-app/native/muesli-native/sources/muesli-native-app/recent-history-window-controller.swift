@@ -227,12 +227,27 @@ final class RecentHistoryWindowController: NSObject, NSWindowDelegate {
         applyZoom()
 
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            // Shift-Command F arrives as a capital F, and it has to reach the same decision
+            // as the plain shortcut does.
             guard let self,
                   event.modifierFlags.contains(.command),
-                  event.charactersIgnoringModifiers == "f" else {
+                  event.charactersIgnoringModifiers?.lowercased() == "f" else {
                 return event
             }
-            self.controller.appState.focusSearchField = true
+            let appState = self.controller.appState
+            // A meeting with nothing to find leaves the shortcut on global search, so the key
+            // always opens a search field somewhere.
+            var meetingOpen = false
+            if appState.selectedTab == .meetings, case .document(let id) = appState.meetingsNavigationState,
+               let meeting = self.controller.meeting(id: id) {
+                meetingOpen = TranscriptFind.offersFind(status: meeting.status, transcript: meeting.rawTranscript)
+            }
+            switch TranscriptFind.commandFTarget(meetingOpen: meetingOpen, shift: event.modifierFlags.contains(.shift)) {
+            case .transcriptFind:
+                appState.transcriptFindRequest += 1
+            case .globalSearch:
+                appState.focusSearchField = true
+            }
             return nil
         }
     }
