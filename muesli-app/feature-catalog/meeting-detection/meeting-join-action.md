@@ -37,8 +37,8 @@ A person sets it in Settings, on the "Meetings" pane under "Meeting Notification
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/meeting-join-default-action.swift` | Shared | line 9: MeetingJoinDefaultAction declares the three actions, their labels and the fallbacks |
 | `native/muesli-native/sources/muesli-native-app/meeting-notification-controller.swift` | Handler | line 67: show arms the primary button and fills the chevron dropdown |
-| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 663: joinActionControl builds the same split control for the "Coming Up" row |
-| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2343: meetingJoinDefaultAction stores the chosen action |
+| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 789: joinActionControl builds the same split control for the "Coming Up" row |
+| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2363: meetingJoinDefaultAction stores the chosen action |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | Declares the `meeting_join_action` menu labelled "Default meeting join action" |
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | Renders the "Default action" row in the "Meeting Notifications" section |
 

@@ -35,6 +35,10 @@ Preconditions:
 4. Click **Back to Meetings**.
 5. Click **People** in the control under the page title.
 6. Click **Meetings** in the same control.
+7. Read the small header above the newest group of rows.
+8. Type `lantern` into the field whose placeholder reads **Filter by title**.
+9. Clear that field and type `zzz`.
+10. Click **Clear filters**.
 
 ### Expected Signals
 
@@ -44,6 +48,10 @@ Preconditions:
 - Step 4: the meeting list is back on screen.
 - Step 5: the rows give way to a search field that reads **Search people…**.
 - Step 6: the meeting rows are back.
+- Step 7: the rows sit under an uppercased header that reads **Today**, **Yesterday** or a weekday with its day and month, and each older day has a header of its own.
+- Step 8: the list keeps the fixture row and drops every other meeting.
+- Step 9: the empty state appears with a **Clear filters** button and a second line that asks for another title, source, time range or folder.
+- Step 10: the field is empty and the full list is back under its day headers.
 
 ### Evidence
 

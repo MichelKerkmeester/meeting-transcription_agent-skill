@@ -38,7 +38,7 @@ The Timeline help text notes that switching clears temporary chats. It also says
 | `native/muesli-native/sources/muesli-native-app/telemetry-privacy.swift` | Shared | line 11: TelemetryPrivacyGate holds the separate analytics preference |
 | `native/muesli-native/sources/muesli-core/content-privacy.swift` | Shared | line 7: ContentPrivacy enforces local content retention |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | line 24: privateModeDefinition defines the Privacy mode control |
-| `native/muesli-native/sources/muesli-native-app/timeline-view.swift` | Handler | line 183: privacyControl renders the Privacy control and its notice |
+| `native/muesli-native/sources/muesli-native-app/timeline-view.swift` | Handler | line 187: privacyControl renders the Privacy control and its notice |
 | `native/muesli-native/sources/muesli-native-app/visual-memory-controller.swift` | Handler | Pauses ambient capture while privacy mode is on |
 | `native/muesli-native/sources/muesli-native-app/cotypist-service.swift` | Shared | line 47: privacyChanged clears captured text and cancels suggestion work |
 

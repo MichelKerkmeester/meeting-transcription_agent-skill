@@ -27,6 +27,8 @@ The list runs newest first and stays at the newest caption while the user remain
 
 The "Copy" button copies the committed transcript plus both partial tails and shows "Copied" for a moment. An empty view reads "Waiting for speech…". The "Live transcript model" row in the Meetings settings pane selects the streaming caption model. "Off" leaves only the committed captions.
 
+While a meeting records, the notes and the live transcript share the pane side by side. `usesRecordingSideBySide` compares the content width with 880 points at the current zoom step, so the two panes appear from that width up and the switch lands at the same point in the layout at every zoom, while a narrower window falls back to the "Notes" and "Live" tabs with one pane at a time.
+
 ---
 
 ## 3. SOURCE FILES
@@ -37,7 +39,7 @@ The "Copy" button copies the committed transcript plus both partial tails and sh
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/live-transcript-view.swift` | Handler | line 234: LiveTranscriptView renders the live caption list and its copy control |
 | `native/muesli-native/sources/muesli-native-app/live-transcript-view.swift` | Handler | line 129: LiveTranscriptPresentationModel appends new captions to the message rows |
-| `native/muesli-native/sources/muesli-native-app/live-transcript-view.swift` | Handler | line 437: LiveProvisionalSpeakerNames keeps a display-only name for each remote line a voice match recognized |
+| `native/muesli-native/sources/muesli-native-app/live-transcript-view.swift` | Handler | line 439: LiveProvisionalSpeakerNames keeps a display-only name for each remote line a voice match recognized |
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 84: LiveTranscriptSection passes the saved transcript prefix and the live text to the view |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | Appends transcribed chunks and streaming tails to the app state |
 | `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | line 243: liveMeetingTranscript holds the committed live text |
@@ -49,6 +51,7 @@ The "Copy" button copies the committed transcript plus both partial tails and sh
 |---|---|---|
 | `native/muesli-native/tests/muesli-tests/recording-ux-tests.swift` | Automated test | Checks that the Live view holds its viewport while updates wait |
 | `native/muesli-native/tests/muesli-tests/qol-tests.swift` | Automated test | Checks that copy text includes committed lines and both partial tails |
+| `native/muesli-native/tests/muesli-tests/recording-side-by-side-tests.swift` | Automated test | Checks the content width that splits the recording pane, the width below it and the zoom that moves the threshold |
 
 ---
 

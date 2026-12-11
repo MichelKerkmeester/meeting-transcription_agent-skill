@@ -447,7 +447,7 @@ Desired user-visible outcome: The chosen device stays on the row after a restart
 
 ---
 
-## 8. TRANSCRIPTION MODELS (`MUE-020..MUE-036`)
+## 8. TRANSCRIPTION MODELS (`MUE-020..MUE-036`, `MUE-266..MUE-267`)
 
 ### MUE-020 | Models page
 
@@ -544,6 +544,38 @@ Desired user-visible outcome: The card installs the model, shows it as **Active*
 #### Test Execution
 > **Feature File:** [MUE-025](transcription-models/qwen3-backend.md)
 > **Catalog:** [transcription-models/qwen3-backend.md](../feature-catalog/transcription-models/qwen3-backend.md)
+
+### MUE-266 | Granite Speech backend
+
+#### Description
+The **Granite Speech 4.1** card installs the model, the **Final transcript** menu takes it and a re-transcription of the fixture recording returns a transcript.
+
+#### Scenario Contract
+Prompt: `I want to try the experimental Granite model on a finished meeting and check the transcript it writes.`
+
+Needs: recording, model-download
+
+Desired user-visible outcome: The card installs the model, the **Final transcript** row reads **Granite Speech 4.1** and the re-transcription ends with **Re-transcription complete**.
+
+#### Test Execution
+> **Feature File:** [MUE-266](transcription-models/granite-speech-backend.md)
+> **Catalog:** [transcription-models/granite-speech-backend.md](../feature-catalog/transcription-models/granite-speech-backend.md)
+
+### MUE-267 | Voxtral backend
+
+#### Description
+The **Voxtral Mini** card installs the model, the **Final transcript** menu takes it and a re-transcription of the fixture recording returns a transcript.
+
+#### Scenario Contract
+Prompt: `I want to try the experimental Voxtral model on a finished meeting and check the transcript it writes.`
+
+Needs: recording, model-download
+
+Desired user-visible outcome: The card installs the model, the **Final transcript** row reads **Voxtral Mini** and the re-transcription ends with **Re-transcription complete**.
+
+#### Test Execution
+> **Feature File:** [MUE-267](transcription-models/voxtral-backend.md)
+> **Catalog:** [transcription-models/voxtral-backend.md](../feature-catalog/transcription-models/voxtral-backend.md)
 
 ### MUE-026 | Bodhan speech backend
 
@@ -1048,14 +1080,14 @@ Desired user-visible outcome: The alert offers the notes choice, the main button
 ### MUE-057 | Recording file format
 
 #### Description
-With the format set to WAV, the next saved meeting recording is a .wav file that Finder shows selected after **Show Recording**.
+With the default format WAV, the next saved meeting recording is a two-channel .wav file that Finder shows selected after **Show Recording**.
 
 #### Scenario Contract
 Prompt: `I want to choose the file type of my meeting recordings and then confirm the saved file matches.`
 
 Needs: recording, model-download, permission
 
-Desired user-visible outcome: The **Recording format** row follows the save setting and the changed choice saves a file whose name ends in `.wav`.
+Desired user-visible outcome: The **Recording format** row follows the save setting and a fresh setting saves a file whose name ends in `.wav` with two channels.
 
 #### Test Execution
 > **Feature File:** [MUE-057](meeting-recording/recording-format.md)
@@ -1616,18 +1648,34 @@ Desired user-visible outcome: The audio plays, the readout follows it and a drag
 ### MUE-089 | Re-transcribe a recording
 
 #### Description
-A confirmed re-transcription ends with the new transcript saved and the product name spelled `Velmoor`.
+A confirmed re-transcription ends with the new transcript saved, the two sides of a two-channel recording under their own speaker labels and the product name spelled `Velmoor`.
 
 #### Scenario Contract
 Prompt: `I want to run my saved recording through the model again so the transcript spells the product name right.`
 
 Needs: recording, model-download
 
-Desired user-visible outcome: The run ends with **Re-transcription complete** and the new transcript spells the product `Velmoor`.
+Desired user-visible outcome: The run ends with **Re-transcription complete**, the microphone lines read **You** or **Local speaker N**, the system lines read **Speaker N** and the new transcript spells the product `Velmoor`.
 
 #### Test Execution
 > **Feature File:** [MUE-089](meetings-library/re-transcription.md)
 > **Catalog:** [meetings-library/re-transcription.md](../feature-catalog/meetings-library/re-transcription.md)
+
+### MUE-265 | Automatic full pass after a meeting
+
+#### Description
+A meeting that ends with a saved recording is transcribed again in full without a click, the transcript is replaced, and the meeting cannot be edited while the pass runs.
+
+#### Scenario Contract
+Prompt: `I want each meeting transcribed again in full as soon as it ends, without asking for it.`
+
+Needs: recording, model-download
+
+Desired user-visible outcome: The meeting shows **Re-transcribing**, the transcript is replaced with no second completion banner, and the pencil button stays greyed until the pass ends.
+
+#### Test Execution
+> **Feature File:** [MUE-265](meetings-library/automatic-full-pass.md)
+> **Catalog:** [meetings-library/automatic-full-pass.md](../feature-catalog/meetings-library/automatic-full-pass.md)
 
 ### MUE-090 | Rename a meeting
 
@@ -4701,3 +4749,6 @@ Each [feature catalog](../feature-catalog/feature-catalog.md) entry names the au
 | MUE-262 | Try the dictionary on a text | Command line | [MUE-262](command-line/dictionary-apply.md) |
 | MUE-263 | Main window zoom | App shell | [MUE-263](app-shell/zoom.md) |
 | MUE-264 | Remove an unused person | Command line | [MUE-264](command-line/speakers-remove-person.md) |
+| MUE-265 | Automatic full pass after a meeting | Meetings library | [MUE-265](meetings-library/automatic-full-pass.md) |
+| MUE-266 | Granite Speech backend | Transcription models | [MUE-266](transcription-models/granite-speech-backend.md) |
+| MUE-267 | Voxtral backend | Transcription models | [MUE-267](transcription-models/voxtral-backend.md) |

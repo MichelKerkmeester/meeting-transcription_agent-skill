@@ -36,9 +36,9 @@ The application menu and the menu bar icon menu offer "Check for Updates…". Th
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/app-delegate.swift` | Handler | line 418: SparkleUpdateDelegate reports update states and recovery guidance |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 6839: checkForUpdates starts the standard Sparkle check after menu tracking |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 6843: checkForUpdates starts the standard Sparkle check after menu tracking |
 | `native/muesli-native/sources/muesli-native-app/status-bar-controller.swift` | Handler | line 596: checkForUpdatesItem adds the menu bar update command |
-| `native/muesli-native/sources/muesli-native-app/about-view.swift` | Handler | line 240: updateBanner renders the update status banner |
+| `native/muesli-native/sources/muesli-native-app/about-view.swift` | Handler | line 231: updateBanner renders the update status banner |
 | `native/muesli-native/sources/muesli-native-app/sparkle-update-presentation.swift` | Shared | line 8: SparkleUpdatePresentation defers checks and finds updater windows |
 | `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | line 140: SparkleUpdateStatus declares the update states |
 

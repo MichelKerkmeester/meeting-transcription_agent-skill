@@ -36,10 +36,10 @@ The row is registered as `bodhan_language` and lists every case of `BodhanLangua
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/bodhan-backend.swift` | Shared | line 76: BodhanLanguage declares the language cases, the per-model choices and the fallback |
-| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2323: bodhanLanguage stores the chosen code in the config |
+| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2343: bodhanLanguage stores the chosen code in the config |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | Registers the "Bodhan language" setting with an activation that checks model support |
-| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 1449: indicLanguageMenu shows the control with the choices for the selected model |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 4040: selectBodhanLanguage writes the choice into the config |
+| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 1447: indicLanguageMenu shows the control with the choices for the selected model |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 4044: selectBodhanLanguage writes the choice into the config |
 
 ### Validation And Tests
 

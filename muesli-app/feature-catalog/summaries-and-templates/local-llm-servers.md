@@ -35,7 +35,7 @@ The Ollama summary request uses `ollamaSummaryTimeout` and the title request use
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2408: ollamaURL declares the server address with its default |
+| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2431: ollamaURL declares the server address with its default |
 | `native/muesli-native/sources/muesli-native-app/meeting-summary-client.swift` | Shared | Sends notes to Ollama and LM Studio and builds the LM Studio endpoint |
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | Shows the "Ollama URL" and "LM Studio URL" rows in the "Meeting Summaries" section |
 

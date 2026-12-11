@@ -35,7 +35,7 @@ The "Thinking" row appears only when the backend is ChatGPT or OpenAI and the mo
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2405: meetingSummaryReasoningEffort declares the stored level and the policy that validates it |
+| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2428: meetingSummaryReasoningEffort declares the stored level and the policy that validates it |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Handler | Declares the `summary_thinking` setting and writes the chosen level |
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | Renders the "Thinking" row for the ChatGPT and OpenAI backends |
 | `native/muesli-native/sources/muesli-native-app/meeting-summary-client.swift` | Shared | Puts the resolved effort into the OpenAI request body |

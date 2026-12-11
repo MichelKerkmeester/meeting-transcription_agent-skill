@@ -35,7 +35,7 @@ Each saved row is an editor with the same two fields, a threshold popover, a tag
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/dictionary-view.swift` | Handler | line 24: DictionaryView renders the header, the add row and the word editors |
+| `native/muesli-native/sources/muesli-native-app/dictionary-view.swift` | Handler | line 21: DictionaryView renders the header, the add row and the word editors |
 | `native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift` | Handler | `DictionaryBrowserBar` holds the search field, the sort picker and the filters. The bulk edit calls on the controller live here |
 | `native/muesli-native/sources/muesli-core/dictionary-browser.swift` | Shared | `DictionaryBrowser.visible` filters and sorts the rows |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `addCustomWord`, `updateCustomWord` and `removeCustomWord` write the config |

@@ -27,6 +27,8 @@ The "Meetings" row expands a folder tree. "All Meetings" sits above the folders,
 
 Selecting a row sets `appState.selectedTab`. Timeline, Meetings and Chat route through controller methods such as `showTimelineHome`, `showMeetingsHome` and `showMeetingChatIndex`. The "People" row is a plain row, so it only sets `appState.selectedTab`. `SidebarToggleButton` collapses the sidebar to an icon rail, which keeps the screen icons and the search button.
 
+While a meeting records, the "Meetings" row carries a red dot and the time since the capture started, or the word "Paused" while the capture is paused, and the collapsed rail shows the dot on the "Meetings" icon because the rail has no room for the time. Selecting the row or the icon during a recording calls `openActiveMeetingNotes` and brings the live meeting back instead of leaving it for the list, so the row never hides the meeting that is still running.
+
 ---
 
 ## 3. SOURCE FILES

@@ -36,19 +36,23 @@ Preconditions:
 2. Open the menu bar icon and choose **Start Meeting Recording**.
 3. Read the opening lines of the fixture script aloud.
 4. Click **Live** in the meeting header.
-5. Read the rest of the fixture script and watch the tab.
-6. Click **Copy** at the top right of the tab.
-7. Click **Stop** in the meeting header.
-8. Wait for the meeting to finish, then click **Transcript**.
+5. Drag the right edge of the meeting window to the right until the window nearly fills the screen, then read the meeting header.
+6. Drag the right edge of the window to the left until the content narrows, then read the header again.
+7. Read the rest of the fixture script and watch the live pane.
+8. Click **Copy** at the top right of the live pane.
+9. Click **Stop** in the meeting header.
+10. Wait for the meeting to finish, then click **Transcript**.
 
 ### Expected Signals
 
 - Step 1: the dictionary row shows `vel more` on the left and `Velmoor` on the right.
 - Step 3: the meeting header shows **Pause** and **Stop**.
 - Step 4: the **Live** tab shows caption bubbles with a speaker. Solid bubbles also show a time. A dashed bubble is the model's unfinished text and has no time.
-- Step 5: a new bubble appears after each spoken sentence.
-- Step 6: **Copy** changes to **Copied**.
-- Step 8: the transcript holds the same sentences.
+- Step 5: the notes and the live transcript sit side by side and the **Notes** and **Live** tabs are gone from the header.
+- Step 6: the two panes give way to the **Notes** and **Live** tabs again, with one pane at a time.
+- Step 7: a new bubble appears after each spoken sentence.
+- Step 8: **Copy** changes to **Copied**.
+- Step 10: the transcript holds the same sentences.
 
 ### Evidence
 

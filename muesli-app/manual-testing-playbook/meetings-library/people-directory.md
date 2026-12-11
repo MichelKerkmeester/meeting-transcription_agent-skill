@@ -36,6 +36,7 @@ Preconditions:
 4. Clear the search field and type `Teasel`.
 5. Click the `Captain Teasel` row.
 6. Click the meeting row under the name.
+7. Click **Back to Meetings**, click **People** and read the left of the `Captain Teasel` row.
 
 ### Expected Signals
 
@@ -44,6 +45,7 @@ Preconditions:
 - Step 4: the list shows only `Captain Teasel`.
 - Step 5: the page shows `Captain Teasel` as a heading and the meetings that person attended.
 - Step 6: the meeting opens with **Back to Meetings** at the top.
+- Step 7: a small round badge with the initials `CT` sits before the name and the email address.
 
 ### Evidence
 

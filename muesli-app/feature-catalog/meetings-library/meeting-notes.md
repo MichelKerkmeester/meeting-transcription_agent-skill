@@ -27,6 +27,12 @@ The user reads and edits notes in the meeting detail view.
 
 Note-only, recording, processing and failed meetings show `MarkdownRichTextEditor` bound to the manual notes. An edit calls `cacheMeetingManualNotes` and the notes toolbar shows "Saved" or "Saving..." while the store catches up. A highlighted citation range scrolls the matching line into view.
 
+A finished meeting's notes toolbar holds a "Template: <name>" menu, a **Regenerate** button and **Copy**. Picking a template and pressing **Regenerate** rewrites the notes with that template through `beginSummary`; the button is disabled while a summary runs, while notes or transcript are being edited, and when the chosen summary provider cannot be used, and its help text names the provider. Before a regenerate starts, `MeetingRegenerateUndo` keeps the notes it is about to replace. Until the operator leaves the meeting, a quiet **Restore previous notes** action writes them back through `updateMeetingNotes`; it hides when the notes did not change or were blank.
+
+When a finished meeting has both typed notes and AI notes, `offersMyNotesSwitch` shows an "AI notes / My notes" switch on the toolbar. **My notes** shows `manualNotes`, and Copy, **Edit Notes** and **Export Notes** follow whichever notes are showing, because `showsMyNotes` threads through `notesContent`, `notesSource`, `notesCopyContent` and `notesExportOverride`. The automatic export after a meeting does not read this view state and keeps writing the AI notes.
+
+A click on a checkbox square in a finished meeting's notes ticks or unticks that line and saves it. `onToggleCheckbox` hands the clicked line to `MeetingNotesCheckbox.toggled`, which flips that one marker of the stored text and leaves every other line as it was, and the view saves the result through the notes source it is showing. Only the square takes the click, so a drag across the words still selects text. The squares answer clicks while no citation narrows the view, the notes are not being edited and the meeting is no longer being captured, and the saved line reads as a ticked box in the notes and in the PDF and HTML export.
+
 ---
 
 ## 3. SOURCE FILES
@@ -45,6 +51,9 @@ Note-only, recording, processing and failed meetings show `MarkdownRichTextEdito
 | File | Type | Role |
 |---|---|---|
 | `native/muesli-native/tests/muesli-tests/meeting-notes-inline-markdown-tests.swift` | Automated test | Checks inline Markdown, block markers and whitespace |
+| `native/muesli-native/tests/muesli-tests/meeting-notes-switch-tests.swift` | Automated test | Checks when the My notes switch is offered and that content, copy, export and save follow it |
+| `native/muesli-native/tests/muesli-tests/meeting-regenerate-undo-tests.swift` | Automated test | Checks which meeting and which notes Restore previous notes puts back |
+| `native/muesli-native/tests/muesli-tests/meeting-notes-checkbox-tests.swift` | Automated test | Checks the tick and the untick of a notes line, the indentation and line ending it keeps and the lines it leaves alone |
 
 ---
 
@@ -53,7 +62,7 @@ Note-only, recording, processing and failed meetings show `MarkdownRichTextEdito
 - Group: Meetings library
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `meetings-library/meeting-notes.md`
-- Origin: upstream
+- Origin: fork-changed (meeting-notes-toolbar)
 
 Related references:
 - [rich-text-editor.md](rich-text-editor.md) - Formats notes with Markdown commands

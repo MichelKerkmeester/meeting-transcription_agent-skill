@@ -39,8 +39,8 @@ The sort picker offers "Recently added", "Oldest first", "A to Z" and "Z to A". 
 | `native/muesli-native/sources/muesli-core/dictionary-browser.swift` | Shared | line 105: DictionaryBrowser applies matching and sorting to the words |
 | `native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift` | Handler | line 42: DictionaryBrowserBar draws the search field, sort picker and filters |
 | `native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift` | Handler | line 17: DictionaryBrowserState keeps the query in shared state |
-| `native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift` | Handler | line 329: DictionaryFilterEmptyState shows "No words match" |
-| `native/muesli-native/sources/muesli-native-app/dictionary-view.swift` | Handler | line 90: shownWords applies the query to the word list |
+| `native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift` | Handler | line 323: DictionaryFilterEmptyState shows "No words match" |
+| `native/muesli-native/sources/muesli-native-app/dictionary-view.swift` | Handler | line 85: shownWords applies the query to the word list |
 
 ### Validation And Tests
 

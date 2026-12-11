@@ -37,6 +37,10 @@ Preconditions:
 5. Click the filter button whose help text reads **Filter meetings by date** and read the ranges it lists.
 6. Choose **Last 2 days**.
 7. Open the same menu and choose **All time**.
+8. Type `lantern` into the field whose placeholder reads **Filter by title**.
+9. Clear that field.
+10. Choose **Last 2 days** from the date menu and type `zzz` into the title field.
+11. Click **Clear filters**.
 
 ### Expected Signals
 
@@ -46,6 +50,10 @@ Preconditions:
 - Step 5: the menu lists **All time** with a checkmark beside it and at least **Last 2 days** below it.
 - Step 6: the filter button shows **Last 2 days** beside its icon. The list drops every meeting that started more than two days ago.
 - Step 7: the range name leaves the button and the full list is back.
+- Step 8: the list narrows to the fixture row while the date button keeps its range.
+- Step 9: the full list of that range returns.
+- Step 10: the empty state appears with a **Clear filters** button.
+- Step 11: the date button reads **All time**, the title field is empty and every meeting is back.
 
 ### Evidence
 

@@ -22,6 +22,7 @@ Preconditions:
 - Muesli is open.
 - The fixture recording is in the library with the title `Lantern Orchard check-in` and it is finished. Record the fixture script through the app if no such recording is there yet and set that title on the meeting.
 - That meeting was never summarized, so it has no written notes of its own.
+- One more meeting in the library holds typed notes and no transcript.
 
 - Feature ID: MUE-085
 - Feature Name: Meeting transcript view
@@ -38,6 +39,12 @@ Preconditions:
 6. Click the button that now reads **Done**.
 7. Click **Back to Meetings**, then click the row again.
 8. Read the last bubble.
+9. Press Command F and read the bar above the transcript.
+10. Type `Kestrelite` into the field whose placeholder reads **Find in transcript**.
+11. Press Return twice.
+12. Press Escape.
+13. Move the pointer over the clock time at the right of a line that continues a speaker's run, then click it.
+14. Click **Back to Meetings**, open the meeting that holds notes and no transcript, and press Command F.
 
 ### Expected Signals
 
@@ -46,6 +53,12 @@ Preconditions:
 - Step 6: the bubbles return and the last one holds the words you typed.
 - Step 7: the meeting page opens again on the **Transcript** segment.
 - Step 8: the last bubble still holds the words you typed, with no label above it.
+- Step 9: a bar above the transcript holds the search field, a counter, a previous button, a next button and a menu that reads **All speakers**, and the field takes the keyboard focus.
+- Step 10: the counter reads a position such as **1 of 2** and every matching row carries a tint.
+- Step 11: the counter steps to the next match and wraps around after the last one.
+- Step 12: the field empties and the tint leaves the rows.
+- Step 13: the saved audio starts at that line's moment and the line the audio has reached is tinted.
+- Step 14: the global search panel opens, because that meeting has no transcript to search.
 
 ### Evidence
 

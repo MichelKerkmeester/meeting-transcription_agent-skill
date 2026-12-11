@@ -1,6 +1,6 @@
 ---
 title: "MUE-057 -- Recording file format"
-description: "This scenario checks Recording file format for MUE-057: the Recording format choice decides whether the saved meeting audio ends in .wav or .m4a."
+description: "This scenario checks Recording file format for MUE-057: the Recording format choice decides whether the saved meeting audio ends in .wav or .m4a, and the default WAV keeps two channels."
 version: 1.0.0.0
 ---
 
@@ -10,7 +10,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-This scenario checks that the **Recording format** setting decides the file type of the audio muesli saves, which matters because a WAV keeps full quality while an M4A takes less space and only the saved file shows the choice. The **Recording format** row appears only when **Save meeting recording** is not set to `Never`.
+This scenario checks that the **Recording format** setting decides the file type of the audio muesli saves, which matters because a WAV keeps full quality and both sides on separate channels while an M4A takes less space. The **Recording format** row appears only when **Save meeting recording** is not set to `Never`. A fresh setting saves **WAV (lossless)**.
 
 ---
 
@@ -26,14 +26,14 @@ Preconditions:
 
 - Feature ID: MUE-057
 - Feature Name: Recording file format
-- Scenario Objective: With the format set to WAV, the next saved meeting recording is a .wav file that Finder shows selected after **Show Recording**.
+- Scenario Objective: With the default format WAV, the next saved meeting recording is a two-channel .wav file that Finder shows selected after **Show Recording**.
 - Exact Prompt: `I want to choose the file type of my meeting recordings and then confirm the saved file matches.`
 
 ### Exact Command Sequence
 
 1. Open Settings and click **Meetings**. Note the **Save meeting recording** value and, if the row is there, the **Recording format** value.
 2. Set **Save meeting recording** to `Always`.
-3. Set **Recording format** to **WAV (lossless)**.
+3. Confirm **Recording format** shows **WAV (lossless)**. On a fresh setting it shows that value without a change.
 4. Click **Meetings** in the sidebar.
 5. Click the round button at the bottom right.
 6. Read the first two lines of the fixture script aloud.
@@ -44,10 +44,10 @@ Preconditions:
 
 - Step 1: the **Recording** group holds **Save meeting recording** and **Recording format** is missing when that value is `Never`.
 - Step 2: a **Recording format** row appears below **Save meeting recording**.
-- Step 3: the **Recording format** pop-up shows **WAV (lossless)**.
+- Step 3: the **Recording format** pop-up shows **WAV (lossless)**, the default, without a change.
 - Step 5: a new meeting opens and its header shows a red dot beside a running timer.
 - Step 7: the status chip is gone and the **Resume** button is shown.
-- Step 8: Finder opens with one file selected and the file name ends in `.wav`.
+- Step 8: Finder opens with one file selected and the file name ends in `.wav`. Get Info shows two channels, and `afinfo <file>` also lists 2 channels.
 
 ### Evidence
 
@@ -55,14 +55,15 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the **Recording format** row follows the save setting and the changed choice saves a file whose name ends in `.wav`.
-- FAIL when no recording file is saved, the file name ends in another extension or **Show Recording** is missing from the menu.
+- PASS when the **Recording format** row follows the save setting and a fresh setting saves a file whose name ends in `.wav` with two channels.
+- FAIL when no recording file is saved, the file name ends in another extension, the file holds one channel or **Show Recording** is missing from the menu.
 
 ### Failure Triage
 
 1. Check **Save meeting recording** still holds `Always` and not `Never`.
 2. Check the meeting row carries a **Recording** badge whose help text reads **Saved recording available**.
 3. Check the meeting finished, so the **Resume** button is shown before you open **More actions**.
+4. Check the saved file with `afinfo`. A one-channel file comes from an older recording or from a writer that opened with one channel.
 
 ---
 

@@ -143,6 +143,16 @@ title, 14pt body detail and semantic primary/secondary text colors. SF Symbols
 retain their system symbol font. Do not use the platform's default empty-state
 text styling, which differs from the dashboard typography.
 
+Main window empty states use `MuesliEmptyState(symbol:title:detail:action:)`: a
+28pt regular glyph in `textTertiary`, the title in `title3` and `textPrimary`, one
+`callout` line in `textSecondary` at most 320pt wide, and an optional action slot.
+`ContentUnavailableView` is not used in the main window.
+
+Page titles go through `PageTitle`, or `PageHeader(title:subtitle:trailing:)` when
+a subtitle or header actions sit beside the title; trailing actions align to the
+title's first baseline. Section eyebrows are 12pt semibold caps with 0.6pt tracking
+in `textSecondary`.
+
 ### Recording interactions
 
 While dictating during a meeting, the floating indicator is a 28pt-high single
@@ -212,6 +222,59 @@ outlines; only keyboard focus draws a ring. `.raised` is the field-like
 launcher surface (`backgroundRaised` with a border), also used as the solid
 fallback for glass controls. Disabled controls render once, flat, as `surfacePrimary` with
 `textTertiary`; do not add opacity on top.
+
+No main window button uses a system style (`.borderedProminent`, `.bordered`):
+AppKit draws a white label on the accent whatever its lightness, which fails
+contrast on most accent choices. Sheets and dialogs take `.muesli(.primary)` for
+their one main action and `.muesli(.secondary)` for the others. Selection never
+changes a label's font weight; it changes color or fill, and a selected row or
+chip adds an outline to its tint. Raw `accent` is a fill only: accent-hued glyphs
+use `accentText`, and state text uses `successText`, `warningText` or
+`destructiveText`. `UIPolishConventionTests` scans the main window views for these
+rules.
+
+Main window text is 11pt or larger, and it takes its tone from the theme ramp
+(`textPrimary`, `textSecondary`, `textTertiary`), never the system `.secondary`.
+Glyphs may be smaller than 11pt. `UIPolishConventionTests` checks both rules.
+
+Pages sit in one column through `muesliPage(wide:)`: the page inset, the page top
+and a cap of `pageMaxWidth` (960pt), or `pageWideMaxWidth` (1240pt) for Insights,
+centered in the window. Settings, Timeline and Dictations keep the full width, the
+People page keeps its 720pt layout and Chat keeps its 752pt column. A meeting's
+header, notes and transcript share the `pageMaxWidth` column, so their left edges
+line up. The notes and the transcript keep the 720pt reading measure from that
+left edge rather than centering in the column. Day labels in a list are leading,
+like the Timeline's.
+
+Text fields use `muesliField(_:value:isFocused:...)` over an untitled plain native
+field: a `backgroundRaised` fill, the small radius, a 28pt height, a `borderStrong`
+edge, a 2pt `accentText` ring while focused and a `destructiveText` edge when the
+field is invalid. The style draws the placeholder in `textPlaceholder` and the
+resting value in `textPrimary` at the field's one font, and shows the native text
+only while the field edits. A plain native field draws its title in the value's
+color, so an empty field read as filled, and AppKit draws a resting field's text
+in a heavier face of the bundled font. `textPlaceholder` is the tertiary step: on
+the field fill it reads 4.61:1 in Light, 5.94:1 in Dark and 8.42:1 in Ultra Dark,
+against 14.81, 13.62 and 19.80 for the value. It meets 4.5:1 because a
+placeholder is often the only label a field shows. `borderStrong` is the border
+role for field and checkbox edges and reaches 3:1 on page and card surfaces.
+`surfaceBorder` stays for dividers and cards.
+
+Text and meaningful glyphs never take a raw state hue or the raw accent, even in
+one branch of a condition: they use `successText`, `warningText`,
+`destructiveText` or `accentText`. The raw hues stay for fills, dots and waveforms.
+
+Status and source labels use `MuesliBadge(text:tone:)`: 11pt medium text in the
+tone's text role on a 12 percent tint of the same hue, in a capsule. A filter chip
+is a `.muesli(.tinted, shape: .capsule)` button when on and `.quiet` when off. A
+card takes `muesliCard(inset:)`: a `backgroundRaised` fill, `cornerMedium` and a
+`surfaceBorder` hairline.
+
+Spacing sits on the scale 2, 4, 6, 8, 12, 16, 20, 24 and 32pt (`spacing4` to
+`spacing32`, with `spacing6`). Opacities come from one set: `opacityFaint` 0.05,
+`opacitySubtle` 0.10, `opacityLight` 0.20, `opacityMedium` 0.40, `opacityStrong`
+0.60 and `opacityHeavy` 0.80. The accent and destructive tints keep their own
+roles, and a data scale such as the Insights heatmap keeps its own ramp.
 
 Resting depth is restrained and physical, built from solid 1pt shape edges
 (`MuesliControlDepth`), never gradients, blur, shadow filters or offscreen

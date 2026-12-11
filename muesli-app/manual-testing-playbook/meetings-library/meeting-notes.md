@@ -39,6 +39,11 @@ Preconditions:
 6. Click the button that now reads **Done**.
 7. Click **Back to Meetings**, then click the row again and read the end of the notes.
 8. Run `muesli-cli meetings list --limit 10` and read the entry for `Lantern Orchard check-in`.
+9. Read the row of controls above the notes.
+10. Click the square in front of `send the supplier the new order`.
+11. Click **Back to Meetings**, then click the row again and read the last line.
+12. Click the square in front of that line again.
+13. Click **Back to Meetings**, then click the row again and read the last line.
 
 ### Expected Signals
 
@@ -47,6 +52,11 @@ Preconditions:
 - Step 6: the pane returns to styled text and its last line shows a small empty square followed by the words you typed.
 - Step 7: after reopening, the square and the words are still the last line.
 - Step 8: the command exits with status `0`, and its JSON output shows `notesState` as `structured_notes` for `Lantern Orchard check-in`.
+- Step 9: the row holds a **Template:** menu, a **Regenerate** button and **Copy**. **Regenerate** is greyed out when the summary provider in Settings is not set up. No **AI notes / My notes** switch shows, because nothing was typed during this recording.
+- Step 10: the empty square fills with a tick and the words stay as they were.
+- Step 11: the last line still carries the tick, so the click saved the notes.
+- Step 12: the tick leaves and the square is empty again.
+- Step 13: the last line still shows an empty square.
 
 ### Evidence
 

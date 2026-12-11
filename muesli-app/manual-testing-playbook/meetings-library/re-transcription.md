@@ -1,6 +1,6 @@
 ---
 title: "MUE-089 -- Re-transcribe a recording"
-description: "This scenario checks Re-transcribe a recording for MUE-089: a downloaded meeting model reads the saved audio again and the new transcript carries the dictionary spelling."
+description: "This scenario checks Re-transcribe a recording for MUE-089: a downloaded meeting model reads the saved audio again, the new transcript carries the dictionary spelling, and a two-channel recording keeps each side apart."
 version: 1.0.0.0
 ---
 
@@ -10,7 +10,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-This scenario checks re-transcription of a completed meeting. It runs the saved audio through a downloaded meeting model, follows the progress strip and reads the new transcript, where the dictionary spelling must appear. It matters because the dictionary terms must reach the model as hints and be applied to the text it returns, even when the notes cannot be regenerated.
+This scenario checks re-transcription of a completed meeting. It runs the saved audio through a downloaded meeting model, follows the progress strip and reads the new transcript, where the dictionary spelling must appear. It matters because the dictionary terms must reach the model as hints and be applied to the text it returns, even when the notes cannot be regenerated. In a two-channel recording each side is transcribed on its own, so the microphone lines read **You** or **Local speaker N** and the system lines read **Speaker N**.
 
 ---
 
@@ -23,6 +23,7 @@ Preconditions:
 - **Save meeting recording** in **Settings** under **Meetings** is set to **Always**. The default is **Never**, and a new transcription needs the saved audio. Note your value first.
 - A fixture recording of the fixture script exists in **Meetings**, it is completed and it kept its audio. Record the fixture script through the app after the setting above if the library has none.
 - A meeting transcription model is downloaded in **Models**.
+- The fixture recording is a two-channel WAV, as a recording made with the default **WAV (lossless)** format is. An older one-channel recording takes the mixed path and still passes the product name check.
 - **Dictionary** holds an entry whose **Word** is `vel more` and whose **Replace with** is `Velmoor`.
 
 - Feature ID: MUE-089
@@ -40,6 +41,7 @@ Preconditions:
 6. Watch the strip below the header while it runs.
 7. Wait until the strip reads **Re-transcription complete**.
 8. Read the product name in the transcript again.
+9. Read the speaker labels in the transcript. The microphone lines read **You**, or **Local speaker N** when the room held several voices, and the system lines read **Speaker N**.
 
 ### Expected Signals
 
@@ -49,6 +51,7 @@ Preconditions:
 - Step 6: the strip shows a growing percentage and the first words of the new text.
 - Step 7: the strip reads **Re-transcription complete** and offers **Dismiss**.
 - Step 8: the transcript spells the product `Velmoor`.
+- Step 9: the local side reads **You**, or **Local speaker N** when the room held several voices, and the remote side reads **Speaker N**.
 
 ### Evidence
 
@@ -56,14 +59,15 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the run ends with **Re-transcription complete** and the new transcript spells the product `Velmoor`.
-- FAIL when no **Re-transcribe** menu appears, or the run never reaches **Re-transcription complete**, or the finished transcript still spells the product `vel more`.
+- PASS when the run ends with **Re-transcription complete**, the new transcript spells the product `Velmoor`, and a two-channel recording keeps the local and remote lines apart.
+- FAIL when no **Re-transcribe** menu appears, or the run never reaches **Re-transcription complete**, or the finished transcript still spells the product `vel more`, or every line reads one mixed speaker.
 
 ### Failure Triage
 
 1. Check **Models** for a downloaded meeting transcription model.
 2. If the strip stays at **Re-summarizing…**, check the meeting summary backend in **Settings**.
 3. Check **Dictionary** for the `vel more` entry and its **Replace with** value.
+4. Check the saved recording with `afinfo`. A one-channel file takes the mixed path and reads every line as one speaker.
 
 ---
 

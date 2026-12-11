@@ -29,7 +29,7 @@ A person runs it on a recording they already have, such as a weekly planning cal
 
 The command hands the file to `MuesliAudioTranscriptionPipeline.run`. The pipeline prepares a temporary WAV through `MuesliAudioFilePreparer`. It transcribes that WAV with `RoutingAudioTranscriber` and the `--model` value and then trims the text. It stops with an input error when no speech is left. Progress lines go to standard error.
 
-The default `--model` is `parakeet-unified`. `--dictionary` loads a JSON file through `loadCustomWords` and applies its entries to the transcript. An entry set that empties the transcript is an input error. The payload counts words with `DictationStore.countWords`.
+The default `--model` is `parakeet-unified`. `granite-speech-4.1` and `voxtral-mini` are additional values, reach the `mlx-speech` backend and need the MLX shader library. `--dictionary` loads a JSON file through `loadCustomWords` and applies its entries to the transcript. An entry set that empties the transcript is an input error. The payload counts words with `DictationStore.countWords`.
 
 ### Output and saving
 
@@ -45,7 +45,8 @@ The default `--model` is `parakeet-unified`. `--dictionary` loads a JSON file th
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-cli/transcribe-command.swift` | Handler | line 131: TranscribeCommand declares the options and writes the chosen format |
+| `native/muesli-native/sources/muesli-cli/transcribe-command.swift` | Handler | line 30: graniteSpeech41 declares `--model granite-speech-4.1` and voxtralMini declares `--model voxtral-mini` |
+| `native/muesli-native/sources/muesli-cli/transcribe-command.swift` | Handler | line 133: TranscribeCommand declares the options and writes the chosen format |
 | `native/muesli-native/sources/muesli-cli/muesli-cli.swift` | Shared | line 10: CLIContext resolves the support folder and the store the pipeline writes to |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 6033: countWords counts the words reported in the payload |
 
@@ -63,7 +64,7 @@ The default `--model` is `parakeet-unified`. `--dictionary` loads a JSON file th
 - Group: Command line
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `command-line/transcribe.md`
-- Origin: upstream
+- Origin: fork-changed (mlx-speech-models)
 
 Related references:
 - [model-terms.md](model-terms.md) - Reads and accepts the MedASR terms

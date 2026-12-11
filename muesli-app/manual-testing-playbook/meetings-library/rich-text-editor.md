@@ -39,7 +39,9 @@ Preconditions:
 5. Select `Kestrelite`, then click the icon button whose help text reads **Bold**.
 6. Click on the third line, open the **Format notes** menu and choose **Bullet**.
 7. Click on the empty line at the end, choose **Checkbox** from the same menu and type `check the budget`.
-8. Click **Stop**.
+8. Click the **Mark** button in the meeting header, whose help text reads **Add a notes line with the current time (Command-Shift-M)**.
+9. Press Command-Shift-M once.
+10. Click **Stop**.
 
 ### Expected Signals
 
@@ -49,7 +51,9 @@ Preconditions:
 - Step 5: four icon buttons appear at the top right of the notes area and `Kestrelite` turns bold.
 - Step 6: the third line starts with a round `•` marker.
 - Step 7: the new line starts with an empty square `☐` marker and the words you type follow it.
-- Step 8: the timer and the **Stop** button leave the header.
+- Step 8: a new line starts with the current clock time in square brackets and the text cursor waits after it.
+- Step 9: pressing the shortcut adds a second timed line without a click on the button.
+- Step 10: the timer and the **Stop** button leave the header.
 
 ### Evidence
 

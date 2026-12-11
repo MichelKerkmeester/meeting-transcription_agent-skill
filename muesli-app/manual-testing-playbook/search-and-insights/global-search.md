@@ -38,6 +38,9 @@ Preconditions:
 5. Select the query text and replace it with `Kestrelite`.
 6. Close the panel with Escape.
 7. Run `muesli-cli meetings search "Kestrelite south" --limit 5`.
+8. Click **Search…** in the sidebar again and type `Kestrelite`.
+9. Click the meeting row.
+10. Read the meeting page.
 
 ### Expected Signals
 
@@ -47,6 +50,9 @@ Preconditions:
 - Step 4: the list is replaced by **No matches. Try another word or filter.**
 - Step 5: the fixture meeting row is back.
 - Step 7: exit status 0 and the `data` array holds one row with a non-empty `excerpt`.
+- Step 8: the excerpt of the meeting row tints each matching word with a background fill while the rest of the line stays plain.
+- Step 9: the sheet closes and the meeting page opens.
+- Step 10: the notes line that holds the word is highlighted, or the **Transcript** segment is selected with the find bar filled with `Kestrelite`.
 
 ### Evidence
 

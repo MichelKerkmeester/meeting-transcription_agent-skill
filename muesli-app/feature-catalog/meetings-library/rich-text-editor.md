@@ -27,6 +27,8 @@ Headings render in a larger bold font. "- [ ] " renders as "‚òê", "- [x] " as "‚
 
 The editor keeps undo and automatic quote and dash substitution enabled. `isEditable` follows the meeting status and the placeholder reads "Write notes here...".
 
+A recording meeting also carries a **Mark** button in the header beside the recording controls, with Command-Shift-M as its shortcut and "Add a notes line with the current time (Command-Shift-M)" as its help text. The button sends `MarkdownEditorCommand.Kind.mark` through the same coordinator as the formatting commands, and the coordinator inserts what `MeetingMark.insertion` builds, so a mark starts its own line with the clock time in square brackets and lines up with the timestamps of the transcript. The insertion goes through the text view's own insertion path, which leaves one undo step to put the notes back.
+
 ---
 
 ## 3. SOURCE FILES
@@ -35,7 +37,8 @@ The editor keeps undo and automatic quote and dash substitution enabled. `isEdit
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/markdown-rich-text-editor.swift` | Handler | line 29: MarkdownRichTextEditor wraps the text view and the command handling |
+| `native/muesli-native/sources/muesli-native-app/markdown-rich-text-editor.swift` | Handler | line 51: MarkdownRichTextEditor wraps the text view and the command handling |
+| `native/muesli-native/sources/muesli-native-app/markdown-rich-text-editor.swift` | Handler | line 32: MeetingMark builds the clock prefix of a mark and the insertion that starts it on its own line |
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | Provides the formatting toolbar and persists edited notes |
 | `native/muesli-native/sources/muesli-native-app/meeting-notes-view.swift` | Handler | Renders the same Markdown in read mode |
 
@@ -44,6 +47,7 @@ The editor keeps undo and automatic quote and dash substitution enabled. `isEdit
 | File | Type | Role |
 |---|---|---|
 | `native/muesli-native/tests/muesli-tests/meeting-notes-inline-markdown-tests.swift` | Automated test | Checks inline rendering, list commands and selection reporting |
+| `native/muesli-native/tests/muesli-tests/meeting-mark-moment-tests.swift` | Automated test | Checks the clock prefix of a mark, its zero padding, its time zone and the new line it starts |
 
 ---
 
@@ -52,7 +56,7 @@ The editor keeps undo and automatic quote and dash substitution enabled. `isEdit
 - Group: Meetings library
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `meetings-library/rich-text-editor.md`
-- Origin: upstream
+- Origin: fork-changed (live-meeting-layout)
 
 Related references:
 - [meeting-notes.md](meeting-notes.md) - Edits the notes stored with a meeting

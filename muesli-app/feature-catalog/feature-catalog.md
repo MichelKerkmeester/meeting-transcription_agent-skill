@@ -6,7 +6,7 @@ trigger_phrases:
   - "muesli app features"
   - "fork features of the muesli app"
   - "feature catalog"
-last_updated: "2026-12-10"
+last_updated: "2026-12-11"
 version: 1.0.0.0
 ---
 
@@ -429,6 +429,38 @@ Upstream feature. It starts at `Qwen3AsrTranscriber` in `qwen3-asr-backend.swift
 #### Source Files
 
 See [`transcription-models/qwen3-backend.md`](transcription-models/qwen3-backend.md) for full implementation and test file listings.
+
+---
+
+### Granite Speech backend
+
+#### Description
+
+The Granite Speech backend loads IBM's Granite Speech 4.1 model through MLX and transcribes audio on the GPU.
+
+#### Current Reality
+
+Fork feature `mlx-speech-models`. It starts at `MLXSpeechTranscriber` in `mlx-speech-backend.swift`.
+
+#### Source Files
+
+See [`transcription-models/granite-speech-backend.md`](transcription-models/granite-speech-backend.md) for full implementation and test file listings.
+
+---
+
+### Voxtral backend
+
+#### Description
+
+The Voxtral backend loads Mistral's Voxtral Mini model through MLX and transcribes audio on the GPU with automatic language detection.
+
+#### Current Reality
+
+Fork feature `mlx-speech-models`. It starts at `MLXSpeechTranscriber` in `mlx-speech-backend.swift`.
+
+#### Source Files
+
+See [`transcription-models/voxtral-backend.md`](transcription-models/voxtral-backend.md) for full implementation and test file listings.
 
 ---
 
@@ -938,7 +970,7 @@ The Recording format setting chooses the file type of the meeting recording that
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingRecordingFileFormat` in `meeting-recording-writer.swift`.
+Upstream feature that the fork feature `two-channel-recording` changed. It starts at `MeetingRecordingFileFormat` in `meeting-recording-writer.swift`, where the default is `wav` and a saved recording keeps the microphone and the system audio on separate channels.
 
 #### Source Files
 
@@ -1342,7 +1374,7 @@ The Meetings screen lists meetings and opens one when the user selects its row.
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingsView` in `meetings-view.swift`.
+Upstream feature that the fork feature `meetings-list-review` changed. It starts at `MeetingsView` in `meetings-view.swift`.
 
 #### Source Files
 
@@ -1374,7 +1406,7 @@ The meeting list filters meetings by date range, sort order and the device that 
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingBrowserFilter` in `meetings-view.swift`.
+Upstream feature that the fork feature `meetings-list-review` changed. It starts at `MeetingBrowserFilter` in `meetings-view.swift`.
 
 #### Source Files
 
@@ -1406,7 +1438,7 @@ Meeting notes render a meeting's Markdown as headings, lists, checkboxes and inl
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingNotesView` in `meeting-notes-view.swift`.
+Upstream feature that the fork feature `meeting-notes-toolbar` changed. It starts at `MeetingNotesView` in `meeting-notes-view.swift`.
 
 #### Source Files
 
@@ -1422,7 +1454,7 @@ The rich text notes editor shows Markdown as styled text and applies heading, bo
 
 #### Current Reality
 
-Upstream feature. It starts at `MarkdownRichTextEditor` in `markdown-rich-text-editor.swift`.
+Upstream feature that the fork feature `live-meeting-layout` changed. It starts at `MarkdownRichTextEditor` in `markdown-rich-text-editor.swift`.
 
 #### Source Files
 
@@ -1486,7 +1518,7 @@ The recording player plays the saved audio of a meeting and draws its waveform s
 
 #### Current Reality
 
-Upstream feature. It starts at `MeetingRecordingPlayerView` in `meeting-recording-player-view.swift`.
+Upstream feature that the fork feature `transcript-and-player-review` changed. It starts at `MeetingRecordingPlayerView` in `meeting-recording-player-view.swift`.
 
 #### Source Files
 
@@ -1502,11 +1534,27 @@ Re-transcription runs the chosen transcription model over the saved recording ag
 
 #### Current Reality
 
-Upstream feature that the fork feature `meeting-custom-words` changed. It starts at `MeetingRecordingTranscriber` in `meeting-recording-transcriber.swift`.
+Upstream feature that the fork features `meeting-custom-words` and `two-channel-recording` changed. It starts at `MeetingRecordingTranscriber` in `meeting-recording-transcriber.swift`, where a two-channel recording is transcribed and diarized one channel at a time.
 
 #### Source Files
 
 See [`meetings-library/re-transcription.md`](meetings-library/re-transcription.md) for full implementation and test file listings.
+
+---
+
+### Automatic full pass after a meeting
+
+#### Description
+
+After a meeting ends with a saved recording, the app transcribes the recording again in full and replaces the transcript, unless the user edited the meeting while the pass ran.
+
+#### Current Reality
+
+Added by the fork feature `automatic-full-pass`. It starts at `MeetingFullPassPolicy` in `meeting-full-pass-policy.swift`, which decides from the setting, the meeting state and the saved recording.
+
+#### Source Files
+
+See [`meetings-library/automatic-full-pass.md`](meetings-library/automatic-full-pass.md) for full implementation and test file listings.
 
 ---
 
@@ -4378,3 +4426,19 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `cli-dictionary` | [Export the dictionary](command-line/dictionary-export.md) | fork-added |
 | `cli-dictionary` | [Try the dictionary on a text](command-line/dictionary-apply.md) | fork-added |
 | `main-window-zoom` | [Main window zoom](app-shell/zoom.md) | fork-added |
+| `two-channel-recording` | [Recording file format](meeting-recording/recording-format.md) | fork-changed |
+| `two-channel-recording` | [Re-transcribe a recording](meetings-library/re-transcription.md) | fork-changed |
+| `automatic-full-pass` | [Automatic full pass after a meeting](meetings-library/automatic-full-pass.md) | fork-added |
+| `mlx-speech-models` | [Granite Speech backend](transcription-models/granite-speech-backend.md) | fork-added |
+| `mlx-speech-models` | [Voxtral backend](transcription-models/voxtral-backend.md) | fork-added |
+| `mlx-speech-models` | [Transcribe an audio file](command-line/transcribe.md) | fork-changed |
+| `meeting-notes-toolbar` | [Meeting notes editing](meetings-library/meeting-notes.md) | fork-changed |
+| `meetings-list-review` | [Meetings screen](meetings-library/meetings-screen.md) | fork-changed |
+| `meetings-list-review` | [Meeting list filters](meetings-library/meeting-filters.md) | fork-changed |
+| `meetings-list-review` | [People directory](meetings-library/people-directory.md) | fork-changed |
+| `transcript-and-player-review` | [Recording player](meetings-library/recording-player.md) | fork-changed |
+| `transcript-and-player-review` | [Meeting transcript view](meetings-library/transcript-view.md) | fork-changed |
+| `transcript-and-player-review` | [Global search panel](search-and-insights/global-search.md) | fork-changed |
+| `live-meeting-layout` | [Live transcript](meeting-recording/live-transcript.md) | fork-changed |
+| `live-meeting-layout` | [Sidebar navigation](app-shell/sidebar.md) | fork-changed |
+| `live-meeting-layout` | [Rich text notes editor](meetings-library/rich-text-editor.md) | fork-changed |

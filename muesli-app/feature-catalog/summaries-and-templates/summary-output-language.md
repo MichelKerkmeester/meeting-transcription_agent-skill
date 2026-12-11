@@ -36,7 +36,7 @@ The `summarize` function of `MeetingSummaryClient` passes the value to `template
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/meeting-summary-client.swift` | Shared | line 241: templateSnapshot appends the language sentence to the template prompt |
-| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2424: meetingSummaryOutputLanguage declares the key and its decoding |
+| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2447: meetingSummaryOutputLanguage declares the key and its decoding |
 | `native/muesli-native/sources/muesli-native-app/config-store.swift` | Shared | Reads and writes `config.json` |
 
 ### Validation And Tests

@@ -28,6 +28,10 @@ A date picker offers "Any time", "Today", "Past 7 days" and "Past 30 days". A te
 
 Selecting a result resolves it against its source store. A dictation, Quill conversation or Cotypist session opens a text preview with "Copy text". A meeting opens the meeting document, a chat selects the saved chat, a screen history hit opens the capture, a vidshot opens the vidshot detail and a recap opens the daily recap. The panel rechecks the visible query every 5 seconds in `body` and refreshes when the database revision changes. When a source cannot be read, the panel names the unavailable sources and offers "Retry".
 
+An excerpt tints the words the query matched, so a reader sees why a row came back. `SearchExcerptHighlight.terms` keeps the query words of two or more characters, lowercased, without duplicates and longest first, `SearchExcerptHighlight.ranges` finds each one without regard to case or accents and folds touching runs into one, and the panel paints those runs with a background fill rather than colored text, which keeps the excerpt in the secondary text role of the row.
+
+A meeting row opens the meeting at the place the query matched. `MeetingSearchTarget.locate` looks in the notes before the transcript, because a summary is what the reader reads first, and hands back either the range to highlight in the notes or the words to put in the find bar of the transcript. When a rewritten summary no longer holds the whole phrase, the longest word of three or more letters carries the reader to the match instead. The request is spent once the meeting is shown, so a later visit opens the meeting the way it always did.
+
 ---
 
 ## 3. SOURCE FILES
@@ -36,7 +40,7 @@ Selecting a result resolves it against its source store. A dictation, Quill conv
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/global-search-panel.swift` | Handler | line 240: GlobalSearchPanel declares the panel, its request state and its result rows |
+| `native/muesli-native/sources/muesli-native-app/global-search-panel.swift` | Handler | line 304: GlobalSearchPanel declares the panel, its request state and its result rows |
 | `native/muesli-native/sources/muesli-native-app/global-search-worker.swift` | Shared | `GlobalSearchWorker` checks database revisions and validates chat and recap sources |
 | `native/muesli-native/sources/muesli-core/global-search-service.swift` | Shared | `GlobalSearchService` merges index hits with screen history and sorts them |
 | `native/muesli-native/sources/muesli-core/global-search-index.swift` | Shared | `GlobalSearchIndex` maintains the full text index and quotes each query term |
@@ -53,6 +57,8 @@ Selecting a result resolves it against its source store. A dictation, Quill conv
 | `native/muesli-native/tests/muesli-tests/global-search-tests.swift` | Automated test | Checks multi-word matches, quoted phrases and literal operator text |
 | `native/muesli-native/tests/muesli-tests/global-search-presentation-tests.swift` | Automated test | Checks person pagination, keyboard selection and stale search rejection |
 | `native/muesli-native/tests/muesli-tests/global-search-worker-tests.swift` | Automated test | Checks source validation and screen catalog recovery |
+| `native/muesli-native/tests/muesli-tests/search-excerpt-highlight-tests.swift` | Automated test | Checks the query terms, their ranges, the accent folding, the merged overlaps and the tinted text |
+| `native/muesli-native/tests/muesli-tests/meeting-search-target-tests.swift` | Automated test | Checks where a meeting hit lands, which surface wins and the word that stands in for a gone phrase |
 
 ---
 

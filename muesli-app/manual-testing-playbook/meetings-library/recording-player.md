@@ -35,6 +35,11 @@ Preconditions:
 3. Click the same button again.
 4. Drag across the waveform to the right.
 5. Click the round play button once more.
+6. Click the button whose help text reads **Back 15 seconds** twice.
+7. Read the speed menu at the right of the bar.
+8. Choose **1.5x** from that menu.
+9. Press Space.
+10. Click in the notes area and press Space.
 
 ### Expected Signals
 
@@ -43,6 +48,11 @@ Preconditions:
 - Step 3: the readout stops changing and the button shows a play icon again.
 - Step 4: the readout jumps to a later time and the filled part of the waveform ends where you dragged.
 - Step 5: the audio plays on from that later time.
+- Step 6: the readout falls by about half a minute and the filled part of the waveform moves back with it.
+- Step 7: the menu reads `1x`, and its list holds `1x`, `1.25x`, `1.5x` and `2x` with a checkmark beside `1x`.
+- Step 8: the menu reads `1.5x` and the audio runs faster.
+- Step 9: the audio swaps between playing and paused with no click on a button.
+- Step 10: a space appears in the notes and the audio keeps the state it had.
 
 ### Evidence
 

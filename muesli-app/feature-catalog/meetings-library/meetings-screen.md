@@ -27,6 +27,10 @@ A segmented control switches between "Meetings" and "People". The "People" side 
 
 An empty folder shows "No meetings in this folder". An origin filter with no rows shows "No meetings from this Mac" or "No meetings from iPhone".
 
+The rows arrive in day groups from `MeetingBrowserLogic.dayGroups`. Each group carries a header that reads "Today", "Yesterday", or the weekday, day and month of an older day, drawn uppercased and with a little letter tracking, and a meeting whose start time cannot be read keeps its own group at the end of the list.
+
+A field with the placeholder "Filter by title" narrows the rows to the meetings whose title holds the typed text, ignoring case and accents, and the empty state answers with the way out it can take. `MeetingBrowserLogic.emptyStateActions` asks for "Clear filters" when the date range, the source or the title field hides every row, and that button resets all three. A scope that holds no meeting at all offers "Quick Note" and "Import audio" instead.
+
 ---
 
 ## 3. SOURCE FILES
@@ -35,7 +39,7 @@ An empty folder shows "No meetings in this folder". An origin filter with no row
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 245: MeetingsView builds the browser, the header and the list of meeting rows |
+| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 340: MeetingsView builds the browser, the header and the list of meeting rows |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `showMeetingsHome` sets the selected folder and the route, and `showMeetingDocument` sets the selected meeting and the route |
 | `native/muesli-native/sources/muesli-native-app/meeting-list-item-view.swift` | Handler | `MeetingListItemView` renders each row with its metadata, preview and row actions |
 
@@ -43,7 +47,7 @@ An empty folder shows "No meetings in this folder". An origin filter with no row
 
 | File | Type | Role |
 |---|---|---|
-| `native/muesli-native/tests/muesli-tests/meetings-navigation-tests.swift` | Automated test | Checks browser defaults and the route into a meeting document |
+| `native/muesli-native/tests/muesli-tests/meetings-navigation-tests.swift` | Automated test | Checks browser defaults, the route into a meeting document, the day groups, the title filter and the empty state actions |
 
 ---
 
@@ -52,7 +56,7 @@ An empty folder shows "No meetings in this folder". An origin filter with no row
 - Group: Meetings library
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `meetings-library/meetings-screen.md`
-- Origin: upstream
+- Origin: fork-changed (meetings-list-review)
 
 Related references:
 - [meeting-filters.md](meeting-filters.md) - Filters and sorts the meeting list

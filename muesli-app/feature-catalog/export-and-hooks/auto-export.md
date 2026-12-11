@@ -50,9 +50,9 @@ Each export attempt appends a line to `meeting-markdown-export.log`. `rotateLogI
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/meeting-markdown-auto-exporter.swift` | Shared | line 68: MeetingMarkdownAutoExporter writes each export from the speaker names it is given, keeps the index and rotates the log |
-| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 10160: persistCompletedMeetingResultAndDispatchHook starts the export after the meeting is stored and passes its applied speaker names |
+| `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 10277: persistCompletedMeetingResultAndDispatchHook starts the export after the meeting is stored and passes its applied speaker names |
 | `native/muesli-native/sources/muesli-native-app/meeting-exporter.swift` | Handler | line 111: buildMarkdown composes the text the exporter writes and resolves the transcript through the applied speaker names |
-| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 3771: autoExportFolderPicker chooses and clears the destination folder |
+| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 3757: autoExportFolderPicker chooses and clears the destination folder |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | Declares the auto-export switch and the content and format menus |
 
 ### Validation And Tests

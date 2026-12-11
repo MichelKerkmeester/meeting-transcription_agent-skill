@@ -25,7 +25,7 @@ A person meets it as the main app window. The sidebar and the selected screen li
 
 Opening the window applies the current theme through `applyAppearance`, calls `syncAppState` and activates the app. The controller counts open windows. `noteWindowOpened` switches the activation policy to `.regular` and `noteWindowClosed` returns it to `.accessory` when the last window closes.
 
-A local key monitor turns Command-F into `focusSearchField`, which opens the global search panel. A meeting can open the window in the compact meeting presentation, where `DashboardWindowPlacement.compactTrailingFrame` places it at the top trailing corner of the screen. A theme change calls `applyThemeAppearance` without rebuilding the window.
+A local key monitor asks `TranscriptFind.commandFTarget` where Command-F goes: to the find bar of an open meeting that has a transcript to search, and otherwise into `focusSearchField`, which opens the global search panel. Shift-Command-F always opens the global search panel. A meeting can open the window in the compact meeting presentation, where `DashboardWindowPlacement.compactTrailingFrame` places it at the top trailing corner of the screen. A theme change calls `applyThemeAppearance` without rebuilding the window.
 
 ---
 

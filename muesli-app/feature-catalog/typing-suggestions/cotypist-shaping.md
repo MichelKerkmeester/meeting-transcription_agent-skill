@@ -44,7 +44,7 @@ The helper asks in two stages: the first word alone with `maxTokens` 4, then the
 | `native/muesli-native/sources/muesli-native-app/cotypist-shaper.swift` | Shared | line 14: CotypistShaper applies the first-word gate, the word limit and the trim rule |
 | `native/muesli-native/sources/muesli-native-app/cotypist-service.swift` | Handler | Builds the thresholds per request and sets the token budget |
 | `native/muesli-native/sources/muesli-native-app/cotypist-engine.swift` | Shared | line 130: firstWordGate maps the frequency setting to a minimum first-word log-probability |
-| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2235: CotypistSuggestionLength sets `maxWords` for each choice |
+| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2255: CotypistSuggestionLength sets `maxWords` for each choice |
 | `native/cotypist-input-method/CotypistController.m` | Handler | Sends the first-word request and then the full one |
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | Draws the "Suggestion length" and "How often to suggest" rows |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | Declares `cotypist_length` and `cotypist_frequency` in the shared catalog |

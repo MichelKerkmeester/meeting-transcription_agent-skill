@@ -35,7 +35,7 @@ Ultra Dark is the `ultraDark` flag on `MuesliTheme.appearance`. While it is true
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/muesli-theme.swift` | Shared | line 141: MuesliTheme declares the color, type, spacing and radius roles and the Ultra Dark flag |
+| `native/muesli-native/sources/muesli-native-app/muesli-theme.swift` | Shared | line 144: MuesliTheme declares the color, type, spacing and radius roles and the Ultra Dark flag |
 | `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | `AppAppearanceMode` names the modes with their labels and their `NSAppearance` name |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | `appearanceDefinition` publishes the theme choices and keeps Ultra Dark for manual settings |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `applyAppThemeAppearance` applies the saved mode to the theme and to app level chrome |

@@ -40,7 +40,7 @@ The "Models" screen lists the model cards in the "Experimental" group. Settings 
 | `native/muesli-native/sources/muesli-native-app/gemma4-litert-backend.swift` | Shared | line 53: Gemma4LiteRTModel declares the model cases with the labels "Gemma 4 E2B" and "Gemma 4 E4B" |
 | `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 181: gemma4E2BLiteRT describes the dictation option the models list and the dictation menu show |
 | `native/muesli-native/sources/muesli-native-app/models-view.swift` | Handler | Lists the Gemma 4 cards in the "Experimental" group of the "Models" screen |
-| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 966: dictationModelSettingsSection shows the "Dictation model" row and its note |
+| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 964: dictationModelSettingsSection shows the "Dictation model" row and its note |
 
 ### Validation And Tests
 

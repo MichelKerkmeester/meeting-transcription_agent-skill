@@ -44,7 +44,7 @@ The `pointer` function on `FeedbackCaptureInk` leaves a numbered pin when a clic
 | `native/muesli-native/sources/muesli-native-app/feedback-capture-ink-overlay.swift` | Handler | line 8: FeedbackCaptureInkOverlay draws fading strokes and pins on every screen |
 | `native/muesli-native/sources/muesli-native-app/feedback-capture-input-monitor.swift` | Handler | line 66: FeedbackCaptureInputMonitor samples the pointer, forwards ink and handles undo |
 | `native/muesli-native/sources/muesli-core/feedback-capture-ink.swift` | Shared | line 57: FeedbackCaptureInk converts pointer samples into strokes and pins |
-| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2308: feedbackCaptureDrawModifier stores the selected modifier |
+| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2328: feedbackCaptureDrawModifier stores the selected modifier |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Shared | registers the "Draw modifier" choices for Shift, Option, Control and Fn |
 
 ### Validation And Tests

@@ -71,17 +71,17 @@ A sheet or popover the main window opens is capped by `sheetContentSize` at 90 p
 | `native/muesli-native/sources/muesli-native-app/muesli-zoom.swift` | Shared | line 89: sheetContentSize caps a zoomed sheet at the screen share and at the presenting window |
 | `native/muesli-native/sources/muesli-native-app/dashboard-root-view.swift` | Shared | line 61: zoomPresentingContentSize carries the main window's content size to its sheets |
 | `native/muesli-native/sources/muesli-native-app/feedback-capture-window-controller.swift` | Handler | line 17: initialContentSize opens the Vidshot captures window at its zoomed design size |
-| `native/muesli-native/sources/muesli-native-app/granola-import-view.swift` | Handler | line 147: guideLayout widens the Granola guide with the level and scrolls it when the sheet is narrower |
+| `native/muesli-native/sources/muesli-native-app/granola-import-view.swift` | Handler | line 152: guideLayout widens the Granola guide with the level and scrolls it when the sheet is narrower |
 | `native/muesli-native/sources/muesli-native-app/time-turner-focus-presenter.swift` | Handler | line 131: reflow resizes an open focus viewer after a zoom without rebuilding it |
-| `native/muesli-native/sources/muesli-native-app/sidebar-view.swift` | Handler | line 313: pinnedFooterMinimumHeight is the column height below which the sidebar scrolls as one |
+| `native/muesli-native/sources/muesli-native-app/sidebar-view.swift` | Handler | line 330: pinnedFooterMinimumHeight is the column height below which the sidebar scrolls as one |
 | `native/ai-elements-swift/sources/ai-elements-swift/ai-elements-theme.swift` | Shared | line 18: metric maps a design size of the message bubble to the host's zoomed size |
 | `native/muesli-native/sources/muesli-native-app/muesli-theme.swift` | Shared | line 15: MuesliMetrics scales the type, spacing and corner tokens by the zoom factor |
 | `native/muesli-native/sources/muesli-native-app/muesli-theme.swift` | Shared | line 51: controlSize steps a native control through the control sizes |
-| `native/muesli-native/sources/muesli-native-app/muesli-theme.swift` | Shared | line 126: rem scales a point literal of a view by the zoom factor |
+| `native/muesli-native/sources/muesli-native-app/muesli-theme.swift` | Shared | line 129: rem scales a point literal of a view by the zoom factor |
 | `native/muesli-native/sources/muesli-native-app/recent-history-window-controller.swift` | Handler | line 156: applyZoom raises the main window minimum after a zoom and on a screen change |
 | `native/muesli-native/sources/muesli-native-app/agent-terminal-view.swift` | Handler | line 54: applyZoom resizes the terminal font and keeps the view and its shell |
-| `native/muesli-native/sources/muesli-native-app/markdown-rich-text-editor.swift` | Handler | line 173: applyZoom restyles the notes editor and keeps its text, selection and undo stack |
-| `native/muesli-native/sources/muesli-native-app/insights-share-view.swift` | Handler | line 276: InsightsShareCard draws the exported card at fixed sizes |
+| `native/muesli-native/sources/muesli-native-app/markdown-rich-text-editor.swift` | Handler | line 195: applyZoom restyles the notes editor and keeps its text, selection and undo stack |
+| `native/muesli-native/sources/muesli-native-app/insights-share-view.swift` | Handler | line 280: InsightsShareCard draws the exported card at fixed sizes |
 | `native/muesli-native/sources/muesli-native-app/floating-meeting-transcript-panel.swift` | Handler | line 306: muesliZoomExempt keeps the floating transcript panel at 100 percent |
 
 ### Validation And Tests

@@ -10,7 +10,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-This scenario checks that the command turns the fixture audio file into a transcript in three output forms and that the save flag adds the transcript to the library as an imported meeting. It matters because a person can transcribe a call they already recorded without opening the app.
+This scenario checks that the command turns the fixture audio file into a transcript in three output forms and that the save flag adds the transcript to the library as an imported meeting. It matters because a person can transcribe a call they already recorded without opening the app. The command also accepts the MLX speech models `granite-speech-4.1` and `voxtral-mini`, which need the MLX shader library.
 
 ---
 

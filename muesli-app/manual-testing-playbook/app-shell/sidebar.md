@@ -16,7 +16,7 @@ This scenario checks the sidebar as the navigation of the app. Each row must cha
 
 ## 2. SCENARIO CONTRACT
 
-Needs: none
+Needs: recording, model-download, permission
 
 Preconditions:
 - muesli is open and the dashboard window is in front.
@@ -37,6 +37,11 @@ Preconditions:
 6. Click the sidebar toggle at the top right of the sidebar. Its help text reads **Collapse sidebar**.
 7. Click the same toggle again. Its help text now reads **Expand sidebar**.
 8. Click **Search…**.
+9. Close the search panel with Escape and start a meeting recording from the menu bar icon.
+10. Read the **Meetings** row.
+11. Click the sidebar toggle to collapse the sidebar and read the **Meetings** icon.
+12. Click the **Dictations** icon in the rail, then click the **Meetings** icon.
+13. Click **Stop** in the meeting header.
 
 ### Expected Signals
 
@@ -48,6 +53,11 @@ Preconditions:
 - Step 6: the sidebar narrows to a rail of icons where **muesli** and **Search…** are gone.
 - Step 7: the full sidebar returns with the same row still highlighted.
 - Step 8: a search panel opens over the window with a field that reads **Search all history…**.
+- Step 9: the meeting page opens with the recording running.
+- Step 10: a red dot and a running time sit on the **Meetings** row.
+- Step 11: the rail shows the dot at the top right of the **Meetings** icon and no time.
+- Step 12: the live meeting page comes back instead of the meeting list.
+- Step 13: the dot leaves the row and the rail.
 
 ### Evidence
 
@@ -70,7 +80,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example a sidebar left on the narrow icon rail, where the rows are not on screen.
-- Undo: Nothing to undo.
+- Undo: open **Meetings**, move the pointer over the row of the meeting you recorded, click its trash button and confirm **Delete**.
 
 ---
 

@@ -27,6 +27,8 @@ The controls sit above the meeting list on the "Meetings" screen.
 
 `RecordOriginPicker` appears when `showsDeviceOriginFilter` is true and offers "All", "This Mac" and "From iPhone". The selection calls `filterMeetings`, which stores the choice in `meetingOriginFilter` and reloads the rows through `recentMeetings`.
 
+A field with the placeholder "Filter by title" narrows the rows through `titleQuery`, matching titles without regard to case or accents, and it works beside the date range and the source picker. When the three of them hide every meeting, the empty state offers "Clear filters", which `MeetingBrowserLogic.emptyStateActions` asks for as soon as one filter is on, and that button puts the date range back on "All time", the source on "All" and the title field on empty.
+
 ---
 
 ## 3. SOURCE FILES
@@ -44,7 +46,7 @@ The controls sit above the meeting list on the "Meetings" screen.
 
 | File | Type | Role |
 |---|---|---|
-| `native/muesli-native/tests/muesli-tests/meetings-navigation-tests.swift` | Automated test | Exercises filter availability, date filtering, sorting and invalid dates |
+| `native/muesli-native/tests/muesli-tests/meetings-navigation-tests.swift` | Automated test | Exercises filter availability, date filtering, sorting, invalid dates, the title filter and the empty state actions |
 
 ---
 
@@ -53,7 +55,7 @@ The controls sit above the meeting list on the "Meetings" screen.
 - Group: Meetings library
 - Canonical catalog source: `feature-catalog.md`
 - Feature file path: `meetings-library/meeting-filters.md`
-- Origin: upstream
+- Origin: fork-changed (meetings-list-review)
 
 Related references:
 - [meetings-screen.md](meetings-screen.md) - Lists meetings and opens one

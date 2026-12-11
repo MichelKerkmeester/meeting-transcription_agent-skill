@@ -35,7 +35,7 @@ The controller also ignores a muted bundle ID in `recentMeetingActivityCandidate
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2346: mutedMeetingDetectionAppBundleIDs stores the muted bundle IDs in the app config |
+| `native/muesli-native/sources/muesli-native-app/models.swift` | Shared | line 2366: mutedMeetingDetectionAppBundleIDs stores the muted bundle IDs in the app config |
 | `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | Builds the app buttons and sends each change through `setSettingFromUI` |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-options.swift` | Shared | `meetingDetectionAppOptions` lists the app names and bundle IDs |
 | `native/muesli-native/sources/muesli-native-app/muesli-settings-definitions.swift` | Handler | Defines a `mute_meeting_detection_` setting for each app with the choices "Muted" and "Not muted" |

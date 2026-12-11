@@ -42,7 +42,7 @@ Confirming calls `clearMeetingHistory`. It refuses with "Couldn't Clear Meeting 
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 155: pendingDataDestruction selects the alert and its confirm button |
+| `native/muesli-native/sources/muesli-native-app/settings-view.swift` | Handler | line 156: pendingDataDestruction selects the alert and its confirm button |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `clearDictationHistory` and `clearMeetingHistory` delete the history and refuse while work runs |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | `clearDictations` and `clearMeetings` blank the saved rows and mark them deleted |
 | `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 1188: clearSpeakerRows deletes every speaker table, so the voice samples and the assigned names go with the history |
