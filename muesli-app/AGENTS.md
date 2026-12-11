@@ -169,6 +169,12 @@ sync with token or pattern changes.
   switches use `MuesliTheme.toggleAccent` to retain the saved color. Filled
   accent buttons use `onAccent`. Preserve meaningful recording/error colors.
   Ultra Dark is selectable only in Settings → Appearance.
+- Each mode takes its values from one Style Reference in
+  `design-system/styles/`: Light from Granola, Dark from Raycast, Ultra Dark
+  from Warp. Read `design-system/styles/mapping.md` before choosing a color:
+  a new role takes its value from the same style as its neighbours, and a
+  changed value changes the mapping's role map in the same commit, because
+  `MuesliModeStyleTests` fails when the theme and the map differ.
 - User-facing branding is lowercase `muesli`. Never rename bundle identifiers,
   executable names, Application Support directories, database paths or keychain
   identities as part of copy cleanup.

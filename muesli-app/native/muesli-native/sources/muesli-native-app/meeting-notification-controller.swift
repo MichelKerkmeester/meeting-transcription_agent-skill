@@ -281,7 +281,7 @@ final class MeetingNotificationController {
             startButton.font = AppFonts.font(size: 12, weight: .medium)
             startButton.frame = NSRect(x: buttonX, y: 15, width: buttonWidth, height: 30)
             startButton.wantsLayer = true
-            // The default Light accent blue carries white text at 5.2:1 on this dark card.
+            // The default Light accent carries white text at 5.6:1 on this dark card.
             startButton.layer?.backgroundColor = NSColor.muesliHex(MuesliTheme.defaultAccentLightHex).cgColor
             startButton.layer?.cornerRadius = 6
             startButton.isBordered = false

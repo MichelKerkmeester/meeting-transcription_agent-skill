@@ -10,6 +10,10 @@ python3 -m http.server 8767 --bind 127.0.0.1
 
 Then open http://127.0.0.1:8767/design-system/muesli-design-system.html#typography.
 
+## Mode styles
+
+Each appearance mode follows one measured Style Reference: Light follows Granola, Dark follows Raycast and Ultra Dark follows Warp, under the Ultra Dark rule of black backgrounds, white primary accents and stronger text. The references, with their source pages, sit in [`styles/`](./styles/), and [`styles/mapping.md`](./styles/mapping.md) maps every token to its `MuesliTheme` role per mode, with the accent, type and contrast decisions. Read the mapping before choosing a color. `MuesliModeStyleTests` reads its role map and fails when a theme value drifts from it, so a changed value changes the map in the same commit.
+
 ## Current visual language
 
 Nunito Sans is the app-wide text family, matching the website’s Nunito family.

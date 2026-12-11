@@ -4116,7 +4116,7 @@ MuesliTheme holds the colors, fonts and spacing that the screens draw from, with
 
 #### Current Reality
 
-Upstream feature. It starts at `MuesliTheme` in `muesli-theme.swift`.
+Upstream feature that the fork feature `mode-style-references` changed. It starts at `MuesliTheme` in `muesli-theme.swift`.
 
 #### Source Files
 
@@ -4442,3 +4442,4 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `live-meeting-layout` | [Live transcript](meeting-recording/live-transcript.md) | fork-changed |
 | `live-meeting-layout` | [Sidebar navigation](app-shell/sidebar.md) | fork-changed |
 | `live-meeting-layout` | [Rich text notes editor](meetings-library/rich-text-editor.md) | fork-changed |
+| `mode-style-references` | [Theme and appearance](app-shell/theme.md) | fork-changed |

@@ -71,6 +71,7 @@ case "${shard}" in
       RecordingIndicatorStyleTests
       WindowAppearanceTests
       MuesliColorRolesTests
+      MuesliModeStyleTests
       OpenAILogoShapeTests
       StandardMenuShortcutTests
       ZoomMenuTests

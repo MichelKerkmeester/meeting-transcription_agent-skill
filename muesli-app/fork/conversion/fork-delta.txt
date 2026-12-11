@@ -123,6 +123,7 @@ native/MuesliNative/Tests/MuesliTests/MeetingTemplatesDefaultFallbackTests.swift
 native/MuesliNative/Tests/MuesliTests/MeetingsNavigationTests.swift
 native/MuesliNative/Tests/MuesliTests/ModelsTests.swift
 native/MuesliNative/Tests/MuesliTests/MuesliCLITests.swift
+native/MuesliNative/Tests/MuesliTests/MuesliColorRolesTests.swift
 native/MuesliNative/Tests/MuesliTests/StreamingVadControllerTests.swift
 scripts/run_ci_test_shard.sh
 only-new native/muesli-native/sources/muesli-cli/dictionary-command.swift
@@ -185,6 +186,7 @@ only-new native/muesli-native/tests/muesli-tests/meeting-template-file-operation
 only-new native/muesli-native/tests/muesli-tests/meeting-vocabulary-corpus-tests.swift
 only-new native/muesli-native/tests/muesli-tests/meeting-vocabulary-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-metrics-tests.swift
+only-new native/muesli-native/tests/muesli-tests/muesli-mode-style-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-zoom-global-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-zoom-state-global-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-zoom-tests.swift

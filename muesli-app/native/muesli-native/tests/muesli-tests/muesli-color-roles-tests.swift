@@ -11,7 +11,22 @@ import Testing
 @Suite("MuesliColorRoles", .serialized)
 struct MuesliColorRolesTests {
     private static let minimumText = 4.5
-    private static let ultraDarkSurfaces = [0x000000, 0x0A0A0A, 0x121212, 0x181818, 0x222222]
+    /// Resolved from the theme in the Ultra Dark appearance rather than listed here, so these
+    /// checks follow a changed surface instead of passing on a copy that no longer exists.
+    private static func ultraDarkSurfaces() throws -> [Int] {
+        let originalMode = MuesliTheme.appearance.ultraDark
+        defer { MuesliTheme.appearance.ultraDark = originalMode }
+        MuesliTheme.appearance.ultraDark = true
+        let appearance = try #require(NSAppearance(named: .darkAqua))
+        return [
+            MuesliTheme.backgroundDeep,
+            MuesliTheme.backgroundBase,
+            MuesliTheme.backgroundRaised,
+            MuesliTheme.backgroundHover,
+            MuesliTheme.surfacePrimary,
+            MuesliTheme.surfaceSelected,
+        ].map { Self.resolve($0, in: appearance) }
+    }
 
     /// Every selectable preset plus a spread of arbitrary saved accents, including extremes.
     private static var accentHexes: [String?] {
@@ -122,7 +137,7 @@ struct MuesliColorRolesTests {
             let pressed = MuesliContrast.composite(shade, opacity: MuesliTheme.accentShadePressed, over: fill)
             #expect(MuesliContrast.ratio(label, pressed) >= Self.minimumText)
             let tints = [MuesliTheme.accentTintRest, MuesliTheme.accentTintHover, MuesliTheme.accentTintPressed]
-            for surface in Self.ultraDarkSurfaces {
+            for surface in try Self.ultraDarkSurfaces() {
                 #expect(MuesliContrast.ratio(text, surface) >= 6.0)
                 for tint in tints {
                     let tinted = MuesliContrast.composite(fill, opacity: tint, over: surface)
@@ -200,7 +215,7 @@ struct MuesliColorRolesTests {
         let appearance = try #require(NSAppearance(named: theme == "light" ? .aqua : .darkAqua))
         // The field draws its own fill, and a field also sits straight on a page.
         let surfaces: [Int] = theme == "ultradark"
-            ? [0x0A0A0A, 0x000000]
+            ? [MuesliTheme.backgroundRaised, MuesliTheme.backgroundBase].map { Self.resolve($0, in: appearance) }
             : [MuesliTheme.backgroundRaisedHex, MuesliTheme.backgroundBaseHex].map { theme == "dark" ? $0.dark : $0.light }
         let value = Self.resolveRGBA(MuesliFieldStyle.valueColor, in: appearance)
         let placeholder = Self.resolveRGBA(MuesliFieldStyle.placeholderColor, in: appearance)
@@ -226,7 +241,7 @@ struct MuesliColorRolesTests {
         MuesliTheme.appearance.ultraDark = theme == "ultradark"
         let appearance = try #require(NSAppearance(named: theme == "light" ? .aqua : .darkAqua))
         let surfaces: [Int] = theme == "ultradark"
-            ? [0x0A0A0A, 0x000000, 0x121212]
+            ? [MuesliTheme.backgroundRaised, MuesliTheme.backgroundBase, MuesliTheme.surfacePrimary].map { Self.resolve($0, in: appearance) }
             : [MuesliTheme.backgroundRaisedHex, MuesliTheme.backgroundBaseHex].map { theme == "dark" ? $0.dark : $0.light }
         let edge = Self.resolveRGBA(MuesliTheme.borderStrong, in: appearance)
         for surface in surfaces {

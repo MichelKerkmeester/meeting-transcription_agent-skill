@@ -12,15 +12,15 @@ version: 1.0.0.0
 
 # Muesli screen captures
 
-Head: 62dd209d0d46ca1a736041ba9cc7d2d7a17daa4c
-tree: that commit, plus the render suite and its `TEST_FILTERS` line, which sit uncommitted beside these pictures; the app code is byte-identical to `86611c6`, the tree that was built and installed
+Head: cb139410c6fb39f3cc81d9cf44448a3817fd17b4
+tree: that commit plus the mode restyle (Light from Granola, Dark from Raycast, Ultra Dark from Warp), which sits uncommitted beside these pictures; the app code was built and signed to a staging folder, not installed
 app: Muesli 0.8.6 (the fork), drawn in the test host at 100 percent zoom, 1x pixels
-installed: Muesli 0.8.6, fork build, installed in /Applications/Muesli.app on 2026-12-11 at 08:09 from 86611c6, as references/history-and-open-items.md records; the bundle's binary is dated 08:08 and passes codesign --verify --deep --strict
-taken: 2026-12-11, one run from 07:21 to 07:34 UTC
+installed: not this tree: /Applications/Muesli.app is still Muesli 0.8.6 from 86611c6, as references/history-and-open-items.md records, so these pictures show the restyle before it is installed
+taken: 2026-12-11, one run from 09:25 to 09:38 UTC
 font: Nunito Sans, bundled with the app; SF Symbols for glyphs
 window: skipped
 
-This set shows the installed build at the commit named above: the pictures were drawn from the same tree that was built and installed in `/Applications/Muesli.app`. It holds 66 screen states in each of Light, Dark and Ultra Dark. Light and Dark set the window's appearance, and Ultra Dark sets the app's own Ultra Dark flag over the dark appearance, as Settings, Appearance does. The [contact sheet](./contact-sheet.html) shows every published picture on one page, the screens and the components of all three themes.
+This set shows the tree named above, with the three appearance modes restyled from the Style References in `muesli-app/design-system/styles/`. That tree is not installed yet. It holds 66 screen states in each of Light, Dark and Ultra Dark. Light and Dark set the window's appearance, and Ultra Dark sets the app's own Ultra Dark flag over the dark appearance, as Settings, Appearance does. The [contact sheet](./contact-sheet.html) shows every published picture on one page, the screens and the components of all three themes.
 
 Every picture is drawn from code by the render suite `ScreenshotReferenceRenderTests`, in `muesli-app/native/muesli-native/tests/muesli-tests/screenshot-reference-render-tests.swift`. It hosts each view in a borderless window with the theme's appearance, over a temporary store and config seeded with invented meetings, people, dictations and dictionary words, and keeps the first render that repeats pixel for pixel. No window of the running app was captured, so no real meeting, person or setting appears. The suite refuses to run while the home folder is the real one, so a view that scans the home folder reads an empty temporary home instead. It is off in the normal gate and runs only with `MUESLI_SCREENSHOT_RENDER=1`.
 
@@ -33,7 +33,7 @@ rsync -a --delete --filter='P native/muesli-native/local-vqe/lib/' --exclude=/fo
      swift test --package-path "$C/src/native/muesli-native" --scratch-path "$C/spm/test" --filter ScreenshotReferenceRenderTests
 ```
 
-The two index files and the contact sheet are written from that manifest by `build_index.py`, which the change that added this set keeps in its spec folder (`specs/personal/muesli/010-app-fork-improvements/037-screenshot-reference/scratch/build_index.py`, gitignored with the personal specs), and `check_set.py` beside it checks the links, the counts and that no picture is blank. The manifest is moved out of this folder after that.
+The two index files and the contact sheet are written from that manifest by `build_index.py`, which the change that added this set keeps in its spec folder (`specs/personal/muesli/010-app-fork-improvements/037-screenshot-reference/scratch/build_index.py`, gitignored with the personal specs, with a copy beside the restyle's own spec folder), and `check_set.py` beside it checks the links, the counts and that no picture is blank. The manifest is moved out of this folder after that.
 
 Folders: `light/`, `dark/` and `ultra-dark/`, one picture per state in each. Main window pages are 1225 by 800 points, the size the UI build checked its pages at. A name ending in `-full` is the same state drawn at the page's whole height, so a long page shows in one picture. Sheets and floating surfaces are drawn at their own size.
 

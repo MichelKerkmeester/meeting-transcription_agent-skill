@@ -152,35 +152,38 @@ enum MuesliTheme {
     static let fixed = MuesliMetrics.fixed
     // MARK: - 1. COLORS — BACKGROUNDS (LAYERED)
 
-    static let backgroundDeepDarkHex = 0x0B0C0E
-    static let backgroundDeepLightHex = 0xF5F5F7
+    // Each mode takes its values from one Style Reference in design-system/styles/: Light from
+    // Granola, Dark from Raycast and Ultra Dark from Warp. Change a value there and here together;
+    // `MuesliModeStyleTests` reads the role map in mapping.md and fails when the two differ.
+    static let backgroundDeepDarkHex = 0x040506
+    static let backgroundDeepLightHex = 0xF7F7F2
     private static let backgroundDeepStandard = Color.adaptive(dark: backgroundDeepDarkHex, light: backgroundDeepLightHex)
     static var backgroundDeep: Color { appearance.ultraDark ? Color(hex: 0x000000) : backgroundDeepStandard }
 
     /// AppKit counterpart of `backgroundDeep`, for window chrome that cannot use SwiftUI colors.
     private static let backgroundDeepStandardNSColor = NSColor.adaptive(dark: backgroundDeepDarkHex, light: backgroundDeepLightHex)
     static var backgroundDeepNSColor: NSColor { appearance.ultraDark ? .black : backgroundDeepStandardNSColor }
-    static let backgroundBaseHex = (dark: 0x161719, light: 0xFFFFFF)
+    static let backgroundBaseHex = (dark: 0x07080A, light: 0xFFFFFF)
     private static let backgroundBaseStandard = Color.adaptive(dark: backgroundBaseHex.dark, light: backgroundBaseHex.light)
     static var backgroundBase: Color { appearance.ultraDark ? Color(hex: 0x000000) : backgroundBaseStandard }
-    static let backgroundRaisedHex = (dark: 0x202226, light: 0xF0F0F2)
+    static let backgroundRaisedHex = (dark: 0x111214, light: 0xF1F1EC)
     private static let backgroundRaisedStandard = Color.adaptive(dark: backgroundRaisedHex.dark, light: backgroundRaisedHex.light)
-    static var backgroundRaised: Color { appearance.ultraDark ? Color(hex: 0x0A0A0A) : backgroundRaisedStandard }
-    static let backgroundHoverHex = (dark: 0x232528, light: 0xE8E8EC)
+    static var backgroundRaised: Color { appearance.ultraDark ? Color(hex: 0x121212) : backgroundRaisedStandard }
+    static let backgroundHoverHex = (dark: 0x161719, light: 0xEAEBE5)
     private static let backgroundHoverStandard = Color.adaptive(dark: backgroundHoverHex.dark, light: backgroundHoverHex.light)
-    static var backgroundHover: Color { appearance.ultraDark ? Color(hex: 0x181818) : backgroundHoverStandard }
+    static var backgroundHover: Color { appearance.ultraDark ? Color(hex: 0x1E1E1D) : backgroundHoverStandard }
 
     // MARK: - 2. SURFACES (INTERACTIVE ELEMENTS)
 
-    static let surfacePrimaryHex = (dark: 0x262830, light: 0xE5E5EA)
+    static let surfacePrimaryHex = (dark: 0x1B1C1E, light: 0xE0E0DC)
     private static let surfacePrimaryStandard = Color.adaptive(dark: surfacePrimaryHex.dark, light: surfacePrimaryHex.light)
-    static var surfacePrimary: Color { appearance.ultraDark ? Color(hex: 0x121212) : surfacePrimaryStandard }
-    static let surfaceSelectedHex = (dark: 0x2E3340, light: 0xD6DFFE)
+    static var surfacePrimary: Color { appearance.ultraDark ? Color(hex: 0x181818) : surfacePrimaryStandard }
+    static let surfaceSelectedHex = (dark: 0x252628, light: 0xE5EACD)
     private static let surfaceSelectedStandard = Color.adaptive(dark: surfaceSelectedHex.dark, light: surfaceSelectedHex.light)
-    static var surfaceSelected: Color { appearance.ultraDark ? Color(hex: 0x222222) : surfaceSelectedStandard }
+    static var surfaceSelected: Color { appearance.ultraDark ? Color(hex: 0x292928) : surfaceSelectedStandard }
     private static let surfaceBorderStandard = Color.adaptiveAlpha(
-        dark: .white, darkAlpha: 0.07,
-        light: .black, lightAlpha: 0.08
+        dark: .white, darkAlpha: 0.08,
+        light: .black, lightAlpha: 0.11
     )
     static var surfaceBorder: Color { appearance.ultraDark ? Color.white.opacity(0.28) : surfaceBorderStandard }
     /// The edge of a field or checkbox, which must read at 3:1 on page and card surfaces. `surfaceBorder` is for dividers and cards.
@@ -193,21 +196,17 @@ enum MuesliTheme {
 
     // MARK: - 3. TEXT HIERARCHY
 
-    private static let textPrimaryStandard = Color.adaptiveAlpha(
-        dark: .white, darkAlpha: 0.92,
-        light: .black, lightAlpha: 0.88
-    )
-    static var textPrimary: Color { appearance.ultraDark ? Color.white.opacity(1) : textPrimaryStandard }
-    private static let textSecondaryStandard = Color.adaptiveAlpha(
-        dark: .white, darkAlpha: 0.74,
-        light: .black, lightAlpha: 0.66
-    )
-    static var textSecondary: Color { appearance.ultraDark ? Color.white.opacity(0.80) : textSecondaryStandard }
-    private static let textTertiaryStandard = Color.adaptiveAlpha(
-        dark: .white, darkAlpha: 0.56,
-        light: .black, lightAlpha: 0.55
-    )
-    static var textTertiary: Color { appearance.ultraDark ? Color.white.opacity(0.65) : textTertiaryStandard }
+    // Opaque inks from the styles, so a text step reads the same on every surface it sits on.
+    // Each step keeps 4.5:1 on all six surfaces of its mode; Ultra Dark keeps the strongest steps.
+    static let textPrimaryHex = (dark: 0xE6E6E6, light: 0x0E0F0C)
+    private static let textPrimaryStandard = Color.adaptive(dark: textPrimaryHex.dark, light: textPrimaryHex.light)
+    static var textPrimary: Color { appearance.ultraDark ? Color(hex: 0xFAF9F6) : textPrimaryStandard }
+    static let textSecondaryHex = (dark: 0x9C9C9D, light: 0x454745)
+    private static let textSecondaryStandard = Color.adaptive(dark: textSecondaryHex.dark, light: textSecondaryHex.light)
+    static var textSecondary: Color { appearance.ultraDark ? Color(hex: 0xB4B4B2) : textSecondaryStandard }
+    static let textTertiaryHex = (dark: 0x8C8D8D, light: 0x636360)
+    private static let textTertiaryStandard = Color.adaptive(dark: textTertiaryHex.dark, light: textTertiaryHex.light)
+    static var textTertiary: Color { appearance.ultraDark ? Color(hex: 0x90908E) : textTertiaryStandard }
     /// The prompt inside an empty field. It is the tertiary step, so an empty field reads clearly
     /// dimmer than a typed value, and it keeps 4.5:1 on the field fill because a placeholder is
     /// often the only label a field shows. It adds no fourth text gray.
@@ -215,8 +214,10 @@ enum MuesliTheme {
 
     // MARK: - 4. ACCENT
 
-    static let defaultAccentDarkHex = 0x6BA3F7
-    static let defaultAccentLightHex = 0x2563EB
+    /// The style accents: Granola's Forest CTA in Light and Raycast's Electric Sky in Dark. A saved
+    /// accent replaces them; Ultra Dark draws its primary actions white.
+    static let defaultAccentDarkHex = 0x63A1FF
+    static let defaultAccentLightHex = 0x5B6F00
     private static let defaultAccentStandard = Color.adaptive(dark: defaultAccentDarkHex, light: defaultAccentLightHex)
     static var defaultAccent: Color { appearance.ultraDark ? Color(hex: 0xFFFFFF) : defaultAccentStandard }
     /// The saved accent, or nil for the adaptive default. Assigning it derives the accent roles
