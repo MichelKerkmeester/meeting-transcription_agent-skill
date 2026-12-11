@@ -30,7 +30,7 @@ Preconditions:
 
 ### Exact Command Sequence
 
-1. Click **Meetings** in the sidebar and click **Templates** in the header of the meeting list.
+1. Click **Meetings** in the sidebar, press Command-K and choose **Meeting templates…** in the action panel.
 2. Click **New template**.
 3. Type `Orchard recap` into the **Name** field.
 4. Click the **Prompt** box and type `## Lantern Budget`, then a new line and `## Path Decision`.
@@ -42,7 +42,7 @@ Preconditions:
 
 ### Expected Signals
 
-- Step 1: a panel opens with the heading **Manage Templates**.
+- Step 1: the action panel lists **Meeting templates…** and choosing it opens a panel with the heading **Manage Templates**.
 - Step 2: a **Name** field and a **Prompt** box appear with a **Create template** button.
 - Step 5: a row named `Orchard recap` appears in the list with the first lines of its prompt.
 - Step 6: the file `muesli-templates.json` appears in the folder and an alert titled **Templates** appears.
@@ -62,7 +62,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 ### Failure Triage
 
 1. Open the exported file in a text editor and check that the name `Orchard recap` appears in it.
-2. Open **Templates** again from the Meetings header and check the list.
+2. Press Command-K, choose **Meeting templates…** and check the list.
 3. Quit muesli, open it again and check the list once more.
 
 ---

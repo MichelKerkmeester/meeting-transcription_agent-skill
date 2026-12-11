@@ -38,7 +38,7 @@ The badge appears in the dictation rows, in the meeting list and in the header o
 | `native/muesli-native/sources/muesli-native-app/sync-origin-display.swift` | Shared | line 7: SyncOriginDisplay maps a source to its badge label and help text |
 | `native/muesli-native/sources/muesli-native-app/timeline-view.swift` | Handler | Shows the badge on a timeline meeting row and falls back to Mac |
 | `native/muesli-native/sources/muesli-native-app/dictation-row-view.swift` | Handler | line 71: syncOriginBadgeLabel reads the badge for a dictation row |
-| `native/muesli-native/sources/muesli-native-app/meeting-list-item-view.swift` | Handler | Shows the badge on a meeting list row |
+| `native/muesli-native/sources/muesli-native-app/meetings-list-layout.swift` | Handler | line 30: MeetingsListLogic adds the label as a tag on a meeting list row |
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | Shows the badge in the header of an open meeting |
 | `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | line 307: showsDeviceOriginFilter decides when the picker is offered |
 

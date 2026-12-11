@@ -1,6 +1,6 @@
 ---
 title: "MUE-053 -- Quick note meeting"
-description: "This scenario checks Quick note meeting for MUE-053: the round button at the bottom right of the Meetings page starts a meeting at once and the new row joins the list."
+description: "This scenario checks the no-invite start path for MUE-053: Command-N on the Meetings list starts a meeting at once and the new row joins the list."
 version: 1.0.0.0
 ---
 
@@ -10,7 +10,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-This scenario checks that the round **Quick Note** button on the **Meetings** page starts a meeting recording at once, with no calendar event and no detected meeting. It matters because this is the quickest way into a recording when a conversation starts without an invite. The reader then checks that the new meeting appears in the ordinary meeting list under the plain title `Meeting`.
+This scenario checks that Command-N on the **Meetings** list starts a meeting recording at once, with no calendar event and no detected meeting. It matters because this is the quickest way into a recording when a conversation starts without an invite. The reader then checks that the new meeting appears in the ordinary meeting list under the plain title `Meeting`.
 
 ---
 
@@ -27,26 +27,26 @@ Preconditions:
 
 - Feature ID: MUE-053
 - Feature Name: Quick note meeting
-- Scenario Objective: A click on the round button starts a recording at once, shows live lines as you speak and leaves one finished meeting row behind.
+- Scenario Objective: Command-N on the **Meetings** list starts a recording at once, shows live lines as you speak and leaves one finished meeting row behind.
 - Exact Prompt: `I want to start a meeting right now without an invite and see the new meeting in my list.`
 
 ### Exact Command Sequence
 
-1. Open Muesli, click **Meetings** in the sidebar and then click **All Meetings**.
-2. Click the round button at the bottom right of the page. On hover its label reads **Quick Note**.
+1. Open Muesli, click **Meetings** in the sidebar and check that the scope menu reads **All meetings**.
+2. Press Command-K and check that **New meeting** carries the Command-N key cap. Press Escape, then press Command-N.
 3. Click **Live**.
 4. Read the first two lines of the fixture script aloud at a normal pace.
-5. Click **Meetings** in the sidebar and look at the round button at the bottom right.
-6. Click the row titled `Meeting` in the list.
+5. Click **Meetings** in the sidebar and look at the action bar along the bottom edge.
+6. Double click the row titled `Meeting` in the list to open it.
 7. Click **Stop** in the header.
 8. Wait until the **Resume** button appears.
 
 ### Expected Signals
 
-- Step 2: the page switches to a new meeting titled `Meeting` and its header shows **Preparing** or a running timer.
+- Step 2: the action panel lists **New meeting** with its Command-N key cap, then the page switches to a new meeting titled `Meeting` and its header shows **Preparing** or a running timer.
 - Step 3: the **Live** view is empty and waits for sound.
 - Step 4: new lines that match your voice appear in the **Live** view within a few seconds.
-- Step 5: the round button is dimmed while the meeting records.
+- Step 5: the action bar reads **Meetings** with the meeting count on its left, and the live meeting appears in the **Today** band with a **Recording** tag and a **Stop** button.
 - Step 6: the meeting opens and its header shows a red dot beside a running timer.
 - Step 7: the status chip reads **Processing**.
 - Step 8: the status chip is gone, the **Resume** button is shown and the title in the header reads `Meeting`.
@@ -57,14 +57,14 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when a new meeting titled `Meeting` records at once from the round button, its live lines follow your voice and the same meeting is finished after **Stop**.
+- PASS when a new meeting titled `Meeting` records at once after Command-N, its live lines follow your voice and the same meeting is finished after **Stop**.
 - FAIL when no new meeting appears, its title is not `Meeting` or the row stays on **Processing** after **Stop**.
 
 ### Failure Triage
 
 1. Open Settings and check the **Permissions** section for **Microphone** and **System Audio**, then grant any row that is not granted.
 2. Open the meeting and check the **Live** view for lines that match what you read.
-3. Stop any other recording, then click the round button once more.
+3. Stop any other recording, then press Command-N once more.
 
 ---
 

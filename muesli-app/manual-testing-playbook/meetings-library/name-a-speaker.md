@@ -23,7 +23,7 @@ Preconditions:
 - The **Final transcript** row in the **Transcription** section of **Settings** under **Meetings** names a downloaded meeting model.
 - **Remember voices** is **On** in **Settings** under **Meetings**. A name still applies with the switch off, but then no voice sample is kept. Note your value first.
 - A fixture audio file of the fixture script exists in a folder you choose, with part A read by one person and part B read by a different person, so the import finds two voices. A file read by one person gives a transcript without numbered labels.
-- The library holds one completed meeting imported from that file. Import it with **Import**, then **Audio file…**, if the library has none.
+- The library holds one completed meeting imported from that file. If the library has none, press Command-K and choose **Import audio file…** to import it.
 - `Captain Teasel` and `Doctor Bramble` exist as people of a meeting. Add the first with the person control in the meeting header, which reads **Add people** while the meeting has none, then **Add person**, then **Enter a name…**, then type the name in **Name** and click **Add**. The control then shows that name, so add the second with the same control and the same items.
 - The label **Speaker 1** of that meeting holds no name. Click it, then **Clear name**, if it already reads a name.
 - No meeting is recording and no model download is running.

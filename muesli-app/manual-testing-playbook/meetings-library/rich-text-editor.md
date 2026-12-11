@@ -33,7 +33,7 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Click **Meetings** in the sidebar.
-2. Move the pointer over the round button at the bottom right, then click it when **Quick Note** appears.
+2. Press Command-K and check that **New meeting** carries the Command-N key cap. Press Escape, then press Command-N.
 3. Click in the notes area that shows **Write notes here...**, type `Lantern Orchard notes` and press Return, type `keep the Kestrelite frames` and press Return, then type `send the supplier the new order` and press Return.
 4. Click on the first line, open the menu whose help text reads **Format notes** and choose **Heading**.
 5. Select `Kestrelite`, then click the icon button whose help text reads **Bold**.
@@ -45,7 +45,7 @@ Preconditions:
 
 ### Expected Signals
 
-- Step 2: the meeting page opens and the header shows a red dot beside a running timer once the capture starts. The notes area is empty and shows **Write notes here...**.
+- Step 2: the action panel lists **New meeting** with its Command-N key cap, then the meeting page opens and the header shows a red dot beside a running timer once the capture starts. The notes area is empty and shows **Write notes here...**.
 - Step 3: three lines appear in the notes area.
 - Step 4: the first line renders larger than the rest and in bold.
 - Step 5: four icon buttons appear at the top right of the notes area and `Kestrelite` turns bold.
@@ -76,7 +76,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no meeting transcription model is downloaded.
-- Undo: after the meeting finishes, move the pointer over the row of the meeting you recorded, click its trash button and confirm **Delete**.
+- Undo: after the meeting finishes, click **Meetings** in the sidebar, select the row of the meeting you recorded, press Command-K, choose **Delete meeting…** and confirm **Delete Meeting**.
 
 ---
 

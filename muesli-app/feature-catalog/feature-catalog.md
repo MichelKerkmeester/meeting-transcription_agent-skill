@@ -902,7 +902,7 @@ See [`meeting-recording/forced-chunk-rotation.md`](meeting-recording/forced-chun
 
 #### Description
 
-The Quick Note button on the Meetings screen starts a meeting recording at once, with no calendar event and no detected meeting.
+New meeting, Command-N on the Meetings list, starts a meeting recording at once, with no calendar event and no detected meeting.
 
 #### Current Reality
 
@@ -1304,7 +1304,7 @@ See [`meeting-detection/calendar-auto-record.md`](meeting-detection/calendar-aut
 
 #### Description
 
-The default join action sets which of the three meeting actions is armed on the primary button of the meeting panel and the Coming Up row.
+The default join action sets which of the three meeting actions is armed on the primary button of the meeting panel and on an upcoming card of the Today band.
 
 #### Current Reality
 
@@ -1370,7 +1370,7 @@ See [`meeting-detection/meeting-links-only.md`](meeting-detection/meeting-links-
 
 #### Description
 
-The Meetings screen lists meetings and opens one when the user selects its row.
+The Meetings screen is a keyboard list of meetings: a search field on top, the Today band, one line per meeting and an action bar along the bottom edge.
 
 #### Current Reality
 
@@ -1379,6 +1379,38 @@ Upstream feature that the fork feature `meetings-list-review` changed. It starts
 #### Source Files
 
 See [`meetings-library/meetings-screen.md`](meetings-library/meetings-screen.md) for full implementation and test file listings.
+
+---
+
+### Today overview
+
+#### Description
+
+The Today band at the top of the Meetings list shows every meeting of the current local day as a small card in time order, with a count line and a day line.
+
+#### Current Reality
+
+Fork feature `raycast-layout-pilot`. It starts at `TodayOverviewLogic` in `meetings-today-overview.swift`.
+
+#### Source Files
+
+See [`meetings-library/today-overview.md`](meetings-library/today-overview.md) for full implementation and test file listings.
+
+---
+
+### Meetings list keyboard and actions
+
+#### Description
+
+The Meetings list is driven from the keyboard: the arrow keys move a selection, Return runs its primary action, the action bar names it and Command-K opens every action.
+
+#### Current Reality
+
+Fork feature `raycast-layout-pilot`. It starts at `MuesliKeyRouting` in `muesli-list-keyboard.swift`.
+
+#### Source Files
+
+See [`meetings-library/meetings-list-keyboard.md`](meetings-library/meetings-list-keyboard.md) for full implementation and test file listings.
 
 ---
 
@@ -4445,3 +4477,5 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `mode-style-references` | [Theme and appearance](app-shell/theme.md) | fork-changed |
 | `dark-only-raycast` | [Dashboard window](app-shell/dashboard-window.md) | fork-changed |
 | `raycast-full-look` | [Local storage usage](app-shell/storage-usage.md) | fork-changed |
+| `raycast-layout-pilot` | [Today overview](meetings-library/today-overview.md) | fork-added |
+| `raycast-layout-pilot` | [Meetings list keyboard and actions](meetings-library/meetings-list-keyboard.md) | fork-added |

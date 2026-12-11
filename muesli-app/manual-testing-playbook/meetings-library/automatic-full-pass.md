@@ -33,12 +33,12 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Open Settings and click **Meetings**. Confirm **Re-transcribe after each meeting** is on and **Save meeting recording** is `Always`.
-2. Click **Meetings** in the sidebar and click the round button at the bottom right.
+2. Click **Meetings** in the sidebar and press Command-N.
 3. Read the first two lines of the fixture script aloud and click **Stop**.
 4. Watch the meeting row and the meeting header right after **Stop**.
 5. Wait until the progress is gone and open the meeting.
 6. Read the transcript and the notes.
-7. Click **Meetings** in the sidebar and start another short meeting with the round button.
+7. Click **Meetings** in the sidebar and press Command-N to start another short meeting.
 8. Read three lines of the fixture script aloud, click **Stop** and open the meeting at once, while the strip still reads **Re-transcribing**.
 9. Point at the pencil button in the meeting header, then wait until the strip is gone and point at it again.
 

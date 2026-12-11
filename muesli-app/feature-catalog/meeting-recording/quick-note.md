@@ -1,6 +1,6 @@
 ---
 title: "Quick note meeting"
-description: "The Quick Note button on the Meetings screen starts a meeting recording at once, with no calendar event and no detected meeting."
+description: "New meeting, Command-N on the Meetings list, starts a meeting recording at once, with no calendar event and no detected meeting."
 trigger_phrases:
   - "quick note meeting"
   - "quick note"
@@ -13,7 +13,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-The Quick Note button on the Meetings screen starts a meeting recording at once, with no calendar event and no detected meeting.
+New meeting, Command-N on the Meetings list, starts a meeting recording at once, with no calendar event and no detected meeting.
 
 A person uses it when a conversation starts without a scheduled event. muesli opens the new meeting document and places the meeting in the folder selected on the Meetings screen.
 
@@ -21,7 +21,7 @@ A person uses it when a conversation starts without a scheduled event. muesli op
 
 ## 2. HOW IT WORKS
 
-The person clicks the "Quick Note" button at the bottom right of the "Meetings" screen. The button is disabled while a meeting is recording or starting.
+The person presses Command-N on the "Meetings" list, picks "New meeting" in the action panel (Command-K), or clicks "New meeting" in the empty state of a library with no meetings. The action is disabled while a meeting is recording or starting.
 
 `startQuickNoteMeeting` calls `startMeetingRecordingFromEntryPoint` with the title "Meeting" and the folder selected in the list. The start path checks onboarding, recording access and a downloaded transcription model. It creates the row with `createLiveMeeting` and starts the capture. muesli suppresses meeting detection while the recording runs, and the new meeting opens in the meeting document.
 
@@ -34,7 +34,7 @@ The person clicks the "Quick Note" button at the bottom right of the "Meetings" 
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 8594: startQuickNoteMeeting starts a meeting titled Meeting |
-| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | The "Quick Note" button passes the selected folder to startQuickNoteMeeting |
+| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | The "New meeting" action passes the selected folder to startQuickNoteMeeting |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | createLiveMeeting inserts the live meeting row |
 
 ### Validation And Tests

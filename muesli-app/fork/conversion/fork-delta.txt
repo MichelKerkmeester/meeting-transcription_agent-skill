@@ -21,6 +21,7 @@ native/MuesliNative/Sources/MuesliNativeApp/ClaudeLogoShape.swift
 native/MuesliNative/Sources/MuesliNativeApp/ComputerUseQuestion.swift
 native/MuesliNative/Sources/MuesliNativeApp/CotypistSetupGuideController.swift
 native/MuesliNative/Sources/MuesliNativeApp/DashboardICloudSyncButton.swift
+native/MuesliNative/Sources/MuesliNativeApp/DashboardRootView.swift
 native/MuesliNative/Sources/MuesliNativeApp/DiagnosticIncidentReportView.swift
 native/MuesliNative/Sources/MuesliNativeApp/DictationFormattingSettingsView.swift
 native/MuesliNative/Sources/MuesliNativeApp/DictationRowView.swift
@@ -151,8 +152,12 @@ only-new native/muesli-native/sources/muesli-native-app/meeting-playback-model.s
 only-new native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift
 only-new native/muesli-native/sources/muesli-native-app/meeting-template-file-operations.swift
 only-new native/muesli-native/sources/muesli-native-app/meeting-vocabulary.swift
+only-new native/muesli-native/sources/muesli-native-app/meetings-list-layout.swift
+only-new native/muesli-native/sources/muesli-native-app/meetings-today-overview.swift
 only-new native/muesli-native/sources/muesli-native-app/mlx-speech-backend.swift
 only-new native/muesli-native/sources/muesli-native-app/muesli-empty-state.swift
+only-new native/muesli-native/sources/muesli-native-app/muesli-list-components.swift
+only-new native/muesli-native/sources/muesli-native-app/muesli-list-keyboard.swift
 only-new native/muesli-native/sources/muesli-native-app/muesli-segmented-switch.swift
 only-new native/muesli-native/sources/muesli-native-app/muesli-zoom.swift
 only-new native/muesli-native/sources/muesli-native-app/native-recording-diarizer.swift
@@ -185,6 +190,7 @@ only-new native/muesli-native/tests/muesli-tests/meeting-search-target-tests.swi
 only-new native/muesli-native/tests/muesli-tests/meeting-template-file-operations-tests.swift
 only-new native/muesli-native/tests/muesli-tests/meeting-vocabulary-corpus-tests.swift
 only-new native/muesli-native/tests/muesli-tests/meeting-vocabulary-tests.swift
+only-new native/muesli-native/tests/muesli-tests/meetings-list-layout-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-dark-only-appearance-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-metrics-tests.swift
 only-new native/muesli-native/tests/muesli-tests/muesli-mode-style-tests.swift

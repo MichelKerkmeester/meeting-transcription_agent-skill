@@ -38,7 +38,7 @@ Preconditions:
 3. Click **Download** and wait until the badge reads **Downloaded**.
 4. Open **Settings**, click **Meetings**, note the model in **Final transcript** and set that row to **Whisper Small Multilingual**.
 5. Click **Dictionary** in the sidebar, click **Add new**, type `Velmoor` into the **Word** field and click the button whose help text reads **Add word**.
-6. Click **Meetings** in the sidebar, hover the round button at the bottom right until its **Quick Note** label shows and click it.
+6. Click **Meetings** in the sidebar, press Command-K and read the **New meeting** row with its Command-N key cap. Then press Escape and press Command-N.
 7. Read the fixture script aloud at a normal pace and click **Stop**.
 8. Wait until the meeting finishes, click **Transcript** and read the text.
 
@@ -48,7 +48,7 @@ Preconditions:
 - Step 3: a progress bar runs under the card and the badge then reads **Downloaded**.
 - Step 4: the **Final transcript** row shows **Whisper Small Multilingual**.
 - Step 5: a row with `Velmoor` appears in the word list.
-- Step 6: the new meeting opens with a red dot and a running timer. A **Stop** button sits next to it.
+- Step 6: the panel lists **New meeting** with a Command-N key cap and closes after Escape. After Command-N the new meeting opens with a red dot and a running timer. A **Stop** button sits next to it.
 - Step 7: the timer and the **Stop** button give way to a status chip.
 - Step 8: the **Transcript** tab holds the sentences you read and the product name is written `Velmoor`.
 

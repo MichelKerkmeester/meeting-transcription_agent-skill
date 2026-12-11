@@ -1483,19 +1483,19 @@ Desired user-visible outcome: The event leaves **Coming Up** and the menu bar li
 
 ---
 
-## 11. MEETINGS LIBRARY (`MUE-079..MUE-093`, `MUE-233..MUE-241`)
+## 11. MEETINGS LIBRARY (`MUE-079..MUE-093`, `MUE-233..MUE-241`, `MUE-268..MUE-269`)
 
 ### MUE-079 | Meetings screen
 
 #### Description
-Selecting the fixture row opens its meeting page and the back button brings the list back while each segment shows its own content.
+The fixture row opens its meeting page from the keyboard and Escape brings the list back, while the scope menu and the switch change what the page shows.
 
 #### Scenario Contract
 Prompt: `I want to open a meeting from my list and then come back to the list.`
 
 Needs: recording
 
-Desired user-visible outcome: The row opens the meeting page, the back button returns to the list and each segment changes what the page shows.
+Desired user-visible outcome: Return opens the meeting page, Escape returns to the list and the scope menu and the switch change what the page shows.
 
 #### Test Execution
 > **Feature File:** [MUE-079](meetings-library/meetings-screen.md)
@@ -1884,6 +1884,38 @@ Desired user-visible outcome: The **Calibration** card shows the sample and meet
 #### Test Execution
 > **Feature File:** [MUE-241](meetings-library/voice-match-calibration.md)
 > **Catalog:** [meetings-library/voice-match-calibration.md](../feature-catalog/meetings-library/voice-match-calibration.md)
+
+### MUE-268 | Today overview
+
+#### Description
+The band lists today's fixture recording and the fixture event in time order with the right count line, and the event card runs its join action from the keyboard.
+
+#### Scenario Contract
+Prompt: `I want to see everything on my day at the top of my meeting list.`
+
+Needs: recording, calendar-event
+
+Desired user-visible outcome: The **Today** band shows a recorded card and an upcoming card in time order, the count line matches them, and the deleted event leaves the band within a minute.
+
+#### Test Execution
+> **Feature File:** [MUE-268](meetings-library/today-overview.md)
+> **Catalog:** [meetings-library/today-overview.md](../feature-catalog/meetings-library/today-overview.md)
+
+### MUE-269 | Meetings list keyboard and actions
+
+#### Description
+The fixture row moves to a folder and back through the action panel and its shortcut, and Command-J opens and closes the composer, all without the mouse.
+
+#### Scenario Contract
+Prompt: `I want to move a meeting into a folder and ask a question without touching the mouse.`
+
+Needs: recording
+
+Desired user-visible outcome: Command-K lists the row's actions with their shortcuts, the panel filters as typed, the move shows **Moved to Lantern Orchard** in the bottom bar and Command-J opens and closes the composer with the typed text kept.
+
+#### Test Execution
+> **Feature File:** [MUE-269](meetings-library/meetings-list-keyboard.md)
+> **Catalog:** [meetings-library/meetings-list-keyboard.md](../feature-catalog/meetings-library/meetings-list-keyboard.md)
 
 ---
 
@@ -4752,3 +4784,5 @@ Each [feature catalog](../feature-catalog/feature-catalog.md) entry names the au
 | MUE-265 | Automatic full pass after a meeting | Meetings library | [MUE-265](meetings-library/automatic-full-pass.md) |
 | MUE-266 | Granite Speech backend | Transcription models | [MUE-266](transcription-models/granite-speech-backend.md) |
 | MUE-267 | Voxtral backend | Transcription models | [MUE-267](transcription-models/voxtral-backend.md) |
+| MUE-268 | Today overview | Meetings library | [MUE-268](meetings-library/today-overview.md) |
+| MUE-269 | Meetings list keyboard and actions | Meetings library | [MUE-269](meetings-library/meetings-list-keyboard.md) |

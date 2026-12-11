@@ -34,7 +34,7 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Open Muesli, click **Meetings** in the sidebar and then click **All Meetings**.
-2. Click the round button at the bottom right and wait until the header shows a running timer.
+2. Press Command-N on the **Meetings** list and wait until the header shows a running timer.
 3. Click **Live**.
 4. Play the fixture audio file of part B through the Mac speakers and read part A aloud.
 5. Open System Settings, click Sound, note the current input volume of the chosen input and drag that volume to zero.

@@ -75,7 +75,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no fixture recording exists to play.
-- Undo: click the round button to pause the audio and set **Save meeting recording** back to your value. Playback changes no meeting.
+- Undo: click the round play button to pause the audio and set **Save meeting recording** back to your value. Playback changes no meeting.
 
 ---
 

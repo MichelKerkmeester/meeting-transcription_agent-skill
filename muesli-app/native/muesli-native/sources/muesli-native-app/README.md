@@ -97,7 +97,10 @@ The tree shows the main entries. The folder holds more files than it lists.
 | `muesli-theme.swift` | Defines `MuesliTheme` colors and text styles plus the one dark appearance name. |
 | `muesli-setting.swift` | Defines `MuesliSetting` and the `apply` function in `MuesliSettings`. The apply path checks a selection before the setter runs and verifies the saved value. |
 | `muesli-settings-definitions.swift` | Adds the `MuesliSetting` definitions to `MuesliController` so the settings UI and the voice tools share one catalog. |
-| `dashboard-root-view.swift` | Defines `DashboardRootView`. Switches the selected `DashboardTab` into a detail view and presents the search sheet, the feature tour overlay and the incident sheet. |
+| `dashboard-root-view.swift` | Defines `DashboardRootView`. Switches the selected `DashboardTab` into a detail view, keeps the one chat composer and the Meetings action bar on the bottom edge, and presents the search sheet, the feature tour overlay and the incident sheet. |
+| `meetings-view.swift` | Defines `MeetingsView`: the Meetings list with its search row, Today band, one-line rows, detail pane, action panel and keys, and `MeetingBrowserLogic` for filtering, sorting and day groups. |
+| `muesli-list-components.swift` | The keyboard list pieces every list screen shares: `MuesliShortcut`, `MuesliKeyCap`, `MuesliListRow`, `MuesliActionBar` and `MuesliActionPanel`. |
+| `muesli-list-keyboard.swift` | `MuesliListSelection`, `MuesliKeyRouting` and `MuesliKeyMonitor`: moving a list selection, keeping it through a refresh and taking only the keys no menu item owns. |
 | `settings-view.swift` | Defines `SettingsView` and the controls for each `SettingsPane`. |
 | `meeting-session.swift` | Defines `MeetingChunkCollector`, `MeetingSessionResult` and `MeetingSession`. |
 | `meeting-detail-view.swift` | Defines `MeetingDetailView` with the notes and transcript modes plus the live transcript section. |

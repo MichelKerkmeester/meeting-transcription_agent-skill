@@ -10,7 +10,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-This scenario checks a new folder in the Meetings section of the sidebar and the folder button on a meeting row that moves the meeting into it. The folder count and the folder page are how a long library stays sorted. Deleting a folder must never take the meetings with it.
+This scenario checks a new folder in the Meetings section of the sidebar and the **Move to folder…** action that puts a meeting into it. The folder count and the folder page are how a long library stays sorted. Deleting a folder must never take the meetings with it.
 
 ---
 
@@ -31,21 +31,21 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Click **Meetings** in the sidebar.
-2. Click the folder button in the Meetings sidebar row whose help text reads **New Meeting Folder**.
+2. Click the **New Meeting Folder** button in the Meetings sidebar row.
 3. Click the sidebar field that shows `New Folder`, type `Lantern Orchard` to replace it and press Return.
 4. Read the page under the sidebar.
 5. Click **All Meetings** in the sidebar.
-6. Click the folder button on the `Lantern Orchard check-in` row, whose help text reads **Move to folder**, then choose `Lantern Orchard`.
+6. Click the `Lantern Orchard check-in` row, press Command-K and choose **Move to folder…**, then choose `Lantern Orchard`.
 7. Click the `Lantern Orchard` row in the sidebar.
 8. Right-click the `Lantern Orchard` row, choose **Delete** and confirm with **Delete**.
 
 ### Expected Signals
 
 - Step 3: a folder row named `Lantern Orchard` appears under **Meetings** in the sidebar with a count of `0`.
-- Step 4: the page title reads `Lantern Orchard` and the page shows **No meetings in this folder**.
-- Step 6: the meeting row keeps its place in the list and gains a folder badge that reads `Lantern Orchard`.
+- Step 4: the scope menu at the right of the search field reads `Lantern Orchard` and the page shows **No meetings in this folder**.
+- Step 6: the meeting row keeps its place in the list and gains the folder name `Lantern Orchard` after its title.
 - Step 7: the count beside the folder row reads `1` and the page lists the `Lantern Orchard check-in` row.
-- Step 8: an alert asks about the folder and the folder then leaves the sidebar. The meeting is still listed under **All Meetings** with no folder badge.
+- Step 8: an alert asks about the folder and the folder then leaves the sidebar. The meeting is still listed under **All Meetings** with no folder name on its row.
 
 ### Evidence
 
@@ -53,13 +53,13 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the folder count goes from `0` to `1` as the meeting moves in and deleting the folder leaves the meeting listed without a folder badge.
+- PASS when the folder count goes from `0` to `1` as the meeting moves in and deleting the folder leaves the meeting listed without a folder name on its row.
 - FAIL when the count never changes, the folder page does not list the moved meeting or deleting the folder takes the meeting out of the library.
 
 ### Failure Triage
 
-1. Look for a second `New Folder` row in the sidebar, since each click on the folder button creates another folder.
-2. Click **All Meetings** and read the folder badge on the meeting row, since a row shows no badge while its own folder is the page you are on.
+1. Look for a second `New Folder` row in the sidebar, since each click on **New Meeting Folder** creates another folder.
+2. Click **All Meetings**, or pick **All meetings** in the scope menu, and read the folder name on the meeting row, since a row hides its folder while its own folder is the scope you are on.
 3. Reopen the folder row after a moment, since the sidebar count follows the meeting list.
 
 ---

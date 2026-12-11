@@ -10,7 +10,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-This scenario checks that an audio file chosen in the **Import** menu becomes a meeting with a transcript and a saved recording. It also checks the fork's dictionary change: a dictionary entry is applied to the imported transcript as well as sent to the model as a hint. The title and notes depend on the meeting summary backend, so the verdict is about the transcript and the recording.
+This scenario checks that an audio file chosen from the action panel becomes a meeting with a transcript and a saved recording. It also checks the fork's dictionary change: a dictionary entry is applied to the imported transcript as well as sent to the model as a hint. The title and notes depend on the meeting summary backend, so the verdict is about the transcript and the recording.
 
 ---
 
@@ -36,7 +36,7 @@ Preconditions:
 2. Click **Add new**.
 3. Type `vel more` in **Word**, type `Velmoor` in **Replace with** and click the tick button whose help text reads **Add word**.
 4. Click **Meetings** in the sidebar.
-5. Click **Import** and choose **Audio file…**.
+5. Press Command-K and choose **Import audio file…**.
 6. In the panel titled **Import Audio File for Transcription**, choose the fixture audio file and click Open.
 7. Wait for the new meeting to open, then click **Transcript**.
 8. Find the product name in the transcript.
@@ -45,7 +45,7 @@ Preconditions:
 
 - Step 2: a row of empty fields appears above the word list.
 - Step 3: a new row shows `vel more` under **Word** and `Velmoor` under **Replace with**.
-- Step 5: the **Import** menu shows **Audio file…**.
+- Step 5: the action panel lists **Import audio file…**.
 - Step 6: the panel closes and the **Meetings** page shows a **Preparing transcription** banner.
 - Step 7: a new meeting opens with the fixture script in its transcript, an audio player under the title and **Transcript** selected.
 - Step 8: the transcript reads `Velmoor` and contains no `vel more`.

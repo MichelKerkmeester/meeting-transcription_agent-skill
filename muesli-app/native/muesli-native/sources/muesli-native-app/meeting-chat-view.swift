@@ -13,6 +13,8 @@ struct MeetingChatView: View {
     let controller: MuesliController
     @Bindable var coordinator: MeetingChatCoordinator
     var docked = false
+    /// Changes when the composer is opened on demand, which puts the caret in it.
+    var focusRequest = 0
     @State private var expanded = false
     @State private var showHistory = false
     @State private var skillIndex = 0
@@ -213,6 +215,7 @@ struct MeetingChatView: View {
             if let source = citation, !coordinator.turns.flatMap(\.citations).contains(where: { $0.meetingID == source.meetingID && $0.revision == source.revision }) { citation = nil }
         }
         .task { await coordinator.refreshChoices() }
+        .onChange(of: focusRequest) { _, _ in focusComposer() }
         .onChange(of: suggestedScope, initial: true) { _, scope in
             guard scope == suggestedScope else { return }
             coordinator.prepareContextualDraft(scope: scope)

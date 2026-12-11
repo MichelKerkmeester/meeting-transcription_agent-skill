@@ -24,7 +24,7 @@ Preconditions:
 - `muesli-cli speakers --help` lists `people`, `show`, `assign` and `review`, so the installed tool has the speaker commands.
 - Each write runs first with `--dry-run`, and the real write follows only when the dry run printed what this scenario expects.
 - In the lane, **Remember voices** is on in **Settings** under **Meetings**, and it was on when the fixture meeting was imported.
-- In the lane, the library holds one completed meeting imported from the fixture audio file with **Import**, then **Audio file…**. Part A and part B of that file are read by two different people, so its transcript shows **Speaker 1** and **Speaker 2**.
+- In the lane, the library holds one completed meeting imported from the fixture audio file: press Command-K and choose **Import audio file…**. Part A and part B of that file are read by two different people, so its transcript shows **Speaker 1** and **Speaker 2**.
 - `Captain Teasel` and `Doctor Bramble` are people of that meeting, added in the lane with the person control in the meeting header: **Add people**, then **Add person**, then **Enter a name…**.
 - No meeting records and no model download runs in the lane.
 - **Speaker 1** and **Speaker 2** of the fixture meeting hold no name. In the lane, click each, then **Clear name**, if it reads a name.

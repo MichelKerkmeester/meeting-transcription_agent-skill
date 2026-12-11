@@ -31,8 +31,8 @@ Preconditions:
 
 ### Exact Command Sequence
 
-1. Open Muesli, click **Meetings** in the sidebar and then click **All Meetings**.
-2. Click the round button at the bottom right and wait until the header shows a running timer.
+1. Open Muesli and click **Meetings** in the sidebar.
+2. Press Command-N on the **Meetings** list and wait until the header shows a running timer.
 3. Click into the empty note area below the recording controls and type `Kestrelite frames stay`.
 4. Click the X button in the header, whose help text reads **Discard recording**.
 5. Click the **Manual notes** checkbox.

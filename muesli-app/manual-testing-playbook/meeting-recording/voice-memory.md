@@ -35,14 +35,14 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Open **Settings**, choose **Meetings** and read the **Remember voices** row in the **Transcription** section.
-2. Click **Meetings** in the sidebar, click **Import**, choose **Audio file…**, pick the fixture audio file in the panel titled **Import Audio File for Transcription** and click Open.
+2. Click **Meetings** in the sidebar, press Command-K, choose **Import audio file…**, pick the fixture audio file in the panel titled **Import Audio File for Transcription** and click Open.
 3. Wait for the new meeting to open, click **Transcript** and read the labels above the lines.
 4. Click the `Speaker 1` label, choose **Who is this…**, type `Teasel` in **Search people** and click the `Captain Teasel` row.
 5. Click the `Speaker 2` label, choose **Who is this…**, type `Bramble` in **Search people** and click the `Doctor Bramble` row.
 6. Click **People** in the sidebar and read the **Voices** section.
 7. Click the `Captain Teasel` row and read the sample row under the heading.
-8. Click **People** at the top of the page and turn **Remember voices** off in the **Speaker names** section.
-9. Click **Meetings** in the sidebar, click **Import**, choose **Audio file…**, pick the same fixture audio file and click Open.
+8. Click the scope menu right of the search field and choose **People**, then turn **Remember voices** off in the **Speaker names** section.
+9. Click **Meetings** in the sidebar, press Command-K, choose **Import audio file…**, pick the same fixture audio file and click Open.
 10. Click **People** in the sidebar and read the **Voices** section.
 
 ### Expected Signals

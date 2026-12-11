@@ -114,6 +114,7 @@ struct DashboardRootView: View {
     @State private var featureTourTargetFrames: [FeatureTourTarget: CGRect] = [:]
     @State private var sidebarPresentation: DashboardSidebarPresentation
     @State private var windowContentSize: CGSize?
+    @State private var meetingsChrome = MeetingsListChrome()
 
     init(
         appState: AppState,
@@ -155,13 +156,7 @@ struct DashboardRootView: View {
                     detailContent.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                     .safeAreaInset(edge: .bottom, spacing: 0) {
-                        // One structural location across all three destinations preserves the
-                        // native editor, selection and undo stack while browsing.
-                        if showsPersistentChat {
-                            MeetingChatView(appState: appState, controller: controller,
-                                            coordinator: controller.meetingChatCoordinator, docked: true)
-                                .id(appState.privateMode)
-                        }
+                        bottomEdge
                     }
             }
             // The window a sheet hangs from is smaller than the screen at some point, so its size
@@ -295,8 +290,47 @@ struct DashboardRootView: View {
         .environment(\.zoomPresentingContentSize, windowContentSize)
     }
 
-    private var showsPersistentChat: Bool {
-        [.timeline, .dictations, .meetings].contains(appState.selectedTab)
+    private var bottomEdgeLayout: (composer: MeetingsBottomEdge.Composer, showsActionBar: Bool) {
+        MeetingsBottomEdge.layout(
+            tab: appState.selectedTab,
+            navigation: appState.meetingsNavigationState,
+            searchActive: appState.isSearchActive,
+            showsPeople: meetingsChrome.showsPeople,
+            chatPanelOpen: meetingsChrome.chatPanelOpen
+        )
+    }
+
+    /// The composer and, on the Meetings list, the action bar under it.
+    @ViewBuilder
+    private var bottomEdge: some View {
+        let layout = bottomEdgeLayout
+        let collapsed = layout.composer == .collapsed
+        VStack(spacing: 0) {
+            // One structural location across all three destinations preserves the native editor,
+            // selection and undo stack while browsing. The Meetings list folds it away rather than
+            // removing it, for the same reason.
+            if layout.composer != .none {
+                MeetingChatView(appState: appState, controller: controller,
+                                coordinator: controller.meetingChatCoordinator, docked: true,
+                                focusRequest: meetingsChrome.chatFocusRequest)
+                    .id(appState.privateMode)
+                    .frame(height: collapsed ? 0 : nil)
+                    .clipped()
+                    .allowsHitTesting(!collapsed)
+                    .accessibilityHidden(collapsed)
+            }
+            if layout.showsActionBar, let bar = meetingsChrome.bar {
+                MuesliActionBar(
+                    title: bar.title,
+                    detail: bar.detail,
+                    toast: bar.toast,
+                    primaryLabel: bar.primaryLabel,
+                    onPrimary: { meetingsChrome.primaryRequest &+= 1 },
+                    onAsk: { meetingsChrome.toggleChatPanel() },
+                    onActions: { meetingsChrome.actionsRequest &+= 1 }
+                )
+            }
+        }
     }
 
     private var hasOpenMeeting: Bool {
@@ -356,7 +390,7 @@ struct DashboardRootView: View {
                     backLabel: appState.insightsBackLabel
                 )
             case .meetings:
-                MeetingsView(appState: appState, controller: controller)
+                MeetingsView(appState: appState, controller: controller, chrome: meetingsChrome)
             case .meetingChat:
                 ChatTerminalPage(appState: appState, controller: controller)
             case .people:

@@ -383,7 +383,8 @@ The native implementation owns behavior and token values. Browser specimens illu
 | Sidebar width, compact layout, global tint | `dashboard-root-view.swift`, `sidebar-view.swift` |
 | Outlined statistics with centered icon/value/caption stacks | `stats-header-view.swift` |
 | Prominent, labeled Insights Share action and adaptive range controls | `insights-view.swift` |
-| History rows and expandable previews | `dictation-row-view.swift`, `timeline-view.swift`, `meeting-list-item-view.swift` |
+| History rows and expandable previews | `dictation-row-view.swift`, `timeline-view.swift` |
+| Keyboard list rows, action bar, action panel and key caps | `muesli-list-components.swift`, `muesli-list-keyboard.swift`, `meetings-view.swift` |
 | Notes and transcript reading columns | `meeting-notes-view.swift`, `meeting-detail-view.swift` |
 | Accent swatches, account and maintenance actions | `muesli-settings-options.swift`, `settings-view.swift` |
 | Centered indicator choice captions | `recording-indicator-style-picker.swift` |
@@ -552,11 +553,17 @@ typography for this row.
 
 ### Meeting people
 
-The Meetings browser uses a floating new-meeting button at the bottom right,
-above the chat composer. It uses the sidebar meeting icon, a small plus badge,
-and the semantic join green on hover, with an adjacent “Quick Note” label shown
-on hover or keyboard focus. The label does not intercept pointer events. Reserve
-scroll space beneath the last row.
+The Meetings browser is a keyboard list. The search field is the top of the
+page, with a scope menu on its right, and the Today band sits above the rows.
+Rows are one line at 38pt: an icon, the title, then tags, folder, start time
+and length on the right. The selected row takes the Mist selection plate. A
+37pt action bar holds the bottom edge with the screen name and a count or a
+short toast on the left, and the primary action, Ask and Actions with their key
+caps on the right. Command-K opens the action panel above the bar: a filter
+field, sections, a shortcut hint on each row and destructive rows in coral. A
+new meeting is Command-N or the panel's New meeting row; there is no floating
+button. The chat composer folds away on this page and opens above the bar with
+Command-J.
 Meetings includes a People tab for browsing people and reviewing possible
 duplicates. Duplicate review uses the adaptive warning color for a subtle amber
 surface, border, and evidence label. Global search also offers People alongside

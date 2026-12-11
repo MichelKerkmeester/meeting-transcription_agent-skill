@@ -1,6 +1,6 @@
 ---
 title: "MUE-079 -- Meetings screen"
-description: "This scenario checks Meetings screen for MUE-079: a row in the meeting list opens the meeting page and the back button returns to the list."
+description: "This scenario checks Meetings screen for MUE-079: a row in the meeting list opens the meeting page from the keyboard and Escape returns to the list."
 version: 1.0.0.0
 ---
 
@@ -24,32 +24,32 @@ Preconditions:
 
 - Feature ID: MUE-079
 - Feature Name: Meetings screen
-- Scenario Objective: Selecting the fixture row opens its meeting page and the back button brings the list back while each segment shows its own content.
+- Scenario Objective: The fixture row opens its meeting page from the keyboard and Escape brings the list back, while the scope menu and the switch change what the page shows.
 - Exact Prompt: `I want to open a meeting from my list and then come back to the list.`
 
 ### Exact Command Sequence
 
 1. Click **Meetings** in the sidebar.
-2. Move the pointer over the round button at the bottom right of the page and read the label that appears.
-3. Click the row of `Lantern Orchard check-in`.
-4. Click **Back to Meetings**.
-5. Click **People** in the control under the page title.
-6. Click **Meetings** in the same control.
+2. Read the top of the page and the bar along the bottom edge.
+3. Press the down arrow until the row of `Lantern Orchard check-in` is highlighted, then press Return.
+4. Press Escape.
+5. Click the scope menu right of the search field and choose **People**.
+6. Click **Meetings** in the switch at the top of the People view.
 7. Read the small header above the newest group of rows.
-8. Type `lantern` into the field whose placeholder reads **Filter by title**.
+8. Type `lantern` into the field whose placeholder reads **Search meetings…**.
 9. Clear that field and type `zzz`.
 10. Click **Clear filters**.
 
 ### Expected Signals
 
-- Step 1: the page header reads **Meetings** and the list holds a row for `Lantern Orchard check-in` with its start time, its length and a preview of its text.
-- Step 2: a label reading **Quick Note** appears beside the round button.
-- Step 3: the list is replaced by the meeting page, with the title large at the top and a back button reading **Back to Meetings**.
-- Step 4: the meeting list is back on screen.
+- Step 1: the page has no title. The search field sits at the top with **All meetings** on its right, the **Today** band sits under it, and the list holds a one-line row for `Lantern Orchard check-in` with its start time and its length.
+- Step 2: the bottom bar reads **Meetings** and the meeting count on the left, and **Open meeting** with a Return key cap, **Ask** with Command-J and **Actions** with Command-K on the right.
+- Step 3: the highlight moves one row per press and Return replaces the list with the meeting page, with the title large at the top and a back button reading **Back to Meetings**.
+- Step 4: the meeting list is back on screen with the same row highlighted.
 - Step 5: the rows give way to a search field that reads **Search people…**.
-- Step 6: the meeting rows are back.
+- Step 6: the meeting rows and the bottom bar are back.
 - Step 7: the rows sit under an uppercased header that reads **Today**, **Yesterday** or a weekday with its day and month, and each older day has a header of its own.
-- Step 8: the list keeps the fixture row and drops every other meeting.
+- Step 8: the list keeps the fixture row and drops every other meeting; the **Today** band steps aside.
 - Step 9: the empty state appears with a **Clear filters** button and a second line that asks for another title, source, time range or folder.
 - Step 10: the field is empty and the full list is back under its day headers.
 
@@ -59,12 +59,12 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the row opens the meeting page, the back button returns to the list and each segment changes what the page shows.
-- FAIL when clicking the row leaves the list unchanged, the back button is missing or a segment does not change the page.
+- PASS when Return opens the meeting page, Escape returns to the list and the scope menu and the switch change what the page shows.
+- FAIL when Return leaves the list unchanged, Escape does not bring the list back or the People view cannot be reached and left.
 
 ### Failure Triage
 
-1. Click the title text of the row rather than the empty space at its right edge, since the folder and delete buttons own that part of the row.
+1. Click the search field first, since the arrow keys move the highlight only while no other text field holds the keyboard.
 2. Quit and reopen Muesli, then open the row again, since a fresh window rebuilds the list.
 3. Check the sidebar shows **Meetings** highlighted, since another page can hold a stale meeting page.
 

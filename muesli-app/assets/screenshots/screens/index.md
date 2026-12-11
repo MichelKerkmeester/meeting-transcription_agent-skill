@@ -20,7 +20,7 @@ taken: 2026-12-11, one run from 12:45 to 12:50 UTC
 font: Inter, bundled with the app; SF Symbols for glyphs
 window: skipped
 
-This set shows the tree named above, with the one Dark appearance styled from the Raycast Style Reference in `muesli-app/design-system/styles/`. That tree is not installed yet. It holds 66 screen states, each drawn with the window in the dark appearance, the only one muesli has. The [contact sheet](./contact-sheet.html) shows every published picture on one page, the screens and the components.
+This set shows the tree named above, with the one Dark appearance styled from the Raycast Style Reference in `muesli-app/design-system/styles/`. That tree is not installed yet. It holds 71 screen states, each drawn with the window in the dark appearance, the only one muesli has. The [contact sheet](./contact-sheet.html) shows every published picture on one page, the screens and the components.
 
 Every picture is drawn from code by the render suite `ScreenshotReferenceRenderTests`, in `muesli-app/native/muesli-native/tests/muesli-tests/screenshot-reference-render-tests.swift`. It hosts each view in a borderless window with the theme's appearance, over a temporary store and config seeded with invented meetings, people, dictations and dictionary words, and keeps the first render that repeats pixel for pixel. No window of the running app was captured, so no real meeting, person or setting appears. The suite refuses to run while the home folder is the real one, so a view that scans the home folder reads an empty temporary home instead. It is off in the normal gate and runs only with `MUESLI_SCREENSHOT_RENDER=1`.
 
@@ -37,14 +37,18 @@ The two index files and the contact sheet are written from that manifest by `bui
 
 Folder: `dark/`, one picture per state. Main window pages are 1225 by 800 points, the size the UI build checked its pages at. A name ending in `-full` is the same state drawn at the page's whole height, so a long page shows in one picture. Sheets and floating surfaces are drawn at their own size.
 
-The fixtures carry fixed dates in October 2025, so the lists group by those days and the Insights heatmap, which counts back from today, stays empty. The Coming Up events count from the moment of the run, so their times move with it. The About page reads the version from the app bundle; the test host has none, so it shows its fallback `v0.2.0` where the installed app shows 0.8.6. The permission rows of Settings, General and the onboarding permission step show the access macOS gives the test process, not the app's own grants. The Welcome step shows a plain folder icon because the test host has no app icon.
+The fixtures carry fixed dates in October 2025, so the lists group by those days and the Insights heatmap, which counts back from today, stays empty. The Today band fixtures pin their own moment, so its cards do not move between runs. The About page reads the version from the app bundle; the test host has none, so it shows its fallback `v0.2.0` where the installed app shows 0.8.6. The permission rows of Settings, General and the onboarding permission step show the access macOS gives the test process, not the app's own grants. The Welcome step shows a plain folder icon because the test host has no app icon.
 
 A picture marked moving in the table never drew the same pixels twice in a row, for example because a spinner turns, so it shows one frame of the motion. This set has 0 such pictures.
 
 | Shot | State | Size | Moving | Picture |
 |---|---|---|---|---|
-| 01-meetings-list | Meetings list with eight meetings, one recording, and a folder | 1225x800 | - | [dark](./dark/01-meetings-list.png) |
-| 02-meetings-coming-up | Meetings list with calendar events under Coming Up; their times count from the run | 1225x800 | - | [dark](./dark/02-meetings-coming-up.png) |
+| 01-meetings-list | Meetings list: search on top, the Today band, one-line rows, the detail pane and the action bar | 1225x800 | - | [dark](./dark/01-meetings-list.png) |
+| 01b-meetings-action-panel | Meetings list with the action panel open for the selected meeting | 1225x800 | - | [dark](./dark/01b-meetings-action-panel.png) |
+| 01c-meetings-chat-panel | Meetings list with the chat composer opened over the action bar by Command-J | 1225x800 | - | [dark](./dark/01c-meetings-chat-panel.png) |
+| 01d-meetings-narrow | Meetings list in a narrow window, the detail pane hidden | 860x760 | - | [dark](./dark/01d-meetings-narrow.png) |
+| 02-meetings-today | Today band with two recorded meetings, the live recording and three events coming up; their times count from a fixed moment | 1225x800 | - | [dark](./dark/02-meetings-today.png) |
+| 02b-meetings-today-quiet-day | Today band on a day with nothing yet, naming the next event | 1225x800 | - | [dark](./dark/02b-meetings-today-quiet-day.png) |
 | 03-meetings-empty | Meetings list with no meetings | 1225x800 | - | [dark](./dark/03-meetings-empty.png) |
 | 04-meeting-notes | A finished meeting open on its notes | 1225x800 | - | [dark](./dark/04-meeting-notes.png) |
 | 05-meeting-transcript | A finished meeting with no notes, open on its transcript | 1225x800 | - | [dark](./dark/05-meeting-transcript.png) |

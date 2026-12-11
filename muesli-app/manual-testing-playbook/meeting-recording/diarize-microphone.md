@@ -35,7 +35,7 @@ Preconditions:
 
 1. Open **Settings** and choose **Meetings**.
 2. In the **Transcription** section, note the current state of **Identify in-room speakers** and turn it on.
-3. Click **Meetings** in the sidebar, then start a meeting with **Quick Note**.
+3. Click **Meetings** in the sidebar, then press Command-N to start a meeting.
 4. Read part A of the fixture script aloud at a normal pace.
 5. Let the second person read part B aloud at a normal pace.
 6. Click **Stop**.

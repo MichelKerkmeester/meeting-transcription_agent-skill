@@ -38,7 +38,7 @@ Preconditions:
 
 1. Open **Settings** and choose **Meetings**.
 2. In the **Transcription** section, note the state of **Show live speaker names** and **Remember voices**, then turn both on.
-3. Click **Meetings** in the sidebar, then start a meeting with **Quick Note**.
+3. Click **Meetings** in the sidebar, then press Command-N to start a meeting.
 4. Click **Live** in the meeting header and keep the tab in view.
 5. Play the part B fixture audio file through the Mac's speakers.
 6. Read part A of the fixture script aloud at a normal pace while part B plays.

@@ -32,7 +32,8 @@ When Claude needs Muesli closed for a change, it quits and relaunches the app it
 3. **Re-transcribe**: open the meeting and use Re-transcribe. It replaces the transcript and regenerates the summary from the audio (your written notes are kept), so only do it when the old transcript is poor.
 4. **Folders**: create, rename and nest folders in the sidebar. Tell Claude when you add a folder that needs its own filing rule.
 5. **Add a word Muesli mishears**: Dictionary tab, add the word and, if needed, what it is misheard as. Tell Claude so the snapshot stays current. Muesli applies these words to dictation, not to meeting transcripts yet, so Claude fixes names in a meeting's notes instead.
-6. **Zoom the window**: Command = (or Command Shift =) zooms in, Command - zooms out and Command 0 returns to actual size, from the View menu too. Muesli remembers the level.
+6. **Work the meeting list from the keyboard**: on the Meetings page type in the search field at the top to narrow the list, and pick a folder or People in the menu right of it. The Today band above the list shows today's meetings, the one recording and the calendar events still to come. Up and down move the selection, Return opens the meeting or joins the event, and Escape on a meeting goes back. Command K lists what you can do with the selection (rename, move to a folder with Command Shift M, delete) and the import and template commands. Command N starts a new meeting and Command J opens the chat box.
+7. **Zoom the window**: Command = (or Command Shift =) zooms in, Command - zooms out and Command 0 returns to actual size, from the View menu too. Muesli remembers the level.
 
 ---
 

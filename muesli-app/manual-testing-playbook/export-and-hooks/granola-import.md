@@ -33,10 +33,10 @@ Preconditions:
 1. In TextEdit choose Format, then Make Plain Text and type the first line `document_id,user_email,document_title,workspace_name,document_created,summary,notes,transcript`.
 2. On the second line type `11111111-2222-3333-4444-555555555555,,Lantern Orchard check-in,Lantern Orchard,DATE,We keep the Kestrelite frames and move to the south path.,,` and put a past date and time in place of `DATE`, written as `YYYY-MM-DDTHH:MM:SSZ`.
 3. Save the file on your Desktop as `lantern-orchard.csv`.
-4. Open Muesli, click **Meetings** in the sidebar, click **Import** and choose **Granola…**.
+4. Open Muesli, click **Meetings** in the sidebar, press Command-K and choose **Import from Granola…**.
 5. In the sheet titled **Import from Granola**, click **Choose ZIP or CSV…** and pick `lantern-orchard.csv`.
 6. Check the preview and click **Import 1 meetings**.
-7. Click **Done**, then click **Import** again and choose **Granola…**.
+7. Click **Done**, then press Command-K again and choose **Import from Granola…**.
 8. Click **Choose ZIP or CSV…**, pick the same file and click **Import 1 meetings**.
 9. Read the message at the top of the sheet.
 
@@ -68,7 +68,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the CSV file is not accepted as a Granola export.
-- Undo: open the **Granola** folder, hover the imported row, click the trash button whose help text reads **Delete meeting**, then right-click the empty **Granola** folder, choose **Delete** and confirm. Delete `lantern-orchard.csv` from the Desktop.
+- Undo: open the **Granola** folder, select the imported row, press Command-K and choose **Delete meeting…**, then confirm in the **Delete Meeting** alert. Right-click the empty **Granola** folder, choose **Delete** and confirm. Delete `lantern-orchard.csv` from the Desktop.
 
 ---
 

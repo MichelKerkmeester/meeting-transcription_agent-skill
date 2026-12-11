@@ -32,7 +32,7 @@ Preconditions:
 
 ### Exact Command Sequence
 
-1. Click **Meetings** in the sidebar, click **Import** and choose **Audio file…**.
+1. Click **Meetings** in the sidebar, press Command-K and choose **Import audio file…**.
 2. In the panel titled **Import Audio File for Transcription**, choose the fixture audio file and click Open.
 3. Click **Add people** in the meeting header, choose **Add person** then **Enter a name…**, type `Captain Teasel` and click **Add**.
 4. Click `Captain Teasel` in the meeting header, choose **Add person** then **Enter a name…**, type `Doctor Bramble` and click **Add**.
@@ -44,7 +44,7 @@ Preconditions:
 
 ### Expected Signals
 
-- Step 1: the **Import** menu shows **Audio file…**.
+- Step 1: the action panel lists **Import audio file…**.
 - Step 2: the **Meetings** page shows **Preparing transcription**, then the new meeting opens with **Notes** selected. Click **Transcript** to see lines that carry `Speaker 1` and `Speaker 2`.
 - Step 3: the header control reads **Add people** and opens a popover headed **People**. Choosing **Enter a name…** opens an alert titled **Add person** with a **Name** field. After **Add**, the header shows `Captain Teasel`.
 - Step 4: the header shows `Captain Teasel +1`.

@@ -33,7 +33,7 @@ Preconditions:
 
 ### Exact Command Sequence
 
-1. Click **Meetings** in the sidebar, then click **Import** and choose **Audio file…**.
+1. Click **Meetings** in the sidebar, then press Command-K and choose **Import audio file…**.
 2. Choose the fixture audio file in the panel titled **Import Audio File for Transcription** and click Open.
 3. Wait for the new meeting to open and click **Transcript**.
 4. Click **Add people** in the meeting header.
@@ -41,12 +41,12 @@ Preconditions:
 6. Type `Captain Teasel` in **Name** and click **Add**.
 7. Click the speaker label above the line that holds `Good morning` and choose **Who is this…**.
 8. Click `Captain Teasel` in the popover.
-9. Click **Meetings** in the sidebar, then click **Import**, choose **Audio file…**, choose the same fixture audio file and click Open.
+9. Click **Meetings** in the sidebar, then press Command-K, choose **Import audio file…**, choose the same fixture audio file and click Open.
 10. Wait for the second meeting to open, click **Transcript** and read the speaker label above the line that holds `Good morning`.
 
 ### Expected Signals
 
-- Step 1: the **Import** menu lists **Audio file…** and **Granola…**.
+- Step 1: the action panel lists **Import audio file…** and **Import from Granola…**.
 - Step 2: the panel closes and, once the model has read the file, a new meeting opens with an audio player under its title.
 - Step 3: the transcript shows the fixture script with a numbered label such as **Speaker 1** or **Speaker 2** above each line. Both numbered labels appear.
 - Step 4: a popover headed **People** opens with the **Add person** menu.

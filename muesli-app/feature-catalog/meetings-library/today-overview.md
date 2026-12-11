@@ -1,0 +1,65 @@
+---
+title: "Today overview"
+description: "The Today band at the top of the Meetings list shows every meeting of the current local day as a small card in time order, with a count line and a day line."
+trigger_phrases:
+  - "today overview"
+  - "today band"
+  - "meetings of today"
+  - "join and transcribe card"
+version: 1.0.0.0
+---
+
+# Today overview
+
+## 1. OVERVIEW
+
+The Today band at the top of the Meetings list shows every meeting of the current local day as a small card in time order, with a count line and a day line.
+
+It sits under the search field on the whole library and takes the place of the "Coming Up" card.
+
+---
+
+## 2. HOW IT WORKS
+
+`TodayOverviewLogic.overview` builds the band from two sources the app already holds: the meeting rows of the store and the visible upcoming events of the calendar monitor. A meeting counts when its start time falls on the current local day; the day ends at local midnight. A meeting that is recording counts while it is live, even when it started before midnight, unless it started more than 24 hours ago. An upcoming event counts when it starts today and has not ended, is not an all-day event, and no meeting of today already carries its calendar event or occurrence. The cards sort by start time.
+
+The header reads "Today" with the weekday, day and month, and a count line such as "2 recorded · 1 live · 3 coming up" that leaves out the parts that are zero. When nothing more is coming up today, the line names the first event of a later day, as "Next: Title, tomorrow 9:30".
+
+A recorded card shows its start time, a status tag ("Notes ready", "Processing", "Note" or "Failed"), the title in the secondary text color and the length. The live card has a coral edge and a coral start time, a coral "Recording" tag and the Stop button, with the Command-period key cap of the Meeting menu's Stop Recording item. An upcoming card shows its time range, a tag that counts down ("in 45 min", "now") and its primary action: the join default action from Settings, such as "Join & Transcribe", when the event has a meeting link and nothing records, else "Add to meetings".
+
+The cards wrap onto as many rows as the day needs, so a busy day never runs past the edge. A thin day line under them draws the hours from 8:00 to 18:00, widened to whole hours so every card and the current time fit, with one mark per meeting and the current time as a coral tick. The band redraws every minute.
+
+A click selects a card, a double click or Return runs its primary action. The band is the first section of the keyboard selection, so the arrow keys reach the cards before the rows. A day with nothing shows one quiet line, "Nothing today yet", with the next event after it when there is one.
+
+---
+
+## 3. SOURCE FILES
+
+### Implementation
+
+| File | Layer | Role |
+|---|---|---|
+| `native/muesli-native/sources/muesli-native-app/meetings-today-overview.swift` | Handler | line 71: TodayOverviewLogic groups the day into recorded, live and upcoming cards and builds the count line and the day line |
+| `native/muesli-native/sources/muesli-native-app/meetings-today-overview.swift` | Handler | line 215: TodayOverviewBand draws the header, the cards and the day line |
+| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 770: todayBand feeds the band from the meeting rows and the calendar events and handles its selection |
+| `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | `visibleUpcomingCalendarEvents` holds the calendar events the band reads |
+
+### Validation And Tests
+
+| File | Type | Role |
+|---|---|---|
+| `native/muesli-native/tests/muesli-tests/meetings-list-layout-tests.swift` | Automated test | Checks the grouping, the order, the count line, the empty day, the day boundary at local midnight, a live recording across midnight and a busy day |
+
+---
+
+## 4. SOURCE METADATA
+
+- Group: Meetings library
+- Canonical catalog source: `feature-catalog.md`
+- Feature file path: `meetings-library/today-overview.md`
+- Origin: fork-added (raycast-layout-pilot)
+
+Related references:
+- [meetings-screen.md](meetings-screen.md) - The Meetings list the band sits on
+- [meetings-list-keyboard.md](meetings-list-keyboard.md) - Keyboard selection, the action bar and the action panel
+- [../meeting-detection/meeting-join-action.md](../meeting-detection/meeting-join-action.md) - The join default action an upcoming card runs

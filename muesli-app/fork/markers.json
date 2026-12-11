@@ -20,7 +20,8 @@
   "automatic-full-pass": "auto_retranscribe_after_meeting",
   "mlx-speech-models": "MUESLI_MLX_METALLIB",
   "meeting-notes-toolbar": "Put back the notes from before the last Regenerate",
-  "meetings-list-review": "Start a Quick Note or import a recording to create your first meeting note.",
+  "meetings-list-review": "Try another title, source, time range, or folder.",
   "transcript-and-player-review": "Find in transcript",
-  "live-meeting-layout": "Add a notes line with the current time (Command-Shift-M)"
+  "live-meeting-layout": "Add a notes line with the current time (Command-Shift-M)",
+  "raycast-layout-pilot": "Nothing today yet"
 }

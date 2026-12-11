@@ -20,7 +20,7 @@ Needs: model-download
 
 Preconditions:
 - Run this scenario only against a copy of a scratch library that holds fixture data alone, never against your own library. Use a fixed dev lane of this fork, for example `MuesliDevB`, installed with `./scripts/dev-test.sh --lane B` from `muesli-app/` and opened once. A lane keeps its own support folder, named after the lane, beside the folder of your own Muesli.
-- In the lane, the library holds one completed meeting imported from the fixture audio file with **Import**, then **Audio file…**.
+- In the lane, the library holds one completed meeting imported from the fixture audio file: press Command-K and choose **Import audio file…**.
 - `Captain Teasel` is a person of that meeting, added in the lane with the person control in the meeting header: **Add people**, then **Add person**, then **Enter a name…**. No other person in the lane is called `Captain Teasel`.
 - `Ada Synthetic` was added to that meeting the same way and then removed from it with the remove button in its **People** row, so she is a person of the library with no place in any meeting.
 - No meeting records and no model download runs in the lane. Quit the lane app before the copy is made, so the copy holds every write.

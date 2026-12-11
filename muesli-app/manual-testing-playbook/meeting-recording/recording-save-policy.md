@@ -34,7 +34,7 @@ Preconditions:
 
 1. Open **Settings** and choose **Meetings**.
 2. In the **Recording** section, note the current value of **Save meeting recording** and choose **Ask every time**.
-3. Click **Meetings** in the sidebar, then start a meeting with **Quick Note**.
+3. Click **Meetings** in the sidebar, then press Command-N to start a meeting.
 4. Read the fixture script aloud at a normal pace.
 5. Click **Stop**.
 6. In **Keep meeting audio?**, click **Keep Audio**.

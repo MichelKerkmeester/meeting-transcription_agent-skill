@@ -203,6 +203,7 @@ Files group by feature area. The areas include dictation capture and storage, me
 | `meeting-video-store-tests.swift` | Meeting video storage. |
 | `meeting-vocabulary-corpus-tests.swift` | Vocabulary corpus apply and live rows. |
 | `meeting-vocabulary-tests.swift` | Meeting vocabulary hints and traces. |
+| `meetings-list-layout-tests.swift` | The Meetings keyboard list: selection, key routing, menu shortcut collisions, the action panel filter, the Today band grouping and the bottom edge. |
 | `meetings-navigation-tests.swift` | Meetings navigation, browser logic, participant suggestions and OpenRouter probes. |
 | `mic-turn-normalizer-tests.swift` | Microphone turn normalization. |
 | `microphone-activity-monitor-tests.swift` | Microphone activity monitoring with a fake observer. |

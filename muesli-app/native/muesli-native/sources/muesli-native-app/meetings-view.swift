@@ -340,16 +340,46 @@ enum MeetingBrowserLogic {
 struct MeetingsView: View {
     let appState: AppState
     let controller: MuesliController
+    /// Shared with the dashboard, which draws the bottom edge of the list.
+    var chrome = MeetingsListChrome()
+    @Environment(\.meetingsTodayNow) private var fixedNow
+    @Environment(\.meetingsListOpenPanel) private var openPanelOnAppear
     @State private var isGranolaImportPresented = false
     @State private var selectedFilter: MeetingBrowserFilter = .all
     @State private var titleQuery = ""
     @State private var selectedSort: MeetingBrowserSort = .newestFirst
-    @State private var showsPeople = false
-    @State private var newMeetingHovered = false
-    @FocusState private var newMeetingFocused: Bool
     @FocusState private var titleQueryFocused: Bool
     // Bumped when the system locale changes so cached start-time labels redraw.
     @State private var localeChangeVersion = 0
+    @State private var listSelection: MeetingsListItemID?
+    @State private var scrollTarget: MeetingsListItemID?
+    @State private var actionPanelOpen = false
+    @State private var actionQuery = ""
+    @State private var actionSelection: String?
+    @State private var actionPages: [ActionPage] = []
+    @State private var toast: String?
+    @State private var toastGeneration = 0
+    @State private var renameTarget: MeetingRecord?
+    @State private var renameText = ""
+    @State private var deleteTarget: MeetingRecord?
+    @State private var newFolderTarget: MeetingRecord?
+    @State private var newFolderName = ""
+
+    /// A second page of the action panel, such as the folder list of a move.
+    private struct ActionPage {
+        let title: String
+        let sections: [MuesliActionSection]
+    }
+
+    /// Everything the keyboard, the action panel and the bottom bar read from one render.
+    private struct ListContext {
+        let order: [MeetingsListItemID]
+        let selection: MeetingsListItemID?
+        let selectedMeeting: MeetingRecord?
+        let selectedEvent: UnifiedCalendarEvent?
+        let meetingCount: Int
+        let showsPane: Bool
+    }
 
     private var scopedMeetings: [MeetingRecord] {
         appState.meetingRows
@@ -364,9 +394,9 @@ struct MeetingsView: View {
         )
     }
 
-    private var currentFolderName: String {
-        guard let folderID = appState.selectedFolderID else { return "All Meetings" }
-        return appState.folders.first(where: { $0.id == folderID })?.name ?? "All Meetings"
+    private var currentScopeName: String {
+        guard let folderID = appState.selectedFolderID else { return "Meetings" }
+        return appState.folders.first(where: { $0.id == folderID })?.name ?? "Meetings"
     }
 
     private var currentDocumentMeeting: MeetingRecord? {
@@ -377,24 +407,28 @@ struct MeetingsView: View {
         return controller.meeting(id: id)
     }
 
-    private var activeLiveMeeting: MeetingRecord? {
-        controller.activeLiveMeetingRecord()
-    }
-
     var body: some View {
         Group {
             if let meeting = currentDocumentMeeting {
+                let onBack = {
+                    if appState.meetingChatDocumentTarget != nil { controller.returnToMeetingChat() }
+                    else { controller.showMeetingsHome(folderID: appState.selectedFolderID) }
+                }
                 MeetingDetailView(
                     meeting: meeting,
                     controller: controller,
                     appState: appState,
-                    onBack: {
-                        if appState.meetingChatDocumentTarget != nil { controller.returnToMeetingChat() }
-                        else { controller.showMeetingsHome(folderID: appState.selectedFolderID) }
-                    },
+                    onBack: onBack,
                     backLabel: appState.meetingChatDocumentTarget != nil ? (appState.meetingSourceReturnsToTimeTurner ? "Back to Time Turner" : "Back to Chat") : "Back to Meetings"
                 )
                 .id(meeting.id)
+                // Escape goes back to the list only while no text input holds the keyboard,
+                // so an editor, a find field or a picker keeps its own Escape.
+                .muesliKeyMonitor(isActive: true) { command, focus in
+                    guard command == .escape, focus == .none else { return false }
+                    onBack()
+                    return true
+                }
             } else {
                 browserView
             }
@@ -418,95 +452,114 @@ struct MeetingsView: View {
         }
     }
 
+    // MARK: - 1. BROWSER
+
     @ViewBuilder
     private var browserView: some View {
-        ScrollView {
-            let presentation = browserPresentation
-            VStack(alignment: .leading, spacing: MuesliTheme.spacing24) {
-                DashboardPageHeader(
-                    title: "Meetings",
-                    appState: appState,
-                    controller: controller
-                )
+        if chrome.showsPeople {
+            peopleView
+        } else {
+            listView
+        }
+    }
 
-                // Primary: Meetings or People is the page's own mode switch, like Chat or Terminal.
+    /// The People directory keeps the page layout, and the dashboard docks the composer under it.
+    private var peopleView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: MuesliTheme.spacing24) {
                 MuesliSegmentedSwitch(
                     options: [false, true],
-                    selection: $showsPeople,
+                    selection: Binding(get: { chrome.showsPeople }, set: { chrome.showsPeople = $0 }),
                     accessibilityLabel: "Meetings view",
                     title: { $0 ? "People" : "Meetings" }
                 )
                 .frame(maxWidth: .infinity, alignment: .center)
-
-                if showsPeople {
-                    MeetingPeopleDirectory(controller: controller)
-                } else {
-                if !appState.visibleUpcomingCalendarEvents.isEmpty {
-                    comingUpSection
-                }
-
-                if appState.isMeetingStarting {
-                    MeetingPreparationBanner(
-                        status: appState.meetingStartStatus,
-                        onCancel: { controller.cancelMeetingPreparation() }
-                    )
-                }
-
-                if let activeLiveMeeting {
-                    activeMeetingBanner(activeLiveMeeting)
-                }
-
-                browserHeader(meetingCount: presentation.meetings.count)
-
-                if presentation.meetings.isEmpty {
-                    emptyState
-                } else {
-                    LazyVStack(spacing: 0) {
-                        ForEach(MeetingBrowserLogic.dayGroups(presentation.meetings, now: Date(), calendar: .current)) { group in
-                            // Leading like the Timeline's day labels; the stack would center it.
-                            Text(group.header.uppercased())
-                                .font(MuesliTheme.font(size: 12, weight: .semibold))
-                                .tracking(rem(0.6))
-                                .foregroundStyle(MuesliTheme.textSecondary)
-                                .padding(.leading, MuesliTheme.spacing4)
-                                .padding(.top, MuesliTheme.spacing16)
-                                .padding(.bottom, MuesliTheme.spacing4)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .accessibilityAddTraits(.isHeader)
-                                .id("\(group.id)-\(localeChangeVersion)")
-                            ForEach(group.meetings) { meeting in
-                                MeetingListItemView(
-                                    record: meeting,
-                                    isSelected: appState.selectedMeetingID == meeting.id,
-                                    hasFollowUps: presentation.meetingIDsWithFollowUps.contains(meeting.id),
-                                    localeVersion: localeChangeVersion,
-                                    folders: appState.folders,
-                                    browsedFolderID: appState.selectedFolderID,
-                                    onSelect: { controller.showMeetingDocument(id: meeting.id) },
-                                    onMove: { folderID in
-                                        controller.moveMeeting(id: meeting.id, toFolder: folderID)
-                                    },
-                                    onCreateFolderAndMove: { name in
-                                        controller.createFolderAndMoveMeeting(name: name, meetingID: meeting.id)
-                                    },
-                                    onDelete: controller.canDeleteMeeting(meeting) ? {
-                                        controller.deleteMeeting(id: meeting.id)
-                                    } : nil
-                                )
-                            }
-                        }
-                    }
-                }
-                }
+                MeetingPeopleDirectory(controller: controller)
             }
             .muesliPage()
-            // Leave the last row accessible above the floating action.
-            .padding(.bottom, rem(96))
         }
-        .overlay(alignment: .bottomTrailing) {
-            newMeetingButton
-                .padding(.trailing, MuesliTheme.pageInset)
-                .padding(.bottom, rem(20))
+    }
+
+    private var listView: some View {
+        let now = fixedNow ?? Date()
+        let presentation = browserPresentation
+        let groups = MeetingBrowserLogic.dayGroups(presentation.meetings, now: now, calendar: .current)
+        let today = showsToday ? TodayOverviewLogic.overview(
+            meetings: scopedMeetings,
+            upcoming: appState.visibleUpcomingCalendarEvents,
+            now: now,
+            calendar: .current
+        ) : nil
+        let order = MeetingsListLogic.order(today: today, groups: groups)
+        let selection = MeetingsListLogic.effectiveSelection(listSelection, order: order)
+
+        return GeometryReader { proxy in
+            // An empty list has nothing to detail, so the pane only takes room beside items.
+            let showsPane = MeetingsListLogic.showsDetailPane(width: proxy.size.width) && !order.isEmpty
+            let context = ListContext(
+                order: order,
+                selection: selection,
+                selectedMeeting: selection?.meetingID.flatMap { id in scopedMeetings.first { $0.id == id } },
+                selectedEvent: selection?.eventID.flatMap { id in today?.cards.first { $0.id == .event(id) }?.event },
+                meetingCount: presentation.meetings.count,
+                showsPane: showsPane
+            )
+            VStack(spacing: 0) {
+                searchRow
+                Rectangle().fill(MuesliTheme.surfaceBorder).frame(height: 1)
+                HStack(spacing: 0) {
+                    listScroll(presentation: presentation, groups: groups, today: today, context: context)
+                    if showsPane {
+                        Rectangle().fill(MuesliTheme.surfaceBorder).frame(width: 1)
+                        MeetingsDetailPane(
+                            meeting: context.selectedMeeting,
+                            event: context.selectedEvent,
+                            folders: appState.folders,
+                            controller: controller
+                        )
+                        .frame(width: rem(MeetingsListLogic.detailPaneWidth))
+                    }
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if actionPanelOpen {
+                    actionPanelOverlay(context)
+                }
+            }
+            .muesliKeyMonitor(isActive: true, editorShortcuts: [MeetingsBottomEdge.askShortcut]) { command, focus in
+                handleKey(command, focus: focus, context: context)
+            }
+            .onChange(of: order) { previous, current in
+                listSelection = MuesliListSelection.reconciled(selection, previousOrder: previous, newOrder: current)
+            }
+            .onChange(of: barContent(context), initial: true) { _, content in
+                chrome.bar = content
+            }
+            .onChange(of: chrome.primaryRequest) { _, _ in
+                if let selection = context.selection { runPrimary(selection, context: context) }
+            }
+            .onChange(of: chrome.actionsRequest) { _, _ in
+                toggleActionPanel()
+            }
+        }
+        .onChange(of: titleQuery) { _, _ in
+            listSelection = nil
+            scrollTarget = order.first
+        }
+        .onAppear {
+            if let id = appState.selectedMeetingID, order.contains(.meeting(id)) {
+                listSelection = .meeting(id)
+                scrollTarget = .meeting(id)
+            }
+            titleQueryFocused = true
+            switch openPanelOnAppear {
+            case .actions: openActionPanel()
+            case .chat: toggleChatPanel()
+            case .none: break
+            }
+        }
+        .onDisappear {
+            chrome.chatPanelOpen = false
         }
         .onReceive(NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)) { _ in
             localeChangeVersion &+= 1
@@ -525,314 +578,579 @@ struct MeetingsView: View {
             }
             return true
         }
+        .alert("Rename meeting", isPresented: Binding(get: { renameTarget != nil }, set: { if !$0 { renameTarget = nil } })) {
+            TextField("Meeting title", text: $renameText)
+            Button("Rename") {
+                let title = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let meeting = renameTarget, !title.isEmpty, title != meeting.title {
+                    controller.updateMeetingTitle(id: meeting.id, title: title)
+                    showToast("Renamed to \(title)")
+                }
+                renameTarget = nil
+            }
+            Button("Cancel", role: .cancel) { renameTarget = nil }
+        }
+        .alert("Delete Meeting", isPresented: Binding(get: { deleteTarget != nil }, set: { if !$0 { deleteTarget = nil } })) {
+            Button("Delete", role: .destructive) {
+                if let meeting = deleteTarget {
+                    controller.deleteMeeting(id: meeting.id)
+                    showToast("Deleted \(meeting.title)")
+                }
+                deleteTarget = nil
+            }
+            Button("Cancel", role: .cancel) { deleteTarget = nil }
+        } message: {
+            Text("Are you sure you want to delete this meeting? Saved notes, transcript, and any retained recording will be removed.")
+        }
+        .alert("New Folder", isPresented: Binding(get: { newFolderTarget != nil }, set: { if !$0 { newFolderTarget = nil } })) {
+            TextField("Folder name", text: $newFolderName)
+            Button("Create") {
+                let name = newFolderName.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let meeting = newFolderTarget, !name.isEmpty {
+                    controller.createFolderAndMoveMeeting(name: name, meetingID: meeting.id)
+                    showToast("Moved to \(name)")
+                }
+                newFolderTarget = nil
+            }
+            Button("Cancel", role: .cancel) { newFolderTarget = nil }
+        } message: {
+            Text("Create a new folder and move this meeting into it.")
+        }
     }
 
-    private var newMeetingButton: some View {
-        let disabled = appState.isMeetingRecording || appState.isMeetingStarting
-        let highlighted = newMeetingHovered && !disabled
-        let fill = highlighted ? MuesliTheme.joinAction : MuesliTheme.accent
-        let ink = highlighted ? MuesliTheme.onJoinAction : MuesliTheme.onAccent
-        return Button {
-            controller.startQuickNoteMeeting(folderID: appState.selectedFolderID)
+    /// The band covers the day across every folder, so it shows on the whole library and steps
+    /// aside while a search narrows the list.
+    private var showsToday: Bool {
+        appState.selectedFolderID == nil
+            && titleQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    // MARK: - 2. SEARCH ROW
+
+    /// The top of the page: the search field filters the list and the scope menu beside it picks
+    /// the whole library, a folder, a source or the People directory.
+    private var searchRow: some View {
+        HStack(spacing: MuesliTheme.spacing8) {
+            TextField("", text: $titleQuery)
+                .textFieldStyle(.plain)
+                .focused($titleQueryFocused)
+                .muesliField(searchPlaceholder, value: titleQuery, isFocused: titleQueryFocused,
+                             leadingSymbol: "magnifyingglass", font: MuesliTheme.font(size: 15))
+                .accessibilityIdentifier("meetings.titleFilter")
+            scopeMenu
+            DashboardICloudSyncButton(
+                isEnabled: appState.config.iCloudSyncEnabled,
+                isSyncing: appState.isICloudSyncInProgress,
+                hasError: appState.iCloudBridgeState == .error,
+                onSync: { controller.performICloudSync() },
+                onSetUp: {
+                    appState.selectedSettingsPane = .general
+                    controller.openSettingsTab()
+                }
+            )
+        }
+        .padding(.horizontal, rem(16))
+        .padding(.vertical, rem(10))
+    }
+
+    private var searchPlaceholder: String {
+        appState.selectedFolderID == nil ? "Search meetings…" : "Search \(currentScopeName)…"
+    }
+
+    private var scopeMenu: some View {
+        Menu {
+            Button {
+                controller.showMeetingsHome(folderID: nil)
+            } label: {
+                Label("All meetings", systemImage: appState.selectedFolderID == nil ? "checkmark" : "tray.full")
+            }
+            if !appState.folders.isEmpty {
+                Divider()
+                ForEach(appState.folders) { folder in
+                    Button {
+                        controller.showMeetingsHome(folderID: folder.id)
+                    } label: {
+                        Label(MeetingsListLogic.folderPath(folder.id, folders: appState.folders) ?? folder.name,
+                              systemImage: appState.selectedFolderID == folder.id ? "checkmark" : "folder")
+                    }
+                }
+            }
+            if appState.showsDeviceOriginFilter {
+                Divider()
+                ForEach(RecordOriginFilter.allCases, id: \.self) { origin in
+                    Button {
+                        controller.filterMeetings(origin: origin)
+                    } label: {
+                        Label(origin == .all ? "All sources" : origin.label,
+                              systemImage: appState.meetingOriginFilter == origin ? "checkmark" : "iphone.and.arrow.forward")
+                    }
+                }
+            }
+            Divider()
+            Button {
+                chrome.showsPeople = true
+            } label: {
+                Label("People", systemImage: "person.2")
+            }
         } label: {
-            Image(systemName: "person.wave.2")
-                .font(.system(size: rem(22), weight: .semibold))
-                .frame(width: rem(56), height: rem(56))
-                .foregroundStyle(ink)
-                .background(fill, in: Circle())
-                .overlay(alignment: .bottomTrailing) {
-                    Image(systemName: "plus")
-                        .font(.system(size: rem(9), weight: .bold))
-                        .foregroundStyle(ink)
-                        .padding(rem(4))
-                        .background(fill, in: Circle())
-                        .offset(x: rem(-7), y: rem(-7))
-                        .allowsHitTesting(false)
-                }
-                .overlay {
-                    Circle().strokeBorder(newMeetingFocused ? MuesliTheme.textPrimary : MuesliTheme.surfaceBorder,
-                                          lineWidth: newMeetingFocused ? rem(2) : 1)
-                        .allowsHitTesting(false)
-                }
-                .contentShape(Circle())
-                .opacity(disabled ? MuesliTheme.opacityMedium : 1)
+            HStack(spacing: rem(6)) {
+                MuesliTheme.menuLabelSymbol(appState.selectedFolderID == nil ? "tray.full" : "folder")
+                    .font(.system(size: rem(11)))
+                Text(appState.selectedFolderID == nil ? "All meetings" : currentScopeName)
+                    .font(MuesliTheme.font(size: 13, weight: .medium))
+                    .lineLimit(1)
+                MuesliTheme.menuLabelSymbol("chevron.up.chevron.down")
+                    .font(.system(size: rem(9), weight: .semibold))
+            }
+            .foregroundStyle(MuesliTheme.textPrimary)
+            .padding(.horizontal, rem(10))
+            .frame(minHeight: rem(28))
+            .background(MuesliTheme.surfacePrimary, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
         }
-        .buttonStyle(.plain)
-        .focused($newMeetingFocused)
-        .disabled(disabled)
-        .onHover { newMeetingHovered = $0 }
-        .overlay(alignment: .trailing) {
-            if highlighted || newMeetingFocused {
-                Text("Quick Note")
-                    .font(MuesliTheme.callout())
-                    .foregroundStyle(MuesliTheme.textPrimary)
-                    .padding(.horizontal, rem(8))
-                    .padding(.vertical, rem(6))
-                    .background(MuesliTheme.surfacePrimary, in: RoundedRectangle(cornerRadius: rem(7)))
-                    .overlay {
-                        RoundedRectangle(cornerRadius: rem(7))
-                            .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Choose which meetings to show")
+        .accessibilityLabel("Meetings scope")
+    }
+
+    // MARK: - 3. LIST
+
+    private func listScroll(
+        presentation: MeetingBrowserPresentation,
+        groups: [MeetingDayGroup],
+        today: TodayOverview?,
+        context: ListContext
+    ) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    if appState.isMeetingStarting {
+                        MeetingPreparationBanner(
+                            status: appState.meetingStartStatus,
+                            onCancel: { controller.cancelMeetingPreparation() }
+                        )
+                        .padding(.top, rem(8))
                     }
-                    .fixedSize()
-                    .offset(x: rem(-68))
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-        }
-        .accessibilityLabel("Start a new meeting")
-    }
 
-    // MARK: - 1. COMING UP
-
-    private struct UpcomingEventGroup: Identifiable {
-        let id: String
-        let date: Date
-        let dayLabel: String
-        let dayNumber: String
-        let dayOfWeek: String
-        let isToday: Bool
-        let events: [UnifiedCalendarEvent]
-    }
-
-    /// Keeps the wait current on its own minute schedule, so a tick never rebuilds
-    /// the surrounding list to refresh one short label.
-    private struct UpcomingTimeUntilLabel: View {
-        let start: Date
-        let end: Date
-
-        var body: some View {
-            // The app keeps its own TimelineView, so name SwiftUI's one explicitly.
-            SwiftUI.TimelineView(.everyMinute) { context in
-                if let label = MeetingBrowserLogic.timeUntilLabel(start: start, end: end, now: context.date) {
-                    Text(label)
-                        .font(MuesliTheme.font(size: 11, weight: .medium))
-                        .monospacedDigit()
-                        .foregroundStyle(MuesliTheme.accentText)
-                }
-            }
-        }
-    }
-
-    private static let dayFormatter: DateFormatter = {
-        let f = DateFormatter(); f.dateFormat = "d"; return f
-    }()
-    private static let monthFormatter: DateFormatter = {
-        let f = DateFormatter(); f.dateFormat = "MMM"; return f
-    }()
-    private static let weekdayFormatter: DateFormatter = {
-        let f = DateFormatter(); f.dateFormat = "EEE"; return f
-    }()
-
-    private static let maxUpcomingEvents = 5
-
-    private var groupedUpcomingEvents: [UpcomingEventGroup] {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        let timedEvents = appState.visibleUpcomingCalendarEvents
-        let grouped = Dictionary(grouping: timedEvents) { event in
-            calendar.startOfDay(for: event.startDate)
-        }
-        let dayFormatter = Self.dayFormatter
-        let monthFormatter = Self.monthFormatter
-        let weekdayFormatter = Self.weekdayFormatter
-
-        let sortedDates = grouped.keys.sorted()
-        var result: [UpcomingEventGroup] = []
-        var remaining = Self.maxUpcomingEvents
-
-        for date in sortedDates {
-            guard remaining > 0 else { break }
-            let sortedEvents = grouped[date]!.sorted { $0.startDate < $1.startDate }
-            let limitedEvents = Array(sortedEvents.prefix(remaining))
-            remaining -= limitedEvents.count
-
-            let isToday = calendar.isDate(date, inSameDayAs: today)
-            let isTomorrow = calendar.date(byAdding: .day, value: 1, to: today).map { calendar.isDate(date, inSameDayAs: $0) } ?? false
-            let dayLabel: String
-            if isToday {
-                dayLabel = "Today"
-            } else if isTomorrow {
-                dayLabel = "Tomorrow"
-            } else {
-                dayLabel = monthFormatter.string(from: date)
-            }
-            result.append(UpcomingEventGroup(
-                id: date.description,
-                date: date,
-                dayLabel: dayLabel,
-                dayNumber: dayFormatter.string(from: date),
-                dayOfWeek: weekdayFormatter.string(from: date),
-                isToday: isToday,
-                events: limitedEvents
-            ))
-        }
-
-        return result
-    }
-
-    @ViewBuilder
-    private var comingUpSection: some View {
-        VStack(alignment: .leading, spacing: MuesliTheme.spacing16) {
-            VStack(alignment: .leading, spacing: rem(4)) {
-                Text("Coming Up")
-                    .font(MuesliTheme.title2())
-                    .foregroundStyle(MuesliTheme.textPrimary)
-
-            }
-            .padding(.bottom, rem(4))
-
-            let groups = groupedUpcomingEvents
-            let lastGroupId = groups.last?.id
-            ForEach(groups) { group in
-                HStack(alignment: .top, spacing: rem(20)) {
-                    // Date column
-                    VStack(alignment: .center, spacing: rem(2)) {
-                        Text(group.dayNumber)
-                            .font(MuesliTheme.title2())
-                            .foregroundStyle(group.isToday ? MuesliTheme.accentText : MuesliTheme.textPrimary)
-                        Text(group.dayLabel)
-                            .font(MuesliTheme.font(size: 11, weight: .medium))
-                            .foregroundStyle(group.isToday ? MuesliTheme.accentText : MuesliTheme.textSecondary)
-                        Text(group.dayOfWeek)
-                            .font(MuesliTheme.font(size: 11))
-                            .foregroundStyle(MuesliTheme.textSecondary)
+                    if today != nil {
+                        todayBand(context: context)
+                            .id("today-band")
                     }
-                    .frame(width: rem(60))
 
-                    // Events column
-                    VStack(alignment: .leading, spacing: rem(12)) {
-                        ForEach(group.events) { event in
-                            HStack(spacing: rem(8)) {
-                                RoundedRectangle(cornerRadius: rem(1.5))
-                                    .fill(group.isToday ? MuesliTheme.accent : MuesliTheme.textSecondary.opacity(MuesliTheme.opacityMedium))
-                                    .frame(width: rem(3), height: rem(36))
-
-                                VStack(alignment: .leading, spacing: rem(2)) {
-                                    Text(event.title)
-                                        .font(MuesliTheme.font(size: 13, weight: .medium))
-                                        .foregroundStyle(MuesliTheme.textPrimary)
-                                        .lineLimit(1)
-
-                                    HStack(spacing: MuesliTheme.spacing8) {
-                                        Text(formatTimeRange(event))
-                                            .font(MuesliTheme.font(size: 11))
-                                            .monospacedDigit()
-                                            .foregroundStyle(MuesliTheme.textSecondary)
-
-                                        UpcomingTimeUntilLabel(start: event.startDate, end: event.endDate)
-                                    }
-                                }
-
-                                Spacer()
-
-                                if let meetingURL = event.meetingURL,
-                                   !appState.isMeetingRecording,
-                                   !appState.isMeetingStarting {
-                                    joinActionControl(for: event, meetingURL: meetingURL)
-                                }
-
-                                Menu {
-                                    Button("All Meetings") {
-                                        controller.createMeetingFromCalendarEvent(event, folderID: nil)
-                                    }
-                                    Divider()
-                                    ForEach(appState.folders) { folder in
-                                        Button(folder.name) {
-                                            controller.createMeetingFromCalendarEvent(event, folderID: folder.id)
-                                        }
-                                    }
-                                } label: {
-                                    Text("Add to folder")
-                                        .font(MuesliTheme.font(size: 11, weight: .medium))
-                                        .foregroundStyle(MuesliTheme.textSecondary)
-                                        .padding(.horizontal, rem(8))
-                                        .frame(minHeight: rem(28))
-                                        .background(MuesliTheme.surfacePrimary)
-                                        .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall)
-                                                .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
-                                        )
-                                }
-                                .menuStyle(.borderlessButton)
-                                .fixedSize()
-
-                                hideEventButton(event)
+                    if presentation.meetings.isEmpty {
+                        emptyState
+                    } else {
+                        ForEach(groups) { group in
+                            MuesliListSectionHeader(title: group.header.uppercased())
+                                .id("\(group.id)-\(localeChangeVersion)")
+                            ForEach(group.meetings) { meeting in
+                                meetingRow(meeting, context: context)
+                                    .id(MeetingsListItemID.meeting(meeting.id))
                             }
                         }
                     }
                 }
-
-                if group.id != lastGroupId {
-                    Divider()
-                        .foregroundStyle(MuesliTheme.surfaceBorder)
-                }
-            }
-        }
-        .muesliCard(inset: rem(20))
-    }
-
-    private static let timeFormatter: DateFormatter = {
-        let f = DateFormatter(); f.dateFormat = "HH:mm"; return f
-    }()
-
-    private func formatTimeRange(_ event: UnifiedCalendarEvent) -> String {
-        let f = Self.timeFormatter
-        return "\(f.string(from: event.startDate)) – \(f.string(from: event.endDate))"
-    }
-
-    /// Split control mirroring the meeting notification panel: the primary segment runs
-    /// the default action from Settings, the chevron offers the other two.
-    /// (Not `Menu(primaryAction:)` — with a plain custom label on macOS the chevron
-    /// segment doesn't render, leaving the menu unreachable.)
-    @ViewBuilder
-    private func joinActionControl(for event: UnifiedCalendarEvent, meetingURL: URL) -> some View {
-        let configured = appState.config.meetingJoinDefaultAction
-        let armed = configured.resolved(hasJoinAndRecord: true, hasJoinOnly: true)
-        let alternatives = configured.availableAlternatives(hasJoinAndRecord: true, hasJoinOnly: true)
-
-        HStack(spacing: 1) {
-            Button {
-                performJoinAction(armed, for: event, meetingURL: meetingURL)
-            } label: {
-                HStack(spacing: rem(4)) {
-                    Image(systemName: armed.symbolName)
-                        .font(.system(size: rem(11)))
-                    Text(armed.buttonLabel)
-                        .font(MuesliTheme.font(size: 12, weight: .medium))
-                }
-                .foregroundStyle(MuesliTheme.onJoinAction)
                 .padding(.horizontal, rem(8))
-                .frame(minHeight: rem(28))
-                .background(MuesliTheme.joinAction)
+                .padding(.bottom, rem(12))
             }
-            .buttonStyle(.plain)
-
-            Menu {
-                ForEach(alternatives, id: \.self) { action in
-                    Button {
-                        performJoinAction(action, for: event, meetingURL: meetingURL)
-                    } label: {
-                        Label(action.buttonLabel, systemImage: action.symbolName)
-                    }
+            .onChange(of: scrollTarget) { _, target in
+                guard let target else { return }
+                if case .today = target {
+                    proxy.scrollTo("today-band")
+                } else {
+                    proxy.scrollTo(target)
                 }
-            } label: {
-                MuesliTheme.menuLabelSymbol("chevron.down")
-                    .font(.system(size: rem(10), weight: .semibold))
-                    .foregroundStyle(MuesliTheme.onJoinAction)
-                    .padding(.horizontal, rem(8))
-                    .frame(minHeight: rem(28), maxHeight: .infinity)
-                    .background(MuesliTheme.joinActionSecondary)
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .fixedSize(horizontal: true, vertical: false)
-            .help(alternatives.map(\.buttonLabel).joined(separator: " · "))
-            .accessibilityLabel("More join options")
         }
-        .fixedSize()
-        .clipShape(RoundedRectangle(cornerRadius: rem(5)))
     }
+
+    /// The band redraws on its own minute schedule so its countdowns and the day line stay
+    /// current without rebuilding the list below it.
+    private func todayBand(context: ListContext) -> some View {
+        SwiftUI.TimelineView(.everyMinute) { timeline in
+            let now = fixedNow ?? timeline.date
+            let overview = TodayOverviewLogic.overview(
+                meetings: scopedMeetings,
+                upcoming: appState.visibleUpcomingCalendarEvents,
+                now: now,
+                calendar: .current
+            )
+            let selectedCard: TodayCardID? = {
+                if case .today(let id) = context.selection { return id }
+                return nil
+            }()
+            TodayOverviewBand(
+                overview: overview,
+                now: now,
+                selection: selectedCard,
+                isRecordingActive: appState.isMeetingRecording,
+                primaryLabel: { card in
+                    card.event.flatMap { primaryAction(for: .today(card.id), meeting: nil, event: $0)?.label }
+                },
+                onSelect: { id in select(.today(id), context: context) },
+                onActivate: { id in runPrimary(.today(id), context: context) },
+                onStop: { controller.stopMeetingRecording() }
+            )
+        }
+    }
+
+    private func meetingRow(_ meeting: MeetingRecord, context: ListContext) -> some View {
+        let id = MeetingsListItemID.meeting(meeting.id)
+        let folder = MeetingsListLogic.folderPath(of: meeting, folders: appState.folders, browsedFolderID: appState.selectedFolderID)
+        return MuesliListRow(
+            icon: MeetingsListLogic.icon(for: meeting),
+            title: meeting.title,
+            accessories: MeetingsListLogic.accessories(for: meeting, folderName: folder),
+            isSelected: context.selection == id,
+            accessibilityHint: "Open meeting",
+            onSelect: { select(id, context: context) },
+            onActivate: { runPrimary(id, context: context) }
+        )
+    }
+
+    /// A click selects while the detail pane is there to show it; in a narrow window, where the
+    /// selection shows nothing more, a click opens the meeting as before.
+    private func select(_ id: MeetingsListItemID, context: ListContext) {
+        listSelection = id
+        if !context.showsPane, id.meetingID != nil {
+            runPrimary(id, context: context)
+        }
+    }
+
+    // MARK: - 4. ACTIONS
+
+    private func primaryAction(
+        for id: MeetingsListItemID,
+        meeting: MeetingRecord?,
+        event: UnifiedCalendarEvent?
+    ) -> (label: String, perform: () -> Void)? {
+        if let meetingID = id.meetingID {
+            let isLive = meeting?.status == .recording
+            return (isLive ? "Open notes" : "Open meeting", { controller.showMeetingDocument(id: meetingID) })
+        }
+        guard let event else { return nil }
+        if let meetingURL = event.meetingURL, !appState.isMeetingRecording, !appState.isMeetingStarting {
+            let armed = appState.config.meetingJoinDefaultAction.resolved(hasJoinAndRecord: true, hasJoinOnly: true)
+            return (armed.buttonLabel, { performJoinAction(armed, for: event, meetingURL: meetingURL) })
+        }
+        return ("Add to meetings", {
+            controller.createMeetingFromCalendarEvent(event, folderID: nil)
+        })
+    }
+
+    private func runPrimary(_ id: MeetingsListItemID, context: ListContext) {
+        listSelection = id
+        let meeting = id.meetingID.flatMap { meetingID in scopedMeetings.first { $0.id == meetingID } }
+        let event = id.eventID.flatMap { eventID in appState.visibleUpcomingCalendarEvents.first { $0.id == eventID } }
+        primaryAction(for: id, meeting: meeting, event: event)?.perform()
+    }
+
+    private func actionSections(_ context: ListContext) -> [MuesliActionSection] {
+        var sections: [MuesliActionSection] = []
+        if let meeting = context.selectedMeeting {
+            sections.append(MuesliActionSection(id: "meeting", title: "Meeting", actions: meetingActions(meeting)))
+        } else if let event = context.selectedEvent {
+            sections.append(MuesliActionSection(id: "event", title: "Calendar event", actions: eventActions(event)))
+        }
+        sections.append(MuesliActionSection(id: "screen", title: "Meetings", actions: screenActions()))
+        return sections
+    }
+
+    private func meetingActions(_ meeting: MeetingRecord) -> [MuesliAction] {
+        let isLive = meeting.status == .recording
+        var actions = [
+            MuesliAction(id: "open", title: isLive ? "Open notes" : "Open meeting", symbol: "arrow.up.right.square",
+                         shortcut: .returnKey) { controller.showMeetingDocument(id: meeting.id) },
+        ]
+        if isLive {
+            let paused = appState.isMeetingRecordingPaused
+            actions.append(MuesliAction(id: "pause", title: paused ? "Resume recording" : "Pause recording",
+                                        symbol: paused ? "play.fill" : "pause.fill",
+                                        isEnabled: appState.isMeetingRecording) { controller.toggleMeetingRecordingPause() })
+            actions.append(MuesliAction(id: "stop", title: "Stop recording", symbol: "stop.fill",
+                                        shortcut: MeetingsBottomEdge.stopShortcut, isEnabled: appState.isMeetingRecording,
+                                        shortcutIsMenuOwned: true) { controller.stopMeetingRecording() })
+        }
+        actions.append(MuesliAction(id: "rename", title: "Rename…", symbol: "pencil",
+                                    shortcut: MeetingsBottomEdge.renameShortcut) {
+            renameText = meeting.title
+            renameTarget = meeting
+        })
+        actions.append(MuesliAction(id: "move", title: "Move to folder…", symbol: "folder",
+                                    shortcut: MeetingsBottomEdge.moveShortcut,
+                                    children: folderSections(selected: meeting.folderID) { folderID, name in
+            controller.moveMeeting(id: meeting.id, toFolder: folderID)
+            showToast(folderID == nil ? "Moved to Unfiled" : "Moved to \(name)")
+        } onCreate: {
+            newFolderName = ""
+            newFolderTarget = meeting
+        }))
+        actions.append(MuesliAction(id: "delete", title: "Delete meeting…", symbol: "trash",
+                                    shortcut: MeetingsBottomEdge.deleteShortcut, role: .destructive,
+                                    isEnabled: controller.canDeleteMeeting(meeting)) { deleteTarget = meeting })
+        return actions
+    }
+
+    private func eventActions(_ event: UnifiedCalendarEvent) -> [MuesliAction] {
+        var actions: [MuesliAction] = []
+        if let meetingURL = event.meetingURL, !appState.isMeetingRecording, !appState.isMeetingStarting {
+            let configured = appState.config.meetingJoinDefaultAction
+            let armed = configured.resolved(hasJoinAndRecord: true, hasJoinOnly: true)
+            actions.append(MuesliAction(id: "join-armed", title: armed.buttonLabel, symbol: armed.symbolName,
+                                        shortcut: .returnKey) { performJoinAction(armed, for: event, meetingURL: meetingURL) })
+            for alternative in configured.availableAlternatives(hasJoinAndRecord: true, hasJoinOnly: true) {
+                actions.append(MuesliAction(id: "join-\(alternative.buttonLabel)", title: alternative.buttonLabel,
+                                            symbol: alternative.symbolName) {
+                    performJoinAction(alternative, for: event, meetingURL: meetingURL)
+                })
+            }
+        }
+        actions.append(MuesliAction(id: "add", title: "Add to meetings", symbol: "plus.square",
+                                    shortcut: event.meetingURL == nil ? .returnKey : nil) {
+            controller.createMeetingFromCalendarEvent(event, folderID: nil)
+            showToast("Added \(event.title)")
+        })
+        if !appState.folders.isEmpty {
+            actions.append(MuesliAction(id: "add-folder", title: "Add to folder…", symbol: "folder.badge.plus",
+                                        shortcut: MeetingsBottomEdge.moveShortcut,
+                                        children: folderSections(selected: nil, includesUnfiled: false) { folderID, name in
+                controller.createMeetingFromCalendarEvent(event, folderID: folderID)
+                showToast("Added to \(name)")
+            }))
+        }
+        actions.append(MuesliAction(id: "hide", title: "Hide from Today", symbol: "eye.slash") {
+            MuesliMotion.perform(.easeOut(duration: 0.2)) { controller.hideCalendarEvent(event) }
+        })
+        return actions
+    }
+
+    private func screenActions() -> [MuesliAction] {
+        let busy = appState.isMeetingRecording || appState.isMeetingStarting
+        var actions = [
+            MuesliAction(id: "new", title: "New meeting", symbol: "person.wave.2",
+                         shortcut: MeetingsBottomEdge.newMeetingShortcut, isEnabled: !busy) {
+                controller.startQuickNoteMeeting(folderID: appState.selectedFolderID)
+            },
+            MuesliAction(id: "ask", title: "Ask about meetings", symbol: "bubble.left.and.text.bubble.right",
+                         shortcut: MeetingsBottomEdge.askShortcut) { toggleChatPanel() },
+            MuesliAction(id: "import-audio", title: "Import audio file…", symbol: "square.and.arrow.down",
+                         isEnabled: !busy) { controller.importAudioFile(folderID: appState.selectedFolderID) },
+            MuesliAction(id: "import-granola", title: "Import from Granola…", symbol: "tray.and.arrow.down",
+                         isEnabled: !busy) {
+                NewFeatureDiscovery.shared.markUsed(.granolaImport)
+                isGranolaImportPresented = true
+            },
+            MuesliAction(id: "templates", title: "Meeting templates…", symbol: "square.and.pencil") {
+                controller.showMeetingTemplatesManager()
+            },
+            MuesliAction(id: "sort", title: "Sort order", symbol: "arrow.up.arrow.down", children: [
+                MuesliActionSection(id: "sort-options", actions: [MeetingBrowserSort.newestFirst, .oldestFirst].map { option in
+                    MuesliAction(id: "sort-\(option.label)", title: option.label,
+                                 symbol: selectedSort == option ? "checkmark" : "circle") { selectedSort = option }
+                }),
+            ]),
+            MuesliAction(id: "range", title: "Date range", symbol: "line.3.horizontal.decrease", children: [
+                MuesliActionSection(id: "range-options", actions: availableFilters.map { filter in
+                    MuesliAction(id: "range-\(filter.label)", title: filter.label,
+                                 symbol: selectedFilter == filter ? "checkmark" : "calendar") { selectedFilter = filter }
+                }),
+            ]),
+            MuesliAction(id: "people", title: "Show people", symbol: "person.2") { chrome.showsPeople = true },
+        ]
+        if emptyStateHasFilters {
+            actions.append(MuesliAction(id: "clear", title: "Clear filters", symbol: "xmark.circle") { clearMeetingFilters() })
+        }
+        return actions
+    }
+
+    /// The folder page of a move: Unfiled, every folder by its path, and a new folder.
+    private func folderSections(
+        selected: Int64?,
+        includesUnfiled: Bool = true,
+        onPick: @escaping (Int64?, String) -> Void,
+        onCreate: (() -> Void)? = nil
+    ) -> [MuesliActionSection] {
+        var folders: [MuesliAction] = []
+        if includesUnfiled {
+            folders.append(MuesliAction(id: "folder-none", title: "Unfiled", symbol: selected == nil ? "checkmark" : "tray") {
+                onPick(nil, "Unfiled")
+            })
+        }
+        for folder in appState.folders {
+            let path = MeetingsListLogic.folderPath(folder.id, folders: appState.folders) ?? folder.name
+            folders.append(MuesliAction(id: "folder-\(folder.id)", title: path,
+                                        symbol: selected == folder.id ? "checkmark" : "folder") { onPick(folder.id, folder.name) })
+        }
+        var sections = [MuesliActionSection(id: "folders", actions: folders)]
+        if let onCreate {
+            sections.append(MuesliActionSection(id: "folder-create", actions: [
+                MuesliAction(id: "folder-new", title: "New folder…", symbol: "folder.badge.plus", perform: onCreate),
+            ]))
+        }
+        return sections
+    }
+
+    // MARK: - 5. ACTION PANEL AND BAR
+
+    private func currentPanelSections(_ context: ListContext) -> [MuesliActionSection] {
+        actionPages.last?.sections ?? actionSections(context)
+    }
+
+    private func visiblePanelSections(_ context: ListContext) -> [MuesliActionSection] {
+        MuesliActionPanelLogic.filtered(currentPanelSections(context), query: actionQuery)
+    }
+
+    private func actionPanelOverlay(_ context: ListContext) -> some View {
+        let sections = visiblePanelSections(context)
+        let selected = actionSelection.flatMap { id in
+            MuesliActionPanelLogic.flattened(sections).contains { $0.id == id && $0.isEnabled } ? id : nil
+        } ?? MuesliActionPanelLogic.firstEnabledID(in: sections)
+        return ZStack(alignment: .bottomTrailing) {
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture { closeActionPanel() }
+                .accessibilityHidden(true)
+            MuesliActionPanel(
+                pageTitle: actionPages.last?.title,
+                sections: sections,
+                selectedID: selected,
+                query: $actionQuery,
+                onRun: { run($0) }
+            )
+            .padding(.trailing, rem(8))
+            .padding(.bottom, rem(6))
+        }
+        .onChange(of: actionQuery) { _, _ in actionSelection = nil }
+    }
+
+    private func barContent(_ context: ListContext) -> MeetingsActionBarContent {
+        MeetingsActionBarContent(
+            title: currentScopeName,
+            detail: barDetail(meetingCount: context.meetingCount),
+            toast: toast,
+            primaryLabel: context.selection.flatMap {
+                primaryAction(for: $0, meeting: context.selectedMeeting, event: context.selectedEvent)?.label
+            }
+        )
+    }
+
+    private func barDetail(meetingCount: Int) -> String {
+        var parts = ["\(meetingCount) meeting\(meetingCount == 1 ? "" : "s")"]
+        if selectedFilter != .all { parts.append(selectedFilter.label) }
+        if selectedSort != .newestFirst { parts.append(selectedSort.label) }
+        if appState.meetingOriginFilter != .all { parts.append(appState.meetingOriginFilter.label) }
+        return parts.joined(separator: " · ")
+    }
+
+    private func run(_ action: MuesliAction) {
+        guard action.isEnabled else { return }
+        if let children = action.children {
+            actionPages.append(ActionPage(title: action.title.replacingOccurrences(of: "…", with: ""), sections: children))
+            actionQuery = ""
+            actionSelection = nil
+            actionPanelOpen = true
+            return
+        }
+        closeActionPanel()
+        action.perform()
+    }
+
+    private func toggleActionPanel() {
+        if actionPanelOpen { closeActionPanel() } else { openActionPanel() }
+    }
+
+    private func openActionPanel() {
+        actionPages = []
+        actionQuery = ""
+        actionSelection = nil
+        chrome.chatPanelOpen = false
+        actionPanelOpen = true
+    }
+
+    private func closeActionPanel() {
+        actionPanelOpen = false
+        actionPages = []
+        actionQuery = ""
+        actionSelection = nil
+        titleQueryFocused = true
+    }
+
+    private func toggleChatPanel() {
+        actionPanelOpen = false
+        chrome.toggleChatPanel()
+        // The composer takes the caret as it opens; the search field takes it back on close.
+        titleQueryFocused = !chrome.chatPanelOpen
+    }
+
+    private func showToast(_ text: String) {
+        toast = text
+        toastGeneration &+= 1
+        let generation = toastGeneration
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(3))
+            if toastGeneration == generation { toast = nil }
+        }
+    }
+
+    // MARK: - 6. KEYBOARD
+
+    private func handleKey(_ command: MuesliListCommand, focus: MuesliKeyRouting.Focus, context: ListContext) -> Bool {
+        if actionPanelOpen { return handlePanelKey(command, context: context) }
+        switch command {
+        case .moveUp, .moveDown:
+            guard !context.order.isEmpty else { return false }
+            let next = MuesliListSelection.moved(context.selection, in: context.order, by: command == .moveUp ? -1 : 1)
+            listSelection = next
+            scrollTarget = next
+            return true
+        case .activate:
+            guard let selection = context.selection else { return false }
+            runPrimary(selection, context: context)
+            return true
+        case .escape:
+            if chrome.chatPanelOpen { chrome.chatPanelOpen = false; titleQueryFocused = true; return true }
+            if !titleQuery.isEmpty { titleQuery = ""; return true }
+            return false
+        case .shortcut(let shortcut):
+            if shortcut == MeetingsBottomEdge.askShortcut { toggleChatPanel(); return true }
+            if focus == .multiLineEditor { return false }
+            if shortcut == MeetingsBottomEdge.actionsShortcut { toggleActionPanel(); return true }
+            guard let action = MuesliActionPanelLogic.action(for: shortcut, in: actionSections(context)) else { return false }
+            run(action)
+            return true
+        }
+    }
+
+    private func handlePanelKey(_ command: MuesliListCommand, context: ListContext) -> Bool {
+        let sections = visiblePanelSections(context)
+        let current = actionSelection ?? MuesliActionPanelLogic.firstEnabledID(in: sections)
+        switch command {
+        case .moveUp, .moveDown:
+            actionSelection = MuesliActionPanelLogic.moved(current, in: sections, by: command == .moveUp ? -1 : 1)
+            return true
+        case .activate:
+            if let action = MuesliActionPanelLogic.flattened(sections).first(where: { $0.id == current }) { run(action) }
+            return true
+        case .escape:
+            if actionPages.isEmpty {
+                closeActionPanel()
+            } else {
+                actionPages.removeLast()
+                actionQuery = ""
+                actionSelection = nil
+            }
+            return true
+        case .shortcut(let shortcut):
+            if shortcut == MeetingsBottomEdge.actionsShortcut { closeActionPanel(); return true }
+            if shortcut == MeetingsBottomEdge.askShortcut { toggleChatPanel(); return true }
+            guard let action = MuesliActionPanelLogic.action(for: shortcut, in: currentPanelSections(context)) else { return false }
+            run(action)
+            return true
+        }
+    }
+
+    // MARK: - 7. JOIN
 
     private func performJoinAction(
         _ action: MeetingJoinDefaultAction,
@@ -863,304 +1181,7 @@ struct MeetingsView: View {
         }
     }
 
-    private func hideEventButton(_ event: UnifiedCalendarEvent) -> some View {
-        Button {
-            MuesliMotion.perform(.easeOut(duration: 0.2)) {
-                controller.hideCalendarEvent(event)
-            }
-        } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: rem(9), weight: .medium))
-                .foregroundStyle(MuesliTheme.textSecondary)
-                .frame(width: rem(28), height: rem(28))
-        }
-        .buttonStyle(.muesli(.quiet, shape: .circle))
-        .help("Hide from Coming Up")
-        .accessibilityLabel("Hide \(event.title) from Coming Up")
-    }
-
-    @ViewBuilder
-    private func browserHeader(meetingCount: Int) -> some View {
-        VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: MuesliTheme.spacing16) {
-                    browserHeaderTitle
-                    Spacer(minLength: MuesliTheme.spacing16)
-                    browserHeaderActions
-                }
-
-                VStack(alignment: .leading, spacing: MuesliTheme.spacing12) {
-                    browserHeaderTitle
-                    HStack {
-                        Spacer(minLength: 0)
-                        browserHeaderActions
-                    }
-                }
-            }
-
-            browserHeaderMeta(meetingCount: meetingCount)
-
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: MuesliTheme.spacing12) {
-                    browserOriginPicker
-                    browserTitleFilter
-                    Spacer(minLength: MuesliTheme.spacing12)
-                    browserSortAndFilter
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-                VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
-                    browserOriginPicker
-                    browserTitleFilter
-                    browserSortAndFilter
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var browserHeaderTitle: some View {
-        Text(currentFolderName)
-            .font(MuesliTheme.title2())
-            .foregroundStyle(MuesliTheme.textPrimary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func browserHeaderMeta(meetingCount: Int) -> some View {
-        Text("\(meetingCount) meeting\(meetingCount == 1 ? "" : "s")")
-            .font(MuesliTheme.callout())
-            .foregroundStyle(MuesliTheme.textSecondary)
-    }
-
-    @ViewBuilder
-    private var browserOriginPicker: some View {
-        if appState.showsDeviceOriginFilter {
-            RecordOriginPicker(selection: Binding(
-                get: { appState.meetingOriginFilter },
-                set: { controller.filterMeetings(origin: $0) }
-            ))
-        }
-    }
-
-    private var browserTitleFilter: some View {
-        TextField("", text: $titleQuery)
-            .textFieldStyle(.plain)
-            .focused($titleQueryFocused)
-            .muesliField("Filter by title", value: titleQuery, isFocused: titleQueryFocused, leadingSymbol: "magnifyingglass")
-            .frame(maxWidth: rem(220))
-            .accessibilityIdentifier("meetings.titleFilter")
-    }
-
-    private var browserSortAndFilter: some View {
-        HStack(spacing: MuesliTheme.spacing8) {
-            sortButton
-            dateFilterButton
-        }
-        .fixedSize()
-    }
-
-    @ViewBuilder
-    private var browserHeaderActions: some View {
-        HStack(spacing: MuesliTheme.spacing8) {
-            Menu {
-                Button("Audio file…") { controller.importAudioFile(folderID: appState.selectedFolderID) }
-                Button("Granola…") {
-                    NewFeatureDiscovery.shared.markUsed(.granolaImport)
-                    isGranolaImportPresented = true
-                }
-            } label: {
-                HStack(spacing: rem(6)) {
-                    Image(systemName: "square.and.arrow.down")
-                        .font(.system(size: rem(11), weight: .semibold))
-                    Text("Import")
-                        .font(MuesliTheme.font(size: 12, weight: .semibold))
-                        .lineLimit(1)
-                    NewFeatureBadge(feature: .granolaImport)
-                }
-                .padding(.horizontal, MuesliTheme.spacing12)
-                .frame(minHeight: rem(28))
-            }
-            .buttonStyle(.muesli(.secondary))
-            .disabled(appState.isMeetingRecording || appState.isMeetingStarting)
-            .help("Import audio or meeting notes from Granola")
-            .fixedSize()
-            .featureTourTarget(.granolaImport)
-
-            Button {
-                controller.showMeetingTemplatesManager()
-            } label: {
-                HStack(spacing: rem(6)) {
-                    Image(systemName: "square.and.pencil")
-                        .font(.system(size: rem(11), weight: .medium))
-                    Text("Templates")
-                        .font(MuesliTheme.font(size: 12, weight: .semibold))
-                        .lineLimit(1)
-                }
-                .padding(.horizontal, MuesliTheme.spacing12)
-                .padding(.vertical, rem(8))
-            }
-            .buttonStyle(.muesli(.secondary))
-            .fixedSize()
-        }
-        .fixedSize(horizontal: true, vertical: false)
-    }
-
-    @ViewBuilder
-    private func activeMeetingBanner(_ meeting: MeetingRecord) -> some View {
-        HStack(spacing: MuesliTheme.spacing12) {
-            HStack(spacing: rem(8)) {
-                Circle()
-                    .fill(activeMeetingStatusColor(for: meeting))
-                    .frame(width: rem(8), height: rem(8))
-                VStack(alignment: .leading, spacing: rem(2)) {
-                    Text(meeting.title)
-                        .font(MuesliTheme.font(size: 13, weight: .semibold))
-                        .foregroundStyle(MuesliTheme.textPrimary)
-                        .lineLimit(1)
-                    Text(activeMeetingStatusText(for: meeting))
-                        .font(MuesliTheme.caption())
-                        .foregroundStyle(MuesliTheme.textSecondary)
-                }
-            }
-
-            Spacer(minLength: MuesliTheme.spacing12)
-
-            Button {
-                controller.showMeetingDocument(id: meeting.id)
-            } label: {
-                HStack(spacing: rem(6)) {
-                    Image(systemName: "square.and.pencil")
-                        .font(.system(size: rem(11), weight: .semibold))
-                    Text("Open Notes")
-                        .font(MuesliTheme.font(size: 12, weight: .semibold))
-                }
-                .padding(.horizontal, MuesliTheme.spacing12)
-                .padding(.vertical, rem(8))
-            }
-            .buttonStyle(.muesli(.secondary, bordered: false))
-
-            if meeting.status == .recording {
-                Button {
-                    controller.toggleMeetingRecordingPause()
-                } label: {
-                    HStack(spacing: rem(6)) {
-                        Image(systemName: appState.isMeetingRecordingPaused ? "play.fill" : "pause.fill")
-                            .font(.system(size: rem(10), weight: .semibold))
-                        Text(appState.isMeetingRecordingPaused ? "Resume" : "Pause")
-                            .font(MuesliTheme.font(size: 12, weight: .semibold))
-                    }
-                    .padding(.horizontal, MuesliTheme.spacing12)
-                    .padding(.vertical, rem(8))
-                }
-                .buttonStyle(.muesli(appState.isMeetingRecordingPaused ? .primary : .secondary))
-                .disabled(!appState.isMeetingRecording)
-
-                Button {
-                    controller.stopMeetingRecording()
-                } label: {
-                    HStack(spacing: rem(6)) {
-                        Image(systemName: "stop.fill")
-                            .font(.system(size: rem(10), weight: .semibold))
-                        Text("Stop")
-                            .font(MuesliTheme.font(size: 12, weight: .semibold))
-                    }
-                    .padding(.horizontal, MuesliTheme.spacing12)
-                    .padding(.vertical, rem(8))
-                }
-                .buttonStyle(.muesli(.recording))
-                .disabled(!appState.isMeetingRecording)
-            }
-        }
-        .padding(MuesliTheme.spacing12)
-        .background(MuesliTheme.backgroundRaised)
-        .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerLarge))
-        .overlay(
-            RoundedRectangle(cornerRadius: MuesliTheme.cornerLarge)
-                .strokeBorder(MuesliTheme.surfaceBorder, lineWidth: 1)
-        )
-    }
-
-    private func activeMeetingStatusText(for meeting: MeetingRecord) -> String {
-        if let job = appState.meetingRetranscriptions[meeting.id], job.isRunning {
-            return job.message
-        }
-        guard meeting.status == .recording else { return "Finalizing notes" }
-        return appState.isMeetingRecordingPaused ? "Recording paused" : "Recording now"
-    }
-
-    private func activeMeetingStatusColor(for meeting: MeetingRecord) -> Color {
-        guard meeting.status == .recording else { return MuesliTheme.accent }
-        return appState.isMeetingRecordingPaused ? MuesliTheme.transcribing : MuesliTheme.recording
-    }
-
-    @ViewBuilder
-    private var sortButton: some View {
-        Menu {
-            ForEach([MeetingBrowserSort.newestFirst, .oldestFirst], id: \.self) { option in
-                Button {
-                    selectedSort = option
-                } label: {
-                    HStack {
-                        Text(option.label)
-                        if selectedSort == option {
-                            Image(systemName: "checkmark")
-                        }
-                    }
-                }
-            }
-        } label: {
-            HStack(spacing: rem(4)) {
-                MuesliTheme.menuLabelSymbol("arrow.up.arrow.down")
-                    .font(.system(size: rem(11)))
-                Text(selectedSort.label)
-                    .font(MuesliTheme.font(size: 11))
-            }
-            .foregroundStyle(selectedSort != .newestFirst ? MuesliTheme.accentText : MuesliTheme.textSecondary)
-            .padding(.horizontal, rem(8))
-            .padding(.vertical, rem(4))
-            .background(selectedSort != .newestFirst ? MuesliTheme.accent.opacity(MuesliTheme.opacitySubtle) : MuesliTheme.surfacePrimary.opacity(MuesliTheme.opacityMedium))
-            .clipShape(Capsule())
-        }
-        .menuStyle(.borderlessButton)
-        .fixedSize()
-    }
-
-    @ViewBuilder
-    private var dateFilterButton: some View {
-        Menu {
-            ForEach(availableFilters, id: \.self) { filter in
-                Button {
-                    selectedFilter = filter
-                } label: {
-                    HStack {
-                        Text(filter.label)
-                        if selectedFilter == filter {
-                            Image(systemName: "checkmark")
-                        }
-                    }
-                }
-            }
-        } label: {
-            HStack(spacing: rem(4)) {
-                MuesliTheme.menuLabelSymbol("line.3.horizontal.decrease")
-                    .font(.system(size: rem(11)))
-                if selectedFilter != .all {
-                    Text(selectedFilter.label)
-                        .font(MuesliTheme.font(size: 11))
-                }
-            }
-            .foregroundStyle(selectedFilter != .all ? MuesliTheme.accentText : MuesliTheme.textTertiary)
-            // Same target in both states: the "All" icon is no longer the only clickable area.
-            .padding(.horizontal, rem(8))
-            .frame(minWidth: rem(28), minHeight: rem(28))
-            .background(selectedFilter != .all ? MuesliTheme.accent.opacity(MuesliTheme.opacitySubtle) : Color.clear, in: Capsule())
-            .contentShape(Capsule())
-        }
-        .help("Filter meetings by date")
-        .accessibilityLabel("Filter meetings by date")
-        .menuStyle(.borderlessButton)
-        .fixedSize()
-    }
+    // MARK: - 8. EMPTY STATE
 
     private var availableFilters: [MeetingBrowserFilter] {
         MeetingBrowserLogic.availableFilters(for: scopedMeetings)
@@ -1175,6 +1196,7 @@ struct MeetingsView: View {
             emptyStateActions
         }
         .padding(.vertical, MuesliTheme.spacing32)
+        .frame(maxWidth: .infinity)
     }
 
     // Filters that hide every meeting make the empty state an undo, not a dead end.
@@ -1195,7 +1217,7 @@ struct MeetingsView: View {
                 Button {
                     controller.startQuickNoteMeeting(folderID: appState.selectedFolderID)
                 } label: {
-                    emptyStateActionLabel("Quick Note")
+                    emptyStateActionLabel("New meeting")
                 }
                 .buttonStyle(.muesli(.secondary))
                 .disabled(appState.isMeetingRecording || appState.isMeetingStarting)
@@ -1242,8 +1264,8 @@ struct MeetingsView: View {
             return "Try another source, time range, or folder."
         }
         return appState.selectedFolderID == nil
-            ? "Start a Quick Note or import a recording to create your first meeting note."
-            : "Choose another folder or move a meeting here from the browser."
+            ? "Start a new meeting with Command-N or import a recording to create your first meeting note."
+            : "Choose another folder or move a meeting here with Move to folder in Actions."
     }
 }
 

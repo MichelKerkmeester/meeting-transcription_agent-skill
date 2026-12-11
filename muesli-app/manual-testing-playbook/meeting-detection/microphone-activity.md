@@ -23,7 +23,7 @@ Preconditions:
 - In **Settings** under **Meetings**, **Auto-detected meetings** is switched on and **Auto-record calendar meetings** is switched off.
 - In **Settings** under **General**, the **Permissions** section shows **Granted** next to **Calendars**.
 - The fixture calendar event `Lantern Orchard check-in` exists, starts six minutes from now and lasts 15 minutes.
-- The **Meetings** page lists that event under **Coming Up**.
+- The **Today** band on the **Meetings** page shows a card for the fixture event.
 - Voice Memos can record. No browser has a meeting page in front.
 - The camera is idle and no meeting app is running.
 - No card is on screen when you start.
@@ -58,7 +58,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Failure Triage
 
-1. Check on the **Meetings** page that the event still stands under **Coming Up** and that its start has come within five minutes.
+1. Check on the **Meetings** page that the card for the fixture event still stands in the **Today** band and that its start has come within five minutes.
 2. Check that Voice Memos still records with a moving level meter, so the microphone is really in use.
 3. Quit and reopen muesli, then repeat steps 4 to 6 while the Voice Memos recording keeps running.
 

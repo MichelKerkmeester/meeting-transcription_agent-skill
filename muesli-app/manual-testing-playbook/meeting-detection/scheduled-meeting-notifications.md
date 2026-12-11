@@ -37,13 +37,13 @@ Preconditions:
 2. Under **Meeting Notifications**, read **Reminder timing** and note the value. It reads **At start** on a fresh install.
 3. Set **Reminder timing** to `3 minutes before`.
 4. In Calendar, create the fixture calendar event with a start five minutes from now, a length of 15 minutes and the link in the location field.
-5. Click **Meetings** in the sidebar and find that event in **Coming Up**.
+5. Click **Meetings** in the sidebar and find the card for that event in the **Today** band.
 6. Leave muesli in the background and watch the top right corner of the screen for three minutes.
 
 ### Expected Signals
 
 - Step 3: **Reminder timing** now reads `3 minutes before`.
-- Step 5: **Coming Up** shows a row for `Lantern Orchard check-in` with its start and end time.
+- Step 5: the **Today** band shows a card for `Lantern Orchard check-in` with its time range.
 - Step 6: a dark panel appears with the title **Upcoming meeting** and, under it, a second line holding the event title and the minutes left. A green button on the panel reads **Join & Transcribe** with a chevron beside it, and with the pointer away from the panel it leaves by itself after about 15 seconds.
 
 ### Evidence

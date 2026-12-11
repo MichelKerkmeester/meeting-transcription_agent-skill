@@ -35,7 +35,7 @@ Preconditions:
 2. Set **Save meeting recording** to `Always`.
 3. Confirm **Recording format** shows **WAV (lossless)**. On a fresh setting it shows that value without a change.
 4. Click **Meetings** in the sidebar.
-5. Click the round button at the bottom right.
+5. Press Command-N on the **Meetings** list to start a meeting.
 6. Read the first two lines of the fixture script aloud.
 7. Click **Stop** and wait until the **Resume** button is shown.
 8. Click **More actions** and choose **Show Recording**.
@@ -61,7 +61,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 ### Failure Triage
 
 1. Check **Save meeting recording** still holds `Always` and not `Never`.
-2. Check the meeting row carries a **Recording** badge whose help text reads **Saved recording available**.
+2. Open the meeting and check that its recording player shows, since the player appears only for a meeting with a saved recording file.
 3. Check the meeting finished, so the **Resume** button is shown before you open **More actions**.
 4. Check the saved file with `afinfo`. A one-channel file comes from an older recording or from a writer that opened with one channel.
 

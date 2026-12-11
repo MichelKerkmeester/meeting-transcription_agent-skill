@@ -23,7 +23,7 @@ Preconditions:
 - A meeting transcription model is downloaded, so an import can run.
 - The fixture audio file of the fixture script exists in a folder you choose. One person reads part A and another person reads part B, so the file holds two voices.
 - **Remember voices** and **Name speakers automatically** are on while you import that file. Both switches sit in **Settings** under **Meetings**, in **Transcription**. Note their values first.
-- Import that file with **Import** then **Audio file…**. The new meeting is completed. Open it and click **Transcript**, where the two voices appear as `Speaker 1` and `Speaker 2`.
+- Press Command-K and choose **Import audio file…** to import that file. The new meeting is completed. Open it and click **Transcript**, where the two voices appear as `Speaker 1` and `Speaker 2`.
 - That meeting lists `Captain Teasel`. Add it with **Add people** in the meeting header, then **Add person**, **Enter a name…**, type `Captain Teasel` and click **Add**, if it is missing.
 - `Speaker 1` carries the name `Captain Teasel`. With **Transcript** open, click the `Speaker 1` label above a transcript line, choose **Who is this…**, type `Teasel` in **Search people** and click `Captain Teasel`, if it does not.
 - That meeting is the only meeting on this Mac that names a voice.

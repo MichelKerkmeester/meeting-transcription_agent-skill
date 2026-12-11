@@ -129,6 +129,9 @@ final class Fixture {
     var playerMeetingID: Int64 = 0
     var processingMeetingID: Int64 = 0
     var recordingPath: String = ""
+    /// The moment the Meetings list treats as now, so the invented meetings fall on the drawn day.
+    var todayNow: Date?
+    var openPanel: MeetingsListOpenPanel = .none
 
     var appState: AppState { controller.appState }
 
@@ -382,6 +385,8 @@ final class Fixture {
         state.liveMeetingTranscriptOwnerID = nil
         state.liveMeetingPartialYou = ""
         state.liveMeetingPartialOthers = ""
+        todayNow = nil
+        openPanel = .none
     }
 
     /// Opens one tab of the main window.
@@ -400,26 +405,55 @@ final class Fixture {
 
     /// The dashboard as the main window draws it.
     var dashboard: AnyView {
-        AnyView(DashboardRootView(appState: appState, controller: controller))
+        AnyView(
+            DashboardRootView(appState: appState, controller: controller)
+                .environment(\.meetingsTodayNow, todayNow)
+                .environment(\.meetingsListOpenPanel, openPanel)
+        )
     }
 
-    /// Calendar events in the next few hours, so the Coming Up list has rows. The times count
-    /// from the moment of the run.
-    func seedUpcomingEvents() {
-        let now = Date()
+    /// The fixture day as the Meetings list sees it: half an hour after the base moment, with
+    /// the morning's two meetings done and the launch standup recording.
+    func showToday() {
+        todayNow = Self.base.addingTimeInterval(1_800)
+        show(.meetings)
+    }
+
+    /// Calendar events later on the drawn day, counted from the fixture's now.
+    func seedTodayEvents() {
+        let now = todayNow ?? Self.base
         let titles = ["Quillet weekly sync", "Brennix Labs intro call", "Telodo planning review"]
         appState.upcomingCalendarEvents = titles.enumerated().map { index, title in
-            let start = now.addingTimeInterval(Double(index + 1) * 2_700)
+            let start = now.addingTimeInterval(Double(index) * 4_500 + 2_700)
             return UnifiedCalendarEvent(
-                id: "fixture-event-\(index)",
+                id: "fixture-today-\(index)",
                 title: title,
                 startDate: start,
                 endDate: start.addingTimeInterval(1_800),
                 isAllDay: false,
                 source: .eventKit,
-                meetingURL: index == 0 ? URL(string: "https://meet.example.com/abc-defg-hij") : nil
+                meetingURL: URL(string: "https://meet.example.com/abc-defg-\(index)")
             )
         }
+    }
+
+    /// A day with nothing on it, three days after the fixture meetings, and one event the next morning.
+    func showQuietDay() {
+        let now = Self.base.addingTimeInterval(3 * 86_400)
+        todayNow = now
+        show(.meetings)
+        let tomorrow = Calendar.current.startOfDay(for: now).addingTimeInterval(86_400 + 9.5 * 3_600)
+        appState.upcomingCalendarEvents = [
+            UnifiedCalendarEvent(
+                id: "fixture-tomorrow",
+                title: "Quillet weekly sync",
+                startDate: tomorrow,
+                endDate: tomorrow.addingTimeInterval(1_800),
+                isAllDay: false,
+                source: .eventKit,
+                meetingURL: URL(string: "https://meet.example.com/abc-defg-hij")
+            ),
+        ]
     }
 
     /// A meeting in progress, with a live transcript from both sides of the call.
@@ -553,11 +587,22 @@ enum ScreenCatalog {
 
     static func shots(empty: Fixture) -> [ScreenshotReferenceRenderTests.Shot] {
         var shots: [ScreenshotReferenceRenderTests.Shot] = [
-            page("01-meetings-list", "Meetings list with eight meetings, one recording, and a folder") { $0.show(.meetings) },
-            page("02-meetings-coming-up", "Meetings list with calendar events under Coming Up; their times count from the run") { fixture in
-                fixture.show(.meetings)
-                fixture.seedUpcomingEvents()
+            page("01-meetings-list", "Meetings list: search on top, the Today band, one-line rows, the detail pane and the action bar") { $0.showToday() },
+            page("01b-meetings-action-panel", "Meetings list with the action panel open for the selected meeting") { fixture in
+                fixture.showToday()
+                fixture.openPanel = .actions
             },
+            page("01c-meetings-chat-panel", "Meetings list with the chat composer opened over the action bar by Command-J") { fixture in
+                fixture.showToday()
+                fixture.openPanel = .chat
+            },
+            page("01d-meetings-narrow", "Meetings list in a narrow window, the detail pane hidden", size: narrow) { $0.showToday() },
+            page("02-meetings-today", "Today band with two recorded meetings, the live recording and three events coming up") { fixture in
+                fixture.showToday()
+                fixture.seedTodayEvents()
+                fixture.appState.isMeetingRecording = true
+            },
+            page("02b-meetings-today-quiet-day", "Today band on a day with nothing yet, naming the next event") { $0.showQuietDay() },
             page("03-meetings-empty", "Meetings list with no meetings") { $0.show(.meetings) },
             page("04-meeting-notes", "A finished meeting open on its notes") { $0.open(meeting: $0.openMeetingID) },
             page("05-meeting-transcript", "A finished meeting with no notes, open on its transcript") { $0.open(meeting: $0.transcriptMeetingID) },
@@ -957,21 +1002,53 @@ enum ComponentCatalog {
                 return AnyView(VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(rows.enumerated()), id: \.offset) { index, record in
                         row(index == 0 ? "unselected" : "selected") {
-                            MeetingListItemView(
-                                record: record,
+                            MuesliListRow(
+                                icon: MeetingsListLogic.icon(for: record),
+                                title: record.title,
+                                accessories: MeetingsListLogic.accessories(for: record, folderName: index == 1 ? "Client projects" : nil),
                                 isSelected: index == 1,
-                                hasFollowUps: false,
-                                localeVersion: 0,
-                                folders: [],
-                                browsedFolderID: nil,
                                 onSelect: {},
-                                onMove: { _ in },
-                                onCreateFolderAndMove: nil,
-                                onDelete: {}
+                                onActivate: {}
                             )
                         }
                     }
                 })
+            },
+            gallery("action-bar", "The bottom action bar of a list, with and without a toast, and the key caps", width: 760) { _ in
+                AnyView(VStack(alignment: .leading, spacing: 10) {
+                    row("count") {
+                        MuesliActionBar(title: "Meetings", detail: "8 meetings", primaryLabel: "Open meeting", onAsk: {}, onActions: {})
+                    }
+                    row("toast") {
+                        MuesliActionBar(title: "Meetings", toast: "Moved to Client projects", primaryLabel: "Join & Transcribe", onAsk: {}, onActions: {})
+                    }
+                    row("key caps") {
+                        HStack(spacing: 12) {
+                            ForEach(MeetingsBottomEdge.listShortcuts + [MeetingsBottomEdge.stopShortcut, .returnKey], id: \.self) {
+                                MuesliShortcutHint(shortcut: $0)
+                            }
+                        }
+                    }
+                })
+            },
+            gallery("action-panel", "The action panel: sections, icons, shortcuts and a destructive action", width: 400) { _ in
+                AnyView(MuesliActionPanel(
+                    sections: [
+                        MuesliActionSection(id: "meeting", title: "Meeting", actions: [
+                            MuesliAction(id: "open", title: "Open meeting", symbol: "arrow.up.right.square", shortcut: .returnKey),
+                            MuesliAction(id: "rename", title: "Rename…", symbol: "pencil", shortcut: MeetingsBottomEdge.renameShortcut),
+                            MuesliAction(id: "move", title: "Move to folder…", symbol: "folder", shortcut: MeetingsBottomEdge.moveShortcut),
+                            MuesliAction(id: "delete", title: "Delete meeting…", symbol: "trash", shortcut: MeetingsBottomEdge.deleteShortcut, role: .destructive),
+                        ]),
+                        MuesliActionSection(id: "screen", title: "Meetings", actions: [
+                            MuesliAction(id: "new", title: "New meeting", symbol: "person.wave.2", shortcut: MeetingsBottomEdge.newMeetingShortcut),
+                            MuesliAction(id: "import", title: "Import audio file…", symbol: "square.and.arrow.down", isEnabled: false),
+                        ]),
+                    ],
+                    selectedID: "open",
+                    query: .constant(""),
+                    onRun: { _ in }
+                ))
             },
             gallery("dictation-row", "Dictation rows", width: 760) { fixture in
                 let rows = Array(fixture.appState.dictationRows.prefix(3))

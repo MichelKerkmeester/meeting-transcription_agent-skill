@@ -32,8 +32,8 @@ Preconditions:
 
 ### Exact Command Sequence
 
-1. Open Muesli, click **Meetings** in the sidebar and then click **All Meetings**.
-2. Click the round button at the bottom right and wait until the header shows a running timer.
+1. Open Muesli and click **Meetings** in the sidebar.
+2. Press Command-N on the **Meetings** list and wait until the header shows a running timer.
 3. Click **Live**.
 4. Read `Then we keep the Kestrelite frames and drop the painted glass` aloud slowly, so the reading lasts about seven seconds.
 5. Stop speaking and wait until a **You** line appears.

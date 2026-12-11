@@ -24,7 +24,7 @@ Preconditions:
 - `muesli-cli dictionary --help` lists `list`, `show`, `add`, `edit`, `remove`, `import`, `export` and `apply`, so the installed tool has the dictionary commands.
 - Each write runs first with `--dry-run`, and the real write follows only when the dry run printed what this scenario expects.
 - In the lane app, the **Dictionary** page lists none of the words `Zentrabox` and `budget`.
-- In the lane, the library holds one completed meeting imported from the fixture audio file with **Import**, then **Audio file…**. Its transcript holds the word `budget`.
+- In the lane, the library holds one completed meeting imported from the fixture audio file: press Command-K and choose **Import audio file…**. Its transcript holds the word `budget`.
 - The fixture meeting is open in the lane app with **Transcript** selected.
 
 - Feature ID: MUE-262

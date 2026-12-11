@@ -35,7 +35,7 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Click **Meetings** in the sidebar.
-2. Hover the round button at the bottom right until **Quick Note** shows, then click it.
+2. Press Command-N on the **Meetings** list to start a meeting.
 3. Wait for the running timer in the meeting header.
 4. Click **Details**.
 5. Click **Record Screen…** in the popover.

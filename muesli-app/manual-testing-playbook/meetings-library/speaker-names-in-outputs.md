@@ -23,7 +23,7 @@ Preconditions:
 - A meeting transcription model is downloaded in **Models**.
 - **Remember voices** in **Settings** under **Meetings** is **On**, so the voice of each label becomes a sample for the person. Note your value first.
 - A fixture audio file of the fixture script exists in a folder you choose. Part A is read by one person and part B by another. The file plays with speech.
-- A finished meeting made from that file with **Import** and **Audio file…** is in **Meetings**. Its bubbles read **Speaker 1** and **Speaker 2** and no name. Import the file again if the library has none.
+- A finished meeting made from that file is in **Meetings**. Its bubbles read **Speaker 1** and **Speaker 2** and no name. Press Command-K and choose **Import audio file…** if the library has none.
 - That meeting lists `Captain Teasel` and `Doctor Bramble`. Add a missing one with the people control in the meeting header, then **Add person** and **Enter a name…**, then click **Add** in the alert that opens.
 - **Summary backend** in **Settings** under **Meeting Summaries** is set to a provider that answers and its key is saved. Meeting chat uses the same model.
 

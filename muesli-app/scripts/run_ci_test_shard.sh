@@ -76,6 +76,9 @@ case "${shard}" in
       MuesliNeutralAccentTests
       OpenAILogoShapeTests
       StandardMenuShortcutTests
+      MuesliListSelectionTests
+      MuesliKeyRoutingTests
+      MuesliActionPanelTests
       ZoomMenuTests
       ZoomDashboardWindowTests
       FeedbackWindowZoomTests
@@ -297,6 +300,8 @@ case "${shard}" in
       MeetingsNavigationTests
       MeetingTranscriptionSelectionObservationTests
       MeetingBrowserLogicTests
+      TodayOverviewTests
+      MeetingsBottomEdgeTests
       MeetingNotesInlineMarkdownTests
       TranscriptFormatterTests
       TranscriptReconcilerTests

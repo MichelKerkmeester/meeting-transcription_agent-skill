@@ -25,7 +25,7 @@ The sidebar header offers "New Meeting Folder". `createNewFolder` calls `createF
 
 A folder row calls `showMeetingsHome`. The browser then lists the meetings returned by `recentMeetings`, which includes meetings in descendant folders. `meetingCounts` counts each folder together with all folders below it.
 
-The folder button on a meeting row opens a popover with "Unfiled", every folder breadcrumb and "New Folder...". A choice calls `moveMeeting`. Deleting a folder moves its meetings to unfiled and reparents its subfolders to the deleted folder's parent or to the top level.
+"Move to folder…" in the action panel of the Meetings list, or Shift-Command-M on the selected row, opens a page with "Unfiled", every folder path and "New folder…". A choice calls `moveMeeting` and the action bar shows "Moved to" and the folder for three seconds; "New folder…" asks for a name and calls `createFolderAndMoveMeeting`. Deleting a folder moves its meetings to unfiled and reparents its subfolders to the deleted folder's parent or to the top level.
 
 ---
 
@@ -38,7 +38,7 @@ The folder button on a meeting row opens a popover with "Unfiled", every folder 
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 4910: createFolder inserts a folder row with an optional parent |
 | `native/muesli-native/sources/muesli-native-app/sidebar-view.swift` | Handler | `createNewFolder` and `createNewSubfolder` create a folder and start its rename field |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `createFolder`, `createSubfolder`, `moveMeeting` and `deleteFolder` call the store and refresh app state |
-| `native/muesli-native/sources/muesli-native-app/meeting-list-item-view.swift` | Handler | `folderMenuButton` moves a meeting and can create a folder for it |
+| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 968: folderSections lists the folders a meeting can move to and offers a new folder |
 
 ### Validation And Tests
 

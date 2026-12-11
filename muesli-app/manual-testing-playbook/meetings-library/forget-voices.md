@@ -22,7 +22,7 @@ Preconditions:
 - Muesli is open.
 - **Remember voices** and **Name speakers automatically** are on under **Speaker names** on the **People** page. Both start on. A voice is kept and matched only while they are on, so note your values first.
 - A fixture audio file of the fixture script exists in a folder you choose and it plays with speech. Part A and part B are read by two different people and each part holds at least 10 seconds of speech.
-- **Meetings** holds an earlier import of that fixture audio file whose two labels were named with **Who is this…**: `Captain Teasel` on the label of part A and `Doctor Bramble` on the label of part B. **People** lists both under **Voices**. Import the file with **Import**, **Audio file…** and name its two labels first if the library has no such import. Add both people from the person button in the meeting header, which reads **Add people** until the first person is attached and then reads that person's name.
+- **Meetings** holds an earlier import of that fixture audio file whose two labels were named with **Who is this…**: `Captain Teasel` on the label of part A and `Doctor Bramble` on the label of part B. **People** lists both under **Voices**. Press Command-K and choose **Import audio file…** to import the file, and name its two labels first if the library has no such import. Add both people from the person button in the meeting header, which reads **Add people** until the first person is attached and then reads that person's name.
 - A meeting transcription model is downloaded and selected in Settings.
 
 - Feature ID: MUE-240
@@ -32,7 +32,7 @@ Preconditions:
 
 ### Exact Command Sequence
 
-1. Click **Meetings** in the sidebar, click **Import** and choose **Audio file…**.
+1. Click **Meetings** in the sidebar, press Command-K and choose **Import audio file…**.
 2. In the panel titled **Import Audio File for Transcription**, choose the fixture audio file and click Open.
 3. Wait for the new meeting to open, click **Transcript** and read the speaker labels.
 4. Click **People** in the sidebar.
@@ -40,12 +40,12 @@ Preconditions:
 6. Click the `Captain Teasel` row.
 7. Click **Forget this voice**, read the dialog and click **Forget voice**.
 8. Read the page after it returns to the lists.
-9. Click **Meetings** in the sidebar, open the meeting imported at step 2 and click **Transcript**.
-10. Open the earlier fixture import from the preconditions, click **Transcript** and read the speaker label on the first bubble.
+9. Click **Meetings** in the sidebar, double click the row of the meeting imported at step 2 and click **Transcript**.
+10. Double click the row of the earlier fixture import from the preconditions, click **Transcript** and read the speaker label on the first bubble.
 
 ### Expected Signals
 
-- Step 1: the **Import** menu shows **Audio file…**.
+- Step 1: the action panel lists **Import audio file…**.
 - Step 2: the panel closes and the **Meetings** page shows a **Preparing transcription** banner.
 - Step 3: every transcript line carries a speaker label, the lines of part A carry `Captain Teasel`, the lines of part B carry `Doctor Bramble` and both labels show a waveform mark whose help text reads **Named from a stored voice**.
 - Step 4: the page header reads **People** and the **Voices** section lists `Captain Teasel` and `Doctor Bramble` with a count of samples each. **Forget all voices** sits at the bottom of the page.

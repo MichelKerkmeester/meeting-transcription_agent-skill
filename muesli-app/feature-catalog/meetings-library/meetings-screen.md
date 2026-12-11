@@ -1,11 +1,12 @@
 ---
 title: "Meetings screen"
-description: "The Meetings screen lists meetings and opens one when the user selects its row."
+description: "The Meetings screen is a keyboard list of meetings with a search field on top, the Today band, one-line rows, a detail pane and an action bar."
 trigger_phrases:
   - "meetings screen"
   - "meetings list"
   - "open a meeting"
-  - "coming up meetings"
+  - "meetings search field"
+  - "meeting detail pane"
 version: 1.0.0.0
 ---
 
@@ -13,23 +14,25 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-The Meetings screen lists meetings and opens one when the user selects its row.
+The Meetings screen is a keyboard list of meetings: a search field on top, the Today band, one line per meeting and an action bar along the bottom edge.
 
-The user opens it from the "Meetings" item in the sidebar. The page header also reads "Meetings".
+The user opens it from the "Meetings" item in the sidebar. The page has no title: the search field is the top of the page.
 
 ---
 
 ## 2. HOW IT WORKS
 
-The browser has a "Coming Up" section for calendar events when the calendar returns upcoming events. It shows a banner for the active live meeting and the meeting count above a list of meeting rows. A row shows the title, the formatted start time, the duration for a meeting that is not a Granola import, the folder breadcrumb when the meeting sits in a different folder and a preview. The preview shows the manual notes of a meeting that is not completed, else the formatted notes, or the transcript when there are none. Selecting a row calls `showMeetingDocument` and the browser is replaced by the meeting detail page.
+The search field reads "Search meetings…" and narrows the rows to the meetings whose title holds the typed text, ignoring case and accents. The scope menu on its right reads "All meetings" or the folder being shown and lists every folder by its path, the record sources when the device filter applies and "People", which opens the people directory with its "Meetings" and "People" switch. The iCloud sync button sits beside it.
 
-A segmented control switches between "Meetings" and "People". The "People" side shows the people directory. The floating button shows "Quick Note" on hover or focus and calls `startQuickNoteMeeting`. The "Import" menu offers "Audio file…" and "Granola…", the "Templates" button opens the meeting templates manager and dropping an audio file on the page calls `importAudioFileFromURL`.
+Under the search field the Today band shows the current day, described in [today-overview.md](today-overview.md). It shows on the whole library and steps aside while a search is typed or a folder is shown.
 
-An empty folder shows "No meetings in this folder". An origin filter with no rows shows "No meetings from this Mac" or "No meetings from iPhone".
+The rows arrive in day groups from `MeetingBrowserLogic.dayGroups`, each under a small gray uppercased header that reads "Today", "Yesterday", or the weekday, day and month of an older day. A meeting whose start time cannot be read keeps its own group at the end. Each row is one `MuesliListRow` of about 38 points: a 16 point icon for its state, the title, then the accessories that `MeetingsListLogic.accessories` returns: a coral "Recording", amber "Processing" or coral "Failed" tag, the device tag of a synced meeting, the folder path when the meeting sits outside the browsed folder, the start time and the length. A Granola import shows no length.
 
-The rows arrive in day groups from `MeetingBrowserLogic.dayGroups`. Each group carries a header that reads "Today", "Yesterday", or the weekday, day and month of an older day, drawn uppercased and with a little letter tracking, and a meeting whose start time cannot be read keeps its own group at the end of the list.
+In a window wide enough for the list and a 320 point pane, a detail pane on the right follows the selection: the title, status, date and length, the people, the folder and the template, then the notes, the agenda typed before the meeting or the transcript. A calendar event shows its time, guests and link host. A narrower window hides the pane, and a click on a row then opens the meeting as before.
 
-A field with the placeholder "Filter by title" narrows the rows to the meetings whose title holds the typed text, ignoring case and accents, and the empty state answers with the way out it can take. `MeetingBrowserLogic.emptyStateActions` asks for "Clear filters" when the date range, the source or the title field hides every row, and that button resets all three. A scope that holds no meeting at all offers "Quick Note" and "Import audio" instead.
+The keyboard, the action bar and the action panel are described in [meetings-list-keyboard.md](meetings-list-keyboard.md). Return or a double click runs the selected row's primary action, "Open meeting", which calls `showMeetingDocument` and replaces the list with the meeting page. Escape on the meeting page goes back to the list while no text input holds the keyboard.
+
+An empty folder shows "No meetings in this folder". An origin filter with no rows shows "No meetings from this Mac" or "No meetings from iPhone". `MeetingBrowserLogic.emptyStateActions` asks for "Clear filters" when the date range, the source or the search hides every row, and that button resets all three. A scope with no meeting at all offers "New meeting" and "Import audio" instead. Dropping an audio file on the page calls `importAudioFileFromURL`.
 
 ---
 
@@ -39,15 +42,18 @@ A field with the placeholder "Filter by title" narrows the rows to the meetings 
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 340: MeetingsView builds the browser, the header and the list of meeting rows |
+| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 340: MeetingsView builds the search row, the Today band, the rows, the detail pane and the action bar |
+| `native/muesli-native/sources/muesli-native-app/meetings-list-layout.swift` | Handler | line 30: MeetingsListLogic orders the selection and builds each row's accessories |
+| `native/muesli-native/sources/muesli-native-app/meetings-list-layout.swift` | Handler | line 208: MeetingsDetailPane draws the pane that follows the selection |
+| `native/muesli-native/sources/muesli-native-app/muesli-list-components.swift` | Shared | line 190: MuesliListRow draws the one-line row with its accessories and selection plate |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `showMeetingsHome` sets the selected folder and the route, and `showMeetingDocument` sets the selected meeting and the route |
-| `native/muesli-native/sources/muesli-native-app/meeting-list-item-view.swift` | Handler | `MeetingListItemView` renders each row with its metadata, preview and row actions |
 
 ### Validation And Tests
 
 | File | Type | Role |
 |---|---|---|
 | `native/muesli-native/tests/muesli-tests/meetings-navigation-tests.swift` | Automated test | Checks browser defaults, the route into a meeting document, the day groups, the title filter and the empty state actions |
+| `native/muesli-native/tests/muesli-tests/meetings-list-layout-tests.swift` | Automated test | Checks the selection order, the row accessories and that the Meetings list trades the docked composer for the action bar |
 
 ---
 
@@ -61,3 +67,5 @@ A field with the placeholder "Filter by title" narrows the rows to the meetings 
 Related references:
 - [meeting-filters.md](meeting-filters.md) - Filters and sorts the meeting list
 - [meeting-detail.md](meeting-detail.md) - Shows notes, transcript and media for one meeting
+- [today-overview.md](today-overview.md) - The Today band at the top of the list
+- [meetings-list-keyboard.md](meetings-list-keyboard.md) - Keyboard selection, the action bar and the action panel

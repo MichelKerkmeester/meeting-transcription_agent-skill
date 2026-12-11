@@ -33,7 +33,7 @@ Preconditions:
 
 ### Exact Command Sequence
 
-1. Click **Meetings** in the sidebar, click **Import**, choose **Audio file…**, choose the fixture audio file in the panel titled **Import Audio File for Transcription** and click Open.
+1. Click **Meetings** in the sidebar, press Command-K and choose **Import audio file…**. Choose the fixture audio file in the panel titled **Import Audio File for Transcription** and click Open.
 2. When the new meeting opens, click **Add people** in the meeting header, click **Add person**, choose **Enter a name…**, type `Captain Teasel` in **Name** and click **Add**. Then click the same header control again and add `Doctor Bramble` the same way.
 3. Click **Transcript**, then click the `Speaker 1` label at the top of a bubble, choose **Who is this…** and click `Captain Teasel`.
 4. Click the `Speaker 2` label at the top of a bubble, choose **Who is this…** and click `Doctor Bramble`.

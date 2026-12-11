@@ -23,7 +23,7 @@ A person sets it in Settings, on the "Meetings" pane under "Calendars", with the
 
 `updateCalendarMeetingLinkFilter` writes `calendarMeetingLinksOnly` through `updateConfig`, then refreshes the status bar menu and the meeting monitor with the `calendarChanged` trigger. `visibleUpcomingCalendarEvents` on `AppState` reads the cached `upcomingCalendarEvents` and drops the all-day events and the events in `hiddenCalendarEventIDs`. While the setting is on it also drops the events that carry no `meetingURL`. The cached list itself is not changed.
 
-The menu bar section built by `addUpcomingEventsSection` and the "Coming Up" list both work from the filtered list. Scheduled prompts and auto-record read the unfiltered cache and call `isJoinableMeeting`, which needs a link, so turning the filter off does not widen them.
+The menu bar section built by `addUpcomingEventsSection` and the Today band of the Meetings list both work from the filtered list. Scheduled prompts and auto-record read the unfiltered cache and call `isJoinableMeeting`, which needs a link, so turning the filter off does not widen them.
 
 ---
 

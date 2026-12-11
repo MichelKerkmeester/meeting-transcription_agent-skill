@@ -35,7 +35,7 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Open the part B fixture audio file in QuickTime Player but do not play it yet.
-2. Click **Meetings** in the sidebar, then start a meeting with **Quick Note**.
+2. Click **Meetings** in the sidebar, then press Command-N to start a meeting.
 3. Wait for the running timer in the meeting header.
 4. Start playback of part B through the Mac's speakers.
 5. Read part A of the fixture script aloud at a normal pace, close to the microphone.

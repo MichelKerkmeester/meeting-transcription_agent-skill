@@ -23,7 +23,7 @@ Preconditions:
 - In **Settings** under **Meetings**, **Auto-detected meetings** is switched on and **Auto-record calendar meetings** is switched off.
 - In **Settings** under **General**, the **Permissions** section shows **Granted** next to **Calendars**.
 - The fixture calendar event `Lantern Orchard check-in` exists, starts four minutes from now, lasts 15 minutes and has no invitees.
-- The **Meetings** page lists that event under **Coming Up**.
+- The **Today** band on the **Meetings** page shows a card for that event.
 - Photo Booth is closed. No meeting app is running. The microphone is idle.
 - No card is on screen when you start.
 
@@ -42,7 +42,7 @@ Preconditions:
 
 ### Expected Signals
 
-- Step 2: the **Meetings** page lists the fixture event under **Coming Up**.
+- Step 2: the **Today** band on the **Meetings** page shows a card for the fixture event with its time range.
 - Step 3: no card appears while the calendar event is the only thing that is near.
 - Step 4: the menu bar shows the camera in use and the Photo Booth preview is live.
 - Step 5: a card appears near the top right with **Meeting detected** and a **Start Transcribing** button.
@@ -58,7 +58,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Failure Triage
 
-1. Check that the fixture event still stands under **Coming Up** and that its start is less than five minutes away.
+1. Check that the card for the fixture event still stands in the **Today** band and that its start is less than five minutes away.
 2. Check that Photo Booth holds the camera with a live preview and that the microphone stays idle.
 3. Quit FaceTime, Zoom, Teams and other meeting apps, then quit and reopen muesli and repeat steps 2 to 5.
 

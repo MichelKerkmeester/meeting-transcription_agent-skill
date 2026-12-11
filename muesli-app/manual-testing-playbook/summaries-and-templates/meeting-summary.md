@@ -33,7 +33,7 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Click **Meetings** in the sidebar.
-2. Click the round button at the bottom right of the meeting list.
+2. Press Command-K and read the **New meeting** row with its Command-N key cap. Then press Escape and press Command-N.
 3. Read the fixture script aloud at a normal pace.
 4. Click **Stop** in the meeting window.
 5. Wait until the **Processing** chip is gone and the **Export** button appears.
@@ -43,7 +43,7 @@ Preconditions:
 
 ### Expected Signals
 
-- Step 2: the meeting window opens with the title **Meeting** and a timer.
+- Step 2: the panel lists **New meeting** with a Command-N key cap and closes after Escape. After Command-N the meeting window opens with the title **Meeting** and a timer.
 - Step 4: a chip under the title reads **Processing**.
 - Step 5: the **Processing** chip is replaced by **Export** and the note editor is replaced by the finished notes.
 - Step 6: the notes show headings and bullet lines and no line begins with `## Summary failed`.

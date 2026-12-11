@@ -35,7 +35,7 @@ Preconditions:
 2. Choose **Meetings** at the top of Settings.
 3. Turn on **Auto-export meetings**, then check that **Content** reads **Notes** and **File format** reads **Markdown**.
 4. Click the folder button whose help text reads **Choose destination folder** and make a new empty folder named `lantern-exports` on your Desktop.
-5. Click **Meetings** in the sidebar and open the fixture recording.
+5. Click **Meetings** in the sidebar, then double click the row of the fixture recording to open it.
 6. Click **Resume**, say two lines of the fixture script and click **Stop**.
 7. When the meeting is idle again, look in `lantern-exports` and read the file name.
 8. Click **Resume**, say one line of the script and click **Stop**.

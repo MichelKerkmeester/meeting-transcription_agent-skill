@@ -495,7 +495,7 @@ final class StatusBarController: NSObject, NSMenuDelegate {
             actions.addItem(record)
             let hide = actionItem(title: "Hide from muesli", action: #selector(MuesliController.hideCalendarEventFromMenuItem(_:)))
             hide.representedObject = payload
-            hide.toolTip = "Hide this occurrence from Coming Up and reminders. The calendar event is not deleted."
+            hide.toolTip = "Hide this occurrence from the Today band, this menu and reminders. The calendar event is not deleted."
             actions.addItem(hide)
             item.submenu = actions
 

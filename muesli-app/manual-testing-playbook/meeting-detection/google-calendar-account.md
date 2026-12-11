@@ -45,7 +45,7 @@ Preconditions:
 - Step 3: one or more account groups appear, each naming its account and the number of calendars it holds, and each calendar shows a tick while it is included.
 - Step 4: System Settings opens.
 - Step 6: Calendar opens.
-- Step 7: no row offers a Google sign-in, a Google connection or a disconnect, and **Coming Up** on the **Meetings** page still lists `Lantern Orchard check-in`.
+- Step 7: no row offers a Google sign-in, a Google connection or a disconnect, and the **Today** band on the **Meetings** page still shows the card for `Lantern Orchard check-in`.
 
 ### Evidence
 

@@ -299,6 +299,11 @@ readonly TEST_FILTERS=(
   MeetingSearchTargetTests
   TranscriptPlayFromLineTests
   ScreenshotReferenceRenderTests
+  MuesliListSelectionTests
+  MuesliKeyRoutingTests
+  MuesliActionPanelTests
+  TodayOverviewTests
+  MeetingsBottomEdgeTests
 )
 
 run_tests() {

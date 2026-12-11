@@ -32,12 +32,12 @@ Preconditions:
 
 ### Exact Command Sequence
 
-1. Click **Meetings** in the sidebar, click **Import** and choose **Audio file…**, then pick the fixture audio file.
+1. Click **Meetings** in the sidebar, press Command-K and choose **Import audio file…**, then pick the fixture audio file.
 2. Click **Add people** in the meeting header, choose **Add person** and **Enter a name…**, type `Captain Teasel` and click **Add**.
 3. Click the people control on the meeting header, choose **Add person** and **Enter a name…**, type `Doctor Bramble` and click **Add**.
 4. Click **Transcript**, click the **Speaker 1** label above a transcript line, choose **Who is this…** and click `Captain Teasel`.
 5. Click **People** in the sidebar and click the switch on the **Remember voices** row to turn it off.
-6. Click **Meetings** in the sidebar, click **Import** and choose **Audio file…**, then pick the same fixture audio file again.
+6. Click **Meetings** in the sidebar, press Command-K and choose **Import audio file…**, then pick the same fixture audio file again.
 7. Click **People** in the sidebar and choose **On** on the **Remember voices** row.
 8. Click **Review…** in the **Older meetings** section and read the line under the description.
 9. Click **Start review** only when that line reads **1 meeting to review.** With any other number, record `SKIP` and go to the Undo line.
@@ -48,7 +48,7 @@ Preconditions:
 
 ### Expected Signals
 
-- Step 1: the **Import** menu shows **Audio file…**. The panel is titled **Import Audio File for Transcription**. The new meeting opens with **Notes** selected.
+- Step 1: the action panel lists **Import audio file…**. The panel is titled **Import Audio File for Transcription**. The new meeting opens with **Notes** selected.
 - Step 2: the header control opens a popover titled **People** whose **Add person** menu offers **Enter a name…**. The alert is titled **Add person** with a **Name** field and an **Add** button. The header control then reads `Captain Teasel`.
 - Step 3: the header control adds **+1** beside the first name.
 - Step 4: a picker titled **Who is Speaker 1?** lists `Captain Teasel` and `Doctor Bramble`. After the click that label reads `Captain Teasel`.

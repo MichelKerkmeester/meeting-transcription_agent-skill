@@ -34,11 +34,11 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Click **Settings** in the sidebar, click **Meetings** at the top of the Settings window and set **Name speakers automatically** to **Off**. Note the value you had first.
-2. Click **Meetings** in the sidebar, click **Import** and choose **Audio file…**.
+2. Click **Meetings** in the sidebar, press Command-K and choose **Import audio file…**.
 3. In the panel titled **Import Audio File for Transcription**, choose the fixture audio file and click Open. When the new meeting opens, click **Transcript**.
 4. Click the label at the top of a part A line and choose **Who is this…**, then type `Teasel` in **Search people** and choose `Captain Teasel`.
 5. Click the label at the top of a part B line and choose **Who is this…**, then type `Bramble` in **Search people** and choose `Doctor Bramble`.
-6. Click **Meetings** in the sidebar, click **Import** and choose **Audio file…**.
+6. Click **Meetings** in the sidebar, press Command-K and choose **Import audio file…**.
 7. In the panel titled **Import Audio File for Transcription**, choose the same fixture audio file and click Open. When the new meeting opens, click **Transcript**.
 8. Click the checkmark whose help text reads **Use this name** in the chip that names `Captain Teasel`.
 9. Click the xmark whose help text reads **Not this person** in the chip that names `Doctor Bramble`.
@@ -47,11 +47,11 @@ Preconditions:
 ### Expected Signals
 
 - Step 1: the switch on the **Name speakers automatically** row is off and the switch on the **Remember voices** row stays on.
-- Step 2: the **Import** menu shows **Audio file…**.
+- Step 2: the action panel lists **Import audio file…**.
 - Step 3: the panel closes, **Meetings** shows a **Preparing transcription** banner and the new meeting opens with the fixture script in its transcript. Every line carries a time and a label. The part A lines and the part B lines carry different labels such as **Speaker 1** and **Speaker 2**.
 - Step 4: the popover reads **Who is Speaker 1?** for a **Speaker 1** line, with a **Search people** field and a **Cancel** button. After you choose, the part A lines show `Captain Teasel` in place of their label.
 - Step 5: the part B lines show `Doctor Bramble` in place of their label.
-- Step 6: the **Import** menu shows **Audio file…**.
+- Step 6: the action panel lists **Import audio file…**.
 - Step 7: the new meeting opens with its status reading **Completed**, **Transcript** selected and a row of chips above the transcript. One chip reads **Speaker 1 may be Captain Teasel** and one reads **Speaker 2 may be Doctor Bramble**, each with a checkmark and an xmark. The number is the label of the lines that reader spoke, so a file that opens with part B shows the two names the other way round.
 - Step 8: the chip that named `Captain Teasel` goes, the part A lines that read **Speaker 1** before the click now read `Captain Teasel` and no message appears under the chips.
 - Step 9: the chip that named `Doctor Bramble` goes and the part B lines still show a generic label such as **Speaker 2**.

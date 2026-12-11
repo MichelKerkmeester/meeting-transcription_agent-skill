@@ -806,7 +806,7 @@
   </table>
 
   <h3 id="floating-glass">Floating Liquid Glass prototype</h3>
-  <p class="pattern-note">Native macOS 26 regular glass is limited to the sidebar collapse/expand button. Reduce Transparency, Increase Contrast, disabled controls and older macOS retain solid raised controls. Reduce Motion disables interactive glass reactions. Reading surfaces, rows and the expanded editor stay solid. The persistent chat input on Timeline, Dictations, Meetings and Chat stays solid and editable: a slim full-width line at rest, expanding its controls on focus or draft text, with 24pt outer margins. Sidebar Chat houses previous threads above the same input. A paperclip on the right of the bottom controls row, immediately before Send/Stop, opens the native image/PDF/Markdown/plain-text picker. It appears with the other expanded controls. Attachment cards sit above the editor and above sent question text. PDF first-page and image previews are rendered off the main thread at thumbnail size, with file names and removal controls; text files retain a compact document card. Never decode full originals during view rendering. Keep the provider disclosure at 12pt: originals stay in place; the selected provider receives images and only the document pages it requests. On-device Gemma reads document text locally. File-only drafts keep the composer expanded. Native rendering is authoritative; the outline specimen below shows placement and shape only, not simulated refraction.</p>
+  <p class="pattern-note">Native macOS 26 regular glass is limited to the sidebar collapse/expand button. Reduce Transparency, Increase Contrast, disabled controls and older macOS retain solid raised controls. Reduce Motion disables interactive glass reactions. Reading surfaces, rows and the expanded editor stay solid. The persistent chat input on Timeline, Dictations, a meeting page and Chat stays solid and editable (the Meetings list folds it away and opens it above its action bar with Command-J): a slim full-width line at rest, expanding its controls on focus or draft text, with 24pt outer margins. Sidebar Chat houses previous threads above the same input. A paperclip on the right of the bottom controls row, immediately before Send/Stop, opens the native image/PDF/Markdown/plain-text picker. It appears with the other expanded controls. Attachment cards sit above the editor and above sent question text. PDF first-page and image previews are rendered off the main thread at thumbnail size, with file names and removal controls; text files retain a compact document card. Never decode full originals during view rendering. Keep the provider disclosure at 12pt: originals stay in place; the selected provider receives images and only the document pages it requests. On-device Gemma reads document text locally. File-only drafts keep the composer expanded. Native rendering is authoritative; the outline specimen below shows placement and shape only, not simulated refraction.</p>
   <div class="component-preview demo-row">
     <span aria-label="Sidebar toggle placement" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--border);border-radius:50%">◧</span>
     <span style="display:inline-flex;align-items:center;justify-content:space-between;gap:32px;padding:8px 14px;border:1px solid var(--border);border-radius:999px;flex:1">What’s on your mind? <span aria-hidden="true">↑</span></span>
@@ -827,7 +827,7 @@
   </div>
   <table>
     <tr><th>Kind</th><th>Rest</th><th>Resting depth</th><th>Hover / focus</th><th>Pressed</th><th>Used by</th></tr>
-    <tr><td><code>.primary</code></td><td><code>accent</code> + <code>onAccent</code></td><td>Lifted: lip + shade rim</td><td>+ shade 8%</td><td>+ shade 16%, flat</td><td>Onboarding Continue, sign-in, Quick Note, Resume, chat Send</td></tr>
+    <tr><td><code>.primary</code></td><td><code>accent</code> + <code>onAccent</code></td><td>Lifted: lip + shade rim</td><td>+ shade 8%</td><td>+ shade 16%, flat</td><td>Onboarding Continue, sign-in, Resume, chat Send</td></tr>
     <tr><td><code>.secondary</code></td><td><code>surfacePrimary</code>, border</td><td>Edge: 1px white top highlight</td><td>+ text 6%</td><td>+ text 11%, flat</td><td>Settings/About/template/prompt actions, Back/Skip, chat Stop and chips</td></tr>
     <tr><td><code>.tinted</code></td><td>accent 15% + <code>accentText</code></td><td>Rim: accent 14%</td><td>21%</td><td>27%, flat</td><td>Grant, Models Download/Set Active, folder pill</td></tr>
     <tr><td><code>.destructive</code> / <code>.destructiveTinted</code></td><td>clear or red 10% + <code>destructiveText</code></td><td>Flat</td><td>red 13%</td><td>red 16%</td><td>Clear history, Delete</td></tr>
@@ -926,7 +926,7 @@
     <tr><td>No URL fallback</td><td>Single Mist "Start Transcribing" button (126&times;30pt)</td></tr>
   </table>
 
-  <h3>Join &amp; Transcribe Button (Coming Up)</h3>
+  <h3>Join &amp; Transcribe Button (notification and Today band)</h3>
   <div class="component-preview" style="display:flex;gap:12px;align-items:center">
     <div style="display:inline-flex;align-items:center;gap:4px;background:#E6E6E6;color:#454647;font-size:10px;font-weight:500;padding:4px 8px;border-radius:5px">
       <span style="font-size:9px">&#x25B6;</span> Join &amp; Transcribe
@@ -1022,17 +1022,17 @@
     </div>
   </div>
 
-  <h3>Coming Up Section</h3>
-  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">Calendar events grouped by day in the meetings browser. Shown when <code>upcomingCalendarEvents</code> is non-empty.</p>
+  <h3>Today Band</h3>
+  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">The first section of the Meetings list. Every meeting of the local day in time order, built by <code>TodayOverviewLogic</code> from the library and the upcoming calendar events. Shown for All meetings with an empty search.</p>
   <table>
     <tr><th>Property</th><th>Value</th></tr>
-    <tr><td>Container</td><td><code>backgroundRaised</code>, 12pt radius, 1pt <code>surfaceBorder</code>, 20pt padding</td></tr>
-    <tr><td>Header</td><td>"Coming Up" &mdash; Cormorant Garamond 22pt medium</td></tr>
-    <tr><td>Date column</td><td>60pt wide &mdash; day number (24pt light), label (11pt medium), weekday (10pt)</td></tr>
-    <tr><td>Event row</td><td>3pt accent bar (today) or 40% secondary bar &middot; title 13pt medium &middot; time 11pt secondary</td></tr>
-    <tr><td>Join &amp; Record</td><td>Mist button, shown when <code>meetingURL</code> present and not recording</td></tr>
-    <tr><td>Add to folder</td><td>Menu button, 10pt medium, <code>surfacePrimary</code> background</td></tr>
-    <tr><td>Google Calendar link</td><td>"Add Google to macOS Calendar for real-time sync" &mdash; accent color, opens System Settings &gt; Internet Accounts</td></tr>
+    <tr><td>Header</td><td>"Today" 15pt semibold, the date and a count line in secondary text, such as "2 recorded &middot; 1 live &middot; 3 coming up"</td></tr>
+    <tr><td>Cards</td><td>Adaptive grid, 176pt minimum, <code>surfacePrimary</code> fill, 1pt border, selection plate when selected</td></tr>
+    <tr><td>Recorded card</td><td>Start time, status tag (Notes ready, Processing, Failed), muted title, length</td></tr>
+    <tr><td>Live card</td><td>Coral border and coral time, Recording tag, coral Stop button with its menu shortcut</td></tr>
+    <tr><td>Upcoming card</td><td>Time range, countdown tag, the join default action label with a Return cap when selected</td></tr>
+    <tr><td>Day line</td><td>8:00 to 18:00, widened to whole hours; spans per card and the current time in coral</td></tr>
+    <tr><td>Empty day</td><td>"Nothing today yet" and, when one exists, "Next: title, tomorrow time"</td></tr>
   </table>
 
   <h3>Notification Panel Positioning</h3>
