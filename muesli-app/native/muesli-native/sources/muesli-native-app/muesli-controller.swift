@@ -4926,11 +4926,29 @@ public final class MuesliController: NSObject {
                             gracePeriod: ScheduledMeetingNotificationPolicy.autoRecordGracePeriod
                           ), !self.autoRecordedCalendarEventIDs.contains(key) else { return }
                     let activeCandidate = self.recentMeetingActivityCandidate()
-                    switch ScheduledMeetingNotificationPolicy.autoRecordDecision(
+                    var decision = ScheduledMeetingNotificationPolicy.autoRecordDecision(
                         isRecording: self.isMeetingRecording() || self.isStartingMeetingRecording,
-                        hasDetectedCall: activeCandidate != nil, hasCallAssertion: hasCallAssertion
-                    ) {
-                    case .keepCurrentRecording:
+                        hasDetectedCall: activeCandidate != nil,
+                        detectedCallMatchesEvent: activeCandidate.map {
+                            MeetingCalendarAssociation.matches(candidate: $0, meetingURL: currentEvent.meetingURL)
+                        } ?? false,
+                        hasCallAssertion: hasCallAssertion
+                    )
+                    if decision == .recordDetectedCall {
+                        // The detected session gets one automatic attempt; a used or failed attempt asks instead.
+                        if let activeCandidate, self.autoRecordAttemptedSuppressionID != activeCandidate.suppressionID {
+                            self.autoRecordAttemptedSuppressionID = activeCandidate.suppressionID
+                            fputs("[muesli-native] meeting_auto_record_calendar_call platform=\(activeCandidate.platform.rawValue)\n", stderr)
+                            if self.startRecordingFromDetectedMeeting(activeCandidate) {
+                                self.autoRecordedCalendarEventIDs.insert(key)
+                                self.showPendingMeetingCompletionNotificationIfPossible()
+                                return
+                            }
+                        }
+                        decision = .askBeforeRecording
+                    }
+                    switch decision {
+                    case .keepCurrentRecording, .recordDetectedCall:
                         return
                     case .askBeforeRecording:
                         guard !self.meetingNotification.isVisible else { return }
@@ -11604,18 +11622,25 @@ public final class MuesliController: NSObject {
     }
 
     /// Starts recording a detected meeting without the prompt when its platform is
-    /// listed in `autoRecordDetectedMeetingPlatforms`. Returns false when the
+    /// listed in `autoRecordDetectedMeetingPlatforms`, or when calendar auto-record
+    /// is on and the call's room matches a calendar event. Returns false when the
     /// caller should fall back to the prompt. Each detected session gets one
     /// automatic attempt, so a failed start shows the prompt instead of retrying
     /// on every detector refresh.
     private func autoRecordDetectedMeetingIfEnabled(_ candidate: MeetingCandidate) -> Bool {
-        guard config.autoRecordDetectedMeetingPlatforms.contains(candidate.platform.rawValue),
-              autoRecordAttemptedSuppressionID != candidate.suppressionID,
-              !isShowingCalendarNotification,
-              !isMeetingRecording(),
-              !isStartingMeetingRecording else { return false }
+        let autoRecordsPlatform = config.autoRecordDetectedMeetingPlatforms.contains(candidate.platform.rawValue)
+        let matchesCalendarEvent = config.autoRecordMeetings && matchingCalendarEvent(for: candidate) != nil
+        guard ScheduledMeetingNotificationPolicy.shouldAutoRecordDetectedCall(
+            autoRecordsCalendarMeetings: config.autoRecordMeetings,
+            autoRecordsPlatform: autoRecordsPlatform,
+            matchesCalendarEvent: matchesCalendarEvent,
+            alreadyAttempted: autoRecordAttemptedSuppressionID == candidate.suppressionID,
+            isRecording: isMeetingRecording() || isStartingMeetingRecording,
+            isShowingCalendarNotification: isShowingCalendarNotification
+        ) else { return false }
         autoRecordAttemptedSuppressionID = candidate.suppressionID
-        fputs("[muesli-native] meeting_auto_record_detected platform=\(candidate.platform.rawValue)\n", stderr)
+        let reason = autoRecordsPlatform ? "platform" : "calendar"
+        fputs("[muesli-native] meeting_auto_record_detected platform=\(candidate.platform.rawValue) reason=\(reason)\n", stderr)
         guard startRecordingFromDetectedMeeting(candidate) else { return false }
         showPendingMeetingCompletionNotificationIfPossible()
         return true

@@ -76,6 +76,27 @@ struct MeetingCandidateResolverTests {
         )
     }
 
+    @Test("Aside is a meeting browser for helper audio and active-tab URL lookup")
+    func asideIsAMeetingBrowser() {
+        let candidate = resolver().resolve(snapshot(
+            micActive: false,
+            cameraActive: false,
+            audioInputProcesses: [
+                AudioProcessActivity(
+                    pid: 2468,
+                    bundleID: "at.studio.AsideBrowser.helper",
+                    appName: "Aside Helper",
+                    isRunningInput: true,
+                    isRunningOutput: false
+                ),
+            ]
+        ))
+        #expect(candidate?.appName == "Aside")
+        #expect(candidate?.sourceBundleID == "at.studio.AsideBrowser")
+        #expect(MeetingDetector.browserApps["at.studio.AsideBrowser"] == "Aside")
+        #expect(BrowserMeetingActivityCollector.scriptingBridgeActiveTabBrowserBundleIDs.contains("at.studio.AsideBrowser"))
+    }
+
     @Test("Chrome Meet active beats background WhatsApp")
     func chromeMeetBeatsBackgroundWhatsApp() {
         let candidate = resolver().resolve(snapshot(

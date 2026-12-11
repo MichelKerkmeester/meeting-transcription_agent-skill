@@ -341,6 +341,7 @@ final class BrowserMeetingActivityCollector {
         "com.brave.Browser",
         "company.thebrowser.Browser",
         "com.microsoft.edgemac",
+        "at.studio.AsideBrowser",
     ]
 
     private static func browserSupportsScriptingBridgeActiveTab(_ bundleID: String) -> Bool {

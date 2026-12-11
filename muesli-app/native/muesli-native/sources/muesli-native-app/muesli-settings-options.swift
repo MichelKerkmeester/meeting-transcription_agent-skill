@@ -58,6 +58,7 @@ extension MuesliSettings {
         MeetingDetectionAppOption(bundleID: "com.apple.Safari", name: "Safari", icon: "globe"),
         MeetingDetectionAppOption(bundleID: "com.microsoft.edgemac", name: "Edge", icon: "globe"),
         MeetingDetectionAppOption(bundleID: "com.brave.Browser", name: "Brave", icon: "globe"),
+        MeetingDetectionAppOption(bundleID: "at.studio.AsideBrowser", name: "Aside", icon: "globe"),
         MeetingDetectionAppOption(bundleID: "com.tinyspeck.slackmacgap", name: "Slack", icon: "message.fill"),
         MeetingDetectionAppOption(bundleID: "us.zoom.xos", name: "Zoom", icon: "video.fill"),
         MeetingDetectionAppOption(bundleID: "com.microsoft.teams2", name: "Teams", icon: "person.2.fill"),

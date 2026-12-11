@@ -8,12 +8,36 @@ enum ScheduledMeetingNotificationPolicy {
         case keepCurrentRecording
         case askBeforeRecording
         case startRecording
+        case recordDetectedCall
     }
 
-    static func autoRecordDecision(isRecording: Bool, hasDetectedCall: Bool, hasCallAssertion: Bool?) -> AutoRecordDecision {
+    static func autoRecordDecision(
+        isRecording: Bool,
+        hasDetectedCall: Bool,
+        detectedCallMatchesEvent: Bool,
+        hasCallAssertion: Bool?
+    ) -> AutoRecordDecision {
         if isRecording { return .keepCurrentRecording }
+        // A call in the event's own room is the meeting the user asked to record. Any other
+        // live call may be a different conversation, so it still asks first.
+        if hasDetectedCall && detectedCallMatchesEvent { return .recordDetectedCall }
         if hasDetectedCall || hasCallAssertion != false { return .askBeforeRecording }
         return .startRecording
+    }
+
+    /// Whether a detected call starts recording without the prompt. Calendar auto-record covers
+    /// any platform once the call's room matches a running or imminent calendar event, so a late
+    /// join past the start window is still recorded. A call matching no event keeps the prompt.
+    static func shouldAutoRecordDetectedCall(
+        autoRecordsCalendarMeetings: Bool,
+        autoRecordsPlatform: Bool,
+        matchesCalendarEvent: Bool,
+        alreadyAttempted: Bool,
+        isRecording: Bool,
+        isShowingCalendarNotification: Bool
+    ) -> Bool {
+        guard !alreadyAttempted, !isRecording, !isShowingCalendarNotification else { return false }
+        return autoRecordsPlatform || (autoRecordsCalendarMeetings && matchesCalendarEvent)
     }
 
     static func shouldNotifyAboutRecordingConflict(recordingRoom: String?, scheduledRoom: String?) -> Bool {

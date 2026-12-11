@@ -32,13 +32,22 @@ struct MeetingNotificationControllerTests {
 
     @Test("calendar auto-record preserves recordings and asks when a call may already be active")
     func autoRecordConflictDecision() {
-        let decision = ScheduledMeetingNotificationPolicy.autoRecordDecision
+        func decision(_ isRecording: Bool, _ hasDetectedCall: Bool, _ hasCallAssertion: Bool?,
+                      matches: Bool = false) -> ScheduledMeetingNotificationPolicy.AutoRecordDecision {
+            ScheduledMeetingNotificationPolicy.autoRecordDecision(
+                isRecording: isRecording, hasDetectedCall: hasDetectedCall,
+                detectedCallMatchesEvent: matches, hasCallAssertion: hasCallAssertion
+            )
+        }
         #expect(decision(true, true, true) == .keepCurrentRecording)
         #expect(decision(true, false, false) == .keepCurrentRecording)
         #expect(decision(false, true, false) == .askBeforeRecording)
         #expect(decision(false, false, true) == .askBeforeRecording)
         #expect(decision(false, false, nil) == .askBeforeRecording)
         #expect(decision(false, false, false) == .startRecording)
+        #expect(decision(false, true, true, matches: true) == .recordDetectedCall)
+        #expect(decision(false, true, nil, matches: true) == .recordDetectedCall)
+        #expect(decision(true, true, true, matches: true) == .keepCurrentRecording)
         #expect(!ScheduledMeetingNotificationPolicy.shouldNotifyAboutRecordingConflict(
             recordingRoom: "meet.google.com/aaa-bbbb-ccc", scheduledRoom: "meet.google.com/aaa-bbbb-ccc"
         ))
@@ -49,6 +58,25 @@ struct MeetingNotificationControllerTests {
             recordingRoom: "zoom.us/j/123", scheduledRoom: "zoom.us/j/456"
         ))
     }
+    @Test("a detected call that matches a calendar event records without a prompt when calendar auto-record is on")
+    func detectedCallAutoRecordDecision() {
+        func record(calendar: Bool = true, platform: Bool = false, matches: Bool = true, attempted: Bool = false,
+                    recording: Bool = false, calendarPrompt: Bool = false) -> Bool {
+            ScheduledMeetingNotificationPolicy.shouldAutoRecordDetectedCall(
+                autoRecordsCalendarMeetings: calendar, autoRecordsPlatform: platform,
+                matchesCalendarEvent: matches, alreadyAttempted: attempted,
+                isRecording: recording, isShowingCalendarNotification: calendarPrompt
+            )
+        }
+        #expect(record())
+        #expect(!record(calendar: false))
+        #expect(!record(matches: false))
+        #expect(record(calendar: false, platform: true, matches: false))
+        #expect(!record(recording: true))
+        #expect(!record(attempted: true))
+        #expect(!record(calendarPrompt: true))
+    }
+
     @Test("A close callback can install the next notification callback")
     @MainActor
     func closePreservesNextCallback() {

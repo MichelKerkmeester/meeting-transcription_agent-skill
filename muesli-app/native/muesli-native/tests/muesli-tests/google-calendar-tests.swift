@@ -551,6 +551,30 @@ struct GoogleCalendarTests {
         #expect(selectMatchingCalendarEvent(for: google, from: events, now: now.addingTimeInterval(1801)) == nil)
     }
 
+    @Test("a call joined after the auto-record start window still matches its running calendar event")
+    func lateJoinMatchesRunningCalendarEvent() throws {
+        let start = date("2026-04-10T10:00:00Z")
+        let events = [
+            UnifiedCalendarEvent(id: "meet", title: "Meet", startDate: start, endDate: start.addingTimeInterval(3600),
+                isAllDay: false, source: .eventKit, meetingURL: URL(string: "https://meet.google.com/abc-defg-hij")),
+        ]
+        let call = MeetingCandidate(id: "meet", platform: .googleMeet, appName: "Aside",
+            url: "meet.google.com/abc-defg-hij", evidence: [.browserURL], startedAt: start, meetingTitle: nil)
+        let lateJoin = start.addingTimeInterval(ScheduledMeetingNotificationPolicy.autoRecordGracePeriod + 600)
+        #expect(ScheduledMeetingNotificationPolicy.autoRecordCandidates(
+            from: events, now: lateJoin, hiddenEventIDs: [],
+            gracePeriod: ScheduledMeetingNotificationPolicy.autoRecordGracePeriod
+        ).isEmpty)
+        let matched = selectMatchingCalendarEvent(for: call, from: events, now: lateJoin)
+        #expect(matched?.id == "meet")
+        #expect(ScheduledMeetingNotificationPolicy.shouldAutoRecordDetectedCall(
+            autoRecordsCalendarMeetings: true, autoRecordsPlatform: false,
+            matchesCalendarEvent: matched != nil, alreadyAttempted: false,
+            isRecording: false, isShowingCalendarNotification: false
+        ))
+        #expect(selectMatchingCalendarEvent(for: call, from: events, now: start.addingTimeInterval(3601)) == nil)
+    }
+
     @Test("Calendar link filtering shares visibility with detection and preserves the raw cache")
     func calendarMeetingLinkVisibility() {
         let state = AppState()
