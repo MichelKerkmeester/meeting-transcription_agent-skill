@@ -25,6 +25,8 @@ let package = Package(
         .package(url: "https://github.com/ml-explore/mlx-swift-lm.git", exact: "3.32.3"),
         .package(url: "https://github.com/huggingface/swift-transformers.git", exact: "1.3.2"),
         .package(url: "https://github.com/ml-explore/mlx-swift.git", exact: "0.32.3"),
+        // v0.1.7: the last release that accepts the pinned mlx-swift 0.32.3 and swift-transformers 1.3.2.
+        .package(url: "https://github.com/Blaizzy/mlx-audio-swift.git", revision: "6fd938669e45412f5c35e011e7086ecd20397dbd"),
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.3.0"),
         .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.17.3"),
         // Fork owner: salmonumbrella; Muesli maintainers own the pin and review fork-only
@@ -74,6 +76,8 @@ let package = Package(
                 .product(name: "MLXVLM", package: "mlx-swift-lm"),
                 .product(name: "MLXLMCommon", package: "mlx-swift-lm"),
                 .product(name: "MLXGuidedGeneration", package: "mlx-swift-lm"),
+                .product(name: "MLXAudioSTT", package: "mlx-audio-swift"),
+                .product(name: "MLXAudioCore", package: "mlx-audio-swift"),
                 .product(name: "Tokenizers", package: "swift-transformers"),
                 .product(name: "Hub", package: "swift-transformers"),
                 .product(name: "FluidAudio", package: "FluidAudio"),

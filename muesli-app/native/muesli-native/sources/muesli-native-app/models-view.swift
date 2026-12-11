@@ -2273,6 +2273,8 @@ struct ModelsView: View {
             await controller.transcriptionCoordinator.unloadParakeetUnifiedTranscriber()
         case "qwen":
             await controller.transcriptionCoordinator.unloadQwen3Transcriber()
+        case "mlx-speech":
+            await controller.transcriptionCoordinator.unloadMLXSpeechTranscriber()
         default:
             break
         }
@@ -2312,6 +2314,8 @@ struct ModelsView: View {
             try ManagedASRModelPlans.parakeetUnified().delete(fileManager: fm)
         case "qwen":
             try Qwen3AsrModelStore.deleteModelFiles(fileManager: fm)
+        case "mlx-speech":
+            try MLXSpeechModel(rawValue: model)?.deleteModelFiles()
         default:
             break
         }
@@ -2365,6 +2369,8 @@ struct ModelsView: View {
             return ManagedASRModelPlans.parakeetUnified().isAvailableLocally(fileManager: fm)
         case "qwen":
             return Qwen3AsrModelStore.isModelDownloaded(fileManager: fm)
+        case "mlx-speech":
+            return MLXSpeechModel(rawValue: option.model)?.isDownloaded ?? false
         case "medasr":
             return MedASRModel.plan().isAvailableLocally(fileManager: fm)
         case "cohere":

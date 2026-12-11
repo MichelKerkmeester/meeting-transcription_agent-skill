@@ -782,7 +782,7 @@ struct FeedbackCaptureTranscriptTests {
         let resultLogs = source.components(separatedBy: .newlines).filter {
             $0.contains("fputs(") && ($0.contains(" result:") || $0.contains(" result chars="))
         }
-        #expect(resultLogs.count == 7)
+        #expect(resultLogs.count == 8)
         #expect(resultLogs.allSatisfy {
             $0.contains(".text.count") && !$0.replacingOccurrences(of: ".text.count", with: "").contains(".text")
         })

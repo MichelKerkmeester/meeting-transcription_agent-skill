@@ -130,6 +130,17 @@ enum ModelLibraryFileDownloader {
                 progress: progress,
                 progressSnapshot: progressSnapshot
             )
+        case "mlx-speech":
+            guard let mlxModel = MLXSpeechModel(rawValue: model) else {
+                throw NSError(domain: "MuesliTranscriptionRuntime", code: 8, userInfo: [
+                    NSLocalizedDescriptionKey: "Unknown MLX speech model.",
+                ])
+            }
+            _ = try await ManagedASRModelDownloader.downloadIfNeeded(
+                mlxModel.plan,
+                progress: progress,
+                progressSnapshot: progressSnapshot
+            )
         case "sensevoice":
             _ = try await ManagedASRModelDownloader.downloadIfNeeded(
                 ManagedASRModelPlans.senseVoice(),
@@ -198,7 +209,7 @@ actor TranscriptionCoordinator {
     private static let defaultDiarizerLoadOperationTimeout: Duration = .seconds(300)
 
     static let explicitlyRoutedBackendIdentifiers: Set<String> = [
-        "whisper", "nemotron35", "parakeet-unified", "qwen", "cohere", "medasr", "bodhan", "sensevoice", "gemma4-litert", "apple-speech",
+        "whisper", "nemotron35", "parakeet-unified", "qwen", "mlx-speech", "cohere", "medasr", "bodhan", "sensevoice", "gemma4-litert", "apple-speech",
     ]
 
     nonisolated let inferenceGate = InferenceGate()
@@ -383,6 +394,7 @@ actor TranscriptionCoordinator {
     private let appleSpeechLifecycle = AppleSpeechUseLifecycle()
     private let senseVoiceTranscriber = SenseVoiceTranscriber()
     private let medASRTranscriber = MedASRTranscriber()
+    private let mlxSpeechTranscriber = MLXSpeechTranscriber()
     private var vadManager: VadManager?
     private var diarizerManager: DiarizerManager?
     private var isDiarizerLoadInProgress = false
@@ -399,6 +411,7 @@ actor TranscriptionCoordinator {
     private let modelUseGates = [
         "whisper": InferenceGate(), "fluidaudio": InferenceGate(), "parakeet-unified": InferenceGate(),
         "qwen": InferenceGate(), "sensevoice": InferenceGate(), "bodhan": InferenceGate(),
+        "mlx-speech": InferenceGate(),
         "cohere": InferenceGate(), "medasr": InferenceGate(),
     ]
     private var activeBackend: String?
@@ -550,6 +563,12 @@ actor TranscriptionCoordinator {
                 await transcriber.shutdown()
                 _qwen3Transcriber = nil
             }
+        }
+    }
+
+    func unloadMLXSpeechTranscriber() async {
+        _ = try? await withModelReservation(for: "mlx-speech") {
+            await mlxSpeechTranscriber.shutdown()
         }
     }
 
@@ -1142,6 +1161,17 @@ actor TranscriptionCoordinator {
                     NSLocalizedDescriptionKey: "Qwen3 ASR requires macOS 15 or later.",
                 ])
             }
+        case "mlx-speech":
+            guard let model = MLXSpeechModel(rawValue: backend.model) else {
+                throw NSError(domain: "MuesliTranscriptionRuntime", code: 8, userInfo: [
+                    NSLocalizedDescriptionKey: "Unknown MLX speech model.",
+                ])
+            }
+            try await mlxSpeechTranscriber.loadModels(
+                model,
+                progress: progress,
+                progressSnapshot: progressSnapshot
+            )
         case "medasr":
             try await medASRTranscriber.prepare(progress: progress, progressSnapshot: progressSnapshot)
         case "cohere":
@@ -1585,10 +1615,12 @@ actor TranscriptionCoordinator {
     }
 
     /// Imports and retained recordings share bounded replay; live capture keeps
-    /// its own chunking, repair and noise-cancellation path.
+    /// its own chunking, repair and noise-cancellation path. Reading one channel
+    /// narrows a saved two-channel capture to one side instead of mixing both.
     func transcribeRecordedAudio(
         at url: URL,
         backend: BackendOption,
+        channel: Int? = nil,
         cohereLanguage: CohereTranscribeLanguage = CohereTranscribeLanguage.defaultLanguage,
         bodhanLanguage: BodhanLanguage = BodhanLanguage.defaultLanguage,
         bodhanOutputMode: BodhanOutputMode = .mixed,
@@ -1601,7 +1633,7 @@ actor TranscriptionCoordinator {
         let analytics = AnalyticsAttempt(.meeting_transcription, fields: [.source: .postprocess],
             model: .catalog(provider: backend.backend, model: backend.model))
         defer { analytics.finish(Task.isCancelled ? .cancelled : .failed) }
-        let result = try await MeetingRecordingTranscriber().transcribe(url: url, infer: { chunk in
+        let result = try await MeetingRecordingTranscriber().transcribe(url: url, channel: channel, infer: { chunk in
             try await self.transcribeMeetingChunk(
                 at: chunk,
                 backend: backend,
@@ -1666,14 +1698,16 @@ actor TranscriptionCoordinator {
     }
 
     /// Diarizes like `diarizeRecordedAudio` and also returns one voice print per raw speaker id.
+    /// A channel keeps one side of a saved two-channel capture separate from the other.
     func diarizeRecordedAudioWithPrints(
         at url: URL,
+        channel: Int? = nil,
         progress: @escaping @Sendable (Double) async -> Void = { _ in }
     ) async throws -> (segments: [TimedSpeakerSegment], prints: [String: SpeakerPrint]) {
         try Task.checkCancellation()
         guard let diarizerManager, diarizerManager.isAvailable else { throw DiarizerError.notInitialized }
         let session = RecordedAudioDiarizationSession(manager: diarizerManager)
-        let reader = try DiarizationPCMWindowReader(url: url)
+        let reader = try DiarizationPCMWindowReader(url: url, channel: channel)
         var segments: [TimedSpeakerSegment] = []
         while let window = try reader.next() {
             segments.append(contentsOf: try session.process(window))
@@ -1729,6 +1763,7 @@ actor TranscriptionCoordinator {
         _ = try? await withModelReservation(for: "parakeet-unified") { await parakeetUnifiedTranscriber.shutdown() }
         _ = try? await withModelReservation(for: "whisper") { await whisperTranscriber.shutdown() }
         _ = try? await withModelReservation(for: "sensevoice") { await senseVoiceTranscriber.shutdown() }
+        _ = try? await withModelReservation(for: "mlx-speech") { await mlxSpeechTranscriber.shutdown() }
         if #available(macOS 15, *) {
             await unloadNemotron35Transcriber()
             _ = try? await withModelReservation(for: "qwen") { await qwen3Transcriber.shutdown() }
@@ -2102,6 +2137,8 @@ actor TranscriptionCoordinator {
             return try await transcribeWithParakeetUnified(url: url)
         case "qwen":
             return try await transcribeWithQwen3(url: url, language: qwen3AsrLanguage)
+        case "mlx-speech":
+            return try await transcribeWithMLXSpeech(url: url, modelID: backend.model)
         case "medasr":
             let result = try await medASRTranscriber.transcribe(wavURL: url)
             return SpeechTranscriptionResult(text: result.text, segments: [])
@@ -2192,6 +2229,24 @@ actor TranscriptionCoordinator {
                 NSLocalizedDescriptionKey: "Qwen3 ASR requires macOS 15 or later.",
             ])
         }
+    }
+
+    // MARK: - 4A. MLX SPEECH (GPU VIA MLX)
+
+    private func transcribeWithMLXSpeech(url: URL, modelID: String) async throws -> SpeechTranscriptionResult {
+        guard let model = MLXSpeechModel(rawValue: modelID) else {
+            throw NSError(domain: "Muesli", code: 1, userInfo: [
+                NSLocalizedDescriptionKey: "Unknown MLX speech model.",
+            ])
+        }
+        fputs("[muesli-native] transcribing with MLX speech: \(url.lastPathComponent)\n", stderr)
+        let result = try await mlxSpeechTranscriber.transcribe(url: url, model: model, language: nil)
+        fputs("[muesli-native] MLX speech result: \(result.text.count) characters\n", stderr)
+        let text = result.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return SpeechTranscriptionResult(
+            text: text,
+            segments: text.isEmpty ? [] : [SpeechSegment(start: 0, end: 0, text: text)]
+        )
     }
 
     func unloadMedASRTranscriber() async {

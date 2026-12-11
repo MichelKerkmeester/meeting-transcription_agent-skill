@@ -17,6 +17,8 @@ public enum NativeFileTranscriptionModel: String, CaseIterable, Sendable {
     case bodhanFlexInt8 = "bodhan-flex-int8"
     case gemma4E2B = "gemma4-e2b"
     case gemma4E4B = "gemma4-e4b"
+    case graniteSpeech41 = "granite-speech-4.1"
+    case voxtralMini = "voxtral-mini"
 
     var backend: BackendOption {
         switch self {
@@ -29,6 +31,8 @@ public enum NativeFileTranscriptionModel: String, CaseIterable, Sendable {
         case .bodhanFlexInt8: .bodhanFlexInt8
         case .gemma4E2B: .gemma4E2BLiteRT
         case .gemma4E4B: .gemma4E4BLiteRT
+        case .graniteSpeech41: .graniteSpeech41
+        case .voxtralMini: .voxtralMini
         }
     }
 
@@ -112,6 +116,22 @@ public enum NativeFileTranscriber {
             // bounded recording replay and overlap reconciliation for long files.
             return try await transcribeGemmaRecording(wavURL: wavURL) { chunk in
                 try await Gemma4LiteRTTranscriber.shared.transcribe(wavURL: chunk, model: gemma).text
+            }
+        case .graniteSpeech41, .voxtralMini:
+            let transcriber = MLXSpeechTranscriber()
+            guard let mlxModel = MLXSpeechModel(rawValue: model.modelID) else {
+                throw NativeFileTranscriptionError.unavailable("Unknown MLX speech model.")
+            }
+            do {
+                try await transcriber.loadModels(mlxModel, progress: report)
+                let text = try await transcribeGemmaRecording(wavURL: wavURL) { chunk in
+                    try await transcriber.transcribe(url: chunk, model: mlxModel, language: nil).text
+                }
+                await transcriber.shutdown()
+                return text
+            } catch {
+                await transcriber.shutdown()
+                throw error
             }
         }
     }

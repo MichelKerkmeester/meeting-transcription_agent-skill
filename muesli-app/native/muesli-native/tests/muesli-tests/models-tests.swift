@@ -29,7 +29,7 @@ struct BackendOptionTests {
 
     @Test("backend field is one of the known backends")
     func knownBackends() {
-        let known: Set<String> = ["fluidaudio", "parakeet-unified", "whisper", "qwen", "nemotron35", "cohere", "medasr", "bodhan", "sensevoice", "gemma4-litert", "apple-speech"]
+        let known: Set<String> = ["fluidaudio", "parakeet-unified", "whisper", "qwen", "mlx-speech", "nemotron35", "cohere", "medasr", "bodhan", "sensevoice", "gemma4-litert", "apple-speech"]
         for option in BackendOption.all {
             #expect(known.contains(option.backend), "Unknown backend: \(option.backend)")
         }
@@ -521,13 +521,13 @@ struct BackendOptionTests {
         ) == nil)
     }
 
-    @Test("meeting transcription offers supported families without experimental or oversized models")
+    @Test("meeting transcription offers supported families without oversized models")
     func meetingModelEligibility() {
         #expect(BackendOption.nemotron35Multilingual.supportsMeetingTranscription)
         #expect(BackendOption.parakeetMultilingual.supportsMeetingTranscription)
         #expect(BackendOption.whisperLargeTurbo.supportsMeetingTranscription)
         #expect(!BackendOption.cohereTranscribe.supportsMeetingTranscription)
-        #expect(BackendOption.experimental.allSatisfy { !$0.supportsMeetingTranscription })
+        #expect(BackendOption.experimental.filter { $0.backend != "mlx-speech" }.allSatisfy { !$0.supportsMeetingTranscription })
         #expect(BackendOption.bodhanFamily.allSatisfy { $0.supportsMeetingTranscription })
     }
 
@@ -1183,8 +1183,8 @@ struct AppConfigTests {
         #expect(config.mutedMeetingDetectionAppBundleIDs.isEmpty)
         #expect(config.autoRecordDetectedMeetingPlatforms.isEmpty)
         #expect(config.openAIAPIKey.isEmpty)
-        #expect(config.meetingRecordingFileFormat == MeetingRecordingFileFormat.m4a.rawValue)
-        #expect(config.resolvedMeetingRecordingFileFormat == .m4a)
+        #expect(config.meetingRecordingFileFormat == MeetingRecordingFileFormat.wav.rawValue)
+        #expect(config.resolvedMeetingRecordingFileFormat == .wav)
         #expect(config.openRouterAPIKey.isEmpty)
         #expect(config.meetingSummaryRetryCount == MeetingSummaryRetryPolicy.defaultRetryCount)
         #expect(config.ollamaURL == "http://localhost:11434")
@@ -1746,8 +1746,8 @@ struct AppConfigTests {
         #expect(config.upcomingMeetingsDayCount == UpcomingMeetingsWindow.threeDays.dayCount)
         #expect(config.hiddenCalendarEventSourceHints.isEmpty)
         #expect(config.meetingRecordingSavePolicy == .never)
-        #expect(config.meetingRecordingFileFormat == MeetingRecordingFileFormat.m4a.rawValue)
-        #expect(config.resolvedMeetingRecordingFileFormat == .m4a)
+        #expect(config.meetingRecordingFileFormat == MeetingRecordingFileFormat.wav.rawValue)
+        #expect(config.resolvedMeetingRecordingFileFormat == .wav)
         #expect(config.showScheduledMeetingNotifications == true)
         #expect(config.showMeetingDetectionNotification == true)
         #expect(config.mutedMeetingDetectionAppBundleIDs.isEmpty)

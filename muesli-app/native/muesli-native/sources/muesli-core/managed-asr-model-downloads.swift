@@ -341,6 +341,49 @@ public enum ManagedASRModelPlans {
         )
     }
 
+    public static func mlxSpeechModelsRoot(fileManager: FileManager = .default) -> URL {
+        fileManager.homeDirectoryForCurrentUser
+            .appendingPathComponent(".cache/muesli/models/mlx-speech", isDirectory: true)
+    }
+
+    /// IBM Granite Speech 4.1 2B (Apache 2.0); the MLX Swift download is about 4.6 GB.
+    public static func graniteSpeech41(modelsRoot: URL? = nil) -> ManagedASRModelPlan {
+        let required = [
+            "added_tokens.json", "config.json", "preprocessor_config.json", "processor_config.json",
+            "special_tokens_map.json", "tokenizer.json", "tokenizer_config.json", "vocab.json",
+            "model.safetensors.index.json", "model-00001-of-00003.safetensors",
+            "model-00002-of-00003.safetensors", "model-00003-of-00003.safetensors",
+        ]
+        return ManagedASRModelPlan(
+            modelID: "ibm-granite/granite-speech-4.1-2b",
+            repository: "ibm-granite/granite-speech-4.1-2b",
+            cacheDirectory: (modelsRoot ?? mlxSpeechModelsRoot())
+                .appendingPathComponent("granite-speech-4.1-2b", isDirectory: true),
+            selections: [
+                HuggingFaceModelSelection(includedPaths: Set(required), recursive: false),
+            ],
+            requiredArtifactAlternatives: completenessRequirements(for: required)
+        )
+    }
+
+    /// Mistral Voxtral Mini 3B in a 4-bit mixed build (Apache 2.0); the MLX Swift download is about 3.2 GB.
+    public static func voxtralMini4Bit(modelsRoot: URL? = nil) -> ManagedASRModelPlan {
+        let required = [
+            "config.json", "generation_config.json", "params.json", "preprocessor_config.json",
+            "tekken.json", "model.safetensors.index.json", "model.safetensors",
+        ]
+        return ManagedASRModelPlan(
+            modelID: "mzbac/voxtral-mini-3b-4bit-mixed",
+            repository: "mzbac/voxtral-mini-3b-4bit-mixed",
+            cacheDirectory: (modelsRoot ?? mlxSpeechModelsRoot())
+                .appendingPathComponent("voxtral-mini-3b-4bit-mixed", isDirectory: true),
+            selections: [
+                HuggingFaceModelSelection(includedPaths: Set(required), recursive: false),
+            ],
+            requiredArtifactAlternatives: completenessRequirements(for: required)
+        )
+    }
+
     public static func parakeetRealtimeEOU320(modelsRoot: URL? = nil) -> ManagedASRModelPlan {
         let required = [
             "streaming_encoder.mlmodelc", "decoder.mlmodelc", "joint_decision.mlmodelc", "vocab.json",

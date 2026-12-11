@@ -276,7 +276,8 @@ struct MuesliCLITests {
         let mac15 = OperatingSystemVersion(majorVersion: 15, minorVersion: 0, patchVersion: 0)
         let mac26 = OperatingSystemVersion(majorVersion: 26, minorVersion: 0, patchVersion: 0)
         for model in NativeFileTranscriptionModel.allCases {
-            #expect((model.unavailabilityReason(currentOSVersion: mac14) == nil) == (model == .medASR))
+            let macOS14NativeModels: [NativeFileTranscriptionModel] = [.medASR, .graniteSpeech41, .voxtralMini]
+            #expect((model.unavailabilityReason(currentOSVersion: mac14) == nil) == macOS14NativeModels.contains(model))
             #expect((model.unavailabilityReason(currentOSVersion: mac15) == nil) == (model != .appleSpeech))
             #expect(model.unavailabilityReason(currentOSVersion: mac26) == nil)
         }

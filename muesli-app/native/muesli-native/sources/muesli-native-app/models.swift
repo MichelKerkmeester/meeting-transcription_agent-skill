@@ -238,8 +238,26 @@ struct BackendOption: Equatable {
         recommended: false
     )
 
+    static let graniteSpeech41 = BackendOption(
+        backend: "mlx-speech",
+        model: MLXSpeechModel.graniteSpeech41.rawValue,
+        label: MLXSpeechModel.graniteSpeech41.label,
+        sizeLabel: MLXSpeechModel.graniteSpeech41.sizeLabel,
+        description: "IBM's speech model, strongest on English, with French, German, Spanish, Portuguese and Japanese. Runs on the GPU through MLX and needs a build of Muesli that includes the MLX shader library.",
+        recommended: false
+    )
+
+    static let voxtralMini = BackendOption(
+        backend: "mlx-speech",
+        model: MLXSpeechModel.voxtralMini.rawValue,
+        label: MLXSpeechModel.voxtralMini.label,
+        sizeLabel: MLXSpeechModel.voxtralMini.sizeLabel,
+        description: "Mistral's multilingual speech model, including Dutch, with automatic language detection. Runs on the GPU through MLX and needs a build of Muesli that includes the MLX shader library.",
+        recommended: false
+    )
+
     static let experimental: [BackendOption] = [
-        .senseVoiceSmall, .gemma4E2BLiteRT, .gemma4E4BLiteRT, .qwen3Asr,
+        .senseVoiceSmall, .gemma4E2BLiteRT, .gemma4E4BLiteRT, .qwen3Asr, .graniteSpeech41, .voxtralMini,
     ]
 
     /// Native streaming backends used by low-latency product surfaces.
@@ -370,7 +388,7 @@ struct BackendOption: Equatable {
     var supportsMeetingTranscription: Bool {
         Self.parakeetFamily.contains(self) || Self.whisperFamily.contains(self)
             || Self.bodhanFamily.contains(self) || self == .phonon25 || self == .appleSpeechAnalyzer
-            || self == .nemotron35Multilingual
+            || self == .nemotron35Multilingual || backend == "mlx-speech"
     }
 
     var isSystemManaged: Bool {
@@ -513,6 +531,8 @@ struct BackendOption: Equatable {
             return ManagedASRModelPlans.parakeetUnified().isAvailableLocally(fileManager: fm)
         case "qwen":
             return Qwen3AsrModelStore.isModelDownloaded(fileManager: fm)
+        case "mlx-speech":
+            return MLXSpeechModel(rawValue: model)?.isDownloaded ?? false
         case "nemotron35":
             return Nemotron35ModelStore.isModelDownloaded(fileManager: fm)
         case "medasr":
@@ -2349,7 +2369,10 @@ struct AppConfig: Codable, Equatable {
     /// on the detection prompt. Empty keeps the prompt for every platform.
     var autoRecordDetectedMeetingPlatforms: [String] = []
     var meetingRecordingSavePolicy: MeetingRecordingSavePolicy = .never
-    var meetingRecordingFileFormat: String = MeetingRecordingFileFormat.m4a.rawValue
+    var meetingRecordingFileFormat: String = MeetingRecordingFileFormat.wav.rawValue
+    /// Runs a full pass over the saved recording when a meeting ends, so the
+    /// transcript and notes are rebuilt without a second click from the user.
+    var autoRetranscribeAfterMeeting: Bool = true
     /// Splits microphone audio into "Local speaker N" labels for in-person meetings.
     var diarizeMicrophoneAudio: Bool = false
     var waveformCacheOrphanCleanupMigrationApplied: Bool = false
@@ -2584,6 +2607,7 @@ struct AppConfig: Codable, Equatable {
         case autoRecordDetectedMeetingPlatforms = "auto_record_detected_meeting_platforms"
         case meetingRecordingSavePolicy = "meeting_recording_save_policy"
         case meetingRecordingFileFormat = "meeting_recording_file_format"
+        case autoRetranscribeAfterMeeting = "auto_retranscribe_after_meeting"
         case diarizeMicrophoneAudio = "diarize_microphone_audio"
         case waveformCacheOrphanCleanupMigrationApplied = "waveform_cache_orphan_cleanup_migration_applied"
         case darkMode = "dark_mode"
@@ -2832,6 +2856,8 @@ struct AppConfig: Codable, Equatable {
             ?? defaults.meetingRecordingFileFormat
         meetingRecordingFileFormat = MeetingRecordingFileFormat(rawValue: decodedMeetingRecordingFileFormat)?.rawValue
             ?? defaults.meetingRecordingFileFormat
+        autoRetranscribeAfterMeeting = (try? c.decode(Bool.self, forKey: .autoRetranscribeAfterMeeting))
+            ?? defaults.autoRetranscribeAfterMeeting
         diarizeMicrophoneAudio = (try? c.decode(Bool.self, forKey: .diarizeMicrophoneAudio)) ?? defaults.diarizeMicrophoneAudio
         waveformCacheOrphanCleanupMigrationApplied =
             (try? c.decode(Bool.self, forKey: .waveformCacheOrphanCleanupMigrationApplied))
