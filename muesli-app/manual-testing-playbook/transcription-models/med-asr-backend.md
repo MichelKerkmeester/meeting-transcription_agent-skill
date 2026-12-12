@@ -74,7 +74,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the terms were already accepted on this Mac, so the alert never appears.
-- Undo: click **Set Active** on the card you noted in step 1, then delete the new dictation row with its trash button and confirm **Delete**. The accepted terms stay on this Mac, so a later run needs a Mac where they were never accepted.
+- Undo: click **Set Active** on the card you noted in step 1, then select the new row in **Dictations**, press Control-X and confirm **Delete**. The accepted terms stay on this Mac, so a later run needs a Mac where they were never accepted.
 
 ---
 

@@ -70,7 +70,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no on-device cleanup model is downloaded.
-- Undo: Turn **AI transcript cleanup** off. In **Dictations**, hover each new row, click the trash button and confirm **Delete**.
+- Undo: Turn **AI transcript cleanup** off. In **Dictations**, select each new row, press Control-X and confirm **Delete**.
 
 ---
 

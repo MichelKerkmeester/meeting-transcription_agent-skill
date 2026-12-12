@@ -23,7 +23,7 @@ Preconditions:
 - **Typeahead suggestions** is on.
 - The models **Qwen 3.5 0.8B** and **Qwen 3.5 2B** are both downloaded and **Qwen 3.5 0.8B** is the selected one.
 - TextEdit is open with an empty document.
-- The **Privacy** switch in the **Timeline** filter bar is off.
+- The **Privacy** switch in the **Timeline** header is off.
 
 - Feature ID: MUE-162
 - Feature Name: Suggestion model

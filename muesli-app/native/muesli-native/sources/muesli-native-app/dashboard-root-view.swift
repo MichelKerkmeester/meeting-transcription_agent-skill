@@ -301,7 +301,7 @@ struct DashboardRootView: View {
         )
     }
 
-    /// The composer and, on the Meetings list and a meeting page, the action bar under it.
+    /// The composer and, on the list screens and a meeting page, the action bar under it.
     @ViewBuilder
     private var bottomEdge: some View {
         let layout = bottomEdgeLayout
@@ -346,6 +346,7 @@ struct DashboardRootView: View {
                     title: bar.title,
                     detail: bar.detail,
                     toast: bar.toast,
+                    notice: barNotice.map { AnyView(ActivityNoticeView(notice: $0, appState: appState, controller: controller)) },
                     primaryLabel: bar.primaryLabel,
                     onPrimary: { meetingsChrome.primaryRequest &+= 1 },
                     onAsk: { meetingsChrome.toggleChatPanel() },
@@ -353,6 +354,14 @@ struct DashboardRootView: View {
                 )
             }
         }
+    }
+
+    /// The invitation the Timeline and Dictations bars carry; none over a meeting page.
+    private var barNotice: ActivityNotice? {
+        guard !showsMeetingDocument, !appState.isSearchActive else { return nil }
+        return ActivityNotice.current(tab: appState.selectedTab,
+                                      formattingInvited: ActivityNotice.formattingInvited(appState.config),
+                                      syncInvited: ActivityNotice.syncInvited(appState.config))
     }
 
     /// True while the window shows a meeting page, whichever screen opened it.
@@ -404,11 +413,11 @@ struct DashboardRootView: View {
         } else {
             switch appState.selectedTab {
             case .timeline:
-                TimelineView(appState: appState, controller: controller)
+                TimelineView(appState: appState, controller: controller, chrome: meetingsChrome)
             case .timeTurner:
                 TimeTurnerPage(appState: appState, controller: controller)
             case .dictations:
-                DictationsView(appState: appState, controller: controller)
+                DictationsView(appState: appState, controller: controller, chrome: meetingsChrome)
             case .vidshots:
                 VidshotsPage(appState: appState, controller: controller)
             case .insights:

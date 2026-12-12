@@ -33,17 +33,17 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Open Muesli and click **Timeline** in the sidebar.
-2. Read the **words dictated** card and the **meetings** card.
-3. Click the **words dictated** card and read the number under **Words dictated · all time**.
+2. Read the **words** figure and the **meetings** figure in the gray line under the search field.
+3. Click the **words** figure and read the number under **Words dictated · all time**.
 4. Click **Back to Timeline**.
 5. Dictate the fixture script through the app and watch the dashboard for an alert.
 6. Click **Timeline** in the sidebar and find the new dictation in the feed.
-7. Click the **words dictated** card and read the same line.
+7. Click the **words** figure and read the same line.
 
 ### Expected Signals
 
-- Step 1: the dashboard shows the four stat cards above the day-grouped feed.
-- Step 2: **words dictated** shows a number below 1,000 and **meetings** shows a number below 25.
+- Step 1: the timeline shows its four figures in one gray line under the search field, above the day-grouped list.
+- Step 2: the **words** figure shows a number below 1,000 and the **meetings** figure a number below 25.
 - Step 3: the line under the large number reads **Words dictated · all time**.
 - Step 5: no alert appears over the dashboard.
 - Step 6: the dictation sits under **TODAY** in the feed with the words you spoke.

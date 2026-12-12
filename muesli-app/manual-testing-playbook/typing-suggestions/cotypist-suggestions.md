@@ -23,7 +23,7 @@ Preconditions:
 - **Typeahead suggestions** is on and its typeahead model is downloaded.
 - **Suggestion length** is **Up to a sentence** and **How often to suggest** is **Balanced**.
 - TextEdit is open with an empty document.
-- The **Privacy** switch in the **Timeline** filter bar is off.
+- The **Privacy** switch in the **Timeline** header is off.
 
 - Feature ID: MUE-161
 - Feature Name: Inline typing suggestions
@@ -69,7 +69,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no typeahead model is downloaded yet, so the app has nothing to suggest with.
-- Undo: delete the TextEdit document without saving, then in **Timeline** hover the new row and click the button whose help reads **Remove from timeline**.
+- Undo: delete the TextEdit document without saving, then in **Timeline** select the new row, press Control-X and confirm **Remove**.
 
 ---
 

@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 The setup flow links an iPhone or iPad to the same private iCloud text sync by scanning a QR code from this Mac.
 
-The user meets it in Settings, in the "iCloud Sync" section, in the row "Sync with iPhone or iPad". The same flow appears on the sync card.
+The user meets it in Settings, in the "iCloud Sync" section, in the row "Sync with iPhone or iPad". The same flow appears on the sync notice in the action bar of the Dictations screen.
 
 ---
 
@@ -25,7 +25,7 @@ The user meets it in Settings, in the "iCloud Sync" section, in the row "Sync wi
 
 "Set up sync" and "Continue setup" present `IPhoneBridgeQRCodeSheet` and start `beginIPhoneBridgeDeviceDiscovery`. In this fork the build signs the app without the iCloud entitlements, so that function turns sync off and returns before discovery starts. The sheet holds the QR code built from `IPhoneBridgeLinks.iOSSyncDeepLinkURL` and lists "Same iCloud account", "Text sync only" and "Audio stays local". It also offers "Open iPhone app page" and "Copy setup link", and it closes when a companion device appears.
 
-Discovery asks for a bridge device refresh every `retryInterval` until `timeout`. When the wait expires, the card states "Couldn't find your device. Open muesli there, then try again."
+Discovery asks for a bridge device refresh every `retryInterval` until `timeout`. When the wait expires, the Settings row and the full card state "Couldn't find your device. Open muesli there, then try again."
 
 ---
 

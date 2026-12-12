@@ -71,7 +71,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the Gemma 4 model is not downloaded and its download cannot finish in this run.
-- Undo: in **Settings**, choose **Dictations** and pick the model you noted in step 1 in the **Dictation model** row. On **Dictations**, hover the row you added, click the trash button whose help text reads **Delete dictation** and confirm with **Delete**.
+- Undo: in **Settings**, choose **Dictations** and pick the model you noted in step 1 in the **Dictation model** row. On **Dictations**, select the row you added, press Control-X and confirm with **Delete**.
 
 ---
 

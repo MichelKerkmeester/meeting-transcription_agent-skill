@@ -66,7 +66,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no meeting transcription model is downloaded.
-- Undo: open **Meetings**, move the pointer over the new row, click the trash control whose help text reads **Delete meeting** and confirm with **Delete**.
+- Undo: open **Meetings**, select the new row, press Control-X and confirm with **Delete**.
 
 ---
 

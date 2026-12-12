@@ -649,8 +649,21 @@ enum ScreenCatalog {
             },
             page("12-people", "People page with three people, two with confirmed voices") { $0.show(.people) },
             page("13-people-empty", "People page with nobody yet") { $0.show(.people) },
-            page("14-timeline", "Timeline with dictations and meetings by day") { $0.show(.timeline) },
-            page("15-dictations", "Dictations page with eight dictations") { $0.show(.dictations) },
+            page("14-timeline", "Timeline: search on top, the figures in one gray line, one-line rows by day and the action bar with its notice") { $0.show(.timeline) },
+            page("14b-timeline-action-panel", "Timeline with the action panel open for the selected activity") { fixture in
+                fixture.show(.timeline)
+                fixture.openPanel = .actions
+            },
+            page("15-dictations", "Dictations: eight one-line dictations under the search field, Return to copy") { $0.show(.dictations) },
+            page("15b-dictations-action-panel", "Dictations with the action panel open: copy, paste to the front app, details and delete") { fixture in
+                fixture.show(.dictations)
+                fixture.openPanel = .actions
+            },
+            page("15c-dictations-sync-notice", "Dictations once app formatting is skipped: the iPhone sync notice in the action bar") { fixture in
+                // Later shots on this fixture show no Timeline or Dictations page, so the skip may stay.
+                _ = fixture.controller.updateConfig { $0.dictationFormattingSetupDismissed = true }
+                fixture.show(.dictations)
+            },
             page("16-dictations-empty", "Dictations page with none yet") { $0.show(.dictations) },
             page("17-dictionary", "Dictionary with six words, replacements and tags") { $0.show(.dictionary) },
             page("18-dictionary-empty", "Dictionary with no words") { $0.show(.dictionary) },
@@ -1018,12 +1031,15 @@ enum ComponentCatalog {
                     SettingsNote("The model could not be loaded.", tone: .error)
                 })
             },
-            gallery("stat-tiles", "Stat tiles of the Dictations header", width: 900) { _ in
-                AnyView(StatsHeaderView(
-                    dictationStats: DictationStats(totalWords: 18_240, totalSessions: 312, averageWordsPerSession: 58.4, averageWPM: 142, currentStreakDays: 6, longestStreakDays: 19),
-                    meetingStats: MeetingStats(totalWords: 96_300, totalMeetings: 41, averageWPM: 151),
+            gallery("stats-line", "The figures of the Timeline header as one line of gray accessories", width: 640) { _ in
+                AnyView(ActivityStatsLine(
+                    stats: ActivityStatsLogic.stats(
+                        dictation: DictationStats(totalWords: 18_240, totalSessions: 312, averageWordsPerSession: 58.4, averageWPM: 142, currentStreakDays: 6, longestStreakDays: 19),
+                        meetings: MeetingStats(totalWords: 96_300, totalMeetings: 41, averageWPM: 151),
+                        showsMeetings: true
+                    ),
                     onSelect: { _ in }
-                ))
+                ).padding(.vertical, 8))
             },
             gallery("meeting-row", "Meeting rows, unselected, selected and with a saved recording", width: 760) { fixture in
                 let saved = fixture.meeting(fixture.playerMeetingID)
@@ -1043,7 +1059,7 @@ enum ComponentCatalog {
                     }
                 })
             },
-            gallery("action-bar", "The bottom action bar of a list, with and without a toast, and the key caps", width: 760) { _ in
+            gallery("action-bar", "The bottom action bar of a list, with and without a toast, with a notice, and the key caps", width: 760) { fixture in
                 AnyView(VStack(alignment: .leading, spacing: 10) {
                     row("count") {
                         MuesliActionBar(title: "Meetings", detail: "8 meetings", primaryLabel: "Open meeting", onAsk: {}, onActions: {})
@@ -1051,9 +1067,15 @@ enum ComponentCatalog {
                     row("toast") {
                         MuesliActionBar(title: "Meetings", toast: "Moved to Client projects", primaryLabel: "Join & Transcribe", onAsk: {}, onActions: {})
                     }
+                    row("notice") {
+                        MuesliActionBar(title: "Dictations",
+                                        notice: AnyView(ActivityNoticeView(notice: .formatting, appState: fixture.appState,
+                                                                           controller: fixture.controller)),
+                                        primaryLabel: "Copy", onAsk: {}, onActions: {})
+                    }
                     row("key caps") {
                         HStack(spacing: 12) {
-                            ForEach(MeetingsBottomEdge.listShortcuts + [MeetingsBottomEdge.stopShortcut, .returnKey], id: \.self) {
+                            ForEach(MeetingsBottomEdge.listShortcuts + [MeetingsBottomEdge.stopShortcut, .returnKey, ActivityShortcuts.paste, ActivityShortcuts.details], id: \.self) {
                                 MuesliShortcutHint(shortcut: $0)
                             }
                         }
@@ -1079,11 +1101,21 @@ enum ComponentCatalog {
                     onRun: { _ in }
                 ))
             },
-            gallery("dictation-row", "Dictation rows", width: 760) { fixture in
-                let rows = Array(fixture.appState.dictationRows.prefix(3))
-                return AnyView(VStack(alignment: .leading, spacing: 6) {
-                    ForEach(rows, id: \.id) { record in
-                        DictationRowView(record: record, timeOnly: "10:42", onCopy: {}, onDelete: {})
+            gallery("dictation-row", "Dictation rows of one line, unselected, selected and with an app", width: 760) { fixture in
+                let entries = Array(fixture.appState.dictationRows.prefix(3)).map(TimelineEntry.dictation)
+                return AnyView(VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(entries.enumerated()), id: \.offset) { index, entry in
+                        row(["unselected", "selected", "third"][min(index, 2)]) {
+                            ActivityRowView(
+                                row: ActivityListLogic.row(for: entry, showsKind: false),
+                                entry: entry,
+                                isSelected: index == 1,
+                                isExpanded: false,
+                                controller: fixture.controller,
+                                onSelect: {},
+                                onActivate: {}
+                            )
+                        }
                     }
                 })
             },

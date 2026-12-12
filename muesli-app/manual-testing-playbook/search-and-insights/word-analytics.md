@@ -35,16 +35,16 @@ Preconditions:
 2. Find the row **Disable anonymous analytics** and note which way its switch sits.
 3. Switch **Disable anonymous analytics** on and read the note under it.
 4. Click **Timeline** in the sidebar.
-5. Click the **words dictated** card and read the number under **Words dictated · all time**.
+5. Click the **words** figure and read the number under **Words dictated · all time**.
 6. Click **Back to Timeline** and dictate the fixture script through the app.
-7. Click the **words dictated** card again and read the same line.
+7. Click the **words** figure again and read the same line.
 
 ### Expected Signals
 
 - Step 1: the About page opens with sections of rows and a heading **Privacy** above the analytics row.
 - Step 2: the switch is off and both the row and the note under it sit in one card under the **Privacy** heading.
 - Step 3: the switch moves to the on position and the note beneath states that the setting stops anonymous usage and error analytics from being sent to TelemetryDeck and applies immediately on this Mac.
-- Step 4: the timeline opens with the four stat cards above the day-grouped feed.
+- Step 4: the timeline opens with its four figures in one gray line under the search field, above the day-grouped list.
 - Step 5: the Insights header reads **INSIGHTS** and the line under the large number reads **Words dictated · all time** with a whole number.
 - Step 6: the new dictation appears under **TODAY** in the feed.
 - Step 7: the same line shows a larger number that has risen by about the words you spoke.

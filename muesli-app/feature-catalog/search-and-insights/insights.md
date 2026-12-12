@@ -16,7 +16,7 @@ version: 1.0.0.0
 
 The Insights screen shows dictation totals, daily activity, streaks, usage rankings and word clouds for a selected time range.
 
-A person opens it from a stat card on the Timeline or Dictations screen. The header reads "INSIGHTS" and "Private and on-device".
+A person opens it from a figure in the gray line under the search field of the Timeline or Dictations screen. The header reads "INSIGHTS" and "Private and on-device".
 
 ---
 
@@ -42,7 +42,7 @@ The "DICTATIONS AND MEETINGS" panel splits the selected range into dictated and 
 | `native/muesli-native/sources/muesli-core/storage-models.swift` | Shared | `InsightsSnapshot` and `InsightsRange` define the snapshot |
 | `native/muesli-native/sources/muesli-native-app/dashboard-root-view.swift` | Handler | Renders the screen for the Insights tab |
 | `native/muesli-native/sources/muesli-native-app/sidebar-order.swift` | Shared | The sidebar tab is labeled "Insights" |
-| `native/muesli-native/sources/muesli-native-app/stats-header-view.swift` | Handler | Stat cards call `onSelect` to open a section |
+| `native/muesli-native/sources/muesli-native-app/activity-list-layout.swift` | Handler | `ActivityStatsLine` figures call `onSelect` to open a section |
 
 ### Validation And Tests
 

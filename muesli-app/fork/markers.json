@@ -24,5 +24,6 @@
   "transcript-and-player-review": "Find in transcript",
   "live-meeting-layout": "Add a notes line with the current time (Command-Shift-M)",
   "raycast-layout-pilot": "Nothing today yet",
-  "raycast-layout-meeting-detail": "Ask about this meeting"
+  "raycast-layout-meeting-detail": "Ask about this meeting",
+  "raycast-layout-timeline-dictations": "Paste to front app"
 }

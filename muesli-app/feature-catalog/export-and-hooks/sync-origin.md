@@ -23,7 +23,7 @@ The badge appears in the dictation rows, in the meeting list and in the header o
 
 `SyncOriginDisplay` maps a dictation source of "ios" to "iOS" after trimming and lowercasing. It maps a Granola import to "Imported from Granola" and an iOS meeting to "iOS", and it returns no label for every other source.
 
-`SyncOriginBadge` draws the label in a small monospaced text on a rounded background and shows the help text that `SyncOriginDisplay` returns for the source. The timeline row falls back to "Mac" with the help "Recorded on this Mac" when no badge applies.
+`SyncOriginBadge` draws the label in a small monospaced text on a rounded background and shows the help text that `SyncOriginDisplay` returns for the source. On the Timeline and Dictations rows the label is an accent tag among the accessories; a row recorded on this Mac carries no device tag.
 
 `RecordOriginPicker` is a segmented picker titled "Record source" with the help "Filter by the device where the recording was created". It appears only while `showsDeviceOriginFilter` is true, which needs a known iPhone or iPad companion or mobile origin history. Its choices set the timeline, dictation or meeting origin filter.
 
@@ -36,8 +36,7 @@ The badge appears in the dictation rows, in the meeting list and in the header o
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/sync-origin-display.swift` | Shared | line 7: SyncOriginDisplay maps a source to its badge label and help text |
-| `native/muesli-native/sources/muesli-native-app/timeline-view.swift` | Handler | Shows the badge on a timeline meeting row and falls back to Mac |
-| `native/muesli-native/sources/muesli-native-app/dictation-row-view.swift` | Handler | line 71: syncOriginBadgeLabel reads the badge for a dictation row |
+| `native/muesli-native/sources/muesli-native-app/activity-list-layout.swift` | Handler | line 65: ActivityListLogic adds the label as a tag on a Timeline or Dictations row |
 | `native/muesli-native/sources/muesli-native-app/meetings-list-layout.swift` | Handler | line 30: MeetingsListLogic adds the label as a tag on a meeting list row |
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | Shows the badge in the header of an open meeting |
 | `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | line 307: showsDeviceOriginFilter decides when the picker is offered |

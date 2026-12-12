@@ -258,11 +258,11 @@ See [`dictation/app-context.md`](dictation/app-context.md) for full implementati
 
 #### Description
 
-The dictation history lists past dictations by day with copy, expand and delete actions, plus source, app and date filters.
+The dictation history lists past dictations by day as one-line keyboard rows under a search field: Return copies, Command-Return pastes into the front app, Command-Y shows the full text and Control-X deletes, plus source, app and date filters.
 
 #### Current Reality
 
-Upstream feature. It starts at `DictationsView` in `dictations-view.swift`.
+Upstream feature that the fork feature `raycast-layout-timeline-dictations` changed. It starts at `DictationsView` in `dictations-view.swift`, and the rows, keys and actions start at `ActivityListLogic` in `activity-list-layout.swift`.
 
 #### Source Files
 
@@ -2596,11 +2596,11 @@ See [`search-and-insights/search-results.md`](search-and-insights/search-results
 
 #### Description
 
-The timeline shows dictations, meetings, Quill conversations, Cotypist sessions and vidshots in one day-grouped feed with search and filters.
+The timeline shows dictations, meetings, Quill conversations, Cotypist sessions and vidshots in one day-grouped keyboard list of one-line rows, with search, filters and a gray line of figures.
 
 #### Current Reality
 
-Upstream feature. It starts at `TimelineView` in `timeline-view.swift`.
+Upstream feature that the fork feature `raycast-layout-timeline-dictations` changed. It starts at `TimelineView` in `timeline-view.swift`, and the rows, keys and actions start at `ActivityListLogic` in `activity-list-layout.swift`.
 
 #### Source Files
 
@@ -4479,3 +4479,5 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `raycast-layout-pilot` | [Today overview](meetings-library/today-overview.md) | fork-added |
 | `raycast-layout-pilot` | [Meetings list keyboard and actions](meetings-library/meetings-list-keyboard.md) | fork-added |
 | `raycast-layout-meeting-detail` | [Meeting detail view](meetings-library/meeting-detail.md) | fork-changed |
+| `raycast-layout-timeline-dictations` | [Timeline](search-and-insights/timeline.md) | fork-changed |
+| `raycast-layout-timeline-dictations` | [Dictations history](dictation/dictations-history.md) | fork-changed |

@@ -23,7 +23,7 @@ Preconditions:
 - **Typeahead suggestions** is on and its typeahead model is downloaded.
 - **Suggestion length** is **Up to a sentence**, **How often to suggest** is **Balanced** and **Finish half-typed words** is on.
 - TextEdit is open with an empty document.
-- The **Privacy** switch in the **Timeline** filter bar is off.
+- The **Privacy** switch in the **Timeline** header is off.
 
 - Feature ID: MUE-165
 - Feature Name: Suggestion length and frequency

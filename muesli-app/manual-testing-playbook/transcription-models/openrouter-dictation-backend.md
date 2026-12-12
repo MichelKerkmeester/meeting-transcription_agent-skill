@@ -69,7 +69,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no OpenRouter account is connected.
-- Undo: choose an entry from the **Model** list so the custom id is replaced, then choose the value you noted in step 1 in the **Provider** row. On **Dictations**, hover the row you added, click the trash button whose help text reads **Delete dictation** and confirm with **Delete**.
+- Undo: choose an entry from the **Model** list so the custom id is replaced, then choose the value you noted in step 1 in the **Provider** row. On **Dictations**, select the row you added, press Control-X and confirm with **Delete**.
 
 ---
 

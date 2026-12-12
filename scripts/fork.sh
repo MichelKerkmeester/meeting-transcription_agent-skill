@@ -311,6 +311,10 @@ readonly TEST_FILTERS=(
   MeetingsComposerPanelTests
   MuesliActionPanelStateTests
   MeetingsListGapTests
+  ActivityRowTests
+  ActivityActionTests
+  ActivityKeyTests
+  ActivityHeaderTests
 )
 
 run_tests() {

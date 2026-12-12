@@ -71,7 +71,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no detected recording ever starts so there is no call signal to lose.
-- Undo: set **Stop recording when a meeting ends** back to the value you noted in step 1, then hover the fixture meeting row in **Meetings**, click the delete button whose help text reads **Delete meeting** and confirm with **Delete**.
+- Undo: set **Stop recording when a meeting ends** back to the value you noted in step 1, then select the fixture meeting row in **Meetings**, press Control-X and confirm with **Delete**.
 
 ---
 

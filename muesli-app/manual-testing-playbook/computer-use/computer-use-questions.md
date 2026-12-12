@@ -71,7 +71,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the settings planner settles the side on its own and no question appears.
-- Undo: If the badge changed, click **Change…** in the **Computer Use Command** section and press the side noted in step 1 while the row reads **Press a modifier key...**. Then on **Dictations** use **Delete dictation** on the two rows the spoken commands added and confirm with **Delete**.
+- Undo: If the badge changed, click **Change…** in the **Computer Use Command** section and press the side noted in step 1 while the row reads **Press a modifier key...**. Then on **Dictations** select each of the two rows the spoken commands added, press Control-X and confirm with **Delete**.
 
 ---
 

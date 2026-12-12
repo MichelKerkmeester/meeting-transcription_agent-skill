@@ -44,8 +44,8 @@ An empty folder shows "No meetings in this folder". An origin filter with no row
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 340: MeetingsView builds the search row, the Today band, the rows, the detail pane and the action bar |
 | `native/muesli-native/sources/muesli-native-app/meetings-list-layout.swift` | Handler | line 30: MeetingsListLogic orders the selection and builds each row's accessories |
-| `native/muesli-native/sources/muesli-native-app/meetings-list-layout.swift` | Handler | line 265: MeetingsDetailPane draws the pane that follows the selection |
-| `native/muesli-native/sources/muesli-native-app/muesli-list-components.swift` | Shared | line 192: MuesliListRow draws the one-line row with its accessories and selection plate |
+| `native/muesli-native/sources/muesli-native-app/meetings-list-layout.swift` | Handler | line 266: MeetingsDetailPane draws the pane that follows the selection |
+| `native/muesli-native/sources/muesli-native-app/muesli-list-components.swift` | Shared | line 199: MuesliListRow draws the one-line row with its accessories and selection plate |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `showMeetingsHome` sets the selected folder and the route, and `showMeetingDocument` sets the selected meeting and the route |
 
 ### Validation And Tests

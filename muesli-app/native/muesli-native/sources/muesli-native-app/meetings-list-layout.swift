@@ -149,9 +149,9 @@ enum TodayBandScope: Equatable {
 }
 
 // MARK: - 3. BOTTOM EDGE
-/// Which control owns the bottom edge. On the Meetings list and on a meeting page the action bar
-/// takes it and the chat composer floats over it as a panel with Command-J; every other browsing
-/// screen keeps the docked composer. The composer stays mounted, folded, so its native editor,
+/// Which control owns the bottom edge. On the Meetings list, the Timeline, Dictations and a meeting
+/// page the action bar takes it and the chat composer floats over it as a panel with Command-J; the
+/// People directory and search results keep the docked composer. The composer stays mounted, folded, so its native editor,
 /// draft, selection and undo history follow the person between screens and survive the panel
 /// closing.
 enum MeetingsBottomEdge {
@@ -199,12 +199,13 @@ enum MeetingsBottomEdge {
     ) -> (composer: Composer, showsActionBar: Bool) {
         if documentOpen { return (chatPanelOpen ? .panel : .collapsed, true) }
         guard [.timeline, .dictations, .meetings].contains(tab) else { return (.none, false) }
-        guard tab == .meetings, navigation == .browser, !searchActive, !showsPeople else { return (.docked, false) }
+        guard !searchActive else { return (.docked, false) }
+        if tab == .meetings, navigation != .browser || showsPeople { return (.docked, false) }
         return (chatPanelOpen ? .panel : .collapsed, true)
     }
 }
 
-/// What the action bar shows, published by the Meetings list or the open meeting page for the
+/// What the action bar shows, published by the list screen or the open meeting page for the
 /// dashboard that draws the bar under the composer.
 struct MeetingsActionBarContent: Equatable {
     var title: String

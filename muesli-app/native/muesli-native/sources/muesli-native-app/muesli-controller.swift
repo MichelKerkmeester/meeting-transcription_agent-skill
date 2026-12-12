@@ -8006,6 +8006,24 @@ public final class MuesliController: NSObject {
         } onCancel: { query.cancel() }
     }
 
+    /// Dictations whose text matches, under the filters of the Dictations page.
+    func searchDictations(text: String, limit: Int) async throws -> [DictationRecord] {
+        let store = dictationStore
+        let from = appState.dictationFromDate, to = appState.dictationToDate
+        let origin = appState.dictationOriginFilter, app = appState.dictationApplicationFilter
+        let query = Task.detached(priority: .userInitiated) {
+            try store.timelineEntries(limit: limit, fromDate: from, toDate: to,
+                origin: origin, targetApplication: app, searchText: text, activity: "Dictations")
+        }
+        let entries = try await withTaskCancellationHandler {
+            try await query.value
+        } onCancel: { query.cancel() }
+        return entries.compactMap { entry in
+            if case .dictation(let record) = entry { return record }
+            return nil
+        }
+    }
+
     func loadMoreTimelineEntries() {
         guard appState.hasMoreTimelineEntries else { return }
         let offset = appState.timelineRows.count
@@ -10916,6 +10934,27 @@ public final class MuesliController: NSObject {
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
+    }
+
+    /// Pastes a history text into the app that was in front before muesli: muesli hides, waits
+    /// for that app to come forward and pastes with the configured shortcut, as a dictation does.
+    /// With no other app in front the text stays on the clipboard instead.
+    func pasteToFrontApp(_ text: String) {
+        guard !text.isEmpty else { return }
+        NSApp.hide(nil)
+        let ownBundleID = Bundle.main.bundleIdentifier
+        let shortcut = config.pasteShortcut
+        Task { @MainActor [weak self] in
+            for _ in 0..<FrontAppPastePolicy.maxPolls {
+                if FrontAppPastePolicy.canPaste(into: NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
+                                                ownBundleID: ownBundleID) {
+                    PasteController.paste(text: text, shortcut: shortcut)
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(50))
+            }
+            self?.copyToClipboard(text)
+        }
     }
 
     func noteWindowOpened() {

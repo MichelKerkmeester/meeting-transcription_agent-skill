@@ -71,7 +71,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the Mac plays sound through headphones or the microphone permission is missing.
-- Undo: step 6 turns **Play sound effects** back on. Steps 5 and 7 save two dictations, so delete those two rows on **Dictations** with the trash button.
+- Undo: step 6 turns **Play sound effects** back on. Steps 5 and 7 save two dictations, so on **Dictations** select each of those two rows, press Control-X and confirm **Delete**.
 
 ---
 

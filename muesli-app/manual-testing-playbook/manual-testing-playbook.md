@@ -368,14 +368,14 @@ Desired user-visible outcome: The newest dictation holds the typed line in its a
 ### MUE-015 | Dictations history
 
 #### Description
-One fixture take shows under **TODAY**, expands with **Show more**, copies on a click and leaves the list after **Delete**.
+One fixture take shows under **TODAY**, opens in full with Command-Y, copies on Return and leaves the list after **Delete dictation…**.
 
 #### Scenario Contract
 Prompt: `I want to find an earlier dictation in the list and read it again or remove it.`
 
 Needs: recording, model-download, permission
 
-Desired user-visible outcome: The take shows under **TODAY**, **Show more** expands it, one click shows **Copied** and **Delete** removes the row.
+Desired user-visible outcome: The take shows under **TODAY**, Command-Y shows it in full, Return shows **Copied** and **Delete** removes the row.
 
 #### Test Execution
 > **Feature File:** [MUE-015](dictation/dictations-history.md)
@@ -2724,14 +2724,14 @@ Desired user-visible outcome: The dictation copy carries the dictated text and s
 ### MUE-143 | Timeline
 
 #### Description
-The feed shows both fixture records by day and each of the three controls narrows it.
+The list shows both fixture records by day, each of the three controls narrows it and Return opens the meeting.
 
 #### Scenario Contract
 Prompt: `I want to see everything I recorded in one list and narrow it down to one word or one day.`
 
 Needs: recording
 
-Desired user-visible outcome: The feed groups the fixture records by day and each of the three controls narrows it. The fixture meeting stays listed while it falls inside the chosen range.
+Desired user-visible outcome: The list groups the fixture records by day, each of the three controls narrows it and Return opens the meeting. The fixture meeting stays listed while it falls inside the chosen range.
 
 #### Test Execution
 > **Feature File:** [MUE-143](search-and-insights/timeline.md)
@@ -3200,14 +3200,14 @@ Desired user-visible outcome: **Planner backend** stays on **On-device** after t
 ### MUE-172 | Quill rewrites selected text
 
 #### Description
-A spoken instruction replaces one highlighted fixture sentence with a version that holds `varnished` while the untouched words `Kestrelite` and `glass` survive and a new row with the **QUILL** badge records the rewrite.
+A spoken instruction replaces one highlighted fixture sentence with a version that holds `varnished` while the untouched words `Kestrelite` and `glass` survive and a new row with the **Quill** tag records the rewrite.
 
 #### Scenario Contract
 Prompt: `I want to select a sentence in my document and tell muesli to swap one word in it.`
 
 Needs: model-download, permission
 
-Desired user-visible outcome: One highlighted sentence is replaced in place by a version that holds `varnished` and still holds `Kestrelite` and `glass` while a new row with the **QUILL** badge shows the rewritten sentence.
+Desired user-visible outcome: One highlighted sentence is replaced in place by a version that holds `varnished` and still holds `Kestrelite` and `glass` while a new row with the **Quill** tag shows the rewritten sentence.
 
 #### Test Execution
 > **Feature File:** [MUE-172](computer-use/quill-rewrite.md)

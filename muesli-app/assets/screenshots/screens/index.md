@@ -64,8 +64,11 @@ A picture marked moving in the table never drew the same pixels twice in a row, 
 | 12-people | People page with three people, two with confirmed voices | 1225x800 | - | [dark](./dark/12-people.png) |
 | 12-people-full | People page with three people, two with confirmed voices, the whole page | 1225x1130 | - | [dark](./dark/12-people-full.png) |
 | 13-people-empty | People page with nobody yet | 1225x800 | - | [dark](./dark/13-people-empty.png) |
-| 14-timeline | Timeline with dictations and meetings by day | 1225x800 | - | [dark](./dark/14-timeline.png) |
-| 15-dictations | Dictations page with eight dictations | 1225x800 | - | [dark](./dark/15-dictations.png) |
+| 14-timeline | Timeline: search on top, the figures in one gray line, one-line rows by day and the action bar with its notice | 1225x800 | - | [dark](./dark/14-timeline.png) |
+| 14b-timeline-action-panel | Timeline with the action panel open for the selected activity | 1225x800 | - | [dark](./dark/14b-timeline-action-panel.png) |
+| 15-dictations | Dictations: eight one-line dictations under the search field, Return to copy | 1225x800 | - | [dark](./dark/15-dictations.png) |
+| 15b-dictations-action-panel | Dictations with the action panel open: copy, paste to the front app, details and delete | 1225x800 | - | [dark](./dark/15b-dictations-action-panel.png) |
+| 15c-dictations-sync-notice | Dictations once app formatting is skipped: the iPhone sync notice in the action bar | 1225x800 | - | [dark](./dark/15c-dictations-sync-notice.png) |
 | 16-dictations-empty | Dictations page with none yet | 1225x800 | - | [dark](./dark/16-dictations-empty.png) |
 | 17-dictionary | Dictionary with six words, replacements and tags | 1225x800 | - | [dark](./dark/17-dictionary.png) |
 | 18-dictionary-empty | Dictionary with no words | 1225x800 | - | [dark](./dark/18-dictionary-empty.png) |

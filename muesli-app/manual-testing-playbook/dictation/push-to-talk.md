@@ -72,7 +72,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example Microphone permission is not granted.
-- Undo: on **Dictations**, hover the new row, click the trash button whose help reads **Delete dictation** and confirm **Delete**. Close the TextEdit document without saving.
+- Undo: on **Dictations**, select the new row, press Control-X and confirm **Delete**. Close the TextEdit document without saving.
 
 ---
 

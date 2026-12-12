@@ -68,7 +68,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example Microphone permission is not granted to muesli.
-- Undo: set **Microphone** back to **Automatic** and delete the test dictation with the trash button on its row.
+- Undo: set **Microphone** back to **Automatic** and select the test dictation in **Dictations**, press Control-X and confirm **Delete**.
 
 ---
 

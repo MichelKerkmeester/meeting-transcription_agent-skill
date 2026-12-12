@@ -46,7 +46,7 @@ The window title is "Vidshot captures" when `FeedbackCaptureWindowController` op
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/feedback-capture-view.swift` | Handler | line 10: FeedbackCaptureView renders one capture and its copy and delete actions |
-| `native/muesli-native/sources/muesli-native-app/timeline-view.swift` | Handler | line 350: VidshotsPage lists captures by day and opens the selected detail |
+| `native/muesli-native/sources/muesli-native-app/timeline-view.swift` | Handler | line 533: VidshotsPage lists captures by day and opens the selected detail |
 | `native/muesli-native/sources/muesli-native-app/feedback-capture-window-controller.swift` | Handler | line 8: FeedbackCaptureWindowController opens the view in the "Vidshot captures" window |
 | `native/muesli-native/sources/muesli-native-app/feedback-capture-controller.swift` | Handler | line 635: reload loads the records that the list and picker show |
 

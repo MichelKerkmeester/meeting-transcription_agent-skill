@@ -25,6 +25,7 @@ Files group by feature area. The areas include dictation capture and storage, me
 
 | File | Responsibility |
 |---|---|
+| `activity-list-layout-tests.swift` | The Timeline and Dictations lists: rows and their accessories, the panel actions per kind, the keys against the menus, the stats line, the bar notice and its saved dismissal, and the paste target. |
 | `accessibility-permission-guide-tests.swift` | Guide layout, drop policy, copy and retry policy for the accessibility permission guide. |
 | `app-scoped-dictation-recorder-tests.swift` | App-scoped dictation recording with a fake streaming recorder and buffer counter. |
 | `appearance-effects-tests.swift` | Sound playback and menu bar icon rendering. |

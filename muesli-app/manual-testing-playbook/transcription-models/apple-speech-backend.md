@@ -76,7 +76,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the Mac runs an older macOS, so no **Apple Speech** card exists.
-- Undo: set the card **Language** menu back to the entry it showed before step 3, click **Set Active** on the card you noted in step 1, set **Live transcript model** back to the value you noted and delete the new dictation row with its trash button.
+- Undo: set the card **Language** menu back to the entry it showed before step 3, click **Set Active** on the card you noted in step 1, set **Live transcript model** back to the value you noted and select the new row in **Dictations**, press Control-X and confirm **Delete**.
 
 ---
 

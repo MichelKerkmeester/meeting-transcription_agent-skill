@@ -73,7 +73,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example another app already owns that key combination.
-- Undo: open the **Recording mode** menu and choose **Hold to talk**. Click **Change…**, press the right Option key alone and release it. On **Dictations**, hover each new row, click the trash button whose help reads **Delete dictation** and confirm **Delete**. Close the TextEdit document without saving.
+- Undo: open the **Recording mode** menu and choose **Hold to talk**. Click **Change…**, press the right Option key alone and release it. On **Dictations**, select each new row, press Control-X and confirm **Delete**. Close the TextEdit document without saving.
 
 ---
 

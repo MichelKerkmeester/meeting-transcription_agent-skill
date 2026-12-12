@@ -186,6 +186,8 @@ enum ICloudSyncQRCodePresentationPolicy {
 struct IPhoneBridgeCard: View {
     let appState: AppState
     let controller: MuesliController
+    /// One line for the action bar: the icon, the title, the action and the close button.
+    var compact = false
 
     @State private var promptSeen = false
     @State private var isQRCodePresented = false
@@ -193,6 +195,76 @@ struct IPhoneBridgeCard: View {
     @State private var isResetConfirmationPresented = false
 
     var body: some View {
+        Group {
+            if compact {
+                compactCard
+            } else {
+                card
+            }
+        }
+        .onAppear {
+            guard !promptSeen else { return }
+            promptSeen = true
+        }
+        .sheet(isPresented: $isQRCodePresented, onDismiss: {
+            controller.cancelIPhoneBridgeDeviceDiscovery()
+        }) {
+            IPhoneBridgeQRCodeSheet(
+                deepLinkURL: IPhoneBridgeLinks.iOSSyncDeepLinkURL,
+                installURL: IPhoneBridgeLinks.installURL,
+                isWaitingForDevice: appState.iCloudBridgeCompanionDiscoveryState == .waiting
+            )
+        }
+        .onChange(of: qrCodePresentationPhase) { _, phase in
+            guard phase == .dismiss else { return }
+            isQRCodePresented = false
+        }
+        .alert("Reconnect iCloud sync?", isPresented: $isReconnectConfirmationPresented) {
+            Button("Cancel", role: .cancel) {}
+            Button("Reconnect iCloud sync") {
+                controller.reconnectICloudSyncToCurrentAccount()
+            }
+        } message: {
+            Text("muesli will reconnect this Mac to the currently signed-in iCloud account and resync eligible text. Local history and audio stay on this Mac.")
+        }
+        .alert("Reset iCloud sync?", isPresented: $isResetConfirmationPresented) {
+            Button("Cancel", role: .cancel) {}
+            Button("Reset iCloud sync", role: .destructive) {
+                controller.resetICloudSync()
+            }
+        } message: {
+            Text("muesli will turn off sync and clear this Mac's local iCloud sync state. Local history and audio stay on this Mac, and CloudKit data is not deleted. Turn sync on afterward to set up the currently signed-in iCloud account.")
+        }
+    }
+
+    private var compactCard: some View {
+        HStack(spacing: rem(6)) {
+            RotatingSyncIcon(
+                systemName: bridgeIcon,
+                isAnimating: bridgeSyncIconIsAnimating,
+                font: .system(size: rem(11), weight: .semibold)
+            )
+            .foregroundStyle(bridgeIconColor)
+            .accessibilityHidden(true)
+            Text(bridgeTitle)
+                .font(MuesliTheme.callout())
+                .foregroundStyle(MuesliTheme.textSecondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .help(bridgeSubtitle)
+            Button(buttonTitle, action: primaryAction)
+                .buttonStyle(.muesli(.quiet))
+                .font(MuesliTheme.font(size: 12, weight: .semibold))
+                .fixedSize()
+                .disabled(actionDisabled)
+                .help(buttonHelp)
+            ActivityNoticeCloseButton(help: "Hide iOS companion prompt") {
+                controller.updateConfig { $0.showIOSCompanionPrompt = false }
+            }
+        }
+    }
+
+    private var card: some View {
         HStack(alignment: .center, spacing: MuesliTheme.spacing12) {
             RotatingSyncIcon(
                 systemName: bridgeIcon,
@@ -247,39 +319,6 @@ struct IPhoneBridgeCard: View {
         }
         .padding(.horizontal, MuesliTheme.spacing12)
         .padding(.vertical, MuesliTheme.spacing8)
-        .onAppear {
-            guard !promptSeen else { return }
-            promptSeen = true
-        }
-        .sheet(isPresented: $isQRCodePresented, onDismiss: {
-            controller.cancelIPhoneBridgeDeviceDiscovery()
-        }) {
-            IPhoneBridgeQRCodeSheet(
-                deepLinkURL: IPhoneBridgeLinks.iOSSyncDeepLinkURL,
-                installURL: IPhoneBridgeLinks.installURL,
-                isWaitingForDevice: appState.iCloudBridgeCompanionDiscoveryState == .waiting
-            )
-        }
-        .onChange(of: qrCodePresentationPhase) { _, phase in
-            guard phase == .dismiss else { return }
-            isQRCodePresented = false
-        }
-        .alert("Reconnect iCloud sync?", isPresented: $isReconnectConfirmationPresented) {
-            Button("Cancel", role: .cancel) {}
-            Button("Reconnect iCloud sync") {
-                controller.reconnectICloudSyncToCurrentAccount()
-            }
-        } message: {
-            Text("muesli will reconnect this Mac to the currently signed-in iCloud account and resync eligible text. Local history and audio stay on this Mac.")
-        }
-        .alert("Reset iCloud sync?", isPresented: $isResetConfirmationPresented) {
-            Button("Cancel", role: .cancel) {}
-            Button("Reset iCloud sync", role: .destructive) {
-                controller.resetICloudSync()
-            }
-        } message: {
-            Text("muesli will turn off sync and clear this Mac's local iCloud sync state. Local history and audio stay on this Mac, and CloudKit data is not deleted. Turn sync on afterward to set up the currently signed-in iCloud account.")
-        }
     }
 
     private var bridgeState: ICloudBridgeState {

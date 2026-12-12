@@ -337,14 +337,16 @@ struct MeetingsBottomEdgeTests {
                                   showsPeople: people, chatPanelOpen: open)
     }
 
-    @Test("The Meetings list gives the bottom edge to the action bar; other browsing screens keep the docked composer")
+    @Test("The list screens give the bottom edge to the action bar; People and search results keep the docked composer")
     func bottomEdgeOwner() {
         #expect(layout(.meetings) == (.collapsed, true))
         #expect(layout(.meetings, .document(1)) == (.docked, false))
         #expect(layout(.meetings, search: true) == (.docked, false))
         #expect(layout(.meetings, people: true) == (.docked, false))
-        #expect(layout(.timeline) == (.docked, false))
-        #expect(layout(.dictations) == (.docked, false))
+        #expect(layout(.timeline) == (.collapsed, true))
+        #expect(layout(.dictations) == (.collapsed, true))
+        #expect(layout(.dictations, open: true) == (.panel, true))
+        #expect(layout(.timeline, search: true) == (.docked, false))
         #expect(layout(.settings) == (.none, false))
     }
 

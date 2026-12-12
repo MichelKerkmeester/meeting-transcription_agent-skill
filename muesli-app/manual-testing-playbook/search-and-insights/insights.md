@@ -10,7 +10,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-This scenario checks that the Insights screen opens from a stat card and shows the all-time totals, a range that can be changed, a heatmap that switches between dictated words and meetings and one word cloud for dictations and one for meetings. It matters because these panels are the only place that sums a person's local history in one view.
+This scenario checks that the Insights screen opens from a figure of the Timeline header and shows the all-time totals, a range that can be changed, a heatmap that switches between dictated words and meetings and one word cloud for dictations and one for meetings. It matters because these panels are the only place that sums a person's local history in one view.
 
 ---
 
@@ -31,7 +31,7 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Open Muesli and click **Timeline** in the sidebar.
-2. Click the **words dictated** card.
+2. Click the **words** figure in the gray line under the search field.
 3. Read the header and the four range choices.
 4. Read the numbers in the top panel under **Words dictated · all time** and **Words transcribed in meetings · all time**.
 5. Click **30 days**.
@@ -47,7 +47,7 @@ Preconditions:
 - Step 5: the picker marks **30 days** and the **OVERVIEW** panel reads **Active days** with a number of 30 or less.
 - Step 6: the subtitle under **DAILY ACTIVITY** changes to **Meetings recorded each day** and a cell shows a count and a date.
 - Step 7: **STREAKS** shows **Current streak**, **Longest streak** and **Active in this period**. **MOST-USED WORDS** shows a **DICTATIONS** cloud and a **MEETINGS** cloud.
-- Step 8: the timeline is back with the same stat cards.
+- Step 8: the timeline is back with the same figures in its gray line.
 
 ### Evidence
 

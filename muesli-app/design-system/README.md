@@ -384,10 +384,10 @@ The native implementation owns behavior and token values. Browser specimens illu
 | Accent-derived foreground roles and contrast math | `muesli-accent-palette.swift` |
 | Shared button feedback, resting depth, motion policy, gesture-row activation | `muesli-control-styles.swift` |
 | Sidebar width, compact layout, global tint | `dashboard-root-view.swift`, `sidebar-view.swift` |
-| Outlined statistics with centered icon/value/caption stacks | `stats-header-view.swift` |
+| Header statistics as one line of gray accessories that open Insights | `activity-list-layout.swift` |
 | Prominent, labeled Insights Share action and adaptive range controls | `insights-view.swift` |
-| History rows and expandable previews | `dictation-row-view.swift`, `timeline-view.swift` |
-| Keyboard list rows, action bar, action panel and key caps | `muesli-list-components.swift`, `muesli-list-keyboard.swift`, `meetings-view.swift`, `meeting-detail-chrome.swift` |
+| History rows of one line, details under a row on Command-Y | `activity-list-components.swift`, `dictation-row-view.swift`, `timeline-view.swift`, `dictations-view.swift` |
+| Keyboard list rows, action bar, action panel and key caps | `muesli-list-components.swift`, `muesli-list-keyboard.swift`, `meetings-view.swift`, `meeting-detail-chrome.swift`, `activity-list-layout.swift` |
 | Notes and transcript reading columns | `meeting-notes-view.swift`, `meeting-detail-view.swift` |
 | Accent swatches, account and maintenance actions | `muesli-settings-options.swift`, `settings-view.swift` |
 | Centered indicator choice captions | `recording-indicator-style-picker.swift` |
@@ -399,7 +399,7 @@ When changing these patterns, update the corresponding specimen and token descri
 
 ## Current constraints
 
-- The native stats header still uses four columns at narrow widths. Its compact-window behavior is an open review finding, not resolved by the reference's scrollable desktop specimen.
+- The Timeline header line keeps its figures, filters and Privacy switch on one row; a very narrow window clips the figures before the controls.
 - The notch's 78pt right wing leaves 32pt more space than the previous usual 110pt wing. It does not discover the macOS microphone indicator's bounds. Validate other display scales and crowded menu bars before claiming universal clearance.
 - The close mark is an image-only system xmark centered in a 22pt circular button. Its native rendering has already been verified at 1×/2×; browser text glyphs are not an equivalent implementation.
 - Real UI verification must include narrow windows, Light, Dark and Ultra Dark, keyboard focus, and selected/hover states. The HTML theme toggle changes only this reference, never app preferences.
@@ -509,7 +509,7 @@ Recap uses a bounded reading column with evidence buttons, generation time and
 original model attribution. It has no permanent screenshot sidebar; a source
 opens the corresponding History moment or meeting passage. The title, date and compact capture controls share one header row, stacking at
 narrow widths. Left-aligned underline tabs sit directly above the content;
-Recap does not repeat the selected date. Timeline retains its stats and dictation/meeting activity without
+Recap does not repeat the selected date. Timeline retains its figures and dictation/meeting activity without
 embedding the Time Turner workspace. Use the shared typography and semantic
 surfaces in `TimeTurnerPage` and `TimeTurnerRecapView`.
 
@@ -622,12 +622,19 @@ and App Formatting. Quill predates this release and does not receive a New badge
 
 ### Timeline presentation
 
-The activity filter shows its selected value without a separate visible label;
-retain its accessible name. Insights is reached through the Timeline and
-Dictations statistics tiles, not a sidebar destination. Saved sidebar orders
+The Timeline and Dictations pages are keyboard lists with no page title: the
+search field tops the page, with the activity menu beside it on the Timeline,
+and the first row sits right under the gray figure line. Rows are one line with
+the time in tabular figures on the left and the app and kind as gray accessories
+on the right; the action bar holds the bottom edge with Return, Ask and Actions.
+The activity menu shows its selected value without a separate visible label;
+retain its accessible name. Insights is reached through the figures of that
+line, not a sidebar destination. Saved sidebar orders
 ignore the retired Insights entry while preserving the other positions.
 
-Timeline does not display the inline iCloud companion/setup/status card. Keep
+Timeline does not display the inline iCloud companion/setup/status card. The
+app formatting invitation and, on Dictations, the iPhone sync invitation show as
+one notice in the action bar, one at a time, and closing either is saved. Keep
 the compact header sync control and Settings → General sync setup, status and
 recovery actions available. Background sync behavior and saved preferences are
 unchanged. Accent labels and tinted actions use the shared 6:1 `accentText` role;

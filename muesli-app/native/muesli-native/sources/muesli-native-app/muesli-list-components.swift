@@ -65,7 +65,14 @@ struct MuesliShortcut: Hashable, Sendable {
     /// Whether the menu bar already answers this shortcut. A list never takes a key a menu item
     /// owns, so the menu keeps working the same on every screen.
     func isOwned(by menu: NSMenu?) -> Bool {
-        guard let menu, case .character(let character) = key else { return false }
+        let character: String
+        switch key {
+        case .character(let value): character = value
+        // AppKit spells a Return key equivalent as a carriage return.
+        case .returnKey: character = "\r"
+        default: return false
+        }
+        guard let menu else { return false }
         for item in menu.items {
             if let submenu = item.submenu, isOwned(by: submenu) { return true }
             let equivalent = item.keyEquivalent
@@ -193,6 +200,8 @@ struct MuesliListRow: View {
     let icon: MuesliListIcon?
     let title: String
     var subtitle: String? = nil
+    /// A gray accessory before the icon in tabular figures, such as the time of a timeline row.
+    var leadingText: String? = nil
     var accessories: [MuesliListAccessory] = []
     let isSelected: Bool
     var accessibilityHint: String = "Open"
@@ -202,6 +211,14 @@ struct MuesliListRow: View {
 
     var body: some View {
         HStack(spacing: rem(10)) {
+            if let leadingText {
+                Text(leadingText)
+                    .font(MuesliTheme.callout())
+                    .monospacedDigit()
+                    .foregroundStyle(MuesliTheme.textTertiary)
+                    .lineLimit(1)
+                    .frame(width: rem(64), alignment: .leading)
+            }
             if let icon {
                 iconView(icon)
             }
@@ -311,6 +328,8 @@ struct MuesliActionBar: View {
     let title: String
     var detail: String? = nil
     var toast: String? = nil
+    /// A standing invitation with its own buttons, shown after the title while no toast shows.
+    var notice: AnyView? = nil
     var primaryLabel: String? = nil
     var onPrimary: () -> Void = {}
     var onAsk: (() -> Void)? = nil
@@ -324,7 +343,10 @@ struct MuesliActionBar: View {
                 .font(MuesliTheme.font(size: 13, weight: .medium))
                 .foregroundStyle(MuesliTheme.textPrimary)
                 .lineLimit(1)
-            if let note = toast ?? detail {
+            if toast == nil, let notice {
+                notice
+                    .layoutPriority(-1)
+            } else if let note = toast ?? detail {
                 Text(note)
                     .font(MuesliTheme.callout())
                     .foregroundStyle(toast == nil ? MuesliTheme.textTertiary : MuesliTheme.textSecondary)

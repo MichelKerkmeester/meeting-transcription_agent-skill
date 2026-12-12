@@ -71,7 +71,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no Accessibility permission is granted.
-- Undo: turn the **App context** switch off in **Settings**, delete the test dictation with the trash button on its row and close the TextEdit document without saving.
+- Undo: turn the **App context** switch off in **Settings**, select the test dictation in **Dictations**, press Control-X and confirm **Delete** and close the TextEdit document without saving.
 
 ---
 

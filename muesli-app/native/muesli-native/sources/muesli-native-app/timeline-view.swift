@@ -8,11 +8,17 @@ import AIElementsSwift
 import AVFoundation
 
 // MARK: - 2. TIMELINE VIEW
+/// Every activity as a keyboard list: the search field and its activity menu on top, a gray line
+/// of figures and filters under it, one line per activity, and the action bar.
 struct TimelineView: View {
     let appState: AppState
     let controller: MuesliController
+    /// Shared with the dashboard, which draws the bottom edge of the list.
+    var chrome = MeetingsListChrome()
 
-    @State private var playingVidshotID: String?
+    static let activities = ["All activity", "Meetings", "Dictations", "Cotypist", "Quill", "Vidshots"]
+
+    @Environment(\.meetingsListOpenPanel) private var openPanelOnAppear
     @State private var contentFilter = "All activity"
     @State private var search = ""
     @FocusState private var searchFocused: Bool
@@ -22,6 +28,7 @@ struct TimelineView: View {
     @State private var searchError: String?
     @State private var completedSearch: TimelineSearchRequest?
     @State private var settledSearch: TimelineSearchRequest?
+    @State private var list = ActivityListModel()
     private var searchPending: Bool { isSearching && settledSearch != searchRequest }
     private var keepsSearchRows: Bool { searchRequest.canDisplay(completedSearch) }
     private var isSearching: Bool { !search.isEmpty || contentFilter != "All activity" }
@@ -31,131 +38,238 @@ struct TimelineView: View {
          String(appState.timelineHistoryRevision)].joined(separator: "|")
     }
     private var searchRequest: TimelineSearchRequest { .init(scope: searchScope, limit: searchLimit) }
-    private struct DayGroup: Identifiable {
-        let id: Date
-        let header: String
-        let entries: [TimelineEntry]
+
+    private var entries: [TimelineEntry] {
+        isSearching ? (keepsSearchRows ? searchRows : []) : appState.timelineRows
     }
 
-    private var groupedEntries: [DayGroup] {
-        let calendar = Calendar.current
-        let now = Date()
-        let today = calendar.startOfDay(for: now)
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: today)
-        var entriesByDay: [Date: [TimelineEntry]] = [:]
-        for entry in (isSearching ? (keepsSearchRows ? searchRows : []) : appState.timelineRows) {
-            let date = MeetingBrowserLogic.parseDate(entry.timestamp) ?? .distantPast
-            entriesByDay[calendar.startOfDay(for: date), default: []].append(entry)
+    /// Everything the keyboard, the action panel and the bar read from one render.
+    private struct ListState {
+        let entries: [TimelineEntry]
+        let groups: [ActivityDayGroup]
+        let rows: [String: ActivityRow]
+        let order: [String]
+        let selection: String?
+        let root: [MuesliActionSection]
+    }
+
+    private var listState: ListState {
+        let entries = entries
+        let groups = ActivityListLogic.dayGroups(entries)
+        let rows = Dictionary(entries.map { ($0.id, ActivityListLogic.row(for: $0)) }, uniquingKeysWith: { first, _ in first })
+        let order = groups.flatMap { $0.entries.map(\.id) }
+        let selection = ActivityListLogic.effectiveSelection(list.selection, order: order)
+        let selected: (ActivityRow, TimelineEntry)? = selection.flatMap { id in
+            guard let entry = entries.first(where: { $0.id == id }), let row = rows[id] else { return nil }
+            return (row, entry)
         }
-        return entriesByDay.keys.sorted(by: >).map { day in
-            let header: String
-            if day == today {
-                header = "TODAY"
-            } else if day == yesterday {
-                header = "YESTERDAY"
-            } else {
-                header = day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)).uppercased()
-            }
-            return DayGroup(id: day, header: header, entries: (entriesByDay[day] ?? []).sorted {
-                (MeetingBrowserLogic.parseDate($0.timestamp) ?? .distantPast) > (MeetingBrowserLogic.parseDate($1.timestamp) ?? .distantPast)
-            })
-        }
+        return ListState(entries: entries, groups: groups, rows: rows, order: order, selection: selection,
+                         root: actionSections(selected))
     }
 
     var body: some View {
-        ScrollView {
-        LazyVStack(spacing: 0) {
-            DashboardPageHeader(
-                title: "Timeline",
-                appState: appState,
-                controller: controller
-            )
-                .padding(.horizontal, MuesliTheme.pageInset)
-                .padding(.top, MuesliTheme.pageTop)
-
-            StatsHeaderView(
-                dictationStats: appState.dictationStats,
-                meetingStats: appState.meetingStats,
-                showsMeetingStat: true,
-                tracksInsightsFeatureTour: true,
-                onSelect: { controller.openInsights(section: $0) }
-            )
-
-            DictationFormattingSetupCard(appState: appState, controller: controller)
-
-            HStack {
-                TextField("", text: $search)
-                    .textFieldStyle(.plain)
-                    .focused($searchFocused)
-                    .muesliField("Search activity…", value: search, isFocused: searchFocused, leadingSymbol: "magnifyingglass")
-                Picker("Activity", selection: $contentFilter) {
-                    ForEach(["All activity", "Meetings", "Dictations", "Cotypist", "Quill", "Vidshots"], id: \.self) { Text($0) }
-                }
-                .labelsHidden()
-                .accessibilityLabel("Activity")
-                .frame(width: rem(180))
-            }.padding(.horizontal, MuesliTheme.pageInset).padding(.bottom, MuesliTheme.spacing8)
-
-            filterBar
-                .padding(.horizontal, MuesliTheme.pageInset)
-                .padding(.bottom, MuesliTheme.spacing12)
-
-            if searchPending && !keepsSearchRows {
-                ProgressView("Searching…").font(MuesliTheme.body()).padding()
-            } else if groupedEntries.isEmpty && searchError == nil {
-                emptyState
-            }
-            timelineEntries
-            if let searchError { Text(searchError).foregroundStyle(MuesliTheme.textSecondary) }
-        }
-        }
-        .onChange(of: search) { _, _ in searchLimit = 50 }
-        .onChange(of: contentFilter) { _, _ in searchLimit = 50 }
-        .task(id: searchRequest) {
-            guard isSearching else { searchRows = []; searchError = nil; completedSearch = nil; settledSearch = nil; return }
-            let query = search, activity = contentFilter, limit = searchLimit
-            let revision = appState.timelineHistoryRevision
-            let request = searchRequest
-            searchError = nil
-            do {
-                try await Task.sleep(for: .milliseconds(150))
-                let rows = try await controller.searchTimeline(text: query, activity: activity, limit: limit + 1)
-                try Task.checkCancellation()
-                guard revision == appState.timelineHistoryRevision, request == searchRequest else { return }
-                completedSearch = request
-                settledSearch = request
-                searchRows = Array(rows.prefix(limit)); searchHasMore = rows.count > limit; searchError = nil
-            } catch is CancellationError { }
-            catch {
-                guard !Task.isCancelled, request == searchRequest else { return }
-                settledSearch = request
-                searchError = "Search unavailable. Try again."
-            }
-        }
-        .scrollPosition(id: Binding(
-            get: { appState.timelineScrollAnchor },
-            set: { appState.timelineScrollAnchor = $0 }
-        ), anchor: .top)
+        let state = listState
+        return focusBehaviors(listBehaviors(content(state), state: state))
+            .task(id: searchRequest) { await runSearch() }
     }
 
-    private var filterBar: some View {
-        VStack(alignment: .leading, spacing: rem(8)) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: MuesliTheme.spacing12) {
-                    originControls
-                    Spacer(minLength: rem(12))
-                    privacyControl
-                    dateFilterMenu
+    private func content(_ state: ListState) -> some View {
+        VStack(spacing: 0) {
+            searchRow
+            headerLine
+            Rectangle().fill(MuesliTheme.surfaceBorder).frame(height: 1)
+            if searchPending && !keepsSearchRows {
+                ProgressView("Searching…").font(MuesliTheme.body()).padding()
+                Spacer()
+            } else if state.groups.isEmpty {
+                if let searchError {
+                    Text(searchError).foregroundStyle(MuesliTheme.textSecondary).padding()
+                    Spacer()
+                } else {
+                    emptyState
                 }
-                VStack(alignment: .leading, spacing: rem(12)) {
-                    originControls
-                    HStack {
-                        Spacer(minLength: 0)
-                        privacyControl
-                        dateFilterMenu
-                    }
+            } else {
+                listScroll(groups: state.groups, rows: state.rows, selection: state.selection)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(MuesliTheme.backgroundBase)
+    }
+
+    private func listBehaviors(_ view: some View, state: ListState) -> some View {
+        view
+            .overlay(alignment: .bottomTrailing) {
+                if list.panel.isOpen {
+                    ActivityActionPanelOverlay(model: list, root: state.root)
                 }
             }
+            .muesliKeyMonitor(isActive: true, editorShortcuts: [ActivityShortcuts.ask]) { command, focus in
+                list.handle(command, focus: focus, order: state.order, root: state.root, chrome: chrome, query: $search) { id in
+                    runPrimary(id, state: state)
+                }
+            }
+            .onChange(of: state.order) { previous, current in
+                list.selection = MuesliListSelection.reconciled(state.selection, previousOrder: previous, newOrder: current)
+            }
+            .onChange(of: barContent(count: state.entries.count, row: state.selection.flatMap { state.rows[$0] }),
+                      initial: true) { _, content in
+                chrome.bar = content
+            }
+            .onChange(of: chrome.primaryRequest) { _, _ in
+                if let selection = state.selection { runPrimary(selection, state: state) }
+            }
+            .onChange(of: chrome.actionsRequest) { _, _ in
+                list.togglePanel(chrome: chrome)
+            }
+    }
+
+    private func focusBehaviors(_ view: some View) -> some View {
+        view
+            .onChange(of: list.panel.isOpen) { _, open in
+                if !open { searchFocused = true }
+            }
+            .onChange(of: chrome.chatPanelOpen) { _, open in
+                if !open && !list.panel.isOpen { searchFocused = true }
+            }
+            .onChange(of: search) { _, _ in
+                searchLimit = 50
+                list.selection = nil
+            }
+            .onChange(of: contentFilter) { _, _ in
+                searchLimit = 50
+                list.selection = nil
+            }
+            .onAppear {
+                searchFocused = true
+                switch openPanelOnAppear {
+                case .actions: list.togglePanel(chrome: chrome)
+                case .chat: chrome.toggleChatPanel()
+                case .none: break
+                }
+            }
+            .onDisappear {
+                chrome.chatPanelOpen = false
+                list.panel.close()
+            }
+            .activityDeleteConfirmation(model: list, controller: controller)
+    }
+
+    private func runSearch() async {
+        guard isSearching else { searchRows = []; searchError = nil; completedSearch = nil; settledSearch = nil; return }
+        let query = search, activity = contentFilter, limit = searchLimit
+        let revision = appState.timelineHistoryRevision
+        let request = searchRequest
+        searchError = nil
+        do {
+            try await Task.sleep(for: .milliseconds(150))
+            let rows = try await controller.searchTimeline(text: query, activity: activity, limit: limit + 1)
+            try Task.checkCancellation()
+            guard revision == appState.timelineHistoryRevision, request == searchRequest else { return }
+            completedSearch = request
+            settledSearch = request
+            searchRows = Array(rows.prefix(limit)); searchHasMore = rows.count > limit; searchError = nil
+        } catch is CancellationError { }
+        catch {
+            guard !Task.isCancelled, request == searchRequest else { return }
+            settledSearch = request
+            searchError = "Search unavailable. Try again."
+        }
+    }
+
+    // MARK: - 3. HEADER
+
+    private var searchRow: some View {
+        HStack(spacing: MuesliTheme.spacing8) {
+            TextField("", text: $search)
+                .textFieldStyle(.plain)
+                .focused($searchFocused)
+                .muesliField("Search activity…", value: search, isFocused: searchFocused,
+                             leadingSymbol: "magnifyingglass", font: MuesliTheme.font(size: 15))
+                .accessibilityIdentifier("timeline.search")
+            activityMenu
+            DashboardICloudSyncButton(
+                isEnabled: appState.config.iCloudSyncEnabled,
+                isSyncing: appState.isICloudSyncInProgress,
+                hasError: appState.iCloudBridgeState == .error,
+                onSync: { controller.performICloudSync() },
+                onSetUp: {
+                    appState.selectedSettingsPane = .general
+                    controller.openSettingsTab()
+                }
+            )
+        }
+        .padding(.horizontal, rem(16))
+        .padding(.top, rem(10))
+        .padding(.bottom, rem(4))
+    }
+
+    /// The kind of activity the list shows, beside the search field as the Meetings scope menu is.
+    private var activityMenu: some View {
+        Menu {
+            ForEach(Self.activities, id: \.self) { activity in
+                Button {
+                    contentFilter = activity
+                } label: {
+                    Label(activity, systemImage: contentFilter == activity ? "checkmark" : Self.symbol(forActivity: activity))
+                }
+            }
+        } label: {
+            Label {
+                Text(contentFilter)
+                    .font(MuesliTheme.font(size: 13, weight: .medium))
+                    .lineLimit(1)
+            } icon: {
+                MuesliTheme.menuLabelSymbol(Self.symbol(forActivity: contentFilter))
+            }
+            .foregroundStyle(MuesliTheme.textPrimary)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .padding(.leading, rem(10))
+        .padding(.trailing, rem(24))
+        .frame(minHeight: rem(28))
+        .overlay(alignment: .trailing) {
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: rem(9), weight: .semibold))
+                .foregroundStyle(MuesliTheme.textSecondary)
+                .padding(.trailing, rem(10))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .background(MuesliTheme.surfacePrimary, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
+        .help("Choose which activity to show")
+        .accessibilityLabel("Activity")
+    }
+
+    static func symbol(forActivity activity: String) -> String {
+        switch activity {
+        case "Meetings": return "person.2"
+        case "Dictations": return "mic"
+        case "Cotypist": return "text.cursor"
+        case "Quill": return "quote.bubble"
+        case "Vidshots": return "video"
+        default: return "clock"
+        }
+    }
+
+    /// The figures on the left as gray accessories; the source, app, privacy and date controls on
+    /// the right; the privacy note under them while privacy is on.
+    private var headerLine: some View {
+        VStack(alignment: .leading, spacing: rem(4)) {
+            HStack(spacing: MuesliTheme.spacing12) {
+                ActivityStatsLine(
+                    stats: ActivityStatsLogic.stats(dictation: appState.dictationStats,
+                                                    meetings: appState.meetingStats, showsMeetings: true),
+                    onSelect: { controller.openInsights(section: $0) }
+                )
+                .featureTourTarget(.insightsEntry)
+                Spacer(minLength: rem(8))
+                originControls
+                privacyControl
+                dateFilterMenu
+            }
+            .frame(minHeight: rem(30))
             if appState.privateMode {
                 Text("Of new activity on this Mac, only meetings and their recordings are saved. Time Turner and Cotypist are paused.")
                     .font(MuesliTheme.font(size: 12))
@@ -163,6 +277,8 @@ struct TimelineView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .padding(.horizontal, rem(18))
+        .padding(.bottom, rem(4))
     }
 
     private var originControls: some View {
@@ -188,6 +304,7 @@ struct TimelineView: View {
         HStack(spacing: rem(6)) {
             Label("Privacy", systemImage: "eye.slash")
                 .font(MuesliTheme.font(size: 12, weight: .medium))
+                .foregroundStyle(MuesliTheme.textSecondary)
             MuesliSettingControl(controller: controller, id: "private_mode")
                 .environment(\.muesliSettingDefinitions, [controller.privateModeDefinition()])
         }
@@ -235,7 +352,10 @@ struct TimelineView: View {
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
+        .help("Date range")
     }
+
+    // MARK: - 4. LIST
 
     private var emptyState: some View {
         VStack(spacing: MuesliTheme.spacing12) {
@@ -261,74 +381,137 @@ struct TimelineView: View {
         }
     }
 
-    private var timelineEntries: some View {
-            LazyVStack(alignment: .leading, spacing: MuesliTheme.spacing20) {
-                ForEach(groupedEntries) { group in
-                    VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
-                        Text(group.header)
-                            .font(MuesliTheme.font(size: 12, weight: .semibold))
-                            .foregroundStyle(MuesliTheme.textTertiary)
-                            .padding(.leading, MuesliTheme.spacing4)
-
-                        VStack(spacing: 0) {
-                            ForEach(group.entries) { entry in
-                                timelineRow(entry).id(entry.id)
+    private func listScroll(groups: [ActivityDayGroup], rows: [String: ActivityRow], selection: String?) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(groups) { group in
+                        MuesliListSectionHeader(title: group.header)
+                        ForEach(group.entries) { entry in
+                            if let row = rows[entry.id] {
+                                ActivityRowView(
+                                    row: row,
+                                    entry: entry,
+                                    isSelected: selection == entry.id,
+                                    isExpanded: list.expanded.contains(entry.id),
+                                    controller: controller,
+                                    menuActions: list.actions(for: row, entry: entry, controller: controller,
+                                                              onOpen: { open(entry) }),
+                                    onSelect: { list.selection = entry.id },
+                                    onActivate: {
+                                        list.selection = entry.id
+                                        list.runPrimary(row, entry: entry, controller: controller, onOpen: { open(entry) })
+                                    }
+                                )
+                                .id(entry.id)
                             }
                         }
-                        .scrollTargetLayout()
-
+                    }
+                    if isSearching && keepsSearchRows && searchHasMore {
+                        Button(searchPending ? "Loading more…" : "Load more results") { searchLimit += 50 }
+                            .disabled(searchPending)
+                            .padding(rem(10))
+                    } else if !isSearching && appState.hasMoreTimelineEntries {
+                        Color.clear
+                            .frame(height: 1)
+                            .onAppear { controller.loadMoreTimelineEntries() }
                     }
                 }
-
-                if isSearching && keepsSearchRows && searchHasMore {
-                    Button(searchPending ? "Loading more…" : "Load more results") { searchLimit += 50 }
-                        .disabled(searchPending)
-                } else if !isSearching && appState.hasMoreTimelineEntries {
-                    Color.clear
-                        .frame(height: 1)
-                        .onAppear { controller.loadMoreTimelineEntries() }
-                }
+                .scrollTargetLayout()
+                .padding(.horizontal, rem(8))
+                .padding(.bottom, rem(12))
             }
-            .padding(.horizontal, MuesliTheme.pageInset)
-            .padding(.bottom, MuesliTheme.spacing24)
+            .scrollPosition(id: Binding(
+                get: { appState.timelineScrollAnchor },
+                set: { appState.timelineScrollAnchor = $0 }
+            ), anchor: .top)
+            .onChange(of: list.scrollTarget) { _, target in
+                guard let target else { return }
+                proxy.scrollTo(target)
+            }
+        }
     }
 
-    @ViewBuilder
-    private func timelineRow(_ entry: TimelineEntry) -> some View {
+    // MARK: - 5. ACTIONS AND BAR
+
+    /// Return on a meeting opens its page, on a Vidshot the Vidshot; every other row copies.
+    private func open(_ entry: TimelineEntry) {
         switch entry {
-        case .dictation(let record):
-            DictationRowView(
-                record: record,
-                timeOnly: Self.formatTime(record.timestamp),
-                onCopy: { controller.copyToClipboard(record.rawText) },
-                onCopyTrace: record.computerUseTrace == nil ? nil : {
-                    controller.copyToClipboard(ComputerUseTraceFormatter.debugText(for: record))
-                },
-                onDelete: { controller.deleteDictation(id: record.id) }
-            )
         case .meeting(let record):
-            TimelineMeetingRow(record: record) {
-                controller.showTimelineMeetingDocument(id: record.id)
-            }
-        case .quill(let record):
-            TimelineQuillRow(record: record, loadConversation: { await controller.loadQuillConversation(id: record.id) }, onDelete: { controller.deleteQuillConversation(record) })
-        case .cotypist(let record):
-            TimelineCotypistRow(
-                record: record,
-                onCopy: { controller.copyToClipboard(record.acceptances.map { $0.contextBefore + $0.text }.joined(separator: "\n")) },
-                onDelete: { controller.deleteCotypistSession(id: record.id) }
-            )
+            controller.showTimelineMeetingDocument(id: record.id)
         case .vidshot(let record):
-            TimelineVidshotRow(record: record, store: controller.feedbackCapture.store,
-                revision: appState.timelineHistoryRevision, playingID: $playingVidshotID,
-                onSelect: {
-                    appState.vidshotDetailReturnsToTimeline = true
-                    appState.selectedVidshotID = record.id
-                    appState.selectedTab = .vidshots
-                },
-                onCopy: { await controller.feedbackCapture.copy(id: record.id) },
-                onDelete: { try await controller.feedbackCapture.delete(id: record.id) })
+            appState.vidshotDetailReturnsToTimeline = true
+            appState.selectedVidshotID = record.id
+            appState.selectedTab = .vidshots
+        case .dictation, .cotypist, .quill:
+            break
         }
+    }
+
+    private func runPrimary(_ id: String, state: ListState) {
+        guard let row = state.rows[id], let entry = state.entries.first(where: { $0.id == id }) else { return }
+        list.runPrimary(row, entry: entry, controller: controller, onOpen: { open(entry) })
+    }
+
+    private func actionSections(_ selected: (ActivityRow, TimelineEntry)?) -> [MuesliActionSection] {
+        var sections: [MuesliActionSection] = []
+        if let selected {
+            let (row, entry) = selected
+            sections.append(MuesliActionSection(id: "activity", title: Self.sectionTitle(row.kind),
+                                                actions: list.actions(for: row, entry: entry, controller: controller,
+                                                                      onOpen: { open(entry) })))
+        }
+        sections.append(MuesliActionSection(id: "screen", title: "Timeline", actions: screenActions()))
+        return sections
+    }
+
+    static func sectionTitle(_ kind: ActivityKind) -> String {
+        switch kind {
+        case .dictation: return "Dictation"
+        case .meeting: return "Meeting"
+        case .cotypist: return "Cotypist"
+        case .quill: return "Quill"
+        case .vidshot: return "Vidshot"
+        }
+    }
+
+    private func screenActions() -> [MuesliAction] {
+        [
+            MuesliAction(id: "ask", title: "Ask about activity", symbol: "bubble.left.and.text.bubble.right",
+                         shortcut: ActivityShortcuts.ask) {
+                list.panel.close()
+                chrome.toggleChatPanel()
+            },
+            MuesliAction(id: "activity", title: "Show activity", symbol: "line.3.horizontal.decrease.circle", children: [
+                MuesliActionSection(id: "activity-options", actions: Self.activities.map { activity in
+                    MuesliAction(id: "activity-\(activity)", title: activity,
+                                 symbol: contentFilter == activity ? "checkmark" : Self.symbol(forActivity: activity)) {
+                        contentFilter = activity
+                    }
+                }),
+            ]),
+            MuesliAction(id: "range", title: "Date range", symbol: "line.3.horizontal.decrease", children: [
+                MuesliActionSection(id: "range-options", actions: HistoryDateFilter.allCases.map { filter in
+                    MuesliAction(id: "range-\(filter.label)", title: filter.label,
+                                 symbol: appState.timelineDateFilter == filter ? "checkmark" : "calendar") {
+                        controller.filterTimeline(dateFilter: filter)
+                    }
+                }),
+            ]),
+            MuesliAction(id: "insights", title: "Open insights", symbol: "chart.bar") {
+                controller.openInsights(section: .words)
+            },
+        ]
+    }
+
+    private func barContent(count: Int, row: ActivityRow?) -> MeetingsActionBarContent {
+        var parts = ["\(count) \(count == 1 ? "item" : "items")"]
+        if contentFilter != "All activity" { parts.append(contentFilter) }
+        if appState.timelineDateFilter != .all { parts.append(appState.timelineDateFilter.label) }
+        if appState.timelineOriginFilter != .all { parts.append(appState.timelineOriginFilter.label) }
+        if let application = appState.timelineApplicationFilter { parts.append(application.name) }
+        return MeetingsActionBarContent(title: "Timeline", detail: parts.joined(separator: " · "),
+                                        toast: list.toast, primaryLabel: row?.primary.label)
     }
 
     private static let timeFormatter: DateFormatter = {
@@ -346,7 +529,7 @@ struct TimelineView: View {
     }
 }
 
-// MARK: - 3. VIDSHOTS PAGE
+// MARK: - 6. VIDSHOTS PAGE
 struct VidshotsPage: View {
     let appState: AppState
     let controller: MuesliController
@@ -448,7 +631,7 @@ struct VidshotsPage: View {
     }
 }
 
-// MARK: - 4. TIMELINE VIDSHOT ROW
+// MARK: - 7. TIMELINE VIDSHOT ROW
 struct TimelineVidshotRow: View {
     let record: FeedbackCaptureRecord
     let store: FeedbackCaptureStore?
@@ -662,312 +845,13 @@ struct TimelineVidshotRow: View {
     }
 }
 
-// MARK: - 5. TIMELINE MEETING ROW
-private struct TimelineMeetingRow: View {
-    let record: MeetingRecord
-    let onSelect: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isHovered = false
-
-    var body: some View {
-        HStack(alignment: .top, spacing: MuesliTheme.spacing20) {
-            Text(TimelineView.formatTime(record.startTime))
-                .font(.system(size: rem(13), weight: .medium, design: .monospaced))
-                .foregroundStyle(MuesliTheme.textTertiary)
-                .frame(width: rem(80), alignment: .leading)
-                .padding(.top, rem(2))
-
-            VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
-                HStack(spacing: MuesliTheme.spacing8) {
-                    Image(systemName: "person.2.fill")
-                        .font(.system(size: rem(11), weight: .semibold))
-                        .foregroundStyle(MuesliTheme.accentText)
-                        .accessibilityLabel("Meeting")
-
-                    Text(record.title)
-                        .font(MuesliTheme.font(size: 14, weight: .semibold))
-                        .foregroundStyle(MuesliTheme.textPrimary)
-                        .lineLimit(1)
-
-                    Text(record.status.displayLabel)
-                        .font(MuesliTheme.font(size: 11, weight: .semibold))
-                        .foregroundStyle(record.status.displayTextColor)
-                        .padding(.horizontal, rem(6))
-                        .padding(.vertical, rem(2))
-                        .background(record.status.displayColor.opacity(MuesliTheme.opacitySubtle))
-                        .clipShape(Capsule())
-
-                    if let label = SyncOriginDisplay.badgeLabel(forMeetingSource: record.source) {
-                        SyncOriginBadge(label: label)
-                    } else {
-                        SyncOriginBadge(label: "Mac", help: "Recorded on this Mac")
-                    }
-
-                    Spacer(minLength: 0)
-
-                    Text(Self.formatDuration(record.durationSeconds))
-                        .font(MuesliTheme.caption())
-                        .foregroundStyle(MuesliTheme.textTertiary)
-                }
-
-                Text(previewText)
-                    .font(MuesliTheme.callout())
-                    .foregroundStyle(MuesliTheme.textSecondary)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .padding(.horizontal, MuesliTheme.spacing20)
-        .padding(.vertical, MuesliTheme.spacing16)
-        .background(isHovered ? MuesliTheme.backgroundHover : Color.clear)
-        .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(MuesliTheme.surfaceBorder).frame(height: 1)
-                .padding(.horizontal, MuesliTheme.spacing20)
-        }
-        .contentShape(Rectangle())
-        .onHover { hovering in
-            withAnimation(MuesliMotion.animation(.easeInOut(duration: 0.15), reduceMotion: reduceMotion)) { isHovered = hovering }
-        }
-        .onTapGesture(perform: onSelect)
-        .accessibilityElement(children: .combine)
-        .muesliRowActivation(action: onSelect)
-        .accessibilityHint("Open meeting")
-    }
-
-    private var previewText: String {
-        let content: String
-        if !record.manualNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-           record.status != .completed {
-            content = record.manualNotes
-        } else if !record.formattedNotes.isEmpty {
-            content = record.formattedNotes
-        } else {
-            content = record.rawTranscript
-        }
-        let preview = MeetingPreviewText.snippet(from: content)
-        return preview.isEmpty ? "No transcript or notes yet" : preview
-    }
-
-    private static func formatDuration(_ seconds: Double) -> String {
-        let rounded = max(0, Int(seconds.rounded()))
-        if rounded >= 3600 {
-            return "\(rounded / 3600)h \((rounded % 3600) / 60)m"
-        }
-        if rounded >= 60 {
-            let minutes = rounded / 60
-            let remainingSeconds = rounded % 60
-            return remainingSeconds == 0 ? "\(minutes)m" : "\(minutes)m \(remainingSeconds)s"
-        }
-        return "\(rounded)s"
-    }
-
-}
-
-// MARK: - 6. TIMELINE COTYPIST ROW
-/// A run of Cotypist typeahead in one app, styled like a dictation row: each accepted suggestion
-/// in the sentence it completed, with the app's icon on the right.
-private struct TimelineCotypistRow: View {
-    private enum RowAction: Hashable {
-        case copy, delete
-    }
-
-    let record: CotypistSessionRecord
-    let onCopy: () -> Void
-    let onDelete: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var isHovered = false
-    /// Actions appear on hover or keyboard focus, so a focused action is never invisible.
-    @FocusState private var focusedAction: RowAction?
-
-    var body: some View {
-        HStack(alignment: .top, spacing: MuesliTheme.spacing20) {
-            Text(TimelineView.formatTime(record.timestamp))
-                .font(.system(size: rem(13), weight: .medium, design: .monospaced))
-                .foregroundStyle(MuesliTheme.textTertiary)
-                .frame(width: rem(80), alignment: .leading)
-                .padding(.top, rem(2))
-
-            VStack(alignment: .leading, spacing: MuesliTheme.spacing8) {
-                HStack(alignment: .firstTextBaseline, spacing: MuesliTheme.spacing8) {
-                    badge
-                    VStack(alignment: .leading, spacing: MuesliTheme.spacing4) {
-                        ForEach(Array(shown.enumerated()), id: \.offset) { _, acceptance in
-                            sentence(acceptance)
-                        }
-                        if hidden > 0 {
-                            Text("+\(hidden) more")
-                                .font(MuesliTheme.caption())
-                                .foregroundStyle(MuesliTheme.textTertiary)
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if !record.targetAppName.isEmpty {
-                TargetApplicationIconView(appName: record.targetAppName, bundleIdentifier: record.targetAppBundleID)
-            }
-
-            HStack(spacing: rem(2)) {
-                TimelineRowActionButton(symbol: "doc.on.doc", label: "Copy Cotypist sentences",
-                                        help: "Copy the sentences with the accepted text", color: MuesliTheme.textTertiary,
-                                        action: onCopy)
-                    .focused($focusedAction, equals: .copy)
-                TimelineRowActionButton(symbol: "trash", label: "Remove from timeline",
-                                        help: "Remove from timeline", color: MuesliTheme.destructiveText,
-                                        action: onDelete)
-                    .focused($focusedAction, equals: .delete)
-            }
-            .opacity(isHovered || focusedAction != nil ? 1 : 0)
-        }
-        .padding(.horizontal, MuesliTheme.spacing20)
-        .padding(.vertical, MuesliTheme.spacing16)
-        .background(isHovered ? MuesliTheme.backgroundHover : Color.clear)
-        .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerSmall))
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(MuesliTheme.surfaceBorder).frame(height: 1)
-                .padding(.horizontal, MuesliTheme.spacing20)
-        }
-        .contentShape(Rectangle())
-        .onHover { hovering in
-            withAnimation(MuesliMotion.animation(.easeInOut(duration: 0.15), reduceMotion: reduceMotion)) { isHovered = hovering }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private static let maxShown = 3
-
-    private var shown: ArraySlice<CotypistAcceptance> { record.acceptances.prefix(Self.maxShown) }
-    private var hidden: Int { max(record.acceptances.count - Self.maxShown, 0) }
-
-    private var badge: some View {
-        HStack(spacing: rem(4)) {
-            Image(systemName: "text.cursor")
-                .font(.system(size: rem(9), weight: .bold))
-            Text("COTYPIST")
-                .font(.system(size: rem(11), weight: .semibold, design: .monospaced))
-        }
-        .foregroundStyle(MuesliTheme.accentText)
-        .padding(.horizontal, rem(4))
-        .padding(.vertical, rem(2))
-        .background(MuesliTheme.accentSubtle)
-        .clipShape(RoundedRectangle(cornerRadius: rem(4)))
-    }
-
-    /// What the user had written, dimmed, then the accepted suggestion in full colour.
-    private func sentence(_ acceptance: CotypistAcceptance) -> some View {
-        (Text(acceptance.contextBefore).foregroundStyle(MuesliTheme.textTertiary)
-            + Text(acceptance.text).foregroundStyle(MuesliTheme.textPrimary).fontWeight(.semibold))
-            .font(MuesliTheme.reading())
-            .lineLimit(2)
-            .lineSpacing(rem(3))
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-
-// MARK: - 7. QUILL TIMELINE LOAD KEY
+// MARK: - 8. QUILL TIMELINE LOAD KEY
 /// One durable conversation; expansion reveals every exchange, not the bounded model context.
 /// Reload expanded history after new turns or late question transcription.
 struct QuillTimelineLoadKey: Equatable {
     let expanded: Bool
     let turnCount: Int
     let preview: [QuillHistoryTurn]
-}
-
-// MARK: - 8. TIMELINE QUILL ROW
-private struct TimelineQuillRow: View {
-    let record: QuillConversationRecord
-    let loadConversation: () async -> QuillConversationRecord?
-    let onDelete: () -> Void
-    @State private var expanded = false
-    @State private var copiedTurn: UUID?
-    @State private var fullConversation: QuillConversationRecord?
-    @State private var loadFailed = false
-
-    var body: some View {
-        HStack(alignment: .top, spacing: MuesliTheme.spacing20) {
-            Text(TimelineView.formatTime(record.timestamp))
-                .font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textTertiary)
-                .frame(width: rem(80), alignment: .leading)
-            VStack(alignment: .leading, spacing: rem(12)) {
-                Button { expanded.toggle() } label: {
-                    HStack(alignment: .firstTextBaseline) {
-                        HStack(spacing: rem(4)) {
-                            Image(nsImage: QuillIcon.image())
-                                .renderingMode(.template)
-                                .resizable()
-                                .scaledToFit()
-                                .frame(width: rem(10), height: rem(10))
-                                .accessibilityHidden(true)
-                            Text("QUILL")
-                                .font(MuesliTheme.caption())
-                        }
-                        .foregroundStyle(MuesliTheme.accentText)
-                        .padding(.horizontal, rem(4))
-                        .padding(.vertical, rem(2))
-                        .background(MuesliTheme.accentSubtle)
-                        .clipShape(RoundedRectangle(cornerRadius: rem(4)))
-                        .fixedSize()
-                        Text(record.turns.first?.question ?? "Quill conversation")
-                            .font(MuesliTheme.body()).lineLimit(2)
-                        Spacer()
-                        Text("\(record.turnCount) \(record.turnCount == 1 ? "turn" : "turns")")
-                            .font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textTertiary)
-                        AIIcon(expanded ? .chevronUp : .chevronDown, size: rem(16))
-                    }.contentShape(Rectangle())
-                }.buttonStyle(.plain).accessibilityLabel(expanded ? "Collapse Quill conversation" : "Expand Quill conversation")
-                if expanded {
-                    if fullConversation == nil {
-                        Text(loadFailed ? "Conversation unavailable" : "Loading conversation…")
-                            .font(MuesliTheme.body()).foregroundStyle(MuesliTheme.textSecondary)
-                    }
-                    ForEach(fullConversation?.turns ?? []) { turn in
-                        VStack(alignment: .leading, spacing: rem(8)) {
-                            Text(turn.question ?? "Question transcript unavailable")
-                                .font(MuesliTheme.body()).foregroundStyle(MuesliTheme.textSecondary)
-                                .textSelection(.enabled)
-                            AIResponse(turn.answer).font(MuesliTheme.body())
-                            Button {
-                                NSPasteboard.general.clearContents()
-                                if NSPasteboard.general.setString(turn.answer, forType: .string) { copiedTurn = turn.id }
-                            } label: {
-                                HStack(spacing: rem(4)) {
-                                    AIIcon(copiedTurn == turn.id ? .check : .copy, size: rem(16))
-                                    Text(copiedTurn == turn.id ? "Copied" : "Copy answer")
-                                }
-                                .font(MuesliTheme.caption())
-                                .frame(minHeight: rem(28))
-                            }.buttonStyle(.muesli(.quiet))
-                        }.padding(.vertical, rem(8))
-                        if turn.id != fullConversation?.turns.last?.id { Divider() }
-                    }
-                } else if let last = record.turns.last {
-                    Text(last.answer).font(MuesliTheme.body()).foregroundStyle(MuesliTheme.textSecondary).lineLimit(2)
-                }
-            }.frame(maxWidth: .infinity, alignment: .leading)
-            Button(action: onDelete) { AIIcon(.trash, size: rem(16)).frame(width: rem(28), height: rem(28)) }
-                .buttonStyle(.muesli(.quiet))
-                .help("Delete Quill conversation").accessibilityLabel("Delete Quill conversation")
-        }
-        .padding(.horizontal, MuesliTheme.spacing20).padding(.vertical, MuesliTheme.spacing16)
-        .task(id: QuillTimelineLoadKey(expanded: expanded, turnCount: record.turnCount, preview: record.turns)) {
-            guard expanded else { fullConversation = nil; return }
-            loadFailed = false
-            let loaded = await loadConversation()
-            guard !Task.isCancelled else { return }
-            fullConversation = loaded
-            loadFailed = loaded == nil
-        }
-        .aiElementsTheme(.init(surface: MuesliTheme.backgroundRaised, border: MuesliTheme.surfaceBorder,
-            accent: MuesliTheme.accent, muted: MuesliTheme.textSecondary,
-            textFont: { MuesliTheme.font(size: $0, weight: $1) },
-            heading: MuesliTheme.title3(), subheading: MuesliTheme.headline(),
-            metric: { rem($0) }))
-        .overlay(alignment: .bottom) { Rectangle().fill(MuesliTheme.surfaceBorder).frame(height: 1) }
-    }
 }
 
 // MARK: - 9. TIMELINE SEARCH REQUEST

@@ -69,7 +69,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the auto-record list does not hold `googleMeet` and no screen in the app can set it.
-- Undo: click **Stop** if a recording still runs, hover the new meeting row in **Meetings**, click the delete button whose help text reads **Delete meeting** and confirm with **Delete**, then close the Chrome tab.
+- Undo: click **Stop** if a recording still runs, select the new meeting row in **Meetings**, press Control-X and confirm with **Delete**, then close the Chrome tab.
 
 ---
 

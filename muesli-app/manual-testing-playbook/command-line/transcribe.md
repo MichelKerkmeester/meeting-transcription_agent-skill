@@ -74,7 +74,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once, in order, and judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the fixture audio file is not on the Desktop.
-- Undo: Move `lantern-orchard.md` to the Trash. In **Meetings**, hover the `Lantern Orchard CLI import` row, click the trash button whose help text reads **Delete meeting** and click **Delete**.
+- Undo: Move `lantern-orchard.md` to the Trash. In **Meetings**, select the `Lantern Orchard CLI import` row, press Control-X and click **Delete**.
 
 ---
 

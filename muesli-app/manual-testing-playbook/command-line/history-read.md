@@ -63,7 +63,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no dictation is saved because dictation is not set up.
-- Undo: Hover the dictation row in **Dictations** and click the button whose help text reads **Delete dictation**, then confirm **Delete** in the **Delete Dictation** alert.
+- Undo: Select the dictation row in **Dictations**, press Control-X and confirm **Delete** in the **Delete Dictation** alert.
 
 ---
 

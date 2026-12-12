@@ -67,7 +67,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no ChatGPT account is signed in.
-- Undo: Close the TextEdit document without saving, then on **Dictations** point at the two rows the runs added, click the trash button whose help reads **Delete dictation** and click **Delete** in each alert.
+- Undo: Close the TextEdit document without saving, then on **Dictations** select each of the two rows the runs added, press Control-X and click **Delete** in each alert.
 
 ---
 

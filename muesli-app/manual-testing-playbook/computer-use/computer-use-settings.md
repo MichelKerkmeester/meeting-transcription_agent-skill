@@ -74,7 +74,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the ChatGPT account is signed out.
-- Undo: Set **Execution timeout** back to the value you noted, then switch **Enable planner** back on. On **Dictations** use **Delete dictation** on the row the spoken command added and confirm with **Delete**.
+- Undo: Set **Execution timeout** back to the value you noted, then switch **Enable planner** back on. On **Dictations** select the row the spoken command added, press Control-X and confirm with **Delete**.
 
 ---
 

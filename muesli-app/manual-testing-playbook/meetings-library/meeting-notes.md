@@ -79,7 +79,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the fixture recording is missing from the library.
-- Undo: click the trash button that appears on the `Lantern Orchard check-in` row while the pointer is over it and confirm **Delete**, so the edited fixture recording leaves the library.
+- Undo: select the `Lantern Orchard check-in` row in **Meetings**, press Control-X and confirm **Delete**, so the edited fixture recording leaves the library.
 
 ---
 

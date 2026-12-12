@@ -42,7 +42,7 @@ Preconditions:
 4. Read the indicator at the top of the screen and wait for the run to end.
 5. Hold the key again, say `read the text of the page in the front Chrome tab` and release the key.
 6. Read the indicator and wait for the run to end.
-7. Click **Dictations** in the sidebar and right-click the older of the two new rows with the **CUA** badge, then choose **Copy CUA Trace**.
+7. Click **Dictations** in the sidebar and right-click the older of the two new rows with the **CUA** tag, then choose **Copy CUA Trace**.
 8. Open TextEdit, press Command and N and press Command and V, then read the pasted lines.
 9. Return to **Dictations**, right-click the newer row, choose **Copy CUA Trace**, then press Command and V in the TextEdit document and read the new lines.
 
@@ -74,7 +74,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no ChatGPT account is connected.
-- Undo: close the TextEdit document without saving. On **Dictations**, use **Delete dictation** on the two new rows with the **CUA** badge and confirm with **Delete**. Chrome and the settings are left as they were.
+- Undo: close the TextEdit document without saving. On **Dictations**, select each of the two new rows with the **CUA** tag, press Control-X and confirm with **Delete**. Chrome and the settings are left as they were.
 
 ---
 

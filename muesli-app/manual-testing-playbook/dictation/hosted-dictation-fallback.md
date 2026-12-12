@@ -69,7 +69,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no OpenRouter key is held.
-- Undo: delete the test dictation with the trash button on its row and close the TextEdit document without saving. If you changed the **Fallback model** for the setup, choose your earlier local model again. If you switched **Provider**, set it back to its earlier value.
+- Undo: select the test dictation in **Dictations**, press Control-X and confirm **Delete** and close the TextEdit document without saving. If you changed the **Fallback model** for the setup, choose your earlier local model again. If you switched **Provider**, set it back to its earlier value.
 
 ---
 

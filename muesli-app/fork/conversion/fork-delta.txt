@@ -140,6 +140,8 @@ only-new native/muesli-native/sources/muesli-core/speaker-backfill-service.swift
 only-new native/muesli-native/sources/muesli-core/speaker-identity-settings.swift
 only-new native/muesli-native/sources/muesli-core/speaker-print.swift
 only-new native/muesli-native/sources/muesli-core/speaker-roster.swift
+only-new native/muesli-native/sources/muesli-native-app/activity-list-components.swift
+only-new native/muesli-native/sources/muesli-native-app/activity-list-layout.swift
 only-new native/muesli-native/sources/muesli-native-app/agent-terminal-folder-preparer.swift
 only-new native/muesli-native/sources/muesli-native-app/agent-terminal-launch-plan.swift
 only-new native/muesli-native/sources/muesli-native-app/agent-terminal-screen.swift
@@ -168,6 +170,7 @@ only-new native/muesli-native/sources/muesli-native-app/speaker-name-change-rela
 only-new native/muesli-native/sources/muesli-native-app/speaker-retranscription-naming.swift
 only-new native/muesli-native/sources/muesli-native-app/stereo-recording-full-pass.swift
 only-new native/muesli-native/sources/muesli-native-app/system-diarization-failure-log.swift
+only-new native/muesli-native/tests/muesli-tests/activity-list-layout-tests.swift
 only-new native/muesli-native/tests/muesli-tests/agent-terminal-folder-preparer-tests.swift
 only-new native/muesli-native/tests/muesli-tests/agent-terminal-launch-plan-tests.swift
 only-new native/muesli-native/tests/muesli-tests/chat-page-mode-tests.swift

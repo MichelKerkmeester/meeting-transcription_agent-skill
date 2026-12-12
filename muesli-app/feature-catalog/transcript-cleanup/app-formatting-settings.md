@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 The App Formatting settings section lets a user add an app, pick a template and set capitalization and the final period for that app.
 
-A user reaches it under "App Formatting" in the "Dictations" settings pane, or through the "Set Up App Formatting" button on the one-time setup card.
+A user reaches it under "App Formatting" in the "Dictations" settings pane, or through "Set Up" on the one-time notice in the action bar of the Timeline and Dictations screens.
 
 ---
 
