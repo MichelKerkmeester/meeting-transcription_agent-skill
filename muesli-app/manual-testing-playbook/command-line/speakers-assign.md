@@ -25,7 +25,7 @@ Preconditions:
 - Each write runs first with `--dry-run`, and the real write follows only when the dry run printed what this scenario expects.
 - In the lane, **Remember voices** is on in **Settings** under **Meetings**, and it was on when the fixture meeting was imported.
 - In the lane, the library holds one completed meeting imported from the fixture audio file: press Command-K and choose **Import audio file…**. Part A and part B of that file are read by two different people, so its transcript shows **Speaker 1** and **Speaker 2**.
-- `Captain Teasel` and `Doctor Bramble` are people of that meeting, added in the lane with the person control in the meeting header: **Add people**, then **Add person**, then **Enter a name…**.
+- `Captain Teasel` and `Doctor Bramble` are people of that meeting, added in the lane with the people popover of the meeting page: **Edit people…** (Shift-Command-P), then **Add person**, then **Enter a name…**.
 - No meeting records and no model download runs in the lane.
 - **Speaker 1** and **Speaker 2** of the fixture meeting hold no name. In the lane, click each, then **Clear name**, if it reads a name.
 - No person in the lane is called `Ada Synthetic`.
@@ -78,7 +78,7 @@ Preconditions:
 - Step 11: exit status 0, `dryRun` is `true`, `changed` is `true`, `after.name` is `Ada Synthetic` and `after` has no `personID`, `createdPerson.personID` is `null`, `createdPerson.name` is `Ada Synthetic`, `removedPerson` is `null`, `undo` is `null` and `undoNote` starts with `A dry run prints no undo`.
 - Step 12: exit status 0 and `data` holds no row for `Ada Synthetic`.
 - Step 13: exit status 0, `createdPerson.personID` is an id and `after.personID` is the same id, `after.name` is `Ada Synthetic`, `after.locked` is `true`, `undo` reads `muesli-cli speakers clear <id> --label 'Speaker 1' --remove-person '<that id>'` followed by `--db-path` and `--support-dir` with the paths of `D` and `S`, and `undoNote` is `null`.
-- Step 14: within a few seconds the **Speaker 1** lines read `Ada Synthetic`. The people control of the meeting header may list `Ada Synthetic` only after you open the meeting again, which is a known limit and not a fail.
+- Step 14: within a few seconds the **Speaker 1** lines read `Ada Synthetic`. The gray line under the meeting title may list `Ada Synthetic` only after you open the meeting again, which is a known limit and not a fail.
 - Step 15: exit status 0, `createdPerson` is `null` and `after.personID` is the id from step 13, so no second person is made.
 - Step 16: exit status 0, `createdPerson` is `null` and `after.name` is `Ada Synthetic`.
 - Step 17: exit status 0, `ok` is `true`, `changed` is `true`, `before.name` is `Ada Synthetic`, `after` has no `state`, `removedPerson` is `null`, and `meta.warnings` holds one entry that starts with `Person <id from step 13> was kept, because something else still uses them` and ends with `the person keeps their place in this meeting's people.` `undoNote` does not start with `No command brings back a removed person`, and `undo` is either `null` or `muesli-cli speakers assign <id> --label 'Speaker 1' --person '<id from step 13>' --route <route>` followed by `--db-path` and `--support-dir` with the paths of `D` and `S`, with no `--remove-person`. Within a few seconds the **Speaker 1** lines of the lane app read **Speaker 1** again.

@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 The meeting participants control lists the people attached to a meeting and lets the user add, remove and find them.
 
-The user meets the control in the meeting detail header and in the compact quick note header.
+The user opens it with "Edit people…" (Shift-Command-P) on a meeting page, where it opens under the gray meta line that names the people, and meets the control itself in the compact quick note header.
 
 ---
 

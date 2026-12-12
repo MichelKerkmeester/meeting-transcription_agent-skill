@@ -77,7 +77,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no fixture audio file with two readers, no earlier fixture import that names both people or an import whose transcript carries no speaker labels.
-- Undo: set **Remember voices** and **Name speakers automatically** back to the values you noted. The sample of `Captain Teasel` that **Forget voice** deleted cannot come back, so remove the fixture meetings instead: open the meeting imported at step 2, click the button whose help text reads **More actions**, choose **Delete Meeting** and confirm **Delete**, then do the same for the earlier fixture import and check that **People** lists no fixture voice.
+- Undo: set **Remember voices** and **Name speakers automatically** back to the values you noted. The sample of `Captain Teasel` that **Forget voice** deleted cannot come back, so remove the fixture meetings instead: open the meeting imported at step 2, press Command-K, choose **Delete meeting…** and confirm **Delete**, then do the same for the earlier fixture import and check that **People** lists no fixture voice.
 
 ---
 

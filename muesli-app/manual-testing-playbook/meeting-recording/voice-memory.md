@@ -23,7 +23,7 @@ Preconditions:
 - **Remember voices** is on. It sits in **Settings** under **Meetings** in the **Transcription** section and it also shows on **People**.
 - A meeting transcription model is downloaded.
 - A fixture audio file exists in a folder you choose. One person reads part A and a second person reads part B, so the file holds two voices.
-- `Captain Teasel` and `Doctor Bramble` exist as people. **People** lists only people who already hold a voice sample, so add both with **Add people** in the imported meeting that step 2 opens.
+- `Captain Teasel` and `Doctor Bramble` exist as people. **People** lists only people who already hold a voice sample, so add both with **Edit people…** (Shift-Command-P) in the imported meeting that step 2 opens.
 - Neither person holds a voice sample. If one does, open the person on **People** and delete every row with the button whose help text reads **Delete this sample**.
 - No meeting is recording and no model download is running.
 
@@ -80,7 +80,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no fixture audio file with two voices is ready.
-- Undo: turn **Remember voices** back on, then open each imported meeting, click the button whose help text reads **More actions**, choose **Delete Meeting** and confirm **Delete**. Deleting a meeting drops the voice samples it stored, so the two fixture samples go with their meetings. Leave every other voice on **People** alone and do not use **Forget this voice** or **Forget all voices**.
+- Undo: turn **Remember voices** back on, then open each imported meeting, press Command-K, choose **Delete meeting…** and confirm **Delete**. Deleting a meeting drops the voice samples it stored, so the two fixture samples go with their meetings. Leave every other voice on **People** alone and do not use **Forget this voice** or **Forget all voices**.
 
 ---
 

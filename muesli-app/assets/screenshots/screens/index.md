@@ -49,8 +49,11 @@ A picture marked moving in the table never drew the same pixels twice in a row, 
 | 01d-meetings-narrow | Meetings list in a narrow window, the detail pane hidden | 860x760 | - | [dark](./dark/01d-meetings-narrow.png) |
 | 02-meetings-today | Today band with two recorded meetings, the live recording and three events coming up; their times count from a fixed moment | 1225x800 | - | [dark](./dark/02-meetings-today.png) |
 | 02b-meetings-today-quiet-day | Today band on a day with nothing yet, naming the next event | 1225x800 | - | [dark](./dark/02b-meetings-today-quiet-day.png) |
+| 02c-meetings-today-folder | A folder with a meeting today shows its own Today band, without calendar events | 1225x800 | - | [dark](./dark/02c-meetings-today-folder.png) |
 | 03-meetings-empty | Meetings list with no meetings | 1225x800 | - | [dark](./dark/03-meetings-empty.png) |
-| 04-meeting-notes | A finished meeting open on its notes | 1225x800 | - | [dark](./dark/04-meeting-notes.png) |
+| 04-meeting-notes | A finished meeting open on its notes: the slim header, the document and the action bar | 1225x800 | - | [dark](./dark/04-meeting-notes.png) |
+| 04b-meeting-action-panel | A finished meeting with the action panel open on every former header action | 1225x800 | - | [dark](./dark/04b-meeting-action-panel.png) |
+| 04c-meeting-chat-panel | A finished meeting with the composer floating over the action bar by Command-J | 1225x800 | - | [dark](./dark/04c-meeting-chat-panel.png) |
 | 05-meeting-transcript | A finished meeting with no notes, open on its transcript | 1225x800 | - | [dark](./dark/05-meeting-transcript.png) |
 | 06-meeting-player | A finished meeting with a saved recording and its player | 1225x800 | - | [dark](./dark/06-meeting-player.png) |
 | 07-meeting-recording-side-by-side | A meeting recording live, notes and live transcript side by side | 1225x800 | - | [dark](./dark/07-meeting-recording-side-by-side.png) |

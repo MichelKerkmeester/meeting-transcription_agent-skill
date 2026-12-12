@@ -856,14 +856,14 @@ Desired user-visible outcome: Resting the pointer on the pill shows the **Live t
 ### MUE-043 | Pause and resume a recording
 
 #### Description
-The header control swaps between **Pause** and **Resume**, the menu bar offers the resume item while paused and one saved transcript holds the words from before and after the pause.
+The action panel entry swaps between **Pause recording** and **Resume recording**, the menu bar offers the resume item while paused and one saved transcript holds the words from before and after the pause.
 
 #### Scenario Contract
 Prompt: `I want to pause a meeting recording for a moment and then carry on in the same meeting.`
 
 Needs: recording, model-download, permission
 
-Desired user-visible outcome: The control swaps between **Pause** and **Resume**, the menu bar offers **Resume Meeting Recording** while paused and one saved transcript holds the words from before and after the pause.
+Desired user-visible outcome: The panel entry swaps between **Pause recording** and **Resume recording**, the menu bar offers **Resume Meeting Recording** while paused and one saved transcript holds the words from before and after the pause.
 
 #### Test Execution
 > **Feature File:** [MUE-043](meeting-recording/pause-resume-recording.md)
@@ -975,7 +975,7 @@ Prompt: `I want muesli to ask me at the end of a meeting whether it should keep 
 
 Needs: recording, model-download, permission
 
-Desired user-visible outcome: The alert appears at the stop, **Keep Audio** closes it and the completed meeting shows an audio player and **Show Recording**.
+Desired user-visible outcome: The alert appears at the stop, **Keep Audio** closes it and the completed meeting shows an audio player and **Show recording in Finder**.
 
 #### Test Execution
 > **Feature File:** [MUE-050](meeting-recording/recording-save-policy.md)
@@ -1080,7 +1080,7 @@ Desired user-visible outcome: The alert offers the notes choice, the main button
 ### MUE-057 | Recording file format
 
 #### Description
-With the default format WAV, the next saved meeting recording is a two-channel .wav file that Finder shows selected after **Show Recording**.
+With the default format WAV, the next saved meeting recording is a two-channel .wav file that Finder shows selected after **Show recording in Finder**.
 
 #### Scenario Contract
 Prompt: `I want to choose the file type of my meeting recordings and then confirm the saved file matches.`
@@ -1536,14 +1536,14 @@ Desired user-visible outcome: **Oldest first** reverses the order and **Last 2 d
 ### MUE-082 | Meeting detail view
 
 #### Description
-The meeting page shows the start time, the length and the word count. The notes and transcript segments then swap the pane and the first export item follows the segment.
+The header shows the crumb, the title and a gray line with the start time and the length. Return copies the shown document, Option-Command-1 and Option-Command-2 swap it, Command-K lists every action and Escape goes back.
 
 #### Scenario Contract
-Prompt: `I want to read one meeting and see what its page tells me about it.`
+Prompt: `I want to read one meeting and drive its page from the keyboard.`
 
 Needs: recording
 
-Desired user-visible outcome: The header shows the start time, the length and the word count, the segment swaps speaker bubbles for notes and the first export item matches the segment.
+Desired user-visible outcome: The header is the crumb, the title, the gray line and the switch alone, Return copies the shown document with a toast, the key caps swap the document, the panel lists the former header actions with their keys and Escape goes back.
 
 #### Test Execution
 > **Feature File:** [MUE-082](meetings-library/meeting-detail.md)
@@ -1600,14 +1600,14 @@ Desired user-visible outcome: The meeting opens on **Transcript** with a bubble 
 ### MUE-086 | Meeting participants
 
 #### Description
-A typed name replaces the empty wording on the control and appears in the people list. Removing it then restores the empty wording.
+A typed name shows in the gray line under the title and in the people list. Removing it then restores the empty wording.
 
 #### Scenario Contract
 Prompt: `I want to add a colleague's name to a meeting and then take it off again.`
 
 Needs: recording
 
-Desired user-visible outcome: The typed name replaces **Add people** on the control and shows in the popover list while its removal brings the empty wording back.
+Desired user-visible outcome: The typed name shows in the gray line under the title and in the popover list while its removal brings the empty wording back.
 
 #### Test Execution
 > **Feature File:** [MUE-086](meetings-library/meeting-participants.md)
@@ -1895,7 +1895,7 @@ Prompt: `I want to see everything on my day at the top of my meeting list.`
 
 Needs: recording, calendar-event
 
-Desired user-visible outcome: The **Today** band shows a recorded card and an upcoming card in time order, the count line matches them, and the deleted event leaves the band within a minute.
+Desired user-visible outcome: The **Today** band shows a recorded card and an upcoming card in time order, the count line matches them, a folder without a meeting of today hides the band, and the deleted event leaves the band within a minute.
 
 #### Test Execution
 > **Feature File:** [MUE-268](meetings-library/today-overview.md)
@@ -3268,7 +3268,7 @@ Desired user-visible outcome: One spoken request makes the app list the Chrome t
 ### MUE-176 | Export a meeting
 
 #### Description
-The **Export** menu writes the notes as a Markdown file and the whole meeting as a PDF and each saved file opens by itself.
+**Export…** in the action panel writes the notes as a Markdown file and the whole meeting as a PDF and each saved file opens by itself.
 
 #### Scenario Contract
 Prompt: `I want to save my meeting notes as a Markdown file and the whole meeting as a PDF that I can send on.`

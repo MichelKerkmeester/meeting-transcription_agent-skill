@@ -167,6 +167,7 @@ Files group by feature area. The areas include dictation capture and storage, me
 | `meeting-chat-store-tests.swift` | Meeting chat storage. |
 | `meeting-contact-identity-tests.swift` | Meeting contact identity. |
 | `meeting-contact-resolver-tests.swift` | Contact resolution with a fake reader. |
+| `meeting-detail-chrome-tests.swift` | The meeting page chrome: the Return action, the action panel groups per state, the key routing against the menus, the header meta line, the floating composer, the panel state and the list gaps. |
 | `meeting-detector-tests.swift` | Meeting detection. |
 | `meeting-exporter-tests.swift` | Meeting export. |
 | `meeting-follow-up-tests.swift` | Follow-up policy, threads and summary prompts. |

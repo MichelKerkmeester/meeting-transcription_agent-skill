@@ -66,7 +66,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the **Live** view stays empty because no meeting audio reaches the transcript.
-- Undo: click **Stop**, wait until the **Resume** button is shown, then click **More actions**, choose **Delete Meeting** and confirm **Delete**.
+- Undo: click **Stop**, wait until the **Notes** and **Transcript** switch is shown, then press Command-K, choose **Delete meeting…** and confirm **Delete**.
 
 ---
 

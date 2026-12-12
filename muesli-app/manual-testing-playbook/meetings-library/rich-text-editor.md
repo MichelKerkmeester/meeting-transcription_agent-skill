@@ -39,7 +39,7 @@ Preconditions:
 5. Select `Kestrelite`, then click the icon button whose help text reads **Bold**.
 6. Click on the third line, open the **Format notes** menu and choose **Bullet**.
 7. Click on the empty line at the end, choose **Checkbox** from the same menu and type `check the budget`.
-8. Click the **Mark** button in the meeting header, whose help text reads **Add a notes line with the current time (Command-Shift-M)**.
+8. With the caret still in the notes, press Shift-Command-M, which the Command-K panel lists as **Mark this moment**.
 9. Press Command-Shift-M once.
 10. Click **Stop**.
 

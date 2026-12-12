@@ -21,7 +21,7 @@ A user meets it from the "Create New Contact…" item in the "Add person" menu o
 
 ## 2. HOW IT WORKS
 
-The meeting header holds a participants control. Its "Add person" menu lists "Enter a name…", "Choose from Contacts…" and "Create New Contact…". The last item presents a sheet titled "Create New Contact" with a "First name", a "Last name" and an "Email" field.
+The people popover of a meeting, opened with "Edit people…" (Shift-Command-P), holds the participants control. Its "Add person" menu lists "Enter a name…", "Choose from Contacts…" and "Create New Contact…". The last item presents a sheet titled "Create New Contact" with a "First name", a "Last name" and an "Email" field.
 
 "Save Contact" stays disabled until the first or the last name holds a non-blank value. While the write runs the sheet shows "Saving to Contacts…" and blocks the interactive dismissal, while "Cancel" stays enabled.
 

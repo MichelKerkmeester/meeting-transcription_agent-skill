@@ -34,18 +34,18 @@ Preconditions:
 1. Click **Settings** in the sidebar and click **Meetings** in the row of settings sections.
 2. In **Meeting Notes**, note the name in the **Default template** row, open its menu and choose **Stand-Up**.
 3. Click **Meetings** in the sidebar and open the fixture recording.
-4. Click the button whose tooltip reads **More actions** and open **Template:**.
-5. Choose **Stand-Up** under **Built-in Templates**.
-6. Open **More actions** again, open the entry that reads **Apply Template** and choose the entry that starts with **Use Settings**.
+4. Press Command-T, which opens **Change template** in the action panel.
+5. Choose **Stand-Up** under **Built-in templates**.
+6. Press Command-K and read the notes actions, then press Command-R.
 7. Wait until the notes stop changing and read the headings of the notes.
-8. Open **More actions** again, open **Re-summarize** and choose the entry that starts with **Use Settings**, then read the headings again.
+8. Press Command-K, choose **Regenerate with…** and then the entry that starts with **Use Settings**, then read the headings again.
 
 ### Expected Signals
 
 - Step 2: the **Default template** row shows `Stand-Up`.
-- Step 4: the menu starts with **Auto** and then lists **Built-in Templates** with **Stand-Up** in it.
-- Step 5: the menu label becomes **Template:** followed by `Stand-Up`.
-- Step 6: the summary entry reads **Apply Template**.
+- Step 4: the panel page starts with **Auto** and then lists **Built-in templates** with **Stand-Up** in it.
+- Step 5: the panel closes and the bar shows **Stand-Up chosen. Apply it with ⌘R** for a few seconds.
+- Step 6: the summary entry reads **Apply template** with `⌘R`, and Command-R starts the run.
 - Step 7: the notes carry the headings **Yesterday**, **Today** and **Blockers**.
 - Step 8: the notes still carry those headings.
 
@@ -55,13 +55,13 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the default row holds the chosen template, the meeting menu lists the built-in templates, applying one changes the notes to its headings and the next run keeps them
+- PASS when the default row holds the chosen template, the template page lists the built-in templates, applying one changes the notes to its headings and the next run keeps them
 - FAIL when the built-in list is missing, a chosen template does not change the menu entry or the notes, or the notes fall back to the earlier headings
 
 ### Failure Triage
 
 1. Check that the meeting is finished and not still processing.
-2. Open **Template:** again and choose the same template once more.
+2. Press Command-T again and choose the same template once more.
 3. Check that a ChatGPT account is signed in and that the summary entry does not start with **Configure**.
 
 ---
@@ -70,7 +70,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no ChatGPT account is signed in.
-- Undo: set the **Default template** row back to the name noted in step 2, then choose **Auto** under the meeting **Template:** menu and apply it the same way.
+- Undo: set the **Default template** row back to the name noted in step 2, then press Command-T on the meeting, choose **Auto** and apply it the same way with Command-R.
 
 ---
 

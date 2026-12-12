@@ -15,17 +15,17 @@ version: 1.0.0.0
 
 The Today band at the top of the Meetings list shows every meeting of the current local day as a small card in time order, with a count line and a day line.
 
-It sits under the search field on the whole library and takes the place of the "Coming Up" card.
+It sits under the search field on the whole library, and in a folder that has a meeting today, and takes the place of the "Coming Up" card.
 
 ---
 
 ## 2. HOW IT WORKS
 
-`TodayOverviewLogic.overview` builds the band from two sources the app already holds: the meeting rows of the store and the visible upcoming events of the calendar monitor. A meeting counts when its start time falls on the current local day; the day ends at local midnight. A meeting that is recording counts while it is live, even when it started before midnight, unless it started more than 24 hours ago. An upcoming event counts when it starts today and has not ended, is not an all-day event, and no meeting of today already carries its calendar event or occurrence. The cards sort by start time.
+`TodayOverviewLogic.overview` builds the band from two sources the app already holds: the meeting rows of the store and the visible upcoming events of the calendar monitor. `MeetingsListLogic.todayBandScope` decides where it shows. The whole library shows it every day, with the calendar events. A folder shows it only when the folder holds a meeting of today, with that folder's meetings and no calendar events, since an event belongs to no folder. A typed search hides it, in either scope. A meeting counts when its start time falls on the current local day; the day ends at local midnight. A meeting that is recording counts while it is live, even when it started before midnight, unless it started more than 24 hours ago. An upcoming event counts when it starts today and has not ended, is not an all-day event, and no meeting of today already carries its calendar event or occurrence. The cards sort by start time.
 
 The header reads "Today" with the weekday, day and month, and a count line such as "2 recorded · 1 live · 3 coming up" that leaves out the parts that are zero. When nothing more is coming up today, the line names the first event of a later day, as "Next: Title, tomorrow 9:30".
 
-A recorded card shows its start time, a status tag ("Notes ready", "Processing", "Note" or "Failed"), the title in the secondary text color and the length. The live card has a coral edge and a coral start time, a coral "Recording" tag and the Stop button, with the Command-period key cap of the Meeting menu's Stop Recording item. An upcoming card shows its time range, a tag that counts down ("in 45 min", "now") and its primary action: the join default action from Settings, such as "Join & Transcribe", when the event has a meeting link and nothing records, else "Add to meetings".
+A recorded card shows its start time, a status tag ("Notes ready", "Processing", "Note" or "Failed"), the title in the secondary text color and the length. The live card has a coral edge and a coral start time, a coral "Recording" tag and the Stop button, with the Command-period key cap of the Meeting menu's Stop Recording item. An upcoming card shows its time range, a tag that counts down ("in 45 min", "now") and its primary action from `TodayEventPrimary`. With a meeting link and nothing recording it is the join default action from Settings, such as "Join & Transcribe". While a recording runs or starts no second one can begin, so the card keeps the part of the default that does not record: a "Join & Transcribe" or "Join Only" default offers "Join Only", and a "Transcribe Only" default offers "Add to meetings". An event without a link offers "Add to meetings". The action panel follows the same rule and lists no join action that would record while a recording runs.
 
 The cards wrap onto as many rows as the day needs, so a busy day never runs past the edge. A thin day line under them draws the hours from 8:00 to 18:00, widened to whole hours so every card and the current time fit, with one mark per meeting and the current time as a coral tick. The band redraws every minute.
 
@@ -40,8 +40,8 @@ A click selects a card, a double click or Return runs its primary action. The ba
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/meetings-today-overview.swift` | Handler | line 71: TodayOverviewLogic groups the day into recorded, live and upcoming cards and builds the count line and the day line |
-| `native/muesli-native/sources/muesli-native-app/meetings-today-overview.swift` | Handler | line 215: TodayOverviewBand draws the header, the cards and the day line |
-| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 770: todayBand feeds the band from the meeting rows and the calendar events and handles its selection |
+| `native/muesli-native/sources/muesli-native-app/meetings-today-overview.swift` | Handler | line 260: TodayOverviewBand draws the header, the cards and the day line |
+| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 769: todayBand feeds the band from the meeting rows and the calendar events and handles its selection |
 | `native/muesli-native/sources/muesli-native-app/app-state.swift` | Shared | `visibleUpcomingCalendarEvents` holds the calendar events the band reads |
 
 ### Validation And Tests
@@ -49,6 +49,7 @@ A click selects a card, a double click or Return runs its primary action. The ba
 | File | Type | Role |
 |---|---|---|
 | `native/muesli-native/tests/muesli-tests/meetings-list-layout-tests.swift` | Automated test | Checks the grouping, the order, the count line, the empty day, the day boundary at local midnight, a live recording across midnight and a busy day |
+| `native/muesli-native/tests/muesli-tests/meeting-detail-chrome-tests.swift` | Automated test | Checks where the band shows: the library, a folder with a meeting today, and never during a search |
 
 ---
 

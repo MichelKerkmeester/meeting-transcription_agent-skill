@@ -155,6 +155,8 @@ enum MuesliListAccessory: Hashable {
     case tag(String, MuesliBadgeTone)
     case folder(String)
     case text(String)
+    /// A small gray symbol, read to VoiceOver by its label.
+    case symbol(String, label: String)
     case shortcut(MuesliShortcut)
 }
 
@@ -269,6 +271,12 @@ struct MuesliListRow: View {
                 .monospacedDigit()
                 .foregroundStyle(MuesliTheme.textSecondary)
                 .lineLimit(1)
+        case .symbol(let name, let label):
+            Image(systemName: name)
+                .font(.system(size: rem(11), weight: .medium))
+                .foregroundStyle(MuesliTheme.textTertiary)
+                .help(label)
+                .accessibilityLabel(label)
         case .shortcut(let shortcut):
             MuesliShortcutHint(shortcut: shortcut)
         }
@@ -428,6 +436,83 @@ enum MuesliActionPanelLogic {
     static func moved(_ current: String?, in sections: [MuesliActionSection], by offset: Int) -> String? {
         let enabled = flattened(sections).filter(\.isEnabled).map(\.id)
         return MuesliListSelection.moved(current, in: enabled, by: offset)
+    }
+}
+
+/// The open state of one screen's action panel: the page stack of second-level choices, the
+/// filter text and the keyboard selection. Each screen keeps one and hands it its root actions.
+struct MuesliActionPanelState {
+    struct Page {
+        let title: String
+        let sections: [MuesliActionSection]
+    }
+
+    var isOpen = false
+    var query = ""
+    var selection: String?
+    var pages: [Page] = []
+
+    var pageTitle: String? { pages.last?.title }
+
+    mutating func open() {
+        pages = []
+        query = ""
+        selection = nil
+        isOpen = true
+    }
+
+    mutating func close() {
+        isOpen = false
+        pages = []
+        query = ""
+        selection = nil
+    }
+
+    func currentSections(root: [MuesliActionSection]) -> [MuesliActionSection] {
+        pages.last?.sections ?? root
+    }
+
+    func visibleSections(root: [MuesliActionSection]) -> [MuesliActionSection] {
+        MuesliActionPanelLogic.filtered(currentSections(root: root), query: query)
+    }
+
+    /// The highlighted action: the stored one while it is shown and enabled, else the first that can run.
+    func selectedID(root: [MuesliActionSection]) -> String? {
+        let sections = visibleSections(root: root)
+        if let selection, MuesliActionPanelLogic.flattened(sections).contains(where: { $0.id == selection && $0.isEnabled }) {
+            return selection
+        }
+        return MuesliActionPanelLogic.firstEnabledID(in: sections)
+    }
+
+    mutating func move(by offset: Int, root: [MuesliActionSection]) {
+        selection = MuesliActionPanelLogic.moved(selectedID(root: root), in: visibleSections(root: root), by: offset)
+    }
+
+    /// Runs an action from the panel. One with choices opens them as a page and keeps the panel
+    /// open; any other closes the panel and comes back for the screen to perform.
+    mutating func run(_ action: MuesliAction) -> MuesliAction? {
+        guard action.isEnabled else { return nil }
+        if let children = action.children {
+            pages.append(Page(title: action.title.replacingOccurrences(of: "…", with: ""), sections: children))
+            query = ""
+            selection = nil
+            isOpen = true
+            return nil
+        }
+        close()
+        return action
+    }
+
+    /// Escape: a page steps back to the one before it; the first page closes the panel.
+    mutating func back() {
+        if pages.isEmpty {
+            close()
+        } else {
+            pages.removeLast()
+            query = ""
+            selection = nil
+        }
     }
 }
 

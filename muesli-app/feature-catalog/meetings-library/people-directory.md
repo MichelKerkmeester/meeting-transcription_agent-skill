@@ -37,7 +37,7 @@ Each person row starts with a `PeopleMonogram`, a round badge that shows the ini
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 1274: MeetingPeopleDirectory holds the search field, the person list and the merge review that the "Meetings view" picker switches to |
+| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 1264: MeetingPeopleDirectory holds the search field, the person list and the merge review that the "Meetings view" picker switches to |
 | `native/muesli-native/sources/muesli-native-app/global-search-worker.swift` | Shared | `duplicatePeople`, `mergePeople` and `undoPeopleMerge` behind the directory |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | `searchMeetingPeople`, `duplicateMeetingPeople`, `mergeMeetingPeople` and `undoMeetingPeopleMerge` |
 | `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 1453: moveSpeakerRows moves the voice prints and the speaker names onto the kept person, copies the rejections and journals the rows for the undo |

@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 Discard stops a running meeting recording and removes the captured audio, with a choice about the written notes.
 
-A person reaches it from the "Discard recording" button on a live meeting, the "Meeting" menu or the status bar menu.
+A person reaches it from "Discard recording…" in the Command-K panel of a live meeting, the "Discard recording" button of the compact quick notes header, the "Meeting" menu or the status bar menu.
 
 ---
 

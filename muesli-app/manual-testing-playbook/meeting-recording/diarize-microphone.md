@@ -69,7 +69,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no second person is in the room to read part B.
-- Undo: turn **Identify in-room speakers** back to the state you noted, then open the fixture meeting, click the button whose help text reads **More actions**, choose **Delete Meeting** and confirm **Delete**.
+- Undo: turn **Identify in-room speakers** back to the state you noted, then open the fixture meeting, press Command-K, choose **Delete meeting…** and confirm **Delete**.
 
 ---
 

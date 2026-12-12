@@ -36,11 +36,11 @@ Preconditions:
 1. Note the current **Summary backend** value. Click **Settings**, choose **Meetings** and set **Summary backend** to **OpenAI**.
 2. Click **API Key**, paste the key and press Tab. Under **Meeting Notes**, click **Manage Templates…**.
 3. Click **New template**, type `Lantern Recap` in the **Name** field, type `Begin the notes with the exact line SNAPSHOT TEMPLATE.` in the **Prompt** field and click **Create template**. Click **Done**.
-4. Open the fixture recording. Click the ellipsis for **More actions**, open the template menu and choose `Lantern Recap`.
-5. Click the ellipsis for **More actions**, open **Apply Template** and choose **OpenAI** > **GPT-6.1 Sol (default)**. Wait for the spinner with **Summarizing meeting** to stop. The notes contain `SNAPSHOT TEMPLATE`.
+4. Open the fixture recording. Press Command-T and choose `Lantern Recap` under **Custom templates**.
+5. Press Command-K, choose **Regenerate with…** and then **OpenAI** > **GPT-6.1 Sol (default)**. Wait for the spinner with **Summarizing meeting** to stop. The notes contain `SNAPSHOT TEMPLATE`.
 6. Go to **Settings** > **Meetings** > **Manage Templates…**, click **Edit** on `Lantern Recap`, change the **Prompt** to `Begin the notes with the exact line EDITED TEMPLATE.` and click **Save changes**. Click **Done**.
-7. Return to the fixture meeting. Click the ellipsis for **More actions**, choose **Edit Notes**, replace all notes with `Neutral notes` and click **Done**.
-8. Click the ellipsis for **More actions**, open **Re-summarize** and choose **OpenAI** > **GPT-6.1 Sol (default)**. Wait for the spinner to stop.
+7. Return to the fixture meeting. Press Command-K, choose **Edit notes**, replace all notes with `Neutral notes` and click **Done**.
+8. Press Command-K, choose **Regenerate with…** and then **OpenAI** > **GPT-6.1 Sol (default)**. Wait for the spinner to stop.
 
 ### Expected Signals
 
@@ -63,8 +63,8 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 ### Failure Triage
 
 1. Open **Manage Templates…** and check that the `Lantern Recap` prompt reads `Begin the notes with the exact line EDITED TEMPLATE.`
-2. Open the fixture meeting, open **More actions** and check that the summary action reads **Re-summarize** and not **Apply Template**.
-3. Click **Edit Notes** and check that the notes before step 8 contain `Neutral notes` and neither marker.
+2. Open the fixture meeting, press Command-K and check that the summary action reads **Regenerate notes** and not **Apply template**.
+3. Press Option-Command-E for **Edit notes** and check that the notes before step 8 contain `Neutral notes` and neither marker.
 
 ---
 

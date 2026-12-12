@@ -66,7 +66,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the two recordings do not share a contact.
-- Undo: if you created the `Captain Teasel` contact for this run, delete it in Contacts. If you recorded a second fixture recording, open it and delete it with **Delete Meeting**.
+- Undo: if you created the `Captain Teasel` contact for this run, delete it in Contacts. If you recorded a second fixture recording, open it and delete it with **Delete meeting…** in the Command-K panel.
 
 ---
 

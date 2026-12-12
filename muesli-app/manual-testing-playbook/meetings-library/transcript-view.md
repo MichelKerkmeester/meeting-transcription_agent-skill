@@ -34,17 +34,17 @@ Preconditions:
 1. Click **Meetings** in the sidebar.
 2. Click the row of `Lantern Orchard check-in`.
 3. Read the segmented control and the first bubble.
-4. Open the menu with three dots whose help text reads **More actions** and choose **Edit Transcript**.
+4. Press Command-K and choose **Edit transcript**.
 5. Press Return at the end of the text and type `We keep the Kestrelite frames.`
 6. Click the button that now reads **Done**.
-7. Click **Back to Meetings**, then click the row again.
+7. Click **Meetings ›** at the top, then click the row again.
 8. Read the last bubble.
 9. Press Command F and read the bar above the transcript.
 10. Type `Kestrelite` into the field whose placeholder reads **Find in transcript**.
 11. Press Return twice.
 12. Press Escape.
 13. Move the pointer over the clock time at the right of a line that continues a speaker's run, then click it.
-14. Click **Back to Meetings**, open the meeting that holds notes and no transcript, and press Command F.
+14. Click **Meetings ›** at the top, open the meeting that holds notes and no transcript, and press Command F.
 
 ### Expected Signals
 

@@ -26,7 +26,7 @@ Preconditions:
 
 - Feature ID: MUE-057
 - Feature Name: Recording file format
-- Scenario Objective: With the default format WAV, the next saved meeting recording is a two-channel .wav file that Finder shows selected after **Show Recording**.
+- Scenario Objective: With the default format WAV, the next saved meeting recording is a two-channel .wav file that Finder shows selected after **Show recording in Finder**.
 - Exact Prompt: `I want to choose the file type of my meeting recordings and then confirm the saved file matches.`
 
 ### Exact Command Sequence
@@ -37,8 +37,8 @@ Preconditions:
 4. Click **Meetings** in the sidebar.
 5. Press Command-N on the **Meetings** list to start a meeting.
 6. Read the first two lines of the fixture script aloud.
-7. Click **Stop** and wait until the **Resume** button is shown.
-8. Click **More actions** and choose **Show Recording**.
+7. Click **Stop** and wait until the **Notes** and **Transcript** switch is shown.
+8. Press Command-K and choose **Show recording in Finder**.
 
 ### Expected Signals
 
@@ -46,7 +46,7 @@ Preconditions:
 - Step 2: a **Recording format** row appears below **Save meeting recording**.
 - Step 3: the **Recording format** pop-up shows **WAV (lossless)**, the default, without a change.
 - Step 5: a new meeting opens and its header shows a red dot beside a running timer.
-- Step 7: the status chip is gone and the **Resume** button is shown.
+- Step 7: the **Processing** tag is gone and the **Notes** and **Transcript** switch is shown.
 - Step 8: Finder opens with one file selected and the file name ends in `.wav`. Get Info shows two channels, and `afinfo <file>` also lists 2 channels.
 
 ### Evidence
@@ -56,13 +56,13 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 ### Pass/Fail Criteria
 
 - PASS when the **Recording format** row follows the save setting and a fresh setting saves a file whose name ends in `.wav` with two channels.
-- FAIL when no recording file is saved, the file name ends in another extension, the file holds one channel or **Show Recording** is missing from the menu.
+- FAIL when no recording file is saved, the file name ends in another extension, the file holds one channel or **Show recording in Finder** is missing from the panel.
 
 ### Failure Triage
 
 1. Check **Save meeting recording** still holds `Always` and not `Never`.
 2. Open the meeting and check that its recording player shows, since the player appears only for a meeting with a saved recording file.
-3. Check the meeting finished, so the **Resume** button is shown before you open **More actions**.
+3. Check the meeting finished, so the panel lists **Resume recording** before you press Command-K.
 4. Check the saved file with `afinfo`. A one-channel file comes from an older recording or from a writer that opened with one channel.
 
 ---
@@ -71,7 +71,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no meeting audio is saved because **Save meeting recording** stays on `Never`.
-- Undo: set **Recording format** and **Save meeting recording** back to the values you noted, then delete the fixture meeting with **More actions** and **Delete Meeting**.
+- Undo: set **Recording format** and **Save meeting recording** back to the values you noted, then delete the fixture meeting with **Delete meeting…** in the Command-K panel.
 
 ---
 

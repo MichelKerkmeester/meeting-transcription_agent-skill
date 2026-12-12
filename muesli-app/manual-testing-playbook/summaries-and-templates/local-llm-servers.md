@@ -37,7 +37,7 @@ Preconditions:
 4. Choose **LM Studio** in the **Summary backend** pop-up and read the two rows under it.
 5. Choose **Ollama** in the **Summary backend** pop-up, then click **Meetings** in the sidebar.
 6. Open the fixture recording.
-7. Click the button whose help reads **More actions**, point at **Re-summarize** and choose **Use Settings (Ollama)**.
+7. Press Command-K, choose **Regenerate with…** and then **Use Settings (Ollama)**.
 8. Wait a few seconds, then read **Notes**.
 
 ### Expected Signals
@@ -68,7 +68,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example Ollama is not running on this Mac with the `qwen3.5` model.
-- Undo: choose the noted service in the **Summary backend** pop-up, then delete the fixture recording if you recorded it for this run: open it, click the button whose help reads **More actions** and choose **Delete Meeting**.
+- Undo: choose the noted service in the **Summary backend** pop-up, then delete the fixture recording if you recorded it for this run: open it, press Command-K and choose **Delete meeting…**.
 
 ---
 

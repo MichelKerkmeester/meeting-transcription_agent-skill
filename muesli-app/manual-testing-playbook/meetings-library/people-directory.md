@@ -21,7 +21,7 @@ Needs: recording
 Preconditions:
 - Muesli is installed and open.
 - A fixture recording of the fixture script exists in **Meetings** and it is completed. Record the fixture script through the app first if the library has none.
-- The fixture recording lists `Captain Teasel` and `Doctor Bramble` as people. Add both with **Add people** in the meeting header if they are missing.
+- The fixture recording lists `Captain Teasel` and `Doctor Bramble` as people. Add both with **Edit people…** (Shift-Command-P) on the meeting page if they are missing.
 
 - Feature ID: MUE-091
 - Feature Name: People directory
@@ -36,7 +36,7 @@ Preconditions:
 4. Clear the search field and type `Teasel`.
 5. Click the `Captain Teasel` row.
 6. Click the meeting row under the name.
-7. Click **Back to Meetings**, click **People** and read the left of the `Captain Teasel` row.
+7. Click **Meetings ›** at the top, click **People** and read the left of the `Captain Teasel` row.
 
 ### Expected Signals
 
@@ -44,7 +44,7 @@ Preconditions:
 - Step 3: the list shows **No people found.**
 - Step 4: the list shows only `Captain Teasel`.
 - Step 5: the page shows `Captain Teasel` as a heading and the meetings that person attended.
-- Step 6: the meeting opens with **Back to Meetings** at the top.
+- Step 6: the meeting opens with **Meetings ›** at the top.
 - Step 7: a small round badge with the initials `CT` sits before the name and the email address.
 
 ### Evidence
@@ -68,7 +68,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the fixture recording lists no people.
-- Undo: click **Back to Meetings** at the top of the open meeting, then click **Meetings** in the picker and clear the search field. The directory itself changes nothing.
+- Undo: click **Meetings ›** at the top of the open meeting, then click **Meetings** in the picker and clear the search field. The directory itself changes nothing.
 
 ---
 

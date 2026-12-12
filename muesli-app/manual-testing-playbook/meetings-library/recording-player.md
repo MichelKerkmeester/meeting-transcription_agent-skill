@@ -31,10 +31,10 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Click **Meetings** in the sidebar and open the fixture recording.
-2. Click the round play button at the left of the bar above the notes.
+2. Click the key-cap play button at the left of the bar above the notes.
 3. Click the same button again.
 4. Drag across the waveform to the right.
-5. Click the round play button once more.
+5. Click the key-cap play button once more.
 6. Click the button whose help text reads **Back 15 seconds** twice.
 7. Read the speed menu at the right of the bar.
 8. Choose **1.5x** from that menu.
@@ -43,7 +43,7 @@ Preconditions:
 
 ### Expected Signals
 
-- Step 1: a bar above the notes shows a round play button, a waveform and a readout that starts at `0:00`.
+- Step 1: a bar above the notes shows a key-cap play button, a waveform and a readout that starts at `0:00`.
 - Step 2: the button shows a pause icon, the waveform fills from the left and the readout counts up.
 - Step 3: the readout stops changing and the button shows a play icon again.
 - Step 4: the readout jumps to a later time and the filled part of the waveform ends where you dragged.
@@ -75,7 +75,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no fixture recording exists to play.
-- Undo: click the round play button to pause the audio and set **Save meeting recording** back to your value. Playback changes no meeting.
+- Undo: click the key-cap play button to pause the audio and set **Save meeting recording** back to your value. Playback changes no meeting.
 
 ---
 

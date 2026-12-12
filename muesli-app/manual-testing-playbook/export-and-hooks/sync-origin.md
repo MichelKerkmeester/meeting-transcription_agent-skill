@@ -34,7 +34,7 @@ Preconditions:
 2. Find the row for `Lantern Orchard check-in`.
 3. Click that row and read the header.
 4. Rest the pointer on the badge in the header.
-5. Click **Back to Meetings**, click **Timeline** in the sidebar and find the fixture recording.
+5. Click **Meetings ›** at the top, click **Timeline** in the sidebar and find the fixture recording.
 6. Rest the pointer on the badge of that row.
 
 ### Expected Signals

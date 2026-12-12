@@ -35,9 +35,9 @@ Preconditions:
 1. Open Muesli, click **Meetings** in the sidebar and then click **All Meetings**.
 2. Click the fixture meeting of the Lantern Orchard recording.
 3. Select the title in the header, type `Lantern Orchard check-in` and press Return.
-4. Click the chevron beside **Resume** and choose **Start a follow-up**.
+4. Press Command-K and choose **Start a follow-up**.
 5. Say the first line of the fixture script aloud.
-6. Click **Stop** in the header and wait until the **Resume** button is shown.
+6. Click **Stop** in the header and wait until the **Notes** and **Transcript** switch is shown.
 7. Click **Meetings** in the sidebar and point at the arrow icon on the first row.
 8. Open the earlier meeting, click **Transcript** and check the text.
 
@@ -46,7 +46,7 @@ Preconditions:
 - Step 3: the header title reads `Lantern Orchard check-in`.
 - Step 4: a new meeting opens with the title `Follow-up: Lantern Orchard check-in` and its header shows **Preparing** or a running timer.
 - Step 5: the header shows a red dot beside a running timer and the **Stop** control is shown.
-- Step 6: the status chip is gone and the **Resume** button is shown.
+- Step 6: the **Processing** tag is gone and the **Notes** and **Transcript** switch is shown.
 - Step 7: the first row carries an arrow icon whose tooltip reads **Follow-up meeting** and the earlier meeting is still in the list.
 - Step 8: the transcript still holds the words of the first recording and the header still shows its duration.
 
@@ -61,7 +61,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Failure Triage
 
-1. Check the earlier meeting still offers **Resume**, which means it is finished.
+1. Check that the Command-K panel of the earlier meeting still lists **Resume recording**, which means it is finished.
 2. Start the follow-up from the chevron menu again and watch for an alert about the meeting.
 3. Check **Microphone** and **System Audio** in **Permissions** if the header of the new meeting never shows a running timer.
 
@@ -71,7 +71,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the earlier meeting is not finished and offers no **Start a follow-up**.
-- Undo: type the old title of the earlier meeting back if you changed it, then open each fixture meeting, click **More actions**, choose **Delete Meeting** and confirm **Delete**.
+- Undo: type the old title of the earlier meeting back if you changed it, then open each fixture meeting, press Command-K, choose **Delete meeting…** and confirm **Delete**.
 
 ---
 

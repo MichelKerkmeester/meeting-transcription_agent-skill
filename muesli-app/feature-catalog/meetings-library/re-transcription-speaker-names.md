@@ -38,7 +38,7 @@ With voice memory off a confirmed name still follows its voice to the new label.
 | `native/muesli-native/sources/muesli-native-app/speaker-retranscription-naming.swift` | Handler | line 14: SpeakerRetranscriptionNaming plans the new rows before the summary and applies them once the transcript is saved |
 | `native/muesli-native/sources/muesli-native-app/speaker-retranscription-remap.swift` | Shared | line 10: SpeakerRetranscriptionRemap derives the rows from the voices of the new pass instead of its labels |
 | `native/muesli-native/sources/muesli-native-app/meeting-dropped-speaker-names-view.swift` | Handler | line 135: MeetingDroppedSpeakerNamesList draws each unmatched person with the "Assign to…" menu and the dismiss button |
-| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 245: droppedSpeakerNames holds the model the transcript view reads |
+| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 257: droppedSpeakerNames holds the model the transcript view reads |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | Runs the plan after diarization and again after the transcript and the notes are saved |
 | `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | Reads the unmatched people of a meeting and deletes one when the user dismisses it |
 

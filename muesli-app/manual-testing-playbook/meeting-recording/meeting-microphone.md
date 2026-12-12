@@ -45,8 +45,8 @@ Preconditions:
 ### Expected Signals
 
 - Step 2: the **Microphone** row reads **Automatic**.
-- Step 3: the meeting header shows **Pause** and **Stop**.
-- Step 6: the header still shows **Pause** and **Stop** after the input change.
+- Step 3: the meeting header shows the coral **Recording** tag and **Stop**.
+- Step 6: the header still shows the coral **Recording** tag and **Stop** after the input change.
 - Step 8: the transcript holds the opening line and the budget line.
 
 ### Evidence

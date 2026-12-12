@@ -70,7 +70,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example speaker labelling did not fail, and the app has no way to force that failure.
-- Undo: open the fixture meeting, click the button whose help text reads **More actions**, choose **Delete Meeting** and confirm **Delete**.
+- Undo: open the fixture meeting, press Command-K, choose **Delete meeting…** and confirm **Delete**.
 
 ---
 

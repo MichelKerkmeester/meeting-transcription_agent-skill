@@ -33,7 +33,7 @@ Preconditions:
 
 1. Choose **Start Meeting Recording** from the muesli menu in the menu bar.
 2. Read the fixture script aloud for about fifteen seconds.
-3. Open the **Details** popover in the meeting header and click **Record Screen…**.
+3. Press Command-K and choose **Record screen…**.
 4. In the sheet choose **Entire displays**, pick a display and click **Record Screen**.
 5. Click **Pause screen**, then click **Resume screen**.
 6. Click **Stop screen**.
@@ -56,13 +56,13 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 ### Pass/Fail Criteria
 
 - PASS when the capture starts only after the sheet, the label switches between **Recording screen** and **Screen paused**, and the stopped clip plays in the media area.
-- FAIL when **Record Screen…** opens no sheet, or the label never changes on pause, or no video appears or plays after **Stop screen**.
+- FAIL when **Record screen…** opens no sheet, or the label never changes on pause, or no video appears or plays after **Stop screen**.
 
 ### Failure Triage
 
 1. Check Screen Recording for muesli in System Settings, since a refusal leaves a **Review permissions** button in the media area.
 2. Check that the Mac has at least 2 GB of free disk space.
-3. Close any open dialog over the meeting window and try **Record Screen…** again.
+3. Close any open dialog over the meeting window and try **Record screen…** again.
 
 ---
 
@@ -70,7 +70,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example Screen Recording permission for muesli is refused.
-- Undo: open the meeting and delete it with **Delete Meeting**.
+- Undo: open the meeting and delete it with **Delete meeting…** in the Command-K panel.
 
 ---
 

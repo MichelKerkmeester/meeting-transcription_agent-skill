@@ -15,7 +15,7 @@ version: 1.0.0.0
 
 The Export menu on a meeting writes its notes, transcript or full record to a Markdown or PDF file.
 
-The button sits in the header of an open meeting on the "Meetings" screen. It offers the current document as "Export Notes" or "Export Transcript", plus "Export Full Meeting". It is disabled while the notes or the transcript are being edited.
+"Export…" sits in the Command-K panel of an open meeting, with Command-E. Its page offers the current document as "Export notes" or "Export transcript", plus "Export full meeting". It is disabled while the notes or the transcript are being edited. The compact quick notes header keeps an "Export" menu with the same items.
 
 ---
 
@@ -38,7 +38,7 @@ The header of the file holds the title, the date, the duration and the word coun
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/meeting-exporter.swift` | Handler | line 52: MeetingExporter builds the Markdown, resolves each transcript block through the applied speaker names, presents the save panel and writes the file |
-| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 1656: exportMenu offers the export items and passes the current document mode and the applied speaker names |
+| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 1458: exportMenu offers the export items and passes the current document mode and the applied speaker names |
 | `native/muesli-native/sources/muesli-native-app/meeting-export-branding.swift` | Shared | line 10: MeetingExportBranding adds the logo footer to Markdown and PDF output |
 
 ### Validation And Tests

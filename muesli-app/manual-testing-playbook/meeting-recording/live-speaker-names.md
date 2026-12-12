@@ -24,7 +24,7 @@ Preconditions:
 - A meeting transcription model is downloaded and selected in Settings.
 - Microphone and System Audio access is granted to muesli in System Settings.
 - A fixture audio file of the fixture script exists, with part A read by one person and part B read by another, so the import shows two speaker labels.
-- `Doctor Bramble` is a person in the library. Add the name with **Add people** in a meeting header, then **Add person** and **Enter a name…**, when the people picker does not list it.
+- `Doctor Bramble` is a person in the library. Add the name with **Edit people…** (Shift-Command-P) on the meeting page, then **Add person** and **Enter a name…**, when the people picker does not list it.
 - `Doctor Bramble` holds a confirmed voice sample of part B. Import the fixture audio file, open the new meeting and click **Transcript**. Then click the label of its part B lines, choose **Who is this…** and pick `Doctor Bramble` in its **Search people** field. Part B gives that label about 45 seconds of speech, well past the 10 seconds a sample needs.
 - The part B fixture audio file is open in QuickTime Player, ready to play through the Mac's speakers.
 - No meeting is recording.
@@ -79,7 +79,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the imported fixture audio file shows one speaker label only, so no part B label can be confirmed for `Doctor Bramble`.
-- Undo: set **Show live speaker names** and **Remember voices** back to the states you noted. Open the live fixture meeting, click the button whose help text reads **More actions**, choose **Delete Meeting** and confirm **Delete**. Repeat on the imported fixture meeting, which drops its confirmed sample with it. Then click **People** in the sidebar, choose `Doctor Bramble` under **Voices** and remove a sample that is still stored with the trash button whose help text reads **Delete this sample**, then **Delete sample**.
+- Undo: set **Show live speaker names** and **Remember voices** back to the states you noted. Open the live fixture meeting, press Command-K, choose **Delete meeting…** and confirm **Delete**. Repeat on the imported fixture meeting, which drops its confirmed sample with it. Then click **People** in the sidebar, choose `Doctor Bramble` under **Voices** and remove a sample that is still stored with the trash button whose help text reads **Delete this sample**, then **Delete sample**.
 
 ---
 

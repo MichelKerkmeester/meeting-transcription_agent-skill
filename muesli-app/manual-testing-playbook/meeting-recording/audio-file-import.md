@@ -71,7 +71,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no fixture audio file is ready in a supported format.
-- Undo: click the trash button whose help text reads **Delete word** in the `vel more` row. Then open the imported meeting, click the button whose help text reads **More actions**, choose **Delete Meeting** and confirm **Delete**.
+- Undo: click the trash button whose help text reads **Delete word** in the `vel more` row. Then open the imported meeting, press Command-K, choose **Delete meeting…** and confirm **Delete**.
 
 ---
 

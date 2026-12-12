@@ -304,6 +304,13 @@ readonly TEST_FILTERS=(
   MuesliActionPanelTests
   TodayOverviewTests
   MeetingsBottomEdgeTests
+  MeetingDetailPrimaryActionTests
+  MeetingDetailActionPanelTests
+  MeetingDetailKeyTests
+  MeetingDetailHeaderTests
+  MeetingsComposerPanelTests
+  MuesliActionPanelStateTests
+  MeetingsListGapTests
 )
 
 run_tests() {

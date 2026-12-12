@@ -59,7 +59,7 @@ The item that reads "Not" and then the shown name says the person is not that sp
 | `native/muesli-native/sources/muesli-core/speaker-name-layer.swift` | Shared | line 114: isGenericSpeakerLabel decides which labels the layer can name |
 | `native/muesli-native/sources/muesli-core/speaker-name-layer.swift` | Shared | line 62: newPersonNameProblem refuses an address, a number, a speaker label or a reserved label as a new person's name, for the Add row and for the command line's `--create` |
 | `native/muesli-native/sources/muesli-core/speaker-identity-store.swift` | Shared | line 864: confirmSpeakerAsNewPerson adds the typed name to the meeting's people and names the label in one transaction, and refuses a name someone has |
-| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 3387: MeetingSpeakerLabelMenu sits on the speaker line of a transcript bubble beside the time of day |
+| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 3758: MeetingSpeakerLabelMenu sits on the speaker line of a transcript bubble beside the time of day |
 
 ### Validation And Tests
 

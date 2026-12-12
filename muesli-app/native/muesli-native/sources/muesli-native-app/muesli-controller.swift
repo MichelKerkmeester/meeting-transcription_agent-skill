@@ -1437,7 +1437,7 @@ public final class MuesliController: NSObject {
             }
         }
 
-        // Calendar monitor populates the "Coming Up" section even when
+        // Calendar monitor populates the Today band even when
         // meeting detection is turned off for meeting use cases. Also keep it
         // running for existing users who enabled meeting feature settings before
         // onboarding use cases existed.
@@ -9447,7 +9447,7 @@ public final class MuesliController: NSObject {
     }
 
     /// Open meeting URL, start transcription, schedule end notification, and suppress detection.
-    /// Single entry point for "Join & Transcribe" from both notification panel and Coming Up section.
+    /// Single entry point for "Join & Transcribe" from both the notification panel and the Today band.
     func joinAndRecord(
         title: String,
         meetingURL: URL,
@@ -9472,7 +9472,7 @@ public final class MuesliController: NSObject {
 
     /// Start transcription without opening the meeting URL — for people who join calls in
     /// a separate browser or client.
-    /// Single entry point for "Transcribe Only" from both notification panel and Coming Up section.
+    /// Single entry point for "Transcribe Only" from both the notification panel and the Today band.
     func recordOnly(
         title: String,
         meetingURL: URL?,
@@ -9492,7 +9492,7 @@ public final class MuesliController: NSObject {
     }
 
     /// Open meeting URL and suppress detection for the event duration.
-    /// Single entry point for "Join Only" from both notification panel and Coming Up section.
+    /// Single entry point for "Join Only" from both the notification panel and the Today band.
     func joinOnly(meetingURL: URL, endDate: Date?) {
         let remaining = endDate.map { max($0.timeIntervalSinceNow, 120) } ?? 120
         meetingMonitor.suppress(for: remaining)

@@ -46,7 +46,7 @@ Preconditions:
 
 - Step 2: the **System Audio** row shows **Granted** or a **Grant** button.
 - Step 3: the row changes to **Granted** after the request.
-- Step 5: the header still shows **Pause** and **Stop**.
+- Step 5: the header still shows the coral **Recording** tag and **Stop**.
 - Step 8: the transcript holds a line with `four hundred and twenty tokens`.
 
 ### Evidence

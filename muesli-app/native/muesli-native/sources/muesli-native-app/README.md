@@ -104,6 +104,7 @@ The tree shows the main entries. The folder holds more files than it lists.
 | `settings-view.swift` | Defines `SettingsView` and the controls for each `SettingsPane`. |
 | `meeting-session.swift` | Defines `MeetingChunkCollector`, `MeetingSessionResult` and `MeetingSession`. |
 | `meeting-detail-view.swift` | Defines `MeetingDetailView` with the notes and transcript modes plus the live transcript section. |
+| `meeting-detail-chrome.swift` | The pure rules of the meeting page: its shortcuts, the Return action, the Command-K groups, the key routing and the header crumb and meta line. |
 | `meeting-chat-coordinator.swift` | Defines `MeetingChatWorker` and `MeetingChatCoordinator`. Owns chat sessions, turns and file attachments. |
 | `transcription-runtime.swift` | Defines `SpeechSegment`, `SpeechTranscriptionResult`, `AppleSpeechUseLifecycle` and `TranscriptionCoordinator`. |
 | `models.swift` | Defines `BackendOption` and the language enums used by the model pickers. |

@@ -22,6 +22,8 @@ struct MeetingParticipantsView: View {
     let meetingID: Int64
     let controller: MuesliController
     let compactDiscardAction: (() -> Void)?
+    /// Changes when another control asks for the people popover, such as a keyboard action.
+    let openRequest: Int
 
     @State private var participants: [MeetingParticipant] = []
     @State private var isContactPickerPresented = false
@@ -41,11 +43,13 @@ struct MeetingParticipantsView: View {
     init(
         meetingID: Int64,
         controller: MuesliController,
-        compactDiscardAction: (() -> Void)? = nil
+        compactDiscardAction: (() -> Void)? = nil,
+        openRequest: Int = 0
     ) {
         self.meetingID = meetingID
         self.controller = controller
         self.compactDiscardAction = compactDiscardAction
+        self.openRequest = openRequest
     }
 
     private var peopleDescription: String {
@@ -77,6 +81,7 @@ struct MeetingParticipantsView: View {
             await reloadSuggestions()
         }
         .onDisappear { suggestionTask?.cancel(); suggestionTask = nil }
+        .onChange(of: openRequest) { _, _ in isPeoplePopoverPresented = true }
         .onChange(of: isPeoplePopoverPresented) { _, presented in
             if presented {
                 Task {

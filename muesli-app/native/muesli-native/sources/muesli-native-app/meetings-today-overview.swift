@@ -195,6 +195,51 @@ enum TodayOverviewLogic {
     }
 }
 
+/// What an upcoming card offers on Return. With no recording running it is the join default
+/// action from Settings. While a recording runs or starts no second one can begin, so the card
+/// keeps the part of that default that does not record: a join default still opens the call
+/// (Join Only), and a transcribe-only default adds the event to the meetings instead.
+enum TodayEventPrimary: Equatable {
+    case join(MeetingJoinDefaultAction)
+    case addToMeetings
+
+    var label: String {
+        switch self {
+        case .join(let action): return action.buttonLabel
+        case .addToMeetings: return "Add to meetings"
+        }
+    }
+
+    static func resolve(
+        hasMeetingURL: Bool,
+        joinDefault: MeetingJoinDefaultAction,
+        isRecordingBusy: Bool
+    ) -> TodayEventPrimary {
+        guard hasMeetingURL else { return .addToMeetings }
+        let armed = joinDefault.resolved(hasJoinAndRecord: true, hasJoinOnly: true)
+        guard isRecordingBusy else { return .join(armed) }
+        switch armed {
+        case .joinAndRecord, .joinOnly: return .join(.joinOnly)
+        case .recordOnly: return .addToMeetings
+        }
+    }
+
+    /// The other join actions the action panel lists beside the primary one. While a recording
+    /// runs only Join Only can start, so nothing that records is offered.
+    static func alternatives(
+        hasMeetingURL: Bool,
+        joinDefault: MeetingJoinDefaultAction,
+        isRecordingBusy: Bool
+    ) -> [MeetingJoinDefaultAction] {
+        guard hasMeetingURL else { return [] }
+        let primary = resolve(hasMeetingURL: true, joinDefault: joinDefault, isRecordingBusy: isRecordingBusy)
+        let candidates: [MeetingJoinDefaultAction] = isRecordingBusy
+            ? [.joinOnly]
+            : joinDefault.availableAlternatives(hasJoinAndRecord: true, hasJoinOnly: true)
+        return candidates.filter { primary != .join($0) }
+    }
+}
+
 // MARK: - 4. ENVIRONMENT
 private struct MeetingsTodayNowKey: EnvironmentKey {
     static let defaultValue: Date? = nil

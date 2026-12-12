@@ -27,13 +27,14 @@ When Claude needs Muesli closed for a change, it quits and relaunches the app it
 
 ## 3. YOUR OWN STEPS IN MUESLI
 
-1. **Pick the template for a meeting**: open the meeting, choose a template from the template menu, then summarize. **Barter Daily** suits the dailies, **Barter Meeting** everything else.
-2. **Play the audio**: open a meeting and its recording plays inside the meeting view.
-3. **Re-transcribe**: open the meeting and use Re-transcribe. It replaces the transcript and regenerates the summary from the audio (your written notes are kept), so only do it when the old transcript is poor.
+1. **Pick the template for a meeting**: open the meeting, press Command T and choose a template, then press Command R to write the notes with it. **Barter Daily** suits the dailies, **Barter Meeting** everything else.
+2. **Play the audio**: open a meeting and its recording plays in the bar under the title; Space plays and pauses.
+3. **Re-transcribe**: open the meeting, press Command K and choose Re-transcribe. It replaces the transcript and regenerates the summary from the audio (your written notes are kept), so only do it when the old transcript is poor.
 4. **Folders**: create, rename and nest folders in the sidebar. Tell Claude when you add a folder that needs its own filing rule.
 5. **Add a word Muesli mishears**: Dictionary tab, add the word and, if needed, what it is misheard as. Tell Claude so the snapshot stays current. Muesli applies these words to dictation, not to meeting transcripts yet, so Claude fixes names in a meeting's notes instead.
-6. **Work the meeting list from the keyboard**: on the Meetings page type in the search field at the top to narrow the list, and pick a folder or People in the menu right of it. The Today band above the list shows today's meetings, the one recording and the calendar events still to come. Up and down move the selection, Return opens the meeting or joins the event, and Escape on a meeting goes back. Command K lists what you can do with the selection (rename, move to a folder with Command Shift M, delete) and the import and template commands. Command N starts a new meeting and Command J opens the chat box.
-7. **Zoom the window**: Command = (or Command Shift =) zooms in, Command - zooms out and Command 0 returns to actual size, from the View menu too. Muesli remembers the level.
+6. **Work the meeting list from the keyboard**: on the Meetings page type in the search field at the top to narrow the list, and pick a folder or People in the menu right of it. The Today band above the list shows today's meetings, the one recording and the calendar events still to come. Up and down move the selection, Return opens the meeting or joins the event, and Escape on a meeting goes back. Command K lists what you can do with the selection (rename, move to a folder with Command Shift M, delete) and the import and template commands. Command N starts a new meeting and Command J opens the chat box as a panel over the bottom bar; Escape closes it and keeps what you typed. A folder shows the Today band too when it holds a meeting of today.
+7. **Work a meeting from the keyboard**: an open meeting has a slim header and the same bottom bar. Return copies what the page shows (the notes or the transcript), Option Command 1 and Option Command 2 switch between them, and Escape goes back. Command K lists every action with its key: Resume recording (Command Shift R), Export (Command E), Regenerate notes (Command R), Change template (Command T), Move to folder (Command Shift M), Edit people (Command Shift P), play or pause the recording (Option Command P) and Delete (Control X). During a recording Stop stays on the page and Command Shift M marks the moment in your notes.
+8. **Zoom the window**: Command = (or Command Shift =) zooms in, Command - zooms out and Command 0 returns to actual size, from the View menu too. Muesli remembers the level.
 
 ---
 

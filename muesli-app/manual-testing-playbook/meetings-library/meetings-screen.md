@@ -44,7 +44,7 @@ Preconditions:
 
 - Step 1: the page has no title. The search field sits at the top with **All meetings** on its right, the **Today** band sits under it, and the list holds a one-line row for `Lantern Orchard check-in` with its start time and its length.
 - Step 2: the bottom bar reads **Meetings** and the meeting count on the left, and **Open meeting** with a Return key cap, **Ask** with Command-J and **Actions** with Command-K on the right.
-- Step 3: the highlight moves one row per press and Return replaces the list with the meeting page, with the title large at the top and a back button reading **Back to Meetings**.
+- Step 3: the highlight moves one row per press and Return replaces the list with the meeting page, with a **Meetings ›** crumb and the title at the top.
 - Step 4: the meeting list is back on screen with the same row highlighted.
 - Step 5: the rows give way to a search field that reads **Search people…**.
 - Step 6: the meeting rows and the bottom bar are back.

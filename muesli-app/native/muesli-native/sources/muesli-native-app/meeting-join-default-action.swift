@@ -4,7 +4,7 @@
 import Foundation
 
 /// Which of the three join actions is armed on the primary button of the meeting
-/// notification panel and the Coming Up row. The other two stay reachable through
+/// notification panel and the upcoming cards of the Today band. The other two stay reachable through
 /// the split button's dropdown, so this only changes which one needs a single click.
 enum MeetingJoinDefaultAction: String, Codable, CaseIterable {
     case joinAndRecord = "join_and_record"

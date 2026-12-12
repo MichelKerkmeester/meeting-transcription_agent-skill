@@ -33,8 +33,8 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Click **Meetings** in the sidebar, press Command-K and choose **Import audio file…**, then pick the fixture audio file.
-2. Click **Add people** in the meeting header, choose **Add person** and **Enter a name…**, type `Captain Teasel` and click **Add**.
-3. Click the people control on the meeting header, choose **Add person** and **Enter a name…**, type `Doctor Bramble` and click **Add**.
+2. Press Shift-Command-P for **Edit people…**, choose **Add person** and **Enter a name…**, type `Captain Teasel` and click **Add**.
+3. Press Shift-Command-P, choose **Add person** and **Enter a name…**, type `Doctor Bramble` and click **Add**.
 4. Click **Transcript**, click the **Speaker 1** label above a transcript line, choose **Who is this…** and click `Captain Teasel`.
 5. Click **People** in the sidebar and click the switch on the **Remember voices** row to turn it off.
 6. Click **Meetings** in the sidebar, press Command-K and choose **Import audio file…**, then pick the same fixture audio file again.
@@ -53,7 +53,7 @@ Preconditions:
 - Step 3: the header control adds **+1** beside the first name.
 - Step 4: a picker titled **Who is Speaker 1?** lists `Captain Teasel` and `Doctor Bramble`. After the click that label reads `Captain Teasel`.
 - Step 5: the switch on the **Remember voices** row is off.
-- Step 6: a second meeting opens with **Notes** selected and its header control reads **Add people**. Click **Transcript** and its lines start with **Speaker 1** and **Speaker 2**.
+- Step 6: a second meeting opens with **Notes** selected and the gray line under its title names no people. Click **Transcript** and its lines start with **Speaker 1** and **Speaker 2**.
 - Step 7: the **Remember voices** row reads **On**.
 - Step 8: a sheet opens with the heading **Review older meetings**, its description and the line **1 meeting to review.**. **Start review** is enabled.
 - Step 9: a progress bar and the line **Meeting 1 of 1** show with a **Cancel** button. When the run ends, one row appears whose first line is the title of the second imported meeting and whose second line reads **Speaker 1 may be Captain Teasel** or **Speaker 2 may be Captain Teasel**, beside **Accept** and **Not this person**. **Accept all**, **Undo this review** and the note **Undo also removes names you accepted in this review.** stand under the row.
@@ -85,7 +85,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing, when the sheet shows another number than **1 meeting to review.** or when an import ends with an **Import Failed** alert. Name the blocker.
-- Undo: choose your value on the **Remember voices** row. On **People**, open `Captain Teasel` under **Voices**, click **Forget this voice** and confirm **Forget voice**, so the sample the naming kept is gone. Then open each imported meeting, click the button whose help text reads **More actions**, choose **Delete Meeting** and confirm **Delete**. **Undo this review** and the **Undo** row on the page have already removed the names and the stored voices of both passes.
+- Undo: choose your value on the **Remember voices** row. On **People**, open `Captain Teasel` under **Voices**, click **Forget this voice** and confirm **Forget voice**, so the sample the naming kept is gone. Then open each imported meeting, press Command-K, choose **Delete meeting…** and confirm **Delete**. **Undo this review** and the **Undo** row on the page have already removed the names and the stored voices of both passes.
 
 ---
 

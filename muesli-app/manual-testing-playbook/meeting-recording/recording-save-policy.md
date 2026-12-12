@@ -39,7 +39,7 @@ Preconditions:
 5. Click **Stop**.
 6. In **Keep meeting audio?**, click **Keep Audio**.
 7. Wait for **Completed** and check that an audio player shows under the meeting title.
-8. Open the **More actions** menu and check for **Show Recording**.
+8. Press Command-K and check for **Show recording in Finder**.
 
 ### Expected Signals
 
@@ -48,7 +48,7 @@ Preconditions:
 - Step 5: the alert **Keep meeting audio?** appears with **Keep Audio** and **Don't Keep Audio**.
 - Step 6: the alert closes.
 - Step 7: the status shows **Completed** and the audio player is visible.
-- Step 8: the menu contains **Show Recording**.
+- Step 8: the panel lists **Show recording in Finder**.
 
 ### Evidence
 
@@ -56,8 +56,8 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the alert appears at the stop, **Keep Audio** closes it and the completed meeting shows an audio player and **Show Recording**.
-- FAIL when no alert appears at the stop, or when after **Keep Audio** the meeting has no audio player and no **Show Recording** entry.
+- PASS when the alert appears at the stop, **Keep Audio** closes it and the completed meeting shows an audio player and **Show recording in Finder**.
+- FAIL when no alert appears at the stop, or when after **Keep Audio** the meeting has no audio player and no **Show recording in Finder** entry.
 
 ### Failure Triage
 
@@ -71,7 +71,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the meeting has a screen recording, which keeps the audio without the alert.
-- Undo: set **Save meeting recording** back to the value you noted, then open the fixture meeting, click the button whose help text reads **More actions**, choose **Delete Meeting** and confirm **Delete**.
+- Undo: set **Save meeting recording** back to the value you noted, then open the fixture meeting, press Command-K, choose **Delete meeting…** and confirm **Delete**.
 
 ---
 

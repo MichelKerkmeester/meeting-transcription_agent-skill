@@ -34,8 +34,8 @@ Preconditions:
 1. Note the current **Summary backend** value. Click **Settings**, choose **Meetings** and set **Summary backend** to **Claude Code**.
 2. Check that the **Account** row shows **Connected to Claude Code**.
 3. Open the fixture recording.
-4. Click the ellipsis for **More actions**, choose **Edit Notes**, replace all notes with `Claude Code check` and click **Done**.
-5. Click the ellipsis for **More actions**, open **Re-summarize** and choose **Claude Code** > **Claude Sonnet**.
+4. Press Command-K, choose **Edit notes**, replace all notes with `Claude Code check` and click **Done**.
+5. Press Command-K, choose **Regenerate with…** and then **Claude Code** > **Claude Sonnet**.
 6. Wait for the spinner with **Summarizing meeting** to stop.
 
 ### Expected Signals

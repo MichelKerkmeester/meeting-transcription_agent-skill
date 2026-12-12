@@ -36,7 +36,7 @@ Preconditions:
 1. Click **Meetings** in the sidebar, then press Command-K and choose **Import audio file…**.
 2. Choose the fixture audio file in the panel titled **Import Audio File for Transcription** and click Open.
 3. Wait for the new meeting to open and click **Transcript**.
-4. Click **Add people** in the meeting header.
+4. Press Shift-Command-P for **Edit people…**.
 5. Click **Add person** in the **People** popover and choose **Enter a name…**.
 6. Type `Captain Teasel` in **Name** and click **Add**.
 7. Click the speaker label above the line that holds `Good morning` and choose **Who is this…**.
@@ -79,7 +79,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the fixture audio file holds a single voice or no meeting transcription model is downloaded.
-- Undo: set **Remember voices** and **Name speakers automatically** back to the values you noted. Then open each imported meeting, click the button whose help text reads **More actions**, choose **Delete Meeting** and confirm **Delete**. Deleting both meetings drops the voice samples of `Captain Teasel`, so **People** no longer lists that person. The name you added stays in the library with no stored voice and no meeting that lists it.
+- Undo: set **Remember voices** and **Name speakers automatically** back to the values you noted. Then open each imported meeting, press Command-K, choose **Delete meeting…** and confirm **Delete**. Deleting both meetings drops the voice samples of `Captain Teasel`, so **People** no longer lists that person. The name you added stays in the library with no stored voice and no meeting that lists it.
 
 ---
 

@@ -27,7 +27,7 @@ Headings render in a larger bold font. "- [ ] " renders as "‚òê", "- [x] " as "‚
 
 The editor keeps undo and automatic quote and dash substitution enabled. `isEditable` follows the meeting status and the placeholder reads "Write notes here...".
 
-A recording meeting also carries a **Mark** button in the header beside the recording controls, with Command-Shift-M as its shortcut and "Add a notes line with the current time (Command-Shift-M)" as its help text. The button sends `MarkdownEditorCommand.Kind.mark` through the same coordinator as the formatting commands, and the coordinator inserts what `MeetingMark.insertion` builds, so a mark starts its own line with the clock time in square brackets and lines up with the timestamps of the transcript. The insertion goes through the text view's own insertion path, which leaves one undo step to put the notes back.
+A recording meeting answers Command-Shift-M, also from inside its notes editor, and lists it as "Mark this moment" in the Command-K panel; the compact quick notes header keeps a **Mark** button with "Add a notes line with the current time (Command-Shift-M)" as its help text. Each one sends `MarkdownEditorCommand.Kind.mark` through the same coordinator as the formatting commands, and the coordinator inserts what `MeetingMark.insertion` builds, so a mark starts its own line with the clock time in square brackets and lines up with the timestamps of the transcript. The insertion goes through the text view's own insertion path, which leaves one undo step to put the notes back.
 
 ---
 

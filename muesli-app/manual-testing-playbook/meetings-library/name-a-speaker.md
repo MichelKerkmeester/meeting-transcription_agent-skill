@@ -24,7 +24,7 @@ Preconditions:
 - **Remember voices** is **On** in **Settings** under **Meetings**. A name still applies with the switch off, but then no voice sample is kept. Note your value first.
 - A fixture audio file of the fixture script exists in a folder you choose, with part A read by one person and part B read by a different person, so the import finds two voices. A file read by one person gives a transcript without numbered labels.
 - The library holds one completed meeting imported from that file. If the library has none, press Command-K and choose **Import audio file…** to import it.
-- `Captain Teasel` and `Doctor Bramble` exist as people of a meeting. Add the first with the person control in the meeting header, which reads **Add people** while the meeting has none, then **Add person**, then **Enter a name…**, then type the name in **Name** and click **Add**. The control then shows that name, so add the second with the same control and the same items.
+- `Captain Teasel` and `Doctor Bramble` exist as people of a meeting. Add the first with Shift-Command-P on the meeting page, which opens the **People** popover, then **Add person**, then **Enter a name…**, then type the name in **Name** and click **Add**. The gray line under the title then shows that name, so add the second with the same key and the same items.
 - The label **Speaker 1** of that meeting holds no name. Click it, then **Clear name**, if it already reads a name.
 - No meeting is recording and no model download is running.
 
@@ -81,7 +81,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 1. If no line reads **Speaker 1**, the import found one voice or could not place the turns. Check that part A and part B are read by two different people with a short pause between them, that the selected meeting model times its words and that the meeting is completed.
 2. If the label shows no menu, leave transcript editing first. The labels are menus only in the read view.
-3. If the picker lists nobody, click **Add people** in the meeting header and check the **People** popover for both fixture names.
+3. If the picker lists nobody, press Shift-Command-P for **Edit people…** and check the **People** popover for both fixture names.
 4. If the label already reads a name with a waveform whose help reads **Named from a stored voice**, a stored voice applied it. Check that **Remember voices** is **On**, that the label holds enough speech and that the person holds a sample on **People**. Then click **Clear name** and run the steps again.
 5. If **That change could not be saved.** shows above the transcript, the write failed and the label keeps the name the store has.
 6. If the `Add` row does not show for `Quillan Voss`, wait a second for the list to finish reading, then check that no person of that name exists. If the row shows **Someone already has that name.** after a click, a person of that name was added in the meantime and the popover stays open.
@@ -92,7 +92,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no meeting transcription model is downloaded or the imported meeting carries no numbered speaker label.
-- Undo: on each transcript line that holds a name, click the label, then **Clear name**, which also stops the stored voice of that label from naming the person. Remove `Quillan Voss` from the people of the meeting with the person control in the meeting header. Delete the fixture meeting with the button whose help text reads **More actions**, then **Delete Meeting**, then **Delete**, which takes the meeting's stored voices with it. Set **Remember voices** back to your value.
+- Undo: on each transcript line that holds a name, click the label, then **Clear name**, which also stops the stored voice of that label from naming the person. Remove `Quillan Voss` from the people of the meeting with the person control in the meeting header. Delete the fixture meeting with Command-K, then **Delete meeting…**, then **Delete**, which takes the meeting's stored voices with it. Set **Remember voices** back to your value.
 
 ---
 

@@ -22,7 +22,7 @@ Preconditions:
 - Muesli is installed and open.
 - A meeting transcription model is downloaded and selected in Settings.
 - A fixture audio file of the fixture script exists in a folder you choose and it plays with speech. Its part A is read by one person and its part B is read by another.
-- `Captain Teasel` and `Doctor Bramble` are in **People**. Add both with **Add people** in a meeting header if they are missing.
+- `Captain Teasel` and `Doctor Bramble` are in **People**. Add both with **Edit people…** (Shift-Command-P) on the meeting page if they are missing.
 - **Remember voices** is **On** in Settings under **Meetings**. It is **On** by default.
 - No meeting is recording and no model download is running.
 
@@ -80,7 +80,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no fixture audio file with two readers is ready or no meeting transcription model is downloaded.
-- Undo: set **Name speakers automatically** back to the value you noted. Click **People** in the sidebar, click the `Captain Teasel` row under **Voices**, click **Forget this voice** and confirm **Forget voice**, then do the same for `Doctor Bramble`. Then open each of the two imported meetings, click the button whose help text reads **More actions**, choose **Delete Meeting** and confirm **Delete**.
+- Undo: set **Name speakers automatically** back to the value you noted. Click **People** in the sidebar, click the `Captain Teasel` row under **Voices**, click **Forget this voice** and confirm **Forget voice**, then do the same for `Doctor Bramble`. Then open each of the two imported meetings, press Command-K, choose **Delete meeting…** and confirm **Delete**.
 
 ---
 

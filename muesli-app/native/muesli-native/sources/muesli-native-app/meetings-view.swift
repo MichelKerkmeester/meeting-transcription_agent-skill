@@ -353,10 +353,7 @@ struct MeetingsView: View {
     @State private var localeChangeVersion = 0
     @State private var listSelection: MeetingsListItemID?
     @State private var scrollTarget: MeetingsListItemID?
-    @State private var actionPanelOpen = false
-    @State private var actionQuery = ""
-    @State private var actionSelection: String?
-    @State private var actionPages: [ActionPage] = []
+    @State private var panel = MuesliActionPanelState()
     @State private var toast: String?
     @State private var toastGeneration = 0
     @State private var renameTarget: MeetingRecord?
@@ -364,12 +361,6 @@ struct MeetingsView: View {
     @State private var deleteTarget: MeetingRecord?
     @State private var newFolderTarget: MeetingRecord?
     @State private var newFolderName = ""
-
-    /// A second page of the action panel, such as the folder list of a move.
-    private struct ActionPage {
-        let title: String
-        let sections: [MuesliActionSection]
-    }
 
     /// Everything the keyboard, the action panel and the bottom bar read from one render.
     private struct ListContext {
@@ -419,16 +410,10 @@ struct MeetingsView: View {
                     controller: controller,
                     appState: appState,
                     onBack: onBack,
-                    backLabel: appState.meetingChatDocumentTarget != nil ? (appState.meetingSourceReturnsToTimeTurner ? "Back to Time Turner" : "Back to Chat") : "Back to Meetings"
+                    backLabel: appState.meetingChatDocumentTarget != nil ? (appState.meetingSourceReturnsToTimeTurner ? "Back to Time Turner" : "Back to Chat") : "Back to Meetings",
+                    chrome: chrome
                 )
                 .id(meeting.id)
-                // Escape goes back to the list only while no text input holds the keyboard,
-                // so an editor, a find field or a picker keeps its own Escape.
-                .muesliKeyMonitor(isActive: true) { command, focus in
-                    guard command == .escape, focus == .none else { return false }
-                    onBack()
-                    return true
-                }
             } else {
                 browserView
             }
@@ -484,12 +469,14 @@ struct MeetingsView: View {
         let now = fixedNow ?? Date()
         let presentation = browserPresentation
         let groups = MeetingBrowserLogic.dayGroups(presentation.meetings, now: now, calendar: .current)
-        let today = showsToday ? TodayOverviewLogic.overview(
+        let scope = todayScope
+        let overview = TodayOverviewLogic.overview(
             meetings: scopedMeetings,
-            upcoming: appState.visibleUpcomingCalendarEvents,
+            upcoming: scope.events(appState.visibleUpcomingCalendarEvents),
             now: now,
             calendar: .current
-        ) : nil
+        )
+        let today = scope.shows(overview) ? overview : nil
         let order = MeetingsListLogic.order(today: today, groups: groups)
         let selection = MeetingsListLogic.effectiveSelection(listSelection, order: order)
 
@@ -522,7 +509,7 @@ struct MeetingsView: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if actionPanelOpen {
+                if panel.isOpen {
                     actionPanelOverlay(context)
                 }
             }
@@ -560,6 +547,10 @@ struct MeetingsView: View {
         }
         .onDisappear {
             chrome.chatPanelOpen = false
+        }
+        .onChange(of: chrome.chatPanelOpen) { _, open in
+            // The composer can close itself with Escape; the search field takes the caret back.
+            if !open && !panel.isOpen { titleQueryFocused = true }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSLocale.currentLocaleDidChangeNotification)) { _ in
             localeChangeVersion &+= 1
@@ -618,11 +609,10 @@ struct MeetingsView: View {
         }
     }
 
-    /// The band covers the day across every folder, so it shows on the whole library and steps
-    /// aside while a search narrows the list.
-    private var showsToday: Bool {
-        appState.selectedFolderID == nil
-            && titleQuery.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    /// The band shows the day on the whole library, a folder's own meetings of today in a folder,
+    /// and steps aside while a search narrows the list.
+    private var todayScope: TodayBandScope {
+        MeetingsListLogic.todayBandScope(selectedFolderID: appState.selectedFolderID, query: titleQuery)
     }
 
     // MARK: - 2. SEARCH ROW
@@ -693,23 +683,32 @@ struct MeetingsView: View {
                 Label("People", systemImage: "person.2")
             }
         } label: {
-            HStack(spacing: rem(6)) {
-                MuesliTheme.menuLabelSymbol(appState.selectedFolderID == nil ? "tray.full" : "folder")
-                    .font(.system(size: rem(11)))
+            // A borderless menu draws only the first symbol and text of its label, so the chip,
+            // its padding and the chevron are drawn around the menu instead of inside it.
+            Label {
                 Text(appState.selectedFolderID == nil ? "All meetings" : currentScopeName)
                     .font(MuesliTheme.font(size: 13, weight: .medium))
                     .lineLimit(1)
-                MuesliTheme.menuLabelSymbol("chevron.up.chevron.down")
-                    .font(.system(size: rem(9), weight: .semibold))
+            } icon: {
+                MuesliTheme.menuLabelSymbol(appState.selectedFolderID == nil ? "tray.full" : "folder")
             }
             .foregroundStyle(MuesliTheme.textPrimary)
-            .padding(.horizontal, rem(10))
-            .frame(minHeight: rem(28))
-            .background(MuesliTheme.surfacePrimary, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
+        .padding(.leading, rem(10))
+        .padding(.trailing, rem(24))
+        .frame(minHeight: rem(28))
+        .overlay(alignment: .trailing) {
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: rem(9), weight: .semibold))
+                .foregroundStyle(MuesliTheme.textSecondary)
+                .padding(.trailing, rem(10))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .background(MuesliTheme.surfacePrimary, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
         .help("Choose which meetings to show")
         .accessibilityLabel("Meetings scope")
     }
@@ -772,7 +771,7 @@ struct MeetingsView: View {
             let now = fixedNow ?? timeline.date
             let overview = TodayOverviewLogic.overview(
                 meetings: scopedMeetings,
-                upcoming: appState.visibleUpcomingCalendarEvents,
+                upcoming: todayScope.events(appState.visibleUpcomingCalendarEvents),
                 now: now,
                 calendar: .current
             )
@@ -830,13 +829,27 @@ struct MeetingsView: View {
             return (isLive ? "Open notes" : "Open meeting", { controller.showMeetingDocument(id: meetingID) })
         }
         guard let event else { return nil }
-        if let meetingURL = event.meetingURL, !appState.isMeetingRecording, !appState.isMeetingStarting {
-            let armed = appState.config.meetingJoinDefaultAction.resolved(hasJoinAndRecord: true, hasJoinOnly: true)
-            return (armed.buttonLabel, { performJoinAction(armed, for: event, meetingURL: meetingURL) })
+        let primary = eventPrimary(event)
+        switch primary {
+        case .join(let action):
+            guard let meetingURL = event.meetingURL else { return nil }
+            return (primary.label, { performJoinAction(action, for: event, meetingURL: meetingURL) })
+        case .addToMeetings:
+            return (primary.label, {
+                controller.createMeetingFromCalendarEvent(event, folderID: nil)
+                showToast("Added \(event.title)")
+            })
         }
-        return ("Add to meetings", {
-            controller.createMeetingFromCalendarEvent(event, folderID: nil)
-        })
+    }
+
+    private var isRecordingBusy: Bool {
+        appState.isMeetingRecording || appState.isMeetingStarting
+    }
+
+    private func eventPrimary(_ event: UnifiedCalendarEvent) -> TodayEventPrimary {
+        TodayEventPrimary.resolve(hasMeetingURL: event.meetingURL != nil,
+                                  joinDefault: appState.config.meetingJoinDefaultAction,
+                                  isRecordingBusy: isRecordingBusy)
     }
 
     private func runPrimary(_ id: MeetingsListItemID, context: ListContext) {
@@ -894,12 +907,16 @@ struct MeetingsView: View {
 
     private func eventActions(_ event: UnifiedCalendarEvent) -> [MuesliAction] {
         var actions: [MuesliAction] = []
-        if let meetingURL = event.meetingURL, !appState.isMeetingRecording, !appState.isMeetingStarting {
-            let configured = appState.config.meetingJoinDefaultAction
-            let armed = configured.resolved(hasJoinAndRecord: true, hasJoinOnly: true)
-            actions.append(MuesliAction(id: "join-armed", title: armed.buttonLabel, symbol: armed.symbolName,
-                                        shortcut: .returnKey) { performJoinAction(armed, for: event, meetingURL: meetingURL) })
-            for alternative in configured.availableAlternatives(hasJoinAndRecord: true, hasJoinOnly: true) {
+        let primary = eventPrimary(event)
+        if let meetingURL = event.meetingURL {
+            if case .join(let armed) = primary {
+                actions.append(MuesliAction(id: "join-armed", title: armed.buttonLabel, symbol: armed.symbolName,
+                                            shortcut: .returnKey) { performJoinAction(armed, for: event, meetingURL: meetingURL) })
+            }
+            let alternatives = TodayEventPrimary.alternatives(hasMeetingURL: true,
+                                                              joinDefault: appState.config.meetingJoinDefaultAction,
+                                                              isRecordingBusy: isRecordingBusy)
+            for alternative in alternatives {
                 actions.append(MuesliAction(id: "join-\(alternative.buttonLabel)", title: alternative.buttonLabel,
                                             symbol: alternative.symbolName) {
                     performJoinAction(alternative, for: event, meetingURL: meetingURL)
@@ -907,7 +924,7 @@ struct MeetingsView: View {
             }
         }
         actions.append(MuesliAction(id: "add", title: "Add to meetings", symbol: "plus.square",
-                                    shortcut: event.meetingURL == nil ? .returnKey : nil) {
+                                    shortcut: primary == .addToMeetings ? .returnKey : nil) {
             controller.createMeetingFromCalendarEvent(event, folderID: nil)
             showToast("Added \(event.title)")
         })
@@ -993,35 +1010,24 @@ struct MeetingsView: View {
 
     // MARK: - 5. ACTION PANEL AND BAR
 
-    private func currentPanelSections(_ context: ListContext) -> [MuesliActionSection] {
-        actionPages.last?.sections ?? actionSections(context)
-    }
-
-    private func visiblePanelSections(_ context: ListContext) -> [MuesliActionSection] {
-        MuesliActionPanelLogic.filtered(currentPanelSections(context), query: actionQuery)
-    }
-
     private func actionPanelOverlay(_ context: ListContext) -> some View {
-        let sections = visiblePanelSections(context)
-        let selected = actionSelection.flatMap { id in
-            MuesliActionPanelLogic.flattened(sections).contains { $0.id == id && $0.isEnabled } ? id : nil
-        } ?? MuesliActionPanelLogic.firstEnabledID(in: sections)
+        let root = actionSections(context)
         return ZStack(alignment: .bottomTrailing) {
             Color.clear
                 .contentShape(Rectangle())
                 .onTapGesture { closeActionPanel() }
                 .accessibilityHidden(true)
             MuesliActionPanel(
-                pageTitle: actionPages.last?.title,
-                sections: sections,
-                selectedID: selected,
-                query: $actionQuery,
+                pageTitle: panel.pageTitle,
+                sections: panel.visibleSections(root: root),
+                selectedID: panel.selectedID(root: root),
+                query: $panel.query,
                 onRun: { run($0) }
             )
             .padding(.trailing, rem(8))
             .padding(.bottom, rem(6))
         }
-        .onChange(of: actionQuery) { _, _ in actionSelection = nil }
+        .onChange(of: panel.query) { _, _ in panel.selection = nil }
     }
 
     private func barContent(_ context: ListContext) -> MeetingsActionBarContent {
@@ -1044,40 +1050,27 @@ struct MeetingsView: View {
     }
 
     private func run(_ action: MuesliAction) {
-        guard action.isEnabled else { return }
-        if let children = action.children {
-            actionPages.append(ActionPage(title: action.title.replacingOccurrences(of: "…", with: ""), sections: children))
-            actionQuery = ""
-            actionSelection = nil
-            actionPanelOpen = true
-            return
-        }
-        closeActionPanel()
+        guard let action = panel.run(action) else { return }
+        titleQueryFocused = true
         action.perform()
     }
 
     private func toggleActionPanel() {
-        if actionPanelOpen { closeActionPanel() } else { openActionPanel() }
+        if panel.isOpen { closeActionPanel() } else { openActionPanel() }
     }
 
     private func openActionPanel() {
-        actionPages = []
-        actionQuery = ""
-        actionSelection = nil
         chrome.chatPanelOpen = false
-        actionPanelOpen = true
+        panel.open()
     }
 
     private func closeActionPanel() {
-        actionPanelOpen = false
-        actionPages = []
-        actionQuery = ""
-        actionSelection = nil
+        panel.close()
         titleQueryFocused = true
     }
 
     private func toggleChatPanel() {
-        actionPanelOpen = false
+        panel.close()
         chrome.toggleChatPanel()
         // The composer takes the caret as it opens; the search field takes it back on close.
         titleQueryFocused = !chrome.chatPanelOpen
@@ -1096,7 +1089,7 @@ struct MeetingsView: View {
     // MARK: - 6. KEYBOARD
 
     private func handleKey(_ command: MuesliListCommand, focus: MuesliKeyRouting.Focus, context: ListContext) -> Bool {
-        if actionPanelOpen { return handlePanelKey(command, context: context) }
+        if panel.isOpen { return handlePanelKey(command, context: context) }
         switch command {
         case .moveUp, .moveDown:
             guard !context.order.isEmpty else { return false }
@@ -1123,28 +1116,25 @@ struct MeetingsView: View {
     }
 
     private func handlePanelKey(_ command: MuesliListCommand, context: ListContext) -> Bool {
-        let sections = visiblePanelSections(context)
-        let current = actionSelection ?? MuesliActionPanelLogic.firstEnabledID(in: sections)
+        let root = actionSections(context)
         switch command {
         case .moveUp, .moveDown:
-            actionSelection = MuesliActionPanelLogic.moved(current, in: sections, by: command == .moveUp ? -1 : 1)
+            panel.move(by: command == .moveUp ? -1 : 1, root: root)
             return true
         case .activate:
-            if let action = MuesliActionPanelLogic.flattened(sections).first(where: { $0.id == current }) { run(action) }
+            let current = panel.selectedID(root: root)
+            if let action = MuesliActionPanelLogic.flattened(panel.visibleSections(root: root)).first(where: { $0.id == current }) {
+                run(action)
+            }
             return true
         case .escape:
-            if actionPages.isEmpty {
-                closeActionPanel()
-            } else {
-                actionPages.removeLast()
-                actionQuery = ""
-                actionSelection = nil
-            }
+            panel.back()
+            if !panel.isOpen { titleQueryFocused = true }
             return true
         case .shortcut(let shortcut):
             if shortcut == MeetingsBottomEdge.actionsShortcut { closeActionPanel(); return true }
             if shortcut == MeetingsBottomEdge.askShortcut { toggleChatPanel(); return true }
-            guard let action = MuesliActionPanelLogic.action(for: shortcut, in: currentPanelSections(context)) else { return false }
+            guard let action = MuesliActionPanelLogic.action(for: shortcut, in: panel.currentSections(root: root)) else { return false }
             run(action)
             return true
         }

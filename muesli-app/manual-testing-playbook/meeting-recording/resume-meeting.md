@@ -10,7 +10,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-This scenario checks that the **Resume** button on a finished meeting records a second part onto the same meeting. It matters because the earlier transcript, notes and duration must stay together in one meeting. The notes may show a generation error when no summary backend is set up but the transcript check does not depend on them.
+This scenario checks that **Resume recording** on a finished meeting records a second part onto the same meeting. It matters because the earlier transcript, notes and duration must stay together in one meeting. The notes may show a generation error when no summary backend is set up but the transcript check does not depend on them.
 
 ---
 
@@ -35,19 +35,19 @@ Preconditions:
 1. Open Muesli, click **Meetings** in the sidebar and then click **All Meetings**.
 2. Click the fixture meeting of the Lantern Orchard recording.
 3. Note the duration shown beside the date in the header.
-4. Click **Resume** in the header.
+4. Press Shift-Command-R, which the Command-K panel lists as **Resume recording**.
 5. Wait until the header shows a running timer and say the last line of the fixture script aloud.
 6. Click **Stop** in the header.
-7. Wait until the **Resume** button is shown again and compare the duration with the one you noted.
+7. Wait until the **Notes** and **Transcript** switch is shown again and compare the duration with the one you noted.
 8. Click **Transcript** and read the end of the transcript.
 
 ### Expected Signals
 
-- Step 3: the header shows the meeting date, a duration and the **Resume** control.
+- Step 3: the gray line under the title shows the meeting date and a duration, and the Command-K panel lists **Resume recording** with `⇧⌘R`.
 - Step 4: the **Stop** control appears and the header shows **Preparing** or a running timer.
 - Step 5: the timer in the header keeps running for as long as you speak.
 - Step 6: the status chip reads **Processing** briefly.
-- Step 7: the status chip is gone, the **Resume** button is back and the duration is larger than the value you noted.
+- Step 7: the **Processing** tag is gone, the **Notes** and **Transcript** switch is shown and the duration is larger than the value you noted.
 - Step 8: the end of the transcript holds the words you just said and the words of the first recording are still above them.
 
 ### Evidence
@@ -70,8 +70,8 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 ## 3. TEST EXECUTION
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
-- Skip: record `SKIP` when a precondition is missing and name that blocker, for example the fixture meeting is still processing, so it offers no **Resume** button.
-- Undo: open the fixture meeting, click **More actions**, choose **Delete Meeting** and confirm **Delete**.
+- Skip: record `SKIP` when a precondition is missing and name that blocker, for example the fixture meeting is still processing, so its panel lists no **Resume recording**.
+- Undo: open the fixture meeting, press Command-K, choose **Delete meeting…** and confirm **Delete**.
 
 ---
 

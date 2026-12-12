@@ -23,7 +23,7 @@ A person uses it to add a second part to a meeting that already ended. The recor
 
 ### Core behavior
 
-A completed meeting shows a "Resume" button in its detail view when no other recording or editing workflow is active. `canResumeFinishedMeeting` combines `MeetingResumePolicy` and an empty retranscription queue. The policy allows only the completed status, so a meeting that is recording, processing, note only or failed shows no resume control.
+A completed meeting lists "Resume recording" (Shift-Command-R) in its Command-K panel when no other recording or editing workflow is active. Return never resumes; it copies what the page shows. `canResumeFinishedMeeting` combines `MeetingResumePolicy` and an empty retranscription queue. The policy allows only the completed status, so a meeting that is recording, processing, note only or failed shows no resume control.
 
 `resumeFinishedMeeting` requires a transcription model. It calls `prepareMeetingForResume`, which saves a resume snapshot, deletes the live transcript checkpoints and sets the row back to recording. muesli reuses the existing row and does not create a new meeting.
 

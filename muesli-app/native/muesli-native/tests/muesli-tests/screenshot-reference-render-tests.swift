@@ -132,6 +132,8 @@ final class Fixture {
     /// The moment the Meetings list treats as now, so the invented meetings fall on the drawn day.
     var todayNow: Date?
     var openPanel: MeetingsListOpenPanel = .none
+    /// Set while the open meeting sits in the folder for the folder shot, so reset files it back.
+    var movedOpenMeeting = false
 
     var appState: AppState { controller.appState }
 
@@ -370,6 +372,11 @@ final class Fixture {
         state.selectedSettingsPane = .general
         state.selectedModelsCategory = .dictation
         state.meetingDetailReturnDestination = .meetings
+        if movedOpenMeeting {
+            controller.moveMeeting(id: openMeetingID, toFolder: nil)
+            movedOpenMeeting = false
+        }
+        state.selectedFolderID = nil
         state.selectedMeetingID = nil
         state.selectedMeetingRecord = nil
         state.meetingsNavigationState = .browser
@@ -454,6 +461,14 @@ final class Fixture {
                 meetingURL: URL(string: "https://meet.example.com/abc-defg-hij")
             ),
         ]
+    }
+
+    /// The Meetings list scoped to the fixture folder, which holds one of today's meetings.
+    func showFolder() {
+        guard let folderID = appState.folders.first?.id else { return }
+        controller.moveMeeting(id: openMeetingID, toFolder: folderID)
+        movedOpenMeeting = true
+        controller.showMeetingsHome(folderID: folderID)
     }
 
     /// A meeting in progress, with a live transcript from both sides of the call.
@@ -603,8 +618,21 @@ enum ScreenCatalog {
                 fixture.appState.isMeetingRecording = true
             },
             page("02b-meetings-today-quiet-day", "Today band on a day with nothing yet, naming the next event") { $0.showQuietDay() },
+            page("02c-meetings-today-folder", "A folder with a meeting today shows its own Today band, without calendar events") { fixture in
+                fixture.showToday()
+                fixture.seedTodayEvents()
+                fixture.showFolder()
+            },
             page("03-meetings-empty", "Meetings list with no meetings") { $0.show(.meetings) },
-            page("04-meeting-notes", "A finished meeting open on its notes") { $0.open(meeting: $0.openMeetingID) },
+            page("04-meeting-notes", "A finished meeting open on its notes: the slim header, the document and the action bar") { $0.open(meeting: $0.openMeetingID) },
+            page("04b-meeting-action-panel", "A finished meeting with the action panel open on every former header action") { fixture in
+                fixture.open(meeting: fixture.openMeetingID)
+                fixture.openPanel = .actions
+            },
+            page("04c-meeting-chat-panel", "A finished meeting with the composer floating over the action bar by Command-J") { fixture in
+                fixture.open(meeting: fixture.openMeetingID)
+                fixture.openPanel = .chat
+            },
             page("05-meeting-transcript", "A finished meeting with no notes, open on its transcript") { $0.open(meeting: $0.transcriptMeetingID) },
             page("06-meeting-player", "A finished meeting with a saved recording and its player") { $0.open(meeting: $0.playerMeetingID) },
             page("07-meeting-recording-side-by-side", "A meeting recording live, notes and live transcript side by side") { $0.startRecording() },
@@ -997,11 +1025,12 @@ enum ComponentCatalog {
                     onSelect: { _ in }
                 ))
             },
-            gallery("meeting-row", "Meeting rows, unselected and selected", width: 760) { fixture in
-                let rows = Array(fixture.appState.meetingRows.prefix(2))
+            gallery("meeting-row", "Meeting rows, unselected, selected and with a saved recording", width: 760) { fixture in
+                let saved = fixture.meeting(fixture.playerMeetingID)
+                let rows = Array(fixture.appState.meetingRows.prefix(2)) + (saved.map { [$0] } ?? [])
                 return AnyView(VStack(alignment: .leading, spacing: 10) {
                     ForEach(Array(rows.enumerated()), id: \.offset) { index, record in
-                        row(index == 0 ? "unselected" : "selected") {
+                        row(["unselected", "selected", "saved recording"][min(index, 2)]) {
                             MuesliListRow(
                                 icon: MeetingsListLogic.icon(for: record),
                                 title: record.title,

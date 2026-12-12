@@ -147,6 +147,7 @@ only-new native/muesli-native/sources/muesli-native-app/agent-terminal-view.swif
 only-new native/muesli-native/sources/muesli-native-app/chat-terminal-page.swift
 only-new native/muesli-native/sources/muesli-native-app/dictionary-browser-views.swift
 only-new native/muesli-native/sources/muesli-native-app/dictionary-external-change-relay.swift
+only-new native/muesli-native/sources/muesli-native-app/meeting-detail-chrome.swift
 only-new native/muesli-native/sources/muesli-native-app/meeting-full-pass-policy.swift
 only-new native/muesli-native/sources/muesli-native-app/meeting-playback-model.swift
 only-new native/muesli-native/sources/muesli-native-app/meeting-speaker-assignment-view.swift
@@ -181,6 +182,7 @@ only-new native/muesli-native/tests/muesli-tests/dictionary-config-file-tests.sw
 only-new native/muesli-native/tests/muesli-tests/dictionary-external-change-tests.swift
 only-new native/muesli-native/tests/muesli-tests/fork-query-plan-tests.swift
 only-new native/muesli-native/tests/muesli-tests/markdown-editor-zoom-tests.swift
+only-new native/muesli-native/tests/muesli-tests/meeting-detail-chrome-tests.swift
 only-new native/muesli-native/tests/muesli-tests/meeting-mark-moment-tests.swift
 only-new native/muesli-native/tests/muesli-tests/meeting-notes-checkbox-tests.swift
 only-new native/muesli-native/tests/muesli-tests/meeting-notes-switch-tests.swift

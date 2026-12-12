@@ -46,7 +46,7 @@ Preconditions:
 ### Expected Signals
 
 - Step 1: the dictionary row shows `vel more` on the left and `Velmoor` on the right.
-- Step 3: the meeting header shows **Pause** and **Stop**.
+- Step 3: the meeting header shows the coral **Recording** tag and **Stop**.
 - Step 4: the **Live** tab shows caption bubbles with a speaker. Solid bubbles also show a time. A dashed bubble is the model's unfinished text and has no time.
 - Step 5: the notes and the live transcript sit side by side and the **Notes** and **Live** tabs are gone from the header.
 - Step 6: the two panes give way to the **Notes** and **Live** tabs again, with one pane at a time.

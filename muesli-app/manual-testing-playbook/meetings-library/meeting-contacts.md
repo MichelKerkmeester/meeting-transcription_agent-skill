@@ -32,7 +32,7 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Click **Meetings** in the sidebar and open the fixture recording.
-2. Click **Add people** in the meeting header.
+2. Press Shift-Command-P for **Edit people…**.
 3. Open the **Add person** menu and choose **Create New Contact…**.
 4. Look at **Save Contact** while **First name** and **Last name** are empty.
 5. Type `Captain` into **First name** and `Teasel` into **Last name**.
@@ -55,7 +55,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 ### Pass/Fail Criteria
 
 - PASS when the sheet saves without an alert and the meeting lists `Captain Teasel` as a person.
-- FAIL when **Save Contact** stays greyed out after a name is typed, or the sheet reports that the contact could not be saved, or the header still reads **Add people** after the sheet closes.
+- FAIL when **Save Contact** stays greyed out after a name is typed, or the sheet reports that the contact could not be saved, or the gray line under the title still names no one after the sheet closes.
 
 ### Failure Triage
 
@@ -69,7 +69,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example Contacts access for muesli is refused.
-- Undo: remove `Captain Teasel` from the meeting with the remove button in its **People** row, then delete the `Captain Teasel` contact in Contacts. If you recorded a new fixture recording for this run, delete it with **Delete Meeting**.
+- Undo: remove `Captain Teasel` from the meeting with the remove button in its **People** row, then delete the `Captain Teasel` contact in Contacts. If you recorded a new fixture recording for this run, delete it with **Delete meeting…** in the Command-K panel.
 
 ---
 

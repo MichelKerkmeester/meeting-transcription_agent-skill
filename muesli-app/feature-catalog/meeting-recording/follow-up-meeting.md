@@ -21,7 +21,7 @@ The control sits beside the resume action on a completed meeting. The follow-up 
 
 ## 2. HOW IT WORKS
 
-On a completed meeting, the chevron next to the "Resume" button opens a menu with "Start a follow-up". `canStartFollowUpMeeting` asks `MeetingFollowUpPolicy`, which allows the action only when the status is completed.
+On a completed meeting, the Command-K panel lists "Start a follow-up" under "Resume recording"; the compact quick notes header keeps it behind the chevron next to its "Resume" button. `canStartFollowUpMeeting` asks `MeetingFollowUpPolicy`, which allows the action only when the status is completed.
 
 `startFollowUpMeeting` creates a new meeting with `createLiveMeeting`, stores `followUpToID` and inherits the predecessor folder. The title comes from `followUpTitle`. It writes "Follow-up: " before the predecessor title and strips repeated prefixes from chained follow-ups. An empty base title becomes "Follow-up meeting".
 

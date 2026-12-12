@@ -1,6 +1,6 @@
 ---
 title: "MUE-082 -- Meeting detail view"
-description: "This scenario checks Meeting detail view for MUE-082: one meeting page shows its title, time, length and word count and switches between notes and transcript."
+description: "This scenario checks Meeting detail view for MUE-082: one meeting page shows a slim header, copies what it shows on Return, lists every action under Command-K and goes back on Escape."
 version: 1.0.0.0
 ---
 
@@ -10,7 +10,7 @@ version: 1.0.0.0
 
 ## 1. OVERVIEW
 
-This scenario checks the top of one meeting page and the control that switches its content between notes and transcript. It also checks that the export menu names the item that matches the chosen segment, which is the quickest way to see that the page agrees with itself.
+This scenario checks the slim header of one meeting page, the action bar on its bottom edge and the Command-K action panel that holds the actions the header buttons used to carry. It also checks that Return copies the document the switch shows and that Escape goes back, which is the quickest way to see that the page agrees with itself.
 
 ---
 
@@ -27,25 +27,27 @@ Preconditions:
 
 - Feature ID: MUE-082
 - Feature Name: Meeting detail view
-- Scenario Objective: The meeting page shows the start time, the length and the word count. The notes and transcript segments then swap the pane and the first export item follows the segment.
-- Exact Prompt: `I want to read one meeting and see what its page tells me about it.`
+- Scenario Objective: The header shows the crumb, the title and a gray line with the start time and the length. Return copies the shown document, Option-Command-1 and Option-Command-2 swap it, Command-K lists every action and Escape goes back.
+- Exact Prompt: `I want to read one meeting and drive its page from the keyboard.`
 
 ### Exact Command Sequence
 
 1. Click **Meetings** in the sidebar.
-2. Click the row of `Lantern Orchard check-in`.
-3. Read the top of the page.
-4. Read which segment is selected, then open the **Export** menu and read its first item, then press Escape.
-5. Click **Notes** and read the pane.
-6. Open the **Export** menu again, read its first item and press Escape.
+2. Select the row of `Lantern Orchard check-in` and press Return.
+3. Read the top of the page and the bar along the bottom edge.
+4. Click an empty part of the page, press Return and read the bar.
+5. Press Option-Command-1 and read the pane and the bar.
+6. Press Command-K, read the panel, type `export` and read what is left, then press Escape twice.
+7. Press Escape.
 
 ### Expected Signals
 
 - Step 2: the list is replaced by the meeting page.
-- Step 3: the title sits large at the top and a line below it shows the calendar date and time, a length and a count of words. The back button reads **Back to Meetings** and the strip below holds a folder control reading **Add to folder** next to a people control reading **Add people**.
-- Step 4: **Transcript** is the selected segment and a stack of speaker bubbles fills the pane. The first export item reads **Export Transcript**.
-- Step 5: the pane shows the meeting title as a large heading with the transcript text below it.
-- Step 6: the first export item reads **Export Notes**.
+- Step 3: a small crumb reads **Meetings ›** with an `esc` key cap, the title sits under it and a gray line below shows the calendar date and time and a length. On the right the **Notes** and **Transcript** switch carries `⌥⌘1` and `⌥⌘2` key caps; **Transcript** is selected and speaker bubbles fill the pane. No Resume, Export, folder, people, template, Regenerate or Copy button shows. The bar reads **Transcript** with a word count on the left and **Copy transcript** with a Return key cap, **Ask** `⌘J` and **Actions** `⌘K` on the right.
+- Step 4: the bar shows **Copied the transcript** for about three seconds.
+- Step 5: the pane shows the meeting title as a large heading with the transcript text below it, and the bar's Return action reads **Copy notes**.
+- Step 6: the panel lists **Copy notes** `⇧⌘C`, **Show notes**, **Show transcript**, **Ask about this meeting**, then **Export…** `⌘E`, **Regenerate notes** `⌘R`, **Regenerate with…**, **Change template…** `⌘T`, **Edit notes**, then **Rename…**, **Move to folder…** `⇧⌘M`, **Edit people…** `⇧⌘P`, and **Delete meeting…** `⌃X` last in coral. Typing `export` leaves **Export…** alone. The first Escape clears nothing and closes the panel, the second does nothing on the page.
+- Step 7: the meeting list comes back.
 
 ### Evidence
 
@@ -53,14 +55,14 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the header shows the start time, the length and the word count, the segment swaps speaker bubbles for notes and the first export item matches the segment.
-- FAIL when a header line is missing, switching the segment leaves the content unchanged or the first export item does not follow the segment.
+- PASS when the header is the crumb, the title, the gray line and the switch alone, Return copies the shown document with a toast, the key caps swap the document, the panel lists the former header actions with their keys and Escape goes back.
+- FAIL when an old header button is still drawn, Return copies the other document or nothing, a listed key does nothing, or Escape stays on the page while no field holds the keyboard.
 
 ### Failure Triage
 
-1. Widen the window, since the header and the controls stack into two rows in a narrow one.
-2. Check whether the meeting was summarized earlier, since a summarized meeting opens on **Notes**.
-3. Quit and reopen Muesli and open the row again, since the page can hold text from the previous visit.
+1. Click an empty part of the page before Return or Escape, since the title field keeps both keys while it holds the caret.
+2. Check whether the meeting was summarized earlier, since a summarized meeting opens on **Notes** and its Return action is **Copy notes**.
+3. Widen the window past 600 points, since a narrower window keeps the compact quick notes header with its own buttons.
 
 ---
 
@@ -68,7 +70,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the fixture recording is missing from the library.
-- Undo: Nothing to undo, because the scenario only reads the page and leaves the **Notes** segment selected.
+- Undo: Nothing to undo, because the scenario only reads the page and copies its text to the clipboard.
 
 ---
 

@@ -35,8 +35,8 @@ Preconditions:
 2. Check the **Model** row description and menu.
 3. Choose **Gemma 4 E2B** in the **Model** menu.
 4. Open the fixture recording.
-5. Click the ellipsis for **More actions**, choose **Edit Notes**, replace all notes with `On-device check` and click **Done**.
-6. Click the ellipsis for **More actions**, open **Re-summarize** and choose **Gemma 4 (on-device)** > **Gemma 4 E2B**.
+5. Press Command-K, choose **Edit notes**, replace all notes with `On-device check` and click **Done**.
+6. Press Command-K, choose **Regenerate with…** and then **Gemma 4 (on-device)** > **Gemma 4 E2B**.
 7. Wait for the spinner with **Summarizing meeting** to stop.
 
 ### Expected Signals

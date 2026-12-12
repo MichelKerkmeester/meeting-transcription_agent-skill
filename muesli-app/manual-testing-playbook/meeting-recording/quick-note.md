@@ -39,7 +39,7 @@ Preconditions:
 5. Click **Meetings** in the sidebar and look at the action bar along the bottom edge.
 6. Double click the row titled `Meeting` in the list to open it.
 7. Click **Stop** in the header.
-8. Wait until the **Resume** button appears.
+8. Wait until the **Notes** and **Transcript** switch is shown.
 
 ### Expected Signals
 
@@ -49,7 +49,7 @@ Preconditions:
 - Step 5: the action bar reads **Meetings** with the meeting count on its left, and the live meeting appears in the **Today** band with a **Recording** tag and a **Stop** button.
 - Step 6: the meeting opens and its header shows a red dot beside a running timer.
 - Step 7: the status chip reads **Processing**.
-- Step 8: the status chip is gone, the **Resume** button is shown and the title in the header reads `Meeting`.
+- Step 8: the **Processing** tag is gone, the **Notes** and **Transcript** switch is shown and the title in the header reads `Meeting`.
 
 ### Evidence
 
@@ -72,7 +72,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no downloaded transcription model is chosen under **Final transcript**.
-- Undo: open the fixture meeting, click **More actions**, choose **Delete Meeting** and confirm **Delete**.
+- Undo: open the fixture meeting, press Command-K, choose **Delete meeting…** and confirm **Delete**.
 
 ---
 

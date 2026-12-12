@@ -15,6 +15,9 @@ struct MeetingChatView: View {
     var docked = false
     /// Changes when the composer is opened on demand, which puts the caret in it.
     var focusRequest = 0
+    /// Closes the floating composer panel with Escape, once the composer has no menu of its
+    /// own open to dismiss first.
+    var onEscape: (() -> Void)? = nil
     @State private var expanded = false
     @State private var showHistory = false
     @State private var skillIndex = 0
@@ -720,6 +723,7 @@ struct MeetingChatView: View {
             }
         }
         if key == .submit { send(); return true }
+        if key == .escape, let onEscape { onEscape(); return true }
         return false
     }
 

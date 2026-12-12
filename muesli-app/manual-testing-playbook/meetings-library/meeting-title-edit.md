@@ -33,7 +33,7 @@ Preconditions:
 2. Note the title at the top of the meeting.
 3. Click the title, select the old name and type `Lantern Orchard budget`.
 4. Press Return.
-5. Click **Back to Meetings**.
+5. Click **Meetings ›** at the top.
 6. Open the same meeting again.
 
 ### Expected Signals

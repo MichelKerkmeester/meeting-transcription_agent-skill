@@ -168,8 +168,11 @@ stopped live-insertion warning takes precedence over the dictation label. The
 notch retains its two-wing layout, with meeting status on the left and waveform
 and dictation controls on the right.
 
-Pause/Resume and Stop retain single-line labels at their intrinsic size; narrow
-meeting headers move the status above the controls rather than compressing them.
+Stop retains a single-line label at its intrinsic size. The meeting page header
+is slim: a `Meetings ›` crumb, the title, a gray meta line and at most two
+controls at the trailing edge, the coral or amber status tag and Stop on a live
+meeting or the Notes and Transcript switch on a finished one. Every other meeting
+action sits in the Command-K panel with its key cap.
 
 The meeting Live tab shows in-progress speech and newest captions at the top.
 While reading older captions, hold the displayed snapshot steady; show a small
@@ -315,7 +318,7 @@ Reduce Motion. Native focus rings, keyboard shortcuts and button semantics are
 unchanged.
 
 Targets: icon and text actions use at least a 28pt hit region, 32pt where a row
-or footer allows (chat footer, Insights refresh, Meetings header actions). Put
+or footer allows (chat footer, Insights refresh, meeting header controls). Put
 the padding inside the Button label, so the label's actual bounds are the
 drawn control and its hit region. Align a padded text action by those actual
 bounds, adjusting the column's spacing or alignment; do not pull it outward
@@ -351,8 +354,8 @@ carry font and foreground color explicitly; keep undo/redo behavior.
 ### Limited Liquid Glass prototype
 
 On macOS 26+, `MuesliFloatingGlassButtonStyle` applies native regular glass to
-the sidebar collapse/expand button. The former collapsed meeting-chat launcher
-has been replaced by a persistent editable composer with a solid input surface.
+the sidebar collapse/expand button. The meeting chat composer opens with Command-J as a
+raised floating panel over the action bar, with a solid input surface.
 These isolated navigation affordances keep their existing dimensions, label
 bounds, actions and keyboard-focus ring. There is no glass on reading surfaces,
 list rows or the expanded native chat editor. Do not layer the solid button
@@ -384,7 +387,7 @@ The native implementation owns behavior and token values. Browser specimens illu
 | Outlined statistics with centered icon/value/caption stacks | `stats-header-view.swift` |
 | Prominent, labeled Insights Share action and adaptive range controls | `insights-view.swift` |
 | History rows and expandable previews | `dictation-row-view.swift`, `timeline-view.swift` |
-| Keyboard list rows, action bar, action panel and key caps | `muesli-list-components.swift`, `muesli-list-keyboard.swift`, `meetings-view.swift` |
+| Keyboard list rows, action bar, action panel and key caps | `muesli-list-components.swift`, `muesli-list-keyboard.swift`, `meetings-view.swift`, `meeting-detail-chrome.swift` |
 | Notes and transcript reading columns | `meeting-notes-view.swift`, `meeting-detail-view.swift` |
 | Accent swatches, account and maintenance actions | `muesli-settings-options.swift`, `settings-view.swift` |
 | Centered indicator choice captions | `recording-indicator-style-picker.swift` |

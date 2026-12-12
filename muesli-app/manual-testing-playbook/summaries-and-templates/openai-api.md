@@ -36,8 +36,8 @@ Preconditions:
 2. Click **API Key**, paste the key and press Tab.
 3. Choose **GPT-6.1 Sol (default)** in the **Model** menu and check the row under it.
 4. Open the fixture recording.
-5. Click the ellipsis for **More actions**, choose **Edit Notes**, replace all notes with `OpenAI check` and click **Done**.
-6. Click the ellipsis for **More actions**, open **Re-summarize** and choose **OpenAI** > **GPT-6.1 Sol (default)**.
+5. Press Command-K, choose **Edit notes**, replace all notes with `OpenAI check` and click **Done**.
+6. Press Command-K, choose **Regenerate with…** and then **OpenAI** > **GPT-6.1 Sol (default)**.
 7. Wait for the spinner with **Summarizing meeting** to stop.
 
 ### Expected Signals

@@ -67,6 +67,9 @@ enum MeetingsListLogic {
             accessories.append(.tag(origin, .accent))
         }
         if let folderName { accessories.append(.folder(folderName)) }
+        if hasSavedRecording(meeting) {
+            accessories.append(.symbol("speaker.wave.2", label: "Saved recording"))
+        }
         if let start = MeetingBrowserLogic.parseDate(meeting.startTime) {
             var style = Date.FormatStyle(date: .omitted, time: .shortened)
             style.locale = locale
@@ -77,6 +80,20 @@ enum MeetingsListLogic {
             accessories.append(.text(duration))
         }
         return accessories
+    }
+
+    /// A meeting whose audio is kept on disk, which the meeting page can play.
+    static func hasSavedRecording(_ meeting: MeetingRecord) -> Bool {
+        guard let path = meeting.savedRecordingPath else { return false }
+        return !path.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Where the Today band shows. The whole library shows the day with its calendar events;
+    /// a folder shows its own meetings of today when it has any, since events belong to no
+    /// folder; a search narrows the list to matches, so the band steps aside.
+    static func todayBandScope(selectedFolderID: Int64?, query: String) -> TodayBandScope {
+        guard query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return .hidden }
+        return selectedFolderID == nil ? .library : .folder
     }
 
     static func icon(for meeting: MeetingRecord) -> MuesliListIcon {
@@ -109,11 +126,34 @@ enum MeetingsListLogic {
     }
 }
 
+/// Where the Today band of the Meetings list shows, and which meetings and events it covers.
+enum TodayBandScope: Equatable {
+    case library
+    case folder
+    case hidden
+
+    /// The calendar events the band offers: the whole library only.
+    func events(_ upcoming: [UnifiedCalendarEvent]) -> [UnifiedCalendarEvent] {
+        self == .library ? upcoming : []
+    }
+
+    /// The library always shows the band, with its quiet line on an empty day; a folder only
+    /// when it has a meeting today.
+    func shows(_ overview: TodayOverview) -> Bool {
+        switch self {
+        case .library: return true
+        case .folder: return !overview.isEmpty
+        case .hidden: return false
+        }
+    }
+}
+
 // MARK: - 3. BOTTOM EDGE
-/// Which control owns the bottom edge. On the Meetings list the action bar takes it and the chat
-/// composer opens over it with Command-J; every other browsing screen keeps the docked composer.
-/// The composer stays mounted on the list, collapsed, so its native editor, selection and undo
-/// history follow the person between screens.
+/// Which control owns the bottom edge. On the Meetings list and on a meeting page the action bar
+/// takes it and the chat composer floats over it as a panel with Command-J; every other browsing
+/// screen keeps the docked composer. The composer stays mounted, folded, so its native editor,
+/// draft, selection and undo history follow the person between screens and survive the panel
+/// closing.
 enum MeetingsBottomEdge {
     enum Composer: Equatable {
         /// Not part of this screen.
@@ -122,9 +162,16 @@ enum MeetingsBottomEdge {
         case docked
         /// Mounted but folded away under the action bar.
         case collapsed
-        /// Opened over the action bar by Command-J.
+        /// Opened by Command-J as a floating panel anchored to the action bar.
         case panel
+
+        /// Only the docked composer takes room from the page; the panel floats over it.
+        var takesPageSpace: Bool { self == .docked }
+        var floats: Bool { self == .panel }
     }
+
+    /// The widest the floating composer panel grows, so it reads as a panel beside the page.
+    static let panelWidth: CGFloat = 560
 
     static let askShortcut = MuesliShortcut("j", .command)
     static let actionsShortcut = MuesliShortcut("k", .command)
@@ -140,21 +187,25 @@ enum MeetingsBottomEdge {
         askShortcut, actionsShortcut, newMeetingShortcut, renameShortcut, moveShortcut, deleteShortcut,
     ]
 
+    /// `documentOpen` is true while the window shows a meeting page, from the Meetings list,
+    /// the Timeline or a search.
     static func layout(
         tab: DashboardTab,
         navigation: MeetingsNavigationState,
         searchActive: Bool,
         showsPeople: Bool,
-        chatPanelOpen: Bool
+        chatPanelOpen: Bool,
+        documentOpen: Bool = false
     ) -> (composer: Composer, showsActionBar: Bool) {
+        if documentOpen { return (chatPanelOpen ? .panel : .collapsed, true) }
         guard [.timeline, .dictations, .meetings].contains(tab) else { return (.none, false) }
         guard tab == .meetings, navigation == .browser, !searchActive, !showsPeople else { return (.docked, false) }
         return (chatPanelOpen ? .panel : .collapsed, true)
     }
 }
 
-/// What the action bar of the Meetings list shows, published by the list for the dashboard
-/// that draws the bar under the composer.
+/// What the action bar shows, published by the Meetings list or the open meeting page for the
+/// dashboard that draws the bar under the composer.
 struct MeetingsActionBarContent: Equatable {
     var title: String
     var detail: String?
@@ -162,8 +213,9 @@ struct MeetingsActionBarContent: Equatable {
     var primaryLabel: String?
 }
 
-/// The state the Meetings list shares with the dashboard: the bottom edge belongs to the
-/// dashboard, which keeps the one chat composer, while the list knows the selection.
+/// The state the Meetings list and the meeting page share with the dashboard: the bottom edge
+/// belongs to the dashboard, which keeps the one chat composer, while the screen knows its
+/// selection and actions. Only one of the two screens shows at a time.
 @MainActor
 @Observable
 final class MeetingsListChrome {
@@ -181,11 +233,16 @@ final class MeetingsListChrome {
         chatPanelOpen.toggle()
         if chatPanelOpen { chatFocusRequest &+= 1 }
     }
+
+    /// Folds the composer away again; its draft stays in the one mounted composer.
+    func closeChatPanel() {
+        chatPanelOpen = false
+    }
 }
 
 // MARK: - 4. OPEN PANEL
-/// A panel the Meetings list opens as it appears. The app always starts with none; the
-/// screenshot reference sets one to draw the action panel and the chat panel.
+/// A panel the Meetings list or a meeting page opens as it appears. The app always starts with
+/// none; the screenshot reference sets one to draw the action panel and the chat panel.
 enum MeetingsListOpenPanel {
     case none, actions, chat
 }

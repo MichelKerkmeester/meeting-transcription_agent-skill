@@ -34,7 +34,7 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Click **Meetings** in the sidebar, press Command-K and choose **Import audio file…**. Choose the fixture audio file in the panel titled **Import Audio File for Transcription** and click Open.
-2. When the new meeting opens, click **Add people** in the meeting header, click **Add person**, choose **Enter a name…**, type `Captain Teasel` in **Name** and click **Add**. Then click the same header control again and add `Doctor Bramble` the same way.
+2. When the new meeting opens, press Shift-Command-P for **Edit people…**, click **Add person**, choose **Enter a name…**, type `Captain Teasel` in **Name** and click **Add**. Then click the same header control again and add `Doctor Bramble` the same way.
 3. Click **Transcript**, then click the `Speaker 1` label at the top of a bubble, choose **Who is this…** and click `Captain Teasel`.
 4. Click the `Speaker 2` label at the top of a bubble, choose **Who is this…** and click `Doctor Bramble`.
 5. Click **People** in the sidebar, click the `Doctor Bramble` row under **Voices**, click **Forget this voice**, then confirm **Forget voice**.
@@ -47,7 +47,7 @@ Preconditions:
 ### Expected Signals
 
 - Step 1: the panel closes, the **Meetings** page shows a **Preparing transcription** banner and the new meeting opens with an audio player under the title.
-- Step 2: the header control stops reading **Add people** and shows one of the two names with **+1**.
+- Step 2: the gray line under the title names both people.
 - Step 3: the label above the first bubble reads `Captain Teasel`.
 - Step 4: the other label reads `Doctor Bramble`.
 - Step 5: the page shows `Doctor Bramble`, **1 voice sample** and the button **Forget this voice**. After **Forget voice** the **Voices** list no longer lists `Doctor Bramble`.
@@ -78,7 +78,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no meeting transcription model is downloaded.
-- Undo: click **Dismiss** on the strip if it shows, click **Meetings** in the sidebar, open the imported meeting, click the button whose help text reads **More actions**, choose **Delete Meeting** and confirm **Delete**. That removes the meeting and the voice samples these steps stored for the two fixture people. No setting was changed.
+- Undo: click **Dismiss** on the strip if it shows, click **Meetings** in the sidebar, open the imported meeting, press Command-K, choose **Delete meeting…** and confirm **Delete**. That removes the meeting and the voice samples these steps stored for the two fixture people. No setting was changed.
 
 ---
 

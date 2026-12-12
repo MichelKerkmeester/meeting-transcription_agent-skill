@@ -23,6 +23,7 @@ Preconditions:
 - The fixture recording is in the library with the title `Lantern Orchard check-in` and was made today.
 - The fixture calendar event starts 30 minutes from now. Create it if it is not there yet.
 - No meeting is recording.
+- At least one folder holds no meeting of today.
 
 - Feature ID: MUE-268
 - Feature Name: Today overview
@@ -38,7 +39,8 @@ Preconditions:
 5. Press the down arrow until the card of the fixture event is highlighted, then read the bottom bar.
 6. Press Command-K, read the panel, then press Escape.
 7. Type `lantern` into the field whose placeholder reads **Search meetings…**, then clear it.
-8. Delete the fixture calendar event in your calendar, wait one minute and look at the band again.
+8. Open the scope menu right of the search field, pick a folder that holds no meeting of today and read the page, then pick **All meetings**.
+9. Delete the fixture calendar event in your calendar, wait one minute and look at the band again.
 
 ### Expected Signals
 
@@ -48,7 +50,8 @@ Preconditions:
 - Step 5: the highlighted card shows a Return key cap after its action, and the bottom bar shows the same action with a Return key cap.
 - Step 6: the panel lists the event's join actions, **Add to meetings**, **Add to folder…** and **Hide from Today**, then closes.
 - Step 7: the band steps aside while the search holds text and comes back when it is cleared.
-- Step 8: the event card is gone and the count line no longer mentions `coming up`. With no other meeting today the band reads **Nothing today yet**.
+- Step 8: the scope menu shows an up and down chevron after its label. The folder shows no band, since it has no meeting of today; a folder that holds one shows a band with only its own meetings and no calendar event. **All meetings** brings the band back.
+- Step 9: the event card is gone and the count line no longer mentions `coming up`. With no other meeting today the band reads **Nothing today yet**.
 
 ### Evidence
 
@@ -56,7 +59,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the band shows the recorded card and the event card of today in time order with the right count line, the event card runs from the keyboard and the deleted event leaves the band.
+- PASS when the band shows the recorded card and the event card of today in time order with the right count line, the event card runs from the keyboard, a folder without a meeting of today hides the band and the deleted event leaves the band.
 - FAIL when a card of today is missing, a card of another day shows, the count line is wrong or the deleted event stays after a minute.
 
 ### Failure Triage

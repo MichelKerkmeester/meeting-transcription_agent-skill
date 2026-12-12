@@ -25,17 +25,17 @@ Preconditions:
 
 - Feature ID: MUE-176
 - Feature Name: Export a meeting
-- Scenario Objective: The **Export** menu writes the notes as a Markdown file and the whole meeting as a PDF and each saved file opens by itself.
+- Scenario Objective: **Export…** in the action panel writes the notes as a Markdown file and the whole meeting as a PDF and each saved file opens by itself.
 - Exact Prompt: `I want to save my meeting notes as a Markdown file and the whole meeting as a PDF that I can send on.`
 
 ### Exact Command Sequence
 
 1. Open Muesli and click **Meetings** in the sidebar.
 2. Open the fixture recording from the meeting list.
-3. Click **Notes** under the title, then click **Export** and choose **Export Notes**.
+3. Click **Notes** in the switch at the top right, then press Command-E and choose **Export notes**.
 4. Choose **Markdown** in the **Format:** control of the save panel and click Save.
 5. Read the first lines of the file that opens by itself.
-6. Switch back to Muesli, click **Transcript** under the title, click **Export** and choose **Export Full Meeting**.
+6. Switch back to Muesli, click **Transcript** in the switch at the top right, press Command-E and choose **Export full meeting**.
 7. Leave **PDF** in the **Format:** control of the save panel and click Save.
 8. Read the PDF that opens by itself.
 
@@ -44,7 +44,7 @@ Preconditions:
 - Step 3: a save panel opens and its name field ends in `-notes.pdf`.
 - Step 4: the name field ends in `-notes.md` once you choose **Markdown**.
 - Step 5: the file starts with a `#` line that holds the meeting title, then a **Date:** line, a **Duration:** line and a **Words:** line, then the notes.
-- Step 6: the menu also lists **Export Transcript** while **Transcript** is showing.
+- Step 6: the panel page lists **Export transcript** while **Transcript** is showing.
 - Step 7: the name field ends in `.pdf` and carries no `-notes` part.
 - Step 8: the first page starts with the meeting title and the header lines.
 - Step 8: the body holds a **Raw Transcript** heading with the script words and every page carries **Exported with muesli** at the bottom.
@@ -60,7 +60,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Failure Triage
 
-1. Check the tab under the title before you open **Export**, because the first menu item follows that tab.
+1. Check the switch at the top right before you press Command-E, because the first item of the export page follows it.
 2. Check **Markdown** is still chosen in the **Format:** control, because the panel starts on **PDF**.
 3. Open the saved file from the folder you picked and check that it is not empty.
 

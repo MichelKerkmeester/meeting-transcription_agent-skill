@@ -357,11 +357,11 @@ private struct MeetingRecordingPlayerContent: View {
                 playback.toggle()
             } label: {
                 Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: rem(13), weight: .semibold))
-                    .frame(width: rem(34), height: rem(34))
+                    .font(.system(size: rem(12), weight: .semibold))
+                    .frame(width: rem(30), height: rem(28))
             }
-            // The shared style draws the same fill and edge, and adds hover, press and focus.
-            .buttonStyle(.muesli(.secondary, shape: .circle))
+            // The key-cap button of the list rows: the shared fill and edge with hover, press and focus.
+            .buttonStyle(.muesli(.secondary))
             .disabled(!playback.isLoaded)
             .help(playback.isPlaying ? "Pause recording" : "Play recording")
             .accessibilityLabel(playback.isPlaying ? "Pause recording" : "Play recording")
@@ -395,15 +395,21 @@ private struct MeetingRecordingPlayerContent: View {
             .frame(height: rem(44))
 
             Text("\(formatTime(playback.currentTime)) / \(formatTime(duration))")
-                .font(.system(size: rem(12), weight: .medium, design: .monospaced))
+                .font(MuesliTheme.callout())
+                .monospacedDigit()
                 .foregroundStyle(MuesliTheme.textSecondary)
                 .frame(minWidth: rem(88), alignment: .trailing)
 
             speedMenu
+
+            // Space plays and pauses while no text field holds the keyboard.
+            MuesliKeyCap(glyph: "space")
+                .help("Space plays or pauses the recording")
+                .accessibilityHidden(true)
         }
-        .padding(.horizontal, MuesliTheme.spacing12)
-        .padding(.vertical, MuesliTheme.spacing8)
-        .background(MuesliTheme.backgroundRaised.opacity(0.74))
+        .padding(.horizontal, rem(10))
+        .padding(.vertical, rem(6))
+        .background(MuesliTheme.backgroundRaised)
         .clipShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
         .overlay(
             RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)

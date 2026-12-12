@@ -33,26 +33,26 @@ Preconditions:
 
 1. Click **Meetings** in the sidebar.
 2. Click the row of `Lantern Orchard check-in`.
-3. Click **Notes** in the segmented control.
-4. Open the menu with three dots whose help text reads **More actions** and choose **Edit Notes**.
+3. Click **Notes** in the switch at the top right, or press Option-Command-1.
+4. Press Command-K and choose **Edit notes**.
 5. Click at the end of the text, press Return and type `- [ ] send the supplier the new order`.
 6. Click the button that now reads **Done**.
-7. Click **Back to Meetings**, then click the row again and read the end of the notes.
+7. Click **Meetings ›** at the top, then click the row again and read the end of the notes.
 8. Run `muesli-cli meetings list --limit 10` and read the entry for `Lantern Orchard check-in`.
 9. Read the row of controls above the notes.
 10. Click the square in front of `send the supplier the new order`.
-11. Click **Back to Meetings**, then click the row again and read the last line.
+11. Click **Meetings ›** at the top, then click the row again and read the last line.
 12. Click the square in front of that line again.
-13. Click **Back to Meetings**, then click the row again and read the last line.
+13. Click **Meetings ›** at the top, then click the row again and read the last line.
 
 ### Expected Signals
 
 - Step 3: the pane shows the meeting title as a large heading and the transcript text below it.
-- Step 4: the pane becomes a plain text area holding the same notes. A checkmark button labelled **Done** appears in the header.
+- Step 4: the pane becomes a plain text area holding the same notes. A checkmark button labelled **Done** appears above it, with an `⌥⌘E` key cap.
 - Step 6: the pane returns to styled text and its last line shows a small empty square followed by the words you typed.
 - Step 7: after reopening, the square and the words are still the last line.
 - Step 8: the command exits with status `0`, and its JSON output shows `notesState` as `structured_notes` for `Lantern Orchard check-in`.
-- Step 9: the row holds a **Template:** menu, a **Regenerate** button and **Copy**. **Regenerate** is greyed out when the summary provider in Settings is not set up. No **AI notes / My notes** switch shows, because nothing was typed during this recording.
+- Step 9: no row of controls sits above the notes: the template, Regenerate and Copy moved to the action bar and the Command-K panel, where **Regenerate notes** is greyed out when the summary provider in Settings is not set up. No **AI notes / My notes** switch shows, because nothing was typed during this recording.
 - Step 10: the empty square fills with a tick and the words stay as they were.
 - Step 11: the last line still carries the tick, so the click saved the notes.
 - Step 12: the tick leaves and the square is empty again.

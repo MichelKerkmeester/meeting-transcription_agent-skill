@@ -37,8 +37,8 @@ Preconditions:
 1. Click **Meetings** in the sidebar.
 2. Press Command-N on the **Meetings** list to start a meeting.
 3. Wait for the running timer in the meeting header.
-4. Click **Details**.
-5. Click **Record Screen…** in the popover.
+4. Press Command-K.
+5. Choose **Record screen…** in the panel.
 6. In the sheet titled **Record meeting screen**, check that **Record Screen** is disabled and click the card of the Finder window.
 7. Click **Record Screen**.
 8. Read the fixture script aloud at a normal pace.
@@ -66,7 +66,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 ### Failure Triage
 
 1. Check the Screen Recording permission for muesli in System Settings.
-2. Check that the meeting header showed the running timer before you clicked **Details**.
+2. Check that the meeting header showed the running timer before you pressed Command-K.
 3. Open the sheet again, click **Entire displays** and check that a display card is listed.
 
 ---
@@ -75,7 +75,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the Screen Recording permission is not granted to muesli.
-- Undo: once the meeting shows **Completed**, open the fixture meeting, click the button whose help text reads **More actions**, choose **Delete Meeting** and confirm **Delete**.
+- Undo: once the meeting shows **Completed**, open the fixture meeting, press Command-K, choose **Delete meeting…** and confirm **Delete**.
 
 ---
 

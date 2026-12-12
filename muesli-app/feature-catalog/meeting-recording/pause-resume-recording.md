@@ -15,13 +15,13 @@ version: 1.0.0.0
 
 The Pause control holds the meeting recording without ending it and the same control resumes capture.
 
-The control sits in the meeting header while a meeting records and in the floating transcript panel. A paused meeting keeps its row and its live transcript.
+The control sits in the floating transcript panel and in the compact quick notes header while a meeting records, and a meeting page lists it as "Pause recording" or "Resume recording" in its Command-K panel, with the header tag turning amber and reading "Paused". A paused meeting keeps its row and its live transcript.
 
 ---
 
 ## 2. HOW IT WORKS
 
-`RecordingPauseButton` shows "Pause" with `pause.fill` during a recording. While the meeting is paused it shows "Resume" with `play.fill` and the primary button style. The meeting header disables the control when no meeting records.
+`RecordingPauseButton` shows "Pause" with `pause.fill` during a recording. While the meeting is paused it shows "Resume" with `play.fill` and the primary button style. The control and the panel entry are disabled when no meeting records.
 
 The button calls `toggleMeetingRecordingPause`. `pauseMeetingRecording` requires a session that records, is not paused and is not stopping. It calls `pause` on `activeMeetingSession`, sets the indicator to paused and reports "Meeting paused" in the status bar. Inside `MeetingSession`, `pause` sets `captureLifecycle` to paused with a boundary. At the boundary the session flushes the streaming microphone, rotates the microphone and system chunks, marks a pause boundary in the retained recording, resets the AEC and suspends the streaming partial sessions. Resume restores the partial sessions.
 
@@ -36,7 +36,7 @@ A pause also calls `setMeetingPaused` on the visual memory controller with true,
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/recording-pause-button.swift` | Handler | line 7: RecordingPauseButton swaps the Pause and Resume labels |
-| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 1873: pauseResumeRecordingButton wires the header control to the controller |
+| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 1675: pauseResumeRecordingButton wires the header control to the controller |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 8347: toggleMeetingRecordingPause picks pause or resume |
 | `native/muesli-native/sources/muesli-native-app/meeting-session.swift` | Shared | line 718: pause runs the capture boundary and suspends partials |
 | `native/muesli-native/sources/muesli-native-app/visual-memory-controller.swift` | Handler | line 448: setMeetingPaused closes or reopens the screen clip |

@@ -32,7 +32,7 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Click **Meetings** in the sidebar and open the fixture recording.
-2. Click the button whose tooltip reads **More actions**, open **Re-summarize** and choose the entry that starts with **Use Settings**.
+2. Press Command-K, choose **Regenerate with…** and then the entry that starts with **Use Settings**.
 3. Wait until the notes stop changing and read the first lines of the notes.
 4. Click **Transcript** above the text and read a line there.
 
@@ -54,7 +54,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 ### Failure Triage
 
 1. Check that the setting holds `German` and not an empty value.
-2. Run **Re-summarize** once more and read the notes again.
+2. Press Command-R once more and read the notes again.
 3. Check that the **Summary backend** row still reads **ChatGPT** and that the account is signed in.
 
 ---

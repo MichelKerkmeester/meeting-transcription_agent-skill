@@ -38,7 +38,7 @@ The import copies the converted audio into `meeting-recordings` so the meeting c
 | `native/muesli-native/sources/muesli-native-app/audio-file-import-controller.swift` | Handler | line 14: AudioFileImportController runs the convert, transcribe, diarize, title and persist steps |
 | `native/muesli-native/sources/muesli-native-app/audio-file-import-controller.swift` | Handler | line 294: captureSpeakerIdentity stores the import's voice prints and the names it matched |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | line 8754: importAudioFile opens the file panel and guards the app state before an import |
-| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 928: screenActions holds "Import audio file…" in the action panel |
+| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 945: screenActions holds "Import audio file…" in the action panel |
 | `native/muesli-native/sources/muesli-native-app/transcript-formatter.swift` | Shared | line 10: TranscriptFormatter builds the labeled transcript of an imported file |
 
 ### Validation And Tests

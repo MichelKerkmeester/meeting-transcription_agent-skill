@@ -27,7 +27,7 @@ A user meets the names in the meeting view, in "Copy" and in the export menu. Th
 
 ### Where the name appears
 
-The meeting view shows the name over the label of each transcript bubble, and the notes pane shows it in the raw transcript fallback. "Copy" writes the named transcript when no edit is in progress. The export menu items "Export Transcript", "Export Notes" and "Export Full Meeting" write the named text, the PDF file renders from that same text and the automatic export writes it to its folder when a meeting is saved. `muesli-cli meetings get` and `muesli-cli meetings update-notes` return the transcript with the names in their JSON payload. A fresh transcription has no saved meeting, so its summary receives the text as transcribed.
+The meeting view shows the name over the label of each transcript bubble, and the notes pane shows it in the raw transcript fallback. "Copy transcript", the Return action of the transcript, writes the named transcript when no edit is in progress. The export items "Export transcript", "Export notes" and "Export full meeting" write the named text, the PDF file renders from that same text and the automatic export writes it to its folder when a meeting is saved. `muesli-cli meetings get` and `muesli-cli meetings update-notes` return the transcript with the names in their JSON payload. A fresh transcription has no saved meeting, so its summary receives the text as transcribed.
 
 The summary reads the named transcript when a meeting stops and on "Re-summarize". An import names its summary only when voice memory and automatic naming are on and a stored voice matches. A re-transcription names the transcript that its planning step hands to the summary. Meeting chat gives the model named passage text while the stored passage keeps its label. A citation popover, the previews in the sources list and the chat export show the named excerpt, and the history query tool names the meeting rows before it runs the model's SQL.
 
@@ -44,7 +44,7 @@ A name belongs to the speaker label, so an applied name from one audio route nam
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-core/speaker-name-layer.swift` | Shared | line 10: SpeakerNameLayer rewrites the speaker label at the start of a transcript line into its applied name |
-| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 2204: copyContent composes the text that "Copy" puts on the clipboard |
+| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 2006: copyContent composes the text that "Copy" puts on the clipboard |
 | `native/muesli-native/sources/muesli-native-app/meeting-exporter.swift` | Handler | line 111: buildMarkdown resolves the names into the transcript that the Markdown file and the PDF share |
 | `native/muesli-native/sources/muesli-native-app/meeting-markdown-auto-exporter.swift` | Handler | line 118: performExport writes the named text into the automatic export folder |
 | `native/muesli-native/sources/muesli-native-app/speaker-name-summary-input.swift` | Shared | line 12: SpeakerNameSummaryInput reads the names per call and returns the plain transcript when the read fails |

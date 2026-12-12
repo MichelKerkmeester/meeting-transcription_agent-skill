@@ -34,7 +34,7 @@ Preconditions:
 
 1. Click **Meetings** in the sidebar, press Command-K and choose **Import audio file…**.
 2. In the panel titled **Import Audio File for Transcription** choose the fixture audio file and click Open.
-3. In the meeting that opens, click **Add people**, choose **Add person** and then **Enter a name…**, type `Captain Teasel` and click **Add**.
+3. In the meeting that opens, press Shift-Command-P for **Edit people…**, choose **Add person** and then **Enter a name…**, type `Captain Teasel` and click **Add**.
 4. Click the control that shows `Captain Teasel`, choose **Add person** and then **Enter a name…**, type `Doctor Bramble` and click **Add**.
 5. Click **Transcript**, click the label **Speaker 1**, choose **Who is this…** and pick `Captain Teasel` in **Search people**.
 6. Click the label **Speaker 2**, choose **Who is this…** and pick `Doctor Bramble`.
@@ -46,7 +46,7 @@ Preconditions:
 
 - Step 1: the action panel lists **Import audio file…**.
 - Step 2: the panel closes and the imported meeting opens once the transcription finishes.
-- Step 3: **Add people** opens a popover headed **People**. **Enter a name…** opens an alert titled **Add person** with a **Name** field and an **Add** button. After **Add** the control reads `Captain Teasel`.
+- Step 3: **Edit people…** opens a popover headed **People**. **Enter a name…** opens an alert titled **Add person** with a **Name** field and an **Add** button. After **Add** the control reads `Captain Teasel`.
 - Step 4: the popover lists `Captain Teasel` first. After **Add** the control shows `Captain Teasel` with `+1` beside it.
 - Step 5: the label opens a menu with **Who is this…**. The popover is headed **Who is Speaker 1?** and holds the field **Search people**. After the pick the label reads `Captain Teasel`.
 - Step 6: the label **Speaker 2** then reads `Doctor Bramble`.
@@ -76,7 +76,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example **Remember voices** is off or no fixture audio file with two voices is ready.
-- Undo: open each of the two imported meetings, click the button whose help text reads **More actions**, choose **Delete Meeting** and confirm **Delete**. Deleting a meeting also removes the voice samples it kept. No setting was changed, so nothing has to be put back. A fixture name that still shows under **Voices** afterwards holds samples from an earlier run, so leave it.
+- Undo: open each of the two imported meetings, press Command-K, choose **Delete meeting…** and confirm **Delete**. Deleting a meeting also removes the voice samples it kept. No setting was changed, so nothing has to be put back. A fixture name that still shows under **Voices** afterwards holds samples from an earlier run, so leave it.
 
 ---
 

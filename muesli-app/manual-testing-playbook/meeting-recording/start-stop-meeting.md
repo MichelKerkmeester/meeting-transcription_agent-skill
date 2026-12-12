@@ -40,8 +40,8 @@ Preconditions:
 
 ### Expected Signals
 
-- Step 2: the muesli window opens on the new meeting and the header shows **Pause** and **Stop**.
-- Step 4: the header shows **Processing** in place of **Pause** and **Stop** once capture stops.
+- Step 2: the muesli window opens on the new meeting and the header shows the coral **Recording** tag and **Stop**.
+- Step 4: the header shows an amber **Processing** tag in place of the **Recording** tag and **Stop** once capture stops.
 - Step 5: the row at the top of the list shows the time it started and a duration, and its **Processing** badge goes away within a few seconds.
 - Step 6: the transcript lists the words you read.
 

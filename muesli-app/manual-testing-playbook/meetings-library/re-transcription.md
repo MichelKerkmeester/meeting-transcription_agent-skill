@@ -75,7 +75,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no meeting transcription model is downloaded.
-- Undo: click **Dismiss** on the strip, remove the `vel more` entry from **Dictionary** if you added it, then delete the fixture recording with **Delete Meeting** and set **Save meeting recording** back to your value.
+- Undo: click **Dismiss** on the strip, remove the `vel more` entry from **Dictionary** if you added it, then delete the fixture recording with **Delete meeting…** in the Command-K panel and set **Save meeting recording** back to your value.
 
 ---
 

@@ -2622,8 +2622,8 @@ struct SettingsView: View {
 
     private var meetingJoinActionDescription: String {
         appState.config.meetingJoinDefaultAction == .recordOnly
-            ? "Used in notifications and Coming Up."
-            : "Used in notifications and Coming Up. Joining in another browser? Choose Transcribe Only."
+            ? "Used in notifications and on Today's upcoming meetings."
+            : "Used in notifications and on Today's upcoming meetings. Joining in another browser? Choose Transcribe Only."
     }
 
     private var calendarPermissionControl: some View {

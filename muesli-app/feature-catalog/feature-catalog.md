@@ -1450,11 +1450,11 @@ See [`meetings-library/meeting-filters.md`](meetings-library/meeting-filters.md)
 
 #### Description
 
-The meeting detail view shows one meeting with its title, metadata, folder, notes, transcript and media.
+The meeting detail view shows one meeting under a slim header, with the action bar on its bottom edge and every action in the Command-K panel.
 
 #### Current Reality
 
-Upstream feature that the fork feature `speaker-identification` changed. It starts at `MeetingDetailView` in `meeting-detail-view.swift`.
+Upstream feature that the fork features `speaker-identification` and `raycast-layout-meeting-detail` changed. It starts at `MeetingDetailView` in `meeting-detail-view.swift`, and the keys and actions start at `MeetingDetailActionLogic` in `meeting-detail-chrome.swift`.
 
 #### Source Files
 
@@ -4432,7 +4432,6 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `speaker-identification` | [Identify in-room speakers](meeting-recording/diarize-microphone.md) | fork-changed |
 | `speaker-identification` | [Resume a finished meeting](meeting-recording/resume-meeting.md) | fork-changed |
 | `speaker-identification` | [Speaker labels](meeting-recording/speaker-labels.md) | fork-changed |
-| `speaker-identification` | [Meeting detail view](meetings-library/meeting-detail.md) | fork-changed |
 | `speaker-identification` | [People directory](meetings-library/people-directory.md) | fork-changed |
 | `speaker-identification` | [Meeting transcript view](meetings-library/transcript-view.md) | fork-changed |
 | `cli-speaker-assignment` | [List people for speaker naming](command-line/speakers-people.md) | fork-added |
@@ -4479,3 +4478,4 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `raycast-full-look` | [Local storage usage](app-shell/storage-usage.md) | fork-changed |
 | `raycast-layout-pilot` | [Today overview](meetings-library/today-overview.md) | fork-added |
 | `raycast-layout-pilot` | [Meetings list keyboard and actions](meetings-library/meetings-list-keyboard.md) | fork-added |
+| `raycast-layout-meeting-detail` | [Meeting detail view](meetings-library/meeting-detail.md) | fork-changed |

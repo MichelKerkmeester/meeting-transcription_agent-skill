@@ -36,8 +36,8 @@ Preconditions:
 2. Click **API Key**, paste the key and press Tab.
 3. Choose **Claude Sonnet 5.5 (default)** in the **Model** menu and check the rows under it.
 4. Open the fixture recording.
-5. Click the ellipsis for **More actions**, choose **Edit Notes**, replace all notes with `Anthropic check` and click **Done**.
-6. Click the ellipsis for **More actions**, open **Re-summarize** and choose **Anthropic** > **Claude Sonnet 5.5 (default)**.
+5. Press Command-K, choose **Edit notes**, replace all notes with `Anthropic check` and click **Done**.
+6. Press Command-K, choose **Regenerate with…** and then **Anthropic** > **Claude Sonnet 5.5 (default)**.
 7. Wait for the spinner with **Summarizing meeting** to stop.
 
 ### Expected Signals

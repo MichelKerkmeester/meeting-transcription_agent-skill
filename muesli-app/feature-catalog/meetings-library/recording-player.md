@@ -21,7 +21,7 @@ A user meets it in the media area of a meeting, where the saved audio plays when
 
 ## 2. HOW IT WORKS
 
-The player shows a round play button, a waveform and a readout of the current position against the full duration. The button carries `play.fill` while the audio rests and `pause.fill` while it runs.
+The player is one raised row in the list style: a key-cap play button, a waveform and a readout of the current position against the full duration. The button carries `play.fill` while the audio rests and `pause.fill` while it runs.
 
 Playback runs through `AVAudioPlayer`. A timer keeps the readout and the playhead in step. When the audio reaches its end the next press starts again from the beginning.
 
@@ -29,7 +29,7 @@ Dragging on the waveform seeks. `RecordingWaveformView` reads the drag position 
 
 Beside the play button sit a back button and a forward button that move the recording 15 seconds at a time, and a speed menu that offers 1x, 1.25x, 1.5x and 2x. The menu shows the speed in force as its own label, and `MeetingPlaybackModel.rateLabel` drops the decimal of a whole speed.
 
-`MeetingPlaybackModel` holds the one player of the open recording, so every surface that shows that recording drives the same sound. A press on Space plays or pauses while the player is on screen and the recording is loaded, and the key stays with the text when a text view holds the keyboard focus, so a space typed into a note never moves the audio.
+`MeetingPlaybackModel` holds the one player of the open recording, so every surface that shows that recording drives the same sound. A `space` key cap at the end of the row says that a press on Space plays or pauses while the player is on screen. "Play or pause recording" (Option-Command-P) in the Command-K panel does the same. Space plays or pauses while the player is on screen and the recording is loaded, and the key stays with the text when a text view holds the keyboard focus, so a space typed into a note never moves the audio.
 
 ---
 

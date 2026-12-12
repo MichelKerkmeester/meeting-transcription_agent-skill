@@ -296,28 +296,50 @@ struct DashboardRootView: View {
             navigation: appState.meetingsNavigationState,
             searchActive: appState.isSearchActive,
             showsPeople: meetingsChrome.showsPeople,
-            chatPanelOpen: meetingsChrome.chatPanelOpen
+            chatPanelOpen: meetingsChrome.chatPanelOpen,
+            documentOpen: showsMeetingDocument
         )
     }
 
-    /// The composer and, on the Meetings list, the action bar under it.
+    /// The composer and, on the Meetings list and a meeting page, the action bar under it.
     @ViewBuilder
     private var bottomEdge: some View {
         let layout = bottomEdgeLayout
         let collapsed = layout.composer == .collapsed
+        let floats = layout.composer.floats
         VStack(spacing: 0) {
-            // One structural location across all three destinations preserves the native editor,
-            // selection and undo stack while browsing. The Meetings list folds it away rather than
-            // removing it, for the same reason.
+            // One structural location across every destination preserves the native editor,
+            // draft, selection and undo stack while browsing. Folding it away and floating it as
+            // a panel only change its frame and chrome, never its place in the tree, so a draft
+            // survives the panel closing and the move between the list and a meeting.
             if layout.composer != .none {
                 MeetingChatView(appState: appState, controller: controller,
                                 coordinator: controller.meetingChatCoordinator, docked: true,
-                                focusRequest: meetingsChrome.chatFocusRequest)
+                                focusRequest: meetingsChrome.chatFocusRequest,
+                                onEscape: floats ? { meetingsChrome.closeChatPanel() } : nil)
                     .id(appState.privateMode)
                     .frame(height: collapsed ? 0 : nil)
                     .clipped()
+                    .padding(floats ? rem(6) : 0)
+                    .background(MuesliTheme.backgroundRaised.opacity(floats ? 1 : 0),
+                                in: RoundedRectangle(cornerRadius: MuesliTheme.cornerLarge))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: MuesliTheme.cornerLarge)
+                            .strokeBorder(MuesliTheme.borderStrong.opacity(floats ? 1 : 0), lineWidth: 1)
+                            .allowsHitTesting(false)
+                    }
+                    .shadow(color: .black.opacity(floats ? 0.45 : 0), radius: rem(18), y: rem(8))
+                    .frame(maxWidth: floats ? rem(MeetingsBottomEdge.panelWidth) : .infinity)
+                    .fixedSize(horizontal: false, vertical: floats)
+                    .padding(.trailing, floats ? rem(8) : 0)
+                    .padding(.bottom, floats ? rem(6) : 0)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    // Zero height in the inset, drawn upward from the bar: the panel floats over
+                    // the page instead of taking room from it.
+                    .frame(height: floats ? 0 : nil, alignment: .bottom)
                     .allowsHitTesting(!collapsed)
                     .accessibilityHidden(collapsed)
+                    .zIndex(1)
             }
             if layout.showsActionBar, let bar = meetingsChrome.bar {
                 MuesliActionBar(
@@ -331,6 +353,14 @@ struct DashboardRootView: View {
                 )
             }
         }
+    }
+
+    /// True while the window shows a meeting page, whichever screen opened it.
+    private var showsMeetingDocument: Bool {
+        guard case .document = appState.meetingsNavigationState else { return false }
+        if appState.isSearchActive { return true }
+        if appState.selectedTab == .timeline { return appState.meetingDetailReturnDestination == .timeline }
+        return appState.selectedTab == .meetings
     }
 
     private var hasOpenMeeting: Bool {
@@ -353,7 +383,8 @@ struct DashboardRootView: View {
                     appState.selectedMeetingID = nil
                     appState.selectedMeetingRecord = nil
                 },
-                backLabel: "Back to Search"
+                backLabel: "Back to Search",
+                chrome: meetingsChrome
             )
             .id(id)
         } else if appState.selectedTab == .timeline,
@@ -364,7 +395,8 @@ struct DashboardRootView: View {
                 controller: controller,
                 appState: appState,
                 onBack: { controller.showTimelineHome() },
-                backLabel: "Back to Timeline"
+                backLabel: "Back to Timeline",
+                chrome: meetingsChrome
             )
             .id(id)
         } else if appState.isSearchActive {
