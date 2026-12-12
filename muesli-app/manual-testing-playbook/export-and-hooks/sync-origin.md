@@ -30,7 +30,7 @@ Preconditions:
 
 ### Exact Command Sequence
 
-1. Open Muesli, click **Meetings** in the sidebar and click **All Meetings** in the same sidebar.
+1. Open Muesli, click **Meetings** in the sidebar.
 2. Find the row for `Lantern Orchard check-in`.
 3. Click that row and read the header.
 4. Rest the pointer on the badge in the header.
@@ -56,7 +56,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Failure Triage
 
-1. Click **All Meetings** in the sidebar, because the badge is hidden while the **Granola** folder itself is open.
+1. Click **Meetings** in the sidebar, because the badge is hidden while the **Granola** folder itself is open.
 2. Check that the row is the imported one by its badge and by its missing duration.
 3. Open **Settings**, then **General** and read the **iCloud Sync** section, because the **Record source** picker needs a linked phone.
 

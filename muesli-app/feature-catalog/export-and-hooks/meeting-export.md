@@ -38,7 +38,7 @@ The header of the file holds the title, the date, the duration and the word coun
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/meeting-exporter.swift` | Handler | line 52: MeetingExporter builds the Markdown, resolves each transcript block through the applied speaker names, presents the save panel and writes the file |
-| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 1458: exportMenu offers the export items and passes the current document mode and the applied speaker names |
+| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 1461: exportMenu offers the export items and passes the current document mode and the applied speaker names |
 | `native/muesli-native/sources/muesli-native-app/meeting-export-branding.swift` | Shared | line 10: MeetingExportBranding adds the logo footer to Markdown and PDF output |
 
 ### Validation And Tests

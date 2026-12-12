@@ -72,7 +72,6 @@ struct DictationsView: View {
         VStack(spacing: 0) {
             searchRow
             headerLine
-            Rectangle().fill(MuesliTheme.surfaceBorder).frame(height: 1)
             if !appState.failedDictations.isEmpty {
                 FailedDictationsView(appState: appState, controller: controller)
                     .padding(.horizontal, rem(16))
@@ -112,6 +111,11 @@ struct DictationsView: View {
             }
             .onChange(of: chrome.actionsRequest) { _, _ in
                 list.togglePanel(chrome: chrome)
+            }
+            .onChange(of: chrome.secondaryRequest) { _, _ in
+                if let action = MuesliActionPanelLogic.action(for: ActivityShortcuts.paste, in: state.root) {
+                    list.run(action)
+                }
             }
     }
 
@@ -164,13 +168,21 @@ struct DictationsView: View {
     // MARK: - 3. HEADER
 
     private var searchRow: some View {
-        HStack(spacing: MuesliTheme.spacing8) {
+        HStack(spacing: rem(10)) {
             TextField("", text: $search)
                 .textFieldStyle(.plain)
                 .focused($searchFocused)
                 .muesliField("Search dictations…", value: search, isFocused: searchFocused,
-                             leadingSymbol: "magnifyingglass", font: MuesliTheme.font(size: 15))
+                             leadingSymbol: "magnifyingglass", font: MuesliTheme.font(size: 14), chrome: .bare)
                 .accessibilityIdentifier("dictations.search")
+            if !appState.dictationTargetApplications.isEmpty || appState.dictationApplicationFilter != nil {
+                TargetApplicationFilterMenu(
+                    applications: appState.dictationTargetApplications,
+                    selection: appState.dictationApplicationFilter,
+                    onSelect: { controller.filterDictations(application: $0) },
+                    asScopeChip: true
+                )
+            }
             DashboardICloudSyncButton(
                 isEnabled: appState.config.iCloudSyncEnabled,
                 isSyncing: appState.isICloudSyncInProgress,
@@ -182,12 +194,10 @@ struct DictationsView: View {
                 }
             )
         }
-        .padding(.horizontal, rem(16))
-        .padding(.top, rem(10))
-        .padding(.bottom, rem(4))
+        .muesliListSearchBar()
     }
 
-    /// The figures on the left as gray accessories, the source, app and date filters on the right.
+    /// The figures on the left as one gray line, the source and date filters on the right.
     private var headerLine: some View {
         HStack(spacing: MuesliTheme.spacing12) {
             ActivityStatsLine(
@@ -202,21 +212,17 @@ struct DictationsView: View {
                     set: { controller.filterDictations(origin: $0) }
                 ))
             }
-            if !appState.dictationTargetApplications.isEmpty || appState.dictationApplicationFilter != nil {
-                TargetApplicationFilterMenu(
-                    applications: appState.dictationTargetApplications,
-                    selection: appState.dictationApplicationFilter,
-                    onSelect: { controller.filterDictations(application: $0) }
-                )
-            }
             dateFilterButton
             if appState.config.resolvedOnboardingUseCase.includesVoiceNotes {
                 voiceNoteButton
             }
         }
-        .padding(.horizontal, rem(18))
-        .frame(minHeight: rem(30))
-        .padding(.bottom, rem(4))
+        .padding(.horizontal, rem(16))
+        .padding(.vertical, rem(8))
+        .frame(minHeight: rem(34))
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(MuesliTheme.listHairline).frame(height: 1).allowsHitTesting(false)
+        }
     }
 
     private var voiceNoteButton: some View {
@@ -415,8 +421,12 @@ struct DictationsView: View {
         if selectedFilter != .all { parts.append(selectedFilter.label) }
         if appState.dictationOriginFilter != .all { parts.append(appState.dictationOriginFilter.label) }
         if let application = appState.dictationApplicationFilter { parts.append(application.name) }
+        let pastes = !(row?.text ?? "").isEmpty
         return MeetingsActionBarContent(title: "Dictations", detail: parts.joined(separator: " · "),
-                                        toast: list.toast, primaryLabel: row?.primary.label)
+                                        toast: list.toast,
+                                        secondaryLabel: pastes ? "Paste to front app" : nil,
+                                        secondaryShortcut: pastes ? ActivityShortcuts.paste : nil,
+                                        primaryLabel: row?.primary.label)
     }
 
     /// Build filter options dynamically based on the date range of actual data.

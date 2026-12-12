@@ -72,8 +72,55 @@ struct TargetApplicationFilterMenu: View {
     let applications: [DictationTargetApplication]
     let selection: DictationTargetApplication?
     let onSelect: (DictationTargetApplication?) -> Void
+    /// Drawn as the scope chip of a search bar, "All apps ▾", rather than a quiet filter label.
+    var asScopeChip = false
 
     var body: some View {
+        if asScopeChip {
+            menu {
+                MuesliScopeChipLabel(title: selection?.name ?? "All apps")
+            }
+            .muesliScopeChip()
+            .help(selection.map { "Showing dictations for \($0.name)" } ?? "Filter by destination app")
+            .accessibilityLabel("Destination application filter")
+        } else {
+            quietMenu
+        }
+    }
+
+    private func menu<Label: View>(@ViewBuilder label: () -> Label) -> some View {
+        Menu {
+            Button {
+                onSelect(nil)
+            } label: {
+                HStack {
+                    Text("All apps")
+                    if selection == nil {
+                        Image(systemName: "checkmark")
+                    }
+                }
+            }
+            if !applications.isEmpty {
+                Divider()
+                ForEach(applications) { application in
+                    Button {
+                        onSelect(application)
+                    } label: {
+                        HStack {
+                            Text(application.name)
+                            if selection?.id == application.id {
+                                Image(systemName: "checkmark")
+                            }
+                        }
+                    }
+                }
+            }
+        } label: {
+            label()
+        }
+    }
+
+    private var quietMenu: some View {
         Menu {
             Button {
                 onSelect(nil)

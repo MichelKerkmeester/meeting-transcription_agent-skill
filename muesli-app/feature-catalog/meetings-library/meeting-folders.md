@@ -38,7 +38,7 @@ A folder row calls `showMeetingsHome`. The browser then lists the meetings retur
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | line 4910: createFolder inserts a folder row with an optional parent |
 | `native/muesli-native/sources/muesli-native-app/sidebar-view.swift` | Handler | `createNewFolder` and `createNewSubfolder` create a folder and start its rename field |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `createFolder`, `createSubfolder`, `moveMeeting` and `deleteFolder` call the store and refresh app state |
-| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 985: folderSections lists the folders a meeting can move to and offers a new folder |
+| `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 965: folderSections lists the folders a meeting can move to and offers a new folder |
 
 ### Validation And Tests
 

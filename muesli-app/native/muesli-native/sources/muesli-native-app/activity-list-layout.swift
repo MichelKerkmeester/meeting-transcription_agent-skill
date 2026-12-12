@@ -46,7 +46,8 @@ struct ActivityRow: Equatable {
     let kind: ActivityKind
     let time: String
     let title: String
-    let icon: MuesliListIcon
+    /// Nil on the Dictations list, where every row is a dictation and the time column leads.
+    let icon: MuesliListIcon?
     let accessories: [MuesliListAccessory]
     let primary: ActivityPrimary
     /// The text Return copies and Command-Return pastes; nil for a row that opens.
@@ -100,7 +101,7 @@ enum ActivityListLogic {
             if let origin = SyncOriginDisplay.badgeLabel(forMeetingSource: record.source) {
                 accessories.append(.tag(origin, .accent))
             }
-            if record.source != .granolaImport, let duration = MeetingsListFormatting.duration(record.durationSeconds) {
+            if record.source != .granolaImport, let duration = MeetingsListFormatting.shortDuration(record.durationSeconds) {
                 accessories.append(.text(duration))
             }
             accessories.append(.tag("Meeting", .neutral))
@@ -137,14 +138,14 @@ enum ActivityListLogic {
         if let trace = record.computerUseTrace, record.source != "quil" {
             accessories.append(.text(DictationDetailLogic.displayFinalStatus(trace.finalStatus)))
         }
-        if let app = record.targetAppName, !app.isEmpty { accessories.append(.text(app)) }
+        if let app = record.targetAppName, !app.isEmpty { accessories.append(.tag(app, .neutral)) }
         if let origin = SyncOriginDisplay.badgeLabel(forDictationSource: record.source) {
             accessories.append(.tag(origin, .accent))
         }
         let kind = dictationKind(record.source)
         if showsKind || kind != "Dictation" { accessories.append(.tag(kind, .neutral)) }
         return ActivityRow(id: id, kind: .dictation, time: time, title: title(record.rawText),
-                           icon: .symbol(record.source == "cua" ? "cursorarrow.click" : "mic"),
+                           icon: showsKind ? .symbol(record.source == "cua" ? "cursorarrow.click" : "mic") : nil,
                            accessories: accessories, primary: .copy("Copy"), text: record.rawText, hasDetails: true)
     }
 
@@ -171,11 +172,11 @@ enum ActivityListLogic {
         return byDay.keys.sorted(by: >).map { day in
             let header: String
             if day == today {
-                header = "TODAY"
+                header = "Today"
             } else if day == yesterday {
-                header = "YESTERDAY"
+                header = "Yesterday"
             } else {
-                header = day.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)).uppercased()
+                header = day.formatted(.dateTime.weekday(.wide).day().month(.wide))
             }
             let sorted = (byDay[day] ?? []).sorted {
                 (MeetingBrowserLogic.parseDate($0.timestamp) ?? .distantPast) > (MeetingBrowserLogic.parseDate($1.timestamp) ?? .distantPast)
@@ -311,22 +312,27 @@ enum ActivityKeyLogic {
 // MARK: - 6. STATS LINE
 /// One gray figure of the header line, opening its Insights section when clicked.
 struct ActivityStat: Equatable {
-    let text: String
+    /// The figure, drawn in the primary ink: "93".
+    let value: String
+    /// What it counts, in gray: "words dictated".
+    let label: String
     let section: InsightsSection
     let help: String
+
+    var text: String { "\(value) \(label)" }
 }
 
 enum ActivityStatsLogic {
     static func stats(dictation: DictationStats, meetings: MeetingStats, showsMeetings: Bool) -> [ActivityStat] {
         var stats = [
-            ActivityStat(text: "\(dictation.currentStreakDays) day streak", section: .streak, help: "Open streak insights"),
-            ActivityStat(text: "\(wordCount(dictation.totalWords)) \(dictation.totalWords == 1 ? "word" : "words")",
+            ActivityStat(value: "\(dictation.currentStreakDays)", label: "day streak", section: .streak, help: "Open streak insights"),
+            ActivityStat(value: wordCount(dictation.totalWords), label: dictation.totalWords == 1 ? "word dictated" : "words dictated",
                          section: .words, help: "Open word activity insights"),
-            ActivityStat(text: "\(String(format: "%.0f", dictation.averageWPM)) WPM", section: .pace,
+            ActivityStat(value: String(format: "%.0f", dictation.averageWPM), label: "avg WPM", section: .pace,
                          help: "Open speaking pace insights"),
         ]
         if showsMeetings {
-            stats.append(ActivityStat(text: "\(meetings.totalMeetings) \(meetings.totalMeetings == 1 ? "meeting" : "meetings")",
+            stats.append(ActivityStat(value: "\(meetings.totalMeetings)", label: meetings.totalMeetings == 1 ? "meeting" : "meetings",
                                       section: .meetings, help: "Open meeting insights"))
         }
         return stats
@@ -343,22 +349,16 @@ struct ActivityStatsLine: View {
     let onSelect: (InsightsSection) -> Void
 
     var body: some View {
-        HStack(spacing: rem(4)) {
-            ForEach(Array(stats.enumerated()), id: \.offset) { index, stat in
-                if index > 0 {
-                    Text("·")
-                        .font(MuesliTheme.callout())
-                        .foregroundStyle(MuesliTheme.textTertiary)
-                        .accessibilityHidden(true)
-                }
+        HStack(spacing: rem(16)) {
+            ForEach(Array(stats.enumerated()), id: \.offset) { _, stat in
                 Button { onSelect(stat.section) } label: {
-                    Text(stat.text)
-                        .font(MuesliTheme.callout())
+                    (Text(stat.value).foregroundStyle(MuesliTheme.textPrimary).fontWeight(.medium)
+                        + Text(" \(stat.label)").foregroundStyle(MuesliTheme.textTertiary))
+                        .font(MuesliTheme.font(size: 12))
                         .monospacedDigit()
-                        .foregroundStyle(MuesliTheme.textSecondary)
                         .lineLimit(1)
-                        .padding(.horizontal, rem(2))
                         .contentShape(Rectangle())
+                        .accessibilityLabel(stat.text)
                 }
                 .buttonStyle(.plain)
                 .help(stat.help)
@@ -407,21 +407,21 @@ struct ActivityNoticeView: View {
     var body: some View {
         switch notice {
         case .formatting:
-            HStack(spacing: rem(6)) {
-                Image(systemName: "textformat")
-                    .font(.system(size: rem(11), weight: .medium))
-                    .foregroundStyle(MuesliTheme.textTertiary)
-                    .accessibilityHidden(true)
-                Text("Your words, formatted for each app")
-                    .font(MuesliTheme.callout())
-                    .foregroundStyle(MuesliTheme.textSecondary)
+            HStack(spacing: rem(8)) {
+                (Text("Tip: ").foregroundStyle(MuesliTheme.textPrimary).fontWeight(.medium)
+                    + Text("format words per app").foregroundStyle(MuesliTheme.textSecondary))
+                    .font(MuesliTheme.font(size: 12))
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .help("Prefer lowercase messages or fewer final periods? Set up formatting for your most-used apps.")
-                Button("Set Up") { controller.openDictationFormattingSettings() }
-                    .buttonStyle(.muesli(.quiet))
-                    .font(MuesliTheme.font(size: 12, weight: .semibold))
-                    .fixedSize()
+                Button { controller.openDictationFormattingSettings() } label: {
+                    Text("Set up")
+                        .font(MuesliTheme.font(size: 11, weight: .medium))
+                        .padding(.horizontal, rem(9))
+                        .frame(minHeight: rem(22))
+                }
+                .buttonStyle(.muesli(.secondary))
+                .fixedSize()
                 ActivityNoticeCloseButton(help: "Skip app formatting") { controller.dismissDictationFormattingSetup() }
             }
         case .sync:

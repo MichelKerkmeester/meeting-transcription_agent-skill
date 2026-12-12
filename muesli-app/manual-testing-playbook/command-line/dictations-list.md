@@ -35,13 +35,13 @@ Preconditions:
 1. Open Muesli and click **Dictations** in the sidebar.
 2. Open TextEdit and click in a new document so it is the frontmost app.
 3. Press your dictation shortcut and say `The Velmoor lanterns use Kestrelite frames.` then stop the dictation.
-4. Click back in Muesli and find the new row under **TODAY**.
+4. Click back in Muesli and find the new row under **Today**.
 5. Run `muesli-cli dictations list --limit 5`.
 
 ### Expected Signals
 
 - Step 3: the sentence appears in the TextEdit document.
-- Step 4: a new row holding the sentence sits at the top of the **TODAY** group.
+- Step 4: a new row holding the sentence sits at the top of the **Today** group.
 - Step 5: exit status 0 and the first row of `data` carries a `timestamp` from the last minute.
 
 ### Evidence

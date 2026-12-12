@@ -43,15 +43,15 @@ A picture marked moving in the table never drew the same pixels twice in a row, 
 
 | Shot | State | Size | Moving | Picture |
 |---|---|---|---|---|
-| 01-meetings-list | Meetings list: search on top, the Today band, one-line rows, the detail pane and the action bar | 1225x800 | - | [dark](./dark/01-meetings-list.png) |
+| 01-meetings-list | Meetings list: a bare search bar, the Today band across the page, one-line rows with the first selected, the detail pane and the action bar with Move | 1225x800 | - | [dark](./dark/01-meetings-list.png) |
 | 01b-meetings-action-panel | Meetings list with the action panel open for the selected meeting | 1225x800 | - | [dark](./dark/01b-meetings-action-panel.png) |
 | 01c-meetings-chat-panel | Meetings list with the chat composer opened over the action bar by Command-J | 1225x800 | - | [dark](./dark/01c-meetings-chat-panel.png) |
 | 01d-meetings-narrow | Meetings list in a narrow window, the detail pane hidden | 860x760 | - | [dark](./dark/01d-meetings-narrow.png) |
-| 02-meetings-today | Today band with two recorded meetings, the live recording and three events coming up; their times count from a fixed moment | 1225x800 | - | [dark](./dark/02-meetings-today.png) |
+| 02-meetings-today | Today band with two recorded meetings, the live recording and three events coming up in one row of cards; their times count from a fixed moment | 1225x800 | - | [dark](./dark/02-meetings-today.png) |
 | 02b-meetings-today-quiet-day | Today band on a day with nothing yet, naming the next event | 1225x800 | - | [dark](./dark/02b-meetings-today-quiet-day.png) |
 | 02c-meetings-today-folder | A folder with a meeting today shows its own Today band, without calendar events | 1225x800 | - | [dark](./dark/02c-meetings-today-folder.png) |
 | 03-meetings-empty | Meetings list with no meetings | 1225x800 | - | [dark](./dark/03-meetings-empty.png) |
-| 04-meeting-notes | A finished meeting open on its notes: the slim header, the document and the action bar | 1225x800 | - | [dark](./dark/04-meeting-notes.png) |
+| 04-meeting-notes | A finished meeting open on its notes: the one-line header with the switch key caps, the full-width document and the action bar | 1225x800 | - | [dark](./dark/04-meeting-notes.png) |
 | 04b-meeting-action-panel | A finished meeting with the action panel open on every former header action | 1225x800 | - | [dark](./dark/04b-meeting-action-panel.png) |
 | 04c-meeting-chat-panel | A finished meeting with the composer floating over the action bar by Command-J | 1225x800 | - | [dark](./dark/04c-meeting-chat-panel.png) |
 | 05-meeting-transcript | A finished meeting with no notes, open on its transcript | 1225x800 | - | [dark](./dark/05-meeting-transcript.png) |
@@ -109,8 +109,8 @@ A picture marked moving in the table never drew the same pixels twice in a row, 
 | 43-sheet-speaker-assignment | Name a speaker sheet, three people to pick from | 300x300 | - | [dark](./dark/43-sheet-speaker-assignment.png) |
 | 44-sheet-granola-import | Granola import sheet, the export guide | 620x360 | - | [dark](./dark/44-sheet-granola-import.png) |
 | 45-sheet-iphone-pairing | iPhone pairing sheet with an invented code, waiting for the device | 430x357 | - | [dark](./dark/45-sheet-iphone-pairing.png) |
-| 46-panel-global-search | Global search panel, nothing typed: the scope menu right of the field and the action bar | 780x580 | - | [dark](./dark/46-panel-global-search.png) |
-| 46b-panel-global-search-results | Global search panel, one-line results for a typed word with kind icons and tinted matches | 780x580 | - | [dark](./dark/46b-panel-global-search-results.png) |
+| 46-panel-global-search | Global search panel, nothing typed: the scope chip right of the field and the action bar with Close | 780x580 | - | [dark](./dark/46-panel-global-search.png) |
+| 46b-panel-global-search-results | Global search panel, one-line results for a typed word grouped by kind, with kind icons and tinted matches | 780x580 | - | [dark](./dark/46b-panel-global-search-results.png) |
 | 46c-panel-global-search-actions | Global search panel, results with the action panel open | 780x580 | - | [dark](./dark/46c-panel-global-search-actions.png) |
 | 47-sheet-speaker-backfill | Review older meetings sheet, one meeting to review | 711x162 | - | [dark](./dark/47-sheet-speaker-backfill.png) |
 | 48-notch-quill-listening | Notch instruction preview from Settings, Quill listening | 732x560 | - | [dark](./dark/48-notch-quill-listening.png) |

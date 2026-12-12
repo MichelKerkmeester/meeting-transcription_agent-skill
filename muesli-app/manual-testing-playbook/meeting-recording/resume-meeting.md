@@ -32,7 +32,7 @@ Preconditions:
 
 ### Exact Command Sequence
 
-1. Open Muesli, click **Meetings** in the sidebar and then click **All Meetings**.
+1. Open Muesli, click **Meetings** in the sidebar.
 2. Click the fixture meeting of the Lantern Orchard recording.
 3. Note the duration shown beside the date in the header.
 4. Press Shift-Command-R, which the Command-K panel lists as **Resume recording**.

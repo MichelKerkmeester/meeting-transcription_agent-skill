@@ -32,7 +32,7 @@ Preconditions:
 
 ### Exact Command Sequence
 
-1. Open Muesli, click **Meetings** in the sidebar and then click **All Meetings**.
+1. Open Muesli, click **Meetings** in the sidebar.
 2. Click the fixture meeting of the Lantern Orchard recording.
 3. Select the title in the header, type `Lantern Orchard check-in` and press Return.
 4. Press Command-K and choose **Start a follow-up**.

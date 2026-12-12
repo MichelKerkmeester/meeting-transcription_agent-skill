@@ -493,11 +493,16 @@ struct MeetingsView: View {
             )
             VStack(spacing: 0) {
                 searchRow
-                Rectangle().fill(MuesliTheme.surfaceBorder).frame(height: 1)
+                if today != nil {
+                    todayBand(context: context, columns: TodayOverviewBand.columns(forWidth: proxy.size.width / MuesliTheme.zoom.factor))
+                        .overlay(alignment: .bottom) {
+                            Rectangle().fill(MuesliTheme.listHairline).frame(height: 1).allowsHitTesting(false)
+                        }
+                }
                 HStack(spacing: 0) {
                     listScroll(presentation: presentation, groups: groups, today: today, context: context)
                     if showsPane {
-                        Rectangle().fill(MuesliTheme.surfaceBorder).frame(width: 1)
+                        Rectangle().fill(MuesliTheme.listHairline).frame(width: 1)
                         MeetingsDetailPane(
                             meeting: context.selectedMeeting,
                             event: context.selectedEvent,
@@ -527,6 +532,11 @@ struct MeetingsView: View {
             }
             .onChange(of: chrome.actionsRequest) { _, _ in
                 toggleActionPanel()
+            }
+            .onChange(of: chrome.secondaryRequest) { _, _ in
+                if let action = MuesliActionPanelLogic.action(for: MeetingsBottomEdge.moveShortcut, in: actionSections(context)) {
+                    run(action)
+                }
             }
         }
         .onChange(of: titleQuery) { _, _ in
@@ -620,12 +630,12 @@ struct MeetingsView: View {
     /// The top of the page: the search field filters the list and the scope menu beside it picks
     /// the whole library, a folder, a source or the People directory.
     private var searchRow: some View {
-        HStack(spacing: MuesliTheme.spacing8) {
+        HStack(spacing: rem(10)) {
             TextField("", text: $titleQuery)
                 .textFieldStyle(.plain)
                 .focused($titleQueryFocused)
                 .muesliField(searchPlaceholder, value: titleQuery, isFocused: titleQueryFocused,
-                             leadingSymbol: "magnifyingglass", font: MuesliTheme.font(size: 15))
+                             leadingSymbol: "magnifyingglass", font: MuesliTheme.font(size: 14), chrome: .bare)
                 .accessibilityIdentifier("meetings.titleFilter")
             scopeMenu
             DashboardICloudSyncButton(
@@ -639,8 +649,7 @@ struct MeetingsView: View {
                 }
             )
         }
-        .padding(.horizontal, rem(16))
-        .padding(.vertical, rem(10))
+        .muesliListSearchBar()
     }
 
     private var searchPlaceholder: String {
@@ -683,32 +692,9 @@ struct MeetingsView: View {
                 Label("People", systemImage: "person.2")
             }
         } label: {
-            // A borderless menu draws only the first symbol and text of its label, so the chip,
-            // its padding and the chevron are drawn around the menu instead of inside it.
-            Label {
-                Text(appState.selectedFolderID == nil ? "All meetings" : currentScopeName)
-                    .font(MuesliTheme.font(size: 13, weight: .medium))
-                    .lineLimit(1)
-            } icon: {
-                MuesliTheme.menuLabelSymbol(appState.selectedFolderID == nil ? "tray.full" : "folder")
-            }
-            .foregroundStyle(MuesliTheme.textPrimary)
+            MuesliScopeChipLabel(title: appState.selectedFolderID == nil ? "All meetings" : currentScopeName)
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .padding(.leading, rem(10))
-        .padding(.trailing, rem(24))
-        .frame(minHeight: rem(28))
-        .overlay(alignment: .trailing) {
-            Image(systemName: "chevron.up.chevron.down")
-                .font(.system(size: rem(9), weight: .semibold))
-                .foregroundStyle(MuesliTheme.textSecondary)
-                .padding(.trailing, rem(10))
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-        .background(MuesliTheme.surfacePrimary, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
+        .muesliScopeChip()
         .help("Choose which meetings to show")
         .accessibilityLabel("Meetings scope")
     }
@@ -732,16 +718,11 @@ struct MeetingsView: View {
                         .padding(.top, rem(8))
                     }
 
-                    if today != nil {
-                        todayBand(context: context)
-                            .id("today-band")
-                    }
-
                     if presentation.meetings.isEmpty {
                         emptyState
                     } else {
                         ForEach(groups) { group in
-                            MuesliListSectionHeader(title: group.header.uppercased())
+                            MuesliListSectionHeader(title: group.header)
                                 .id("\(group.id)-\(localeChangeVersion)")
                             ForEach(group.meetings) { meeting in
                                 meetingRow(meeting, context: context)
@@ -750,23 +731,21 @@ struct MeetingsView: View {
                         }
                     }
                 }
-                .padding(.horizontal, rem(8))
+                .padding(.horizontal, rem(6))
+                .padding(.top, rem(4))
                 .padding(.bottom, rem(12))
             }
             .onChange(of: scrollTarget) { _, target in
-                guard let target else { return }
-                if case .today = target {
-                    proxy.scrollTo("today-band")
-                } else {
-                    proxy.scrollTo(target)
-                }
+                // The band is pinned above the list, so only a row needs scrolling to.
+                guard let target, case .meeting = target else { return }
+                proxy.scrollTo(target)
             }
         }
     }
 
     /// The band redraws on its own minute schedule so its countdowns and the day line stay
     /// current without rebuilding the list below it.
-    private func todayBand(context: ListContext) -> some View {
+    private func todayBand(context: ListContext, columns: Int) -> some View {
         SwiftUI.TimelineView(.everyMinute) { timeline in
             let now = fixedNow ?? timeline.date
             let overview = TodayOverviewLogic.overview(
@@ -784,6 +763,7 @@ struct MeetingsView: View {
                 now: now,
                 selection: selectedCard,
                 isRecordingActive: appState.isMeetingRecording,
+                columns: columns,
                 primaryLabel: { card in
                     card.event.flatMap { primaryAction(for: .today(card.id), meeting: nil, event: $0)?.label }
                 },
@@ -1035,6 +1015,8 @@ struct MeetingsView: View {
             title: currentScopeName,
             detail: barDetail(meetingCount: context.meetingCount),
             toast: toast,
+            secondaryLabel: context.selectedMeeting == nil ? nil : "Move",
+            secondaryShortcut: context.selectedMeeting == nil ? nil : MeetingsBottomEdge.moveShortcut,
             primaryLabel: context.selection.flatMap {
                 primaryAction(for: $0, meeting: context.selectedMeeting, event: context.selectedEvent)?.label
             }
@@ -1109,6 +1091,11 @@ struct MeetingsView: View {
             if shortcut == MeetingsBottomEdge.askShortcut { toggleChatPanel(); return true }
             if focus == .multiLineEditor { return false }
             if shortcut == MeetingsBottomEdge.actionsShortcut { toggleActionPanel(); return true }
+            if shortcut == MeetingsBottomEdge.todayShortcut {
+                guard let first = MeetingsListLogic.firstTodayItem(in: context.order) else { return false }
+                listSelection = first
+                return true
+            }
             guard let action = MuesliActionPanelLogic.action(for: shortcut, in: actionSections(context)) else { return false }
             run(action)
             return true

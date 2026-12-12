@@ -45,7 +45,7 @@ Preconditions:
 - Step 3: the row shows the name of the device you chose.
 - Step 4: the row still shows the same device name after the restart.
 - Step 5: the words you said appear in TextEdit.
-- Step 6: a new row sits under **TODAY** with those words.
+- Step 6: a new row sits under **Today** with those words.
 
 ### Evidence
 

@@ -315,8 +315,10 @@ struct MeetingDetailView: View {
                             }.frame(maxWidth: .infinity, alignment: .leading).padding(rem(16)).background(MuesliTheme.surfaceSelected)
                         }
 
-                        Divider()
-                            .background(MuesliTheme.surfaceBorder)
+                        Rectangle()
+                            .fill(MuesliTheme.listHairline)
+                            .frame(height: 1)
+                            .accessibilityHidden(true)
 
                         content(for: meeting)
                             .contentShape(Rectangle())
@@ -885,11 +887,12 @@ struct MeetingDetailView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
-            .frame(maxWidth: MuesliTheme.pageMaxWidth, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.horizontal, MuesliTheme.pageInset)
-            .padding(.top, rem(12))
+            // A Raycast document: the full width of the page from a 28 point inset, so a wide
+            // window never strands the notes in a narrow centered column.
+            .padding(.horizontal, rem(28))
+            .padding(.top, rem(2))
             .padding(.bottom, rem(24))
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 
@@ -2411,46 +2414,60 @@ extension MeetingDetailView {
     /// editable in place), a gray meta line, and on the right the document switch, or the Stop
     /// control of a live recording. Every other action sits in the action panel.
     func slimHeader(_ meeting: MeetingRecord) -> some View {
-        VStack(alignment: .leading, spacing: rem(10)) {
-            HStack(alignment: .center, spacing: MuesliTheme.spacing16) {
-                VStack(alignment: .leading, spacing: rem(4)) {
-                    if let onBack {
-                        backCrumb(onBack)
-                    }
-                    HStack(alignment: .center, spacing: rem(8)) {
-                        MarqueeTitleTextField(
-                            text: $editableTitle,
-                            // A point size for MuesliTheme.font(size:), which applies the zoom itself.
-                            titleSize: 20,
-                            onSubmit: { controller.updateMeetingTitle(id: meeting.id, title: editableTitle) },
-                            onTextChange: { debounceSaveTitle(meetingID: meeting.id) }
-                        )
-                        headerStatus(meeting)
-                    }
-                    metaRow(meeting)
+        VStack(alignment: .leading, spacing: 0) {
+            // One 48 point line, as Raycast's detail header: crumb, title, state, meta, switch.
+            HStack(alignment: .center, spacing: rem(10)) {
+                if let onBack {
+                    backCrumb(onBack)
+                        .fixedSize()
                 }
-                .layoutPriority(1)
-                Spacer(minLength: MuesliTheme.spacing12)
+                MarqueeTitleTextField(
+                    text: $editableTitle,
+                    // A point size for MuesliTheme.font(size:), which applies the zoom itself.
+                    titleSize: MeetingDetailHeaderLogic.titleSize,
+                    onSubmit: { controller.updateMeetingTitle(id: meeting.id, title: editableTitle) },
+                    onTextChange: { debounceSaveTitle(meetingID: meeting.id) }
+                )
+                .frame(maxWidth: MeetingDetailHeaderLogic.titleWidth(editableTitle, pointSize: rem(MeetingDetailHeaderLogic.titleSize)))
+                .fixedSize(horizontal: false, vertical: true)
+                .layoutPriority(2)
+                headerStatus(meeting)
+                    .fixedSize()
+                metaRow(meeting)
+                    .layoutPriority(-1)
+                Spacer(minLength: rem(12))
                 headerControls(meeting)
+                    .fixedSize()
             }
+            .padding(.horizontal, rem(16))
+            .frame(minHeight: rem(MeetingDetailHeaderLogic.headerHeight))
 
-            threadBreadcrumb
+            VStack(alignment: .leading, spacing: rem(10)) {
+                threadBreadcrumb
 
-            MeetingMediaView(meeting: meeting, controller: controller, appState: appState, showsStartControl: !isInProgress, playback: isInProgress ? nil : playback)
+                MeetingMediaView(meeting: meeting, controller: controller, appState: appState, showsStartControl: !isInProgress, playback: isInProgress ? nil : playback)
 
-            activeMeetingAudioWarningBanner(for: meeting)
+                activeMeetingAudioWarningBanner(for: meeting)
 
-            if !showsManualNotesEditor(for: meeting), isRawTranscript(meeting), documentMode == .notes {
-                transcriptCTA
+                if !showsManualNotesEditor(for: meeting), isRawTranscript(meeting), documentMode == .notes {
+                    transcriptCTA
+                }
             }
+            .padding(.horizontal, rem(16))
+            // Only a header with something under its line takes the extra room, so a plain
+            // meeting's header stays one 48 point line.
+            .padding(.bottom, headerHasExtras(meeting) ? rem(10) : 0)
         }
-        .frame(maxWidth: MuesliTheme.pageMaxWidth, alignment: .leading)
-        .padding(.horizontal, MuesliTheme.pageInset)
-        .padding(.top, rem(12))
-        .padding(.bottom, rem(12))
-        .frame(maxWidth: .infinity, alignment: .center)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("meeting.header.standard")
+    }
+
+    private func headerHasExtras(_ meeting: MeetingRecord) -> Bool {
+        threadContext != nil
+            || isInProgress
+            || MeetingsListLogic.hasSavedRecording(meeting)
+            || (!showsManualNotesEditor(for: meeting) && isRawTranscript(meeting) && documentMode == .notes)
     }
 
     private func backCrumb(_ onBack: @escaping () -> Void) -> some View {
@@ -2458,20 +2475,19 @@ extension MeetingDetailView {
             Button(action: onBack) {
                 HStack(spacing: rem(4)) {
                     Text(MeetingDetailHeaderLogic.crumb(forBackLabel: backLabel))
-                        .font(MuesliTheme.font(size: 12, weight: .medium))
+                        .font(MuesliTheme.font(size: 13))
                     Text("›")
-                        .font(MuesliTheme.font(size: 12, weight: .medium))
-                        .foregroundStyle(MuesliTheme.textTertiary)
+                        .font(MuesliTheme.font(size: 13))
                 }
-                .foregroundStyle(MuesliTheme.textSecondary)
+                .foregroundStyle(MuesliTheme.textTertiary)
                 .frame(minHeight: rem(20))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(backLabel)
+            // Escape still goes back; the crumb's tooltip names the key the header no longer draws.
+            .help("\(backLabel) (esc)")
             .accessibilityLabel(backLabel)
-            MuesliShortcutHint(shortcut: .escape)
-                .opacity(0.8)
+            .accessibilityHint("Escape")
         }
     }
 
@@ -2508,9 +2524,9 @@ extension MeetingDetailView {
                 isGranolaImport: meeting.source == .granolaImport,
                 people: peopleNames
             ))
-            .font(MuesliTheme.callout())
+            .font(MuesliTheme.font(size: 13))
             .monospacedDigit()
-            .foregroundStyle(MuesliTheme.textSecondary)
+            .foregroundStyle(MuesliTheme.textTertiary)
             .lineLimit(1)
             .truncationMode(.tail)
             .overlay(alignment: .bottomLeading) {
@@ -2523,8 +2539,9 @@ extension MeetingDetailView {
                     .accessibilityHidden(true)
             }
             if let folderID = meeting.folderID, let path = MeetingsListLogic.folderPath(folderID, folders: appState.folders) {
-                MuesliBadge(text: path, tone: .neutral, symbol: "folder")
+                MuesliBadge(text: path, tone: .neutral, neutralInk: MuesliTheme.textSecondary)
                     .lineLimit(1)
+                    .accessibilityLabel("Folder \(path)")
             }
             if let label = SyncOriginDisplay.badgeLabel(forMeetingSource: meeting.source) {
                 SyncOriginBadge(label: label, help: SyncOriginDisplay.help(forMeetingSource: meeting.source))
@@ -2557,20 +2574,54 @@ extension MeetingDetailView {
                 }
             }
         } else if !showsManualNotesEditor(for: meeting) {
-            HStack(spacing: rem(8)) {
-                documentModePicker
-                    .fixedSize()
-                    .accessibilityIdentifier("meeting.documentSwitch")
-                HStack(spacing: rem(3)) {
-                    MuesliKeyCap(glyph: MeetingDetailShortcuts.notes.label)
-                    MuesliKeyCap(glyph: MeetingDetailShortcuts.transcript.label)
-                }
-                .accessibilityHidden(true)
-            }
+            documentSwitch
+                .fixedSize()
+                .accessibilityIdentifier("meeting.documentSwitch")
         } else if Self.showsRecordingRecoveryAction(for: meeting) {
             recordingRecoveryHeaderAction(for: meeting)
                 .fixedSize()
         }
+    }
+
+    /// Notes and Transcript as Raycast's segmented control: each segment carries its own key cap,
+    /// the selected one a Mist plate.
+    private var documentSwitch: some View {
+        HStack(spacing: 0) {
+            documentSegment(.notes, title: "Notes", shortcut: MeetingDetailShortcuts.notes)
+            documentSegment(.transcript, title: "Transcript", shortcut: MeetingDetailShortcuts.transcript)
+        }
+        .padding(rem(2))
+        .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: rem(7)))
+        .overlay {
+            RoundedRectangle(cornerRadius: rem(7))
+                .strokeBorder(MuesliTheme.listBorder, lineWidth: 1)
+                .allowsHitTesting(false)
+        }
+        .disabled(isEditingNotes || isEditingTranscript)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Notes or transcript")
+    }
+
+    private func documentSegment(_ mode: MeetingDocumentMode, title: String, shortcut: MuesliShortcut) -> some View {
+        let isOn = documentMode == mode
+        return Button {
+            documentMode = mode
+        } label: {
+            HStack(spacing: rem(6)) {
+                Text(title)
+                    .font(MuesliTheme.font(size: 12))
+                    .foregroundStyle(isOn ? MuesliTheme.onAccent : MuesliTheme.textTertiary)
+                MuesliShortcutHint(shortcut: shortcut)
+            }
+            .padding(.horizontal, rem(10))
+            .frame(minHeight: rem(22))
+            .background(isOn ? MuesliTheme.accent : Color.clear, in: RoundedRectangle(cornerRadius: rem(5)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("\(title) (\(shortcut.label))")
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
     }
 
     /// The page's keyboard, its action panel and the bar it publishes to the dashboard.
@@ -2665,7 +2716,7 @@ extension MeetingDetailView {
         }
         return MeetingsActionBarContent(
             title: title,
-            detail: isInProgress ? nil : "\(meeting.wordCount) words",
+            detail: nil,
             toast: toast,
             primaryLabel: MeetingDetailPrimaryAction.resolve(state).label
         )

@@ -332,7 +332,7 @@ label's frame and content shape instead of replacing it with gestures.
 Rows that host drag and drop or context menus remain gestures and show hover
 and selected fills, but no mouse-down fill: that would require a zero-distance
 gesture that competes with drag sources and scrolling. Rows with neither (for
-example All Meetings) are buttons. A primary button that shares a row with
+example Search) are buttons. A primary button that shares a row with
 other actions reports its press so the row draws one shared fill.
 
 Asynchronous actions show their state at click time and refuse repeats:
@@ -453,11 +453,13 @@ Corrected the missing Chat destination, Meetings symbols (`person.wave.2` expand
 
 ### Sidebar density
 
-The sidebar stays, in the Raycast list density: rows are 32pt, 2pt apart, under
-11pt gray capital headers. Library holds Meetings, People, Chat and Dictionary;
-Capture holds Timeline, Time Turner, Dictations and Vidshots; App sits over the
-fixed footer. A Search row with its ⌘F key cap tops the column. Counts are gray
-caption accessories on the right (Dictations, All Meetings, folders). The row under
+The sidebar stays, in the Raycast list density: rows are 28pt, 1pt apart, with
+13pt labels, under 11pt gray headers in sentence case. Library holds Meetings
+(its folders indented under it), People and Dictionary; Capture holds Timeline,
+Time Turner, Dictations and Vidshots; App follows straight after with Chat,
+Models, Shortcuts, Settings and About. A Search row with its ⌘F key cap tops the
+column under the logo; there is no greeting. Counts are gray metadata accessories
+on the right (Meetings, folders, Dictations, Dictionary). The row under
 the pointer swaps its count for the key cap of its View menu item, ⌘1 to ⌘9, and its
 tooltip names the key; the View menu is built from the same list, so a hint always
 works. The collapsed rail keeps the section order with the keys in its tooltips.
@@ -548,16 +550,18 @@ current settings is the default action. Increasing limits needs no confirmation.
 Sidebar Search and the app's ⌘F command open a single search panel above the
 current dashboard. Keep the underlying page and chat draft mounted. Use a native
 text field for composition, paste, dictation and undo; Up/Down selects a result,
-Return opens it and Escape closes the panel. A scope menu on the right of the
-field, styled like the Meetings scope menu with its chevron, picks All, one content
-class or People; it replaces the chip row, so nothing wraps or scrolls sideways.
-Date range and app filters narrow the same shared search service. Rows are one line
+Return opens it and Escape closes the panel. The field is a bare 48pt search bar
+with a 14pt query and a scope chip on its right ("All kinds ▾") that picks All, one
+content class or People; it replaces the chip row, so nothing wraps or scrolls sideways.
+Date range and app filters narrow the same shared search service; the date range is
+an action panel page and the app filter row shows only after "Filter by app…" or
+while it filters. Results group under a gray header per class. Rows are one line
 in the shared list row: the class icon, the title, the excerpt with tinted matches,
 then source app, a Text only tag and the timestamp as gray accessories. A click
-selects and a double click opens. The 37pt action bar ends the panel with the count,
-the Return action and Actions ⌘K; the action panel offers Open, the person and
-paging actions and Search in / Date range pages. A bounded result list explicitly labels its
-100-match cap. Screen-history results whose media expired remain readable as text.
+selects and a double click opens. The 38pt action bar ends the panel with the count
+("3 results"), the Return action, Actions ⌘K and Close esc; the action panel offers
+Open, the person and paging actions, Filter by app and Search in / Date range pages.
+A bounded result list explicitly labels its 100-result cap. Screen-history results whose media expired remain readable as text.
 Opening re-resolves the source: meetings and chats use their existing destinations,
 screen history and recaps use Time Turner, and short writing records have a
 selectable text preview with a Copy action. The panel refreshes its bounded query
@@ -575,14 +579,17 @@ typography for this row.
 
 ### Meeting people
 
-The Meetings browser is a keyboard list. The search field is the top of the
-page, with a scope menu on its right, and the Today band sits above the rows.
-Rows are one line at 38pt: an icon, the title, then tags, folder, start time
-and length on the right. The selected row takes the Mist selection plate. A
-37pt action bar holds the bottom edge with the screen name and a count or a
-short toast on the left, and the primary action, Ask and Actions with their key
-caps on the right. Command-K opens the action panel above the bar: a filter
-field, sections, a shortcut hint on each row and destructive rows in coral. A
+The Meetings browser is a keyboard list. A bare 48pt search bar is the top of
+the page, with a small scope chip on its right, and the Today band spans the page
+under it, above the rows and the detail pane: one row of cards when the day fits.
+Rows are one line at 36pt: a 15pt icon, a 13pt title, then tags, folder, start
+time and length ("25m") as 11pt gray accessories on the right. The first row is
+selected and takes the Mist selection plate. A 38pt action bar holds the bottom
+edge with the count or a short toast on the left, and Move ⇧⌘M, the primary
+action, Ask and Actions on the right, one key cap per shortcut. Command-K opens
+the action panel above the bar: 330pt, a 12pt radius and a deep shadow, the filter
+field at the top, groups split by hairlines, a shortcut hint on each row, the
+Return key cap on the highlighted row and destructive rows in coral. A
 new meeting is Command-N or the panel's New meeting row; there is no floating
 button. The chat composer folds away on this page and opens above the bar with
 Command-J.
@@ -642,10 +649,13 @@ and App Formatting. Quill predates this release and does not receive a New badge
 ### Timeline presentation
 
 The Timeline and Dictations pages are keyboard lists with no page title: the
-search field tops the page, with the activity menu beside it on the Timeline,
-and the first row sits right under the gray figure line. Rows are one line with
-the time in tabular figures on the left and the app and kind as gray accessories
-on the right; the action bar holds the bottom edge with Return, Ask and Actions.
+bare search bar tops the page, with the activity chip beside it on the Timeline
+and the "All apps" chip on Dictations, and the first row sits right under the
+gray figure line ("0 day streak  93 words dictated  73 avg WPM", figures in white).
+Rows are one 36pt line with the time in a 56pt column of tabular figures on the
+left and the app and kind as gray tags on the right; Dictations rows have no
+icon. The action bar holds the bottom edge with Paste to front app ⌘↵, Return,
+Ask and Actions.
 The activity menu shows its selected value without a separate visible label;
 retain its accessible name. Insights is reached through the figures of that
 line, not a sidebar destination. Saved sidebar orders

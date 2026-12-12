@@ -94,7 +94,7 @@ struct DashboardContentLayout<SidebarContent: View, DetailContent: View>: View {
                     .frame(maxHeight: .infinity)
                     .clipped()
                 Rectangle()
-                    .fill(MuesliTheme.surfaceBorder)
+                    .fill(MuesliTheme.listHairline)
                     .frame(width: 1)
                     .accessibilityHidden(true)
             }
@@ -103,6 +103,19 @@ struct DashboardContentLayout<SidebarContent: View, DetailContent: View>: View {
                 .environment(\.usesCompactQuickNotes, usesCompactQuickNotes)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(MuesliTheme.backgroundBase)
+        }
+        // The titlebar is see-through, so each column's background and the hairline between
+        // them run up under it to the window's top edge; the controls stay below the titlebar.
+        .background(alignment: .topLeading) {
+            HStack(spacing: 0) {
+                if !usesCompactQuickNotes {
+                    MuesliTheme.backgroundDeep.frame(width: sidebarWidth)
+                    MuesliTheme.listHairline.frame(width: 1)
+                }
+                MuesliTheme.backgroundBase
+            }
+            .ignoresSafeArea(.container, edges: .top)
+            .accessibilityHidden(true)
         }
     }
 }
@@ -347,6 +360,9 @@ struct DashboardRootView: View {
                     detail: bar.detail,
                     toast: bar.toast,
                     notice: barNotice.map { AnyView(ActivityNoticeView(notice: $0, appState: appState, controller: controller)) },
+                    secondaryLabel: bar.secondaryLabel,
+                    secondaryShortcut: bar.secondaryShortcut,
+                    onSecondary: { meetingsChrome.secondaryRequest &+= 1 },
                     primaryLabel: bar.primaryLabel,
                     onPrimary: { meetingsChrome.primaryRequest &+= 1 },
                     onAsk: { meetingsChrome.toggleChatPanel() },

@@ -40,7 +40,7 @@ The clock time beside a line plays the saved recording. A click on the time move
 | File | Layer | Role |
 |---|---|---|
 | `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 10: MeetingDocumentMode declares the notes and transcript modes |
-| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 3758: MeetingSpeakerLabelMenu names a numbered speaker label from the transcript menu |
+| `native/muesli-native/sources/muesli-native-app/meeting-detail-view.swift` | Handler | line 3809: MeetingSpeakerLabelMenu names a numbered speaker label from the transcript menu |
 | `native/muesli-native/sources/muesli-native-app/muesli-controller.swift` | Handler | `updateMeetingTranscript` stores transcript edits |
 | `native/muesli-native/sources/muesli-core/dictation-store.swift` | Shared | `updateMeetingTranscript` writes the raw transcript column |
 | `native/muesli-native/sources/muesli-native-app/meeting-playback-model.swift` | Shared | `MeetingPlaybackModel` is the one player the header and the transcript lines share, so a line's time moves the header player |

@@ -77,7 +77,6 @@ struct TimelineView: View {
         VStack(spacing: 0) {
             searchRow
             headerLine
-            Rectangle().fill(MuesliTheme.surfaceBorder).frame(height: 1)
             if searchPending && !keepsSearchRows {
                 ProgressView("Searching…").font(MuesliTheme.body()).padding()
                 Spacer()
@@ -120,6 +119,11 @@ struct TimelineView: View {
             }
             .onChange(of: chrome.actionsRequest) { _, _ in
                 list.togglePanel(chrome: chrome)
+            }
+            .onChange(of: chrome.secondaryRequest) { _, _ in
+                if let action = MuesliActionPanelLogic.action(for: ActivityShortcuts.paste, in: state.root) {
+                    list.run(action)
+                }
             }
     }
 
@@ -179,12 +183,12 @@ struct TimelineView: View {
     // MARK: - 3. HEADER
 
     private var searchRow: some View {
-        HStack(spacing: MuesliTheme.spacing8) {
+        HStack(spacing: rem(10)) {
             TextField("", text: $search)
                 .textFieldStyle(.plain)
                 .focused($searchFocused)
                 .muesliField("Search activity…", value: search, isFocused: searchFocused,
-                             leadingSymbol: "magnifyingglass", font: MuesliTheme.font(size: 15))
+                             leadingSymbol: "magnifyingglass", font: MuesliTheme.font(size: 14), chrome: .bare)
                 .accessibilityIdentifier("timeline.search")
             activityMenu
             DashboardICloudSyncButton(
@@ -198,9 +202,7 @@ struct TimelineView: View {
                 }
             )
         }
-        .padding(.horizontal, rem(16))
-        .padding(.top, rem(10))
-        .padding(.bottom, rem(4))
+        .muesliListSearchBar()
     }
 
     /// The kind of activity the list shows, beside the search field as the Meetings scope menu is.
@@ -214,30 +216,9 @@ struct TimelineView: View {
                 }
             }
         } label: {
-            Label {
-                Text(contentFilter)
-                    .font(MuesliTheme.font(size: 13, weight: .medium))
-                    .lineLimit(1)
-            } icon: {
-                MuesliTheme.menuLabelSymbol(Self.symbol(forActivity: contentFilter))
-            }
-            .foregroundStyle(MuesliTheme.textPrimary)
+            MuesliScopeChipLabel(title: contentFilter)
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .padding(.leading, rem(10))
-        .padding(.trailing, rem(24))
-        .frame(minHeight: rem(28))
-        .overlay(alignment: .trailing) {
-            Image(systemName: "chevron.up.chevron.down")
-                .font(.system(size: rem(9), weight: .semibold))
-                .foregroundStyle(MuesliTheme.textSecondary)
-                .padding(.trailing, rem(10))
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-        .background(MuesliTheme.surfacePrimary, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
+        .muesliScopeChip()
         .help("Choose which activity to show")
         .accessibilityLabel("Activity")
     }
@@ -269,7 +250,7 @@ struct TimelineView: View {
                 privacyControl
                 dateFilterMenu
             }
-            .frame(minHeight: rem(30))
+            .frame(minHeight: rem(18))
             if appState.privateMode {
                 Text("Of new activity on this Mac, only meetings and their recordings are saved. Time Turner and Cotypist are paused.")
                     .font(MuesliTheme.font(size: 12))
@@ -277,8 +258,11 @@ struct TimelineView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(.horizontal, rem(18))
-        .padding(.bottom, rem(4))
+        .padding(.horizontal, rem(16))
+        .padding(.vertical, rem(8))
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(MuesliTheme.listHairline).frame(height: 1).allowsHitTesting(false)
+        }
     }
 
     private var originControls: some View {
@@ -510,8 +494,12 @@ struct TimelineView: View {
         if appState.timelineDateFilter != .all { parts.append(appState.timelineDateFilter.label) }
         if appState.timelineOriginFilter != .all { parts.append(appState.timelineOriginFilter.label) }
         if let application = appState.timelineApplicationFilter { parts.append(application.name) }
+        let pastes = !(row?.text ?? "").isEmpty
         return MeetingsActionBarContent(title: "Timeline", detail: parts.joined(separator: " · "),
-                                        toast: list.toast, primaryLabel: row?.primary.label)
+                                        toast: list.toast,
+                                        secondaryLabel: pastes ? "Paste to front app" : nil,
+                                        secondaryShortcut: pastes ? ActivityShortcuts.paste : nil,
+                                        primaryLabel: row?.primary.label)
     }
 
     private static let timeFormatter: DateFormatter = {

@@ -368,14 +368,14 @@ Desired user-visible outcome: The newest dictation holds the typed line in its a
 ### MUE-015 | Dictations history
 
 #### Description
-One fixture take shows under **TODAY**, opens in full with Command-Y, copies on Return and leaves the list after **Delete dictation…**.
+One fixture take shows under **Today**, opens in full with Command-Y, copies on Return and leaves the list after **Delete dictation…**.
 
 #### Scenario Contract
 Prompt: `I want to find an earlier dictation in the list and read it again or remove it.`
 
 Needs: recording, model-download, permission
 
-Desired user-visible outcome: The take shows under **TODAY**, Command-Y shows it in full, Return shows **Copied** and **Delete** removes the row.
+Desired user-visible outcome: The take shows under **Today**, Command-Y shows it in full, Return shows **Copied** and **Delete** removes the row.
 
 #### Test Execution
 > **Feature File:** [MUE-015](dictation/dictations-history.md)
@@ -416,14 +416,14 @@ Desired user-visible outcome: The spoken words appear in TextEdit while Wi-Fi is
 ### MUE-018 | Voice notes
 
 #### Description
-The button records a note, reads **Stop Voice Note** while it runs and leaves one transcript row under **TODAY**.
+The button records a note, reads **Stop Voice Note** while it runs and leaves one transcript row under **Today**.
 
 #### Scenario Contract
 Prompt: `I want to say a quick note out loud and have muesli keep the words for me.`
 
 Needs: recording, model-download, permission
 
-Desired user-visible outcome: The note's transcript shows under **TODAY** and the command reports a saved row with words.
+Desired user-visible outcome: The note's transcript shows under **Today** and the command reports a saved row with words.
 
 #### Test Execution
 > **Feature File:** [MUE-018](dictation/voice-notes.md)

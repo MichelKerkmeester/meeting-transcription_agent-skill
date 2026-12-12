@@ -311,6 +311,18 @@ enum MeetingDetailKeyLogic {
 
 // MARK: - 7. HEADER
 enum MeetingDetailHeaderLogic {
+    /// The header is one Raycast line: 48 points tall with a 14 point title.
+    static let headerHeight: CGFloat = 48
+    static let titleSize: CGFloat = 14
+
+    /// The width the title needs on its line, so the meta line beside it starts right after it
+    /// rather than at the far edge of a field that takes every free point.
+    static func titleWidth(_ title: String, pointSize: CGFloat) -> CGFloat {
+        let shown = title.isEmpty ? "Meeting Title" : title
+        let width = (shown as NSString).size(withAttributes: [.font: AppFonts.bold(pointSize)]).width
+        return width.rounded(.up) + 6
+    }
+
     /// The crumb above the title: where the back step goes.
     static func crumb(forBackLabel label: String) -> String {
         let trimmed = label.hasPrefix("Back to ") ? String(label.dropFirst("Back to ".count)) : label

@@ -216,11 +216,11 @@ final class GlobalSearchPresentation {
             try Task.checkCancellation()
             guard generation == token else { return }
             guard before == after else { throw GlobalSearchError.changedSources }
-            results = found
+            results = GlobalSearchRowLogic.groupedByKind(found)
             displayedRevision = after
             hasMore = request.person != nil && response.results.count > 100
             unavailableKinds = response.unavailableKinds
-            if !found.contains(where: { $0.id == selection }) { selection = found.first?.id }
+            if !results.contains(where: { $0.id == selection }) { selection = results.first?.id }
         } catch is CancellationError {} catch {
             guard generation == token, !Task.isCancelled else { return }
             results = []; selection = nil; unavailableKinds = []
@@ -318,6 +318,8 @@ struct GlobalSearchPanel: View {
     /// Bumped when the action panel closes, so the search field takes the caret back.
     @State private var fieldFocusRequest = 0
     @FocusState private var appFilterFocused: Bool
+    /// The app filter row shows once asked for from the action panel, or while it filters.
+    @State private var showsAppFilter = false
 
     /// `initialText` is the query the panel opens with; the app opens it empty.
     init(controller: MuesliController, appState: AppState, initialText: String = "") {
@@ -330,23 +332,22 @@ struct GlobalSearchPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: rem(12)) {
-                Image(systemName: "magnifyingglass").font(.system(size: rem(22))).foregroundStyle(MuesliTheme.textSecondary)
+            HStack(spacing: rem(10)) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: rem(14), weight: .medium))
+                    .foregroundStyle(MuesliTheme.textTertiary)
+                    .accessibilityHidden(true)
                 GlobalSearchField(text: $request.text, focusRequest: fieldFocusRequest,
                                   onMove: model.move, onSubmit: openSelection, onEscape: close)
-                    .frame(height: rem(40))
+                    .frame(height: rem(28))
                 if model.isLoading || opening { ProgressView().controlSize(MuesliTheme.controlSize(.small)) }
                 scopeMenu
-                Button(action: close) { Image(systemName: "xmark").frame(width: rem(28), height: rem(28)) }
-                    .buttonStyle(.muesli(.quiet)).accessibilityLabel("Close search")
-            }.padding(.horizontal, rem(16)).padding(.vertical, rem(12))
-            Divider()
+            }
+            .muesliListSearchBar()
+            // The date range lives in the action panel; the app filter and the way back from one
+            // person's meetings show here only while they are in use.
+            if showsFilterRow {
             HStack(spacing: rem(12)) {
-                if !request.showsPeople || request.person != nil {
-                Picker("Date", selection: $request.period) {
-                    ForEach(GlobalSearchPeriod.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }.labelsHidden().frame(width: rem(145)).accessibilityLabel("Search date range")
-                }
                 if !request.showsPeople {
                 TextField("", text: $request.app)
                     .textFieldStyle(.plain)
@@ -361,8 +362,12 @@ struct GlobalSearchPanel: View {
                     }.buttonStyle(.muesli(.quiet)).help("Back to people")
                 }
                 Spacer()
-            }.padding(.horizontal, rem(16)).padding(.vertical, rem(8))
-            Divider()
+            }
+            .padding(.horizontal, rem(16)).padding(.vertical, rem(8))
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(MuesliTheme.listHairline).frame(height: 1).allowsHitTesting(false)
+            }
+            }
             if let message = navigationError ?? model.availabilityMessage {
                 HStack {
                     Text(message).font(MuesliTheme.caption()).foregroundStyle(MuesliTheme.textSecondary)
@@ -403,12 +408,15 @@ struct GlobalSearchPanel: View {
                     ScrollView {
                         let terms = SearchExcerptHighlight.terms(in: request.text)
                         LazyVStack(spacing: 0) {
-                            ForEach(model.results) { result in resultRow(result, terms: terms).id(result.id) }
+                            ForEach(GlobalSearchRowLogic.sections(model.results), id: \.kind) { section in
+                                MuesliListSectionHeader(title: section.kind.searchLabel)
+                                ForEach(section.results) { result in resultRow(result, terms: terms).id(result.id) }
+                            }
                             if model.hasMore {
                                 Button("Show more meetings") { loadMore() }
                                     .disabled(model.isLoading).padding(rem(12))
                             }
-                        }.padding(.horizontal, rem(8)).padding(.vertical, rem(6))
+                        }.padding(.horizontal, rem(6)).padding(.bottom, rem(8))
                     }
                     .onChange(of: model.selection) { _, id in
                         if let id { proxy.scrollTo(id) }
@@ -422,7 +430,8 @@ struct GlobalSearchPanel: View {
                     showsPeopleList: showsPeopleList, hasPerson: request.person != nil, hasMore: model.hasMore),
                 primaryLabel: primaryLabel,
                 onPrimary: openSelection,
-                onActions: toggleActions
+                onActions: toggleActions,
+                onClose: close
             )
         }
         .overlay(alignment: .bottomTrailing) {
@@ -489,32 +498,9 @@ struct GlobalSearchPanel: View {
                 if scope == .all { Divider() }
             }
         } label: {
-            // A borderless menu draws only the first symbol and text of its label, so the chip,
-            // its padding and the chevron are drawn around the menu instead of inside it.
-            Label {
-                Text(current.label)
-                    .font(MuesliTheme.font(size: 13, weight: .medium))
-                    .lineLimit(1)
-            } icon: {
-                MuesliTheme.menuLabelSymbol(current.symbol)
-            }
-            .foregroundStyle(MuesliTheme.textPrimary)
+            MuesliScopeChipLabel(title: current == .all ? "All kinds" : current.label)
         }
-        .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .padding(.leading, rem(10))
-        .padding(.trailing, rem(24))
-        .frame(minHeight: rem(28))
-        .overlay(alignment: .trailing) {
-            Image(systemName: "chevron.up.chevron.down")
-                .font(.system(size: rem(9), weight: .semibold))
-                .foregroundStyle(MuesliTheme.textSecondary)
-                .padding(.trailing, rem(10))
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-        .background(MuesliTheme.surfacePrimary, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
+        .muesliScopeChip()
         .help("Choose what to search")
         .accessibilityLabel("Search scope")
         .accessibilityValue(current.label)
@@ -550,6 +536,10 @@ struct GlobalSearchPanel: View {
 
     // MARK: - Actions
 
+    private var showsFilterRow: Bool {
+        request.person != nil || (!request.showsPeople && (showsAppFilter || !request.app.isEmpty))
+    }
+
     private var hasSelection: Bool {
         showsPeopleList
             ? model.people.contains { $0.participantIdentifier == model.selection }
@@ -581,6 +571,12 @@ struct GlobalSearchPanel: View {
                          symbol: "line.3.horizontal.decrease.circle",
                          children: [MuesliActionSection(id: "scopes", actions: GlobalSearchActionLogic.scopes(context).map(action))]),
         ]
+        if !context.showsPeopleList {
+            filters.append(MuesliAction(id: "app-filter", title: GlobalSearchActionLogic.appFilterTitle, symbol: "app.badge") {
+                showsAppFilter = true
+                appFilterFocused = true
+            })
+        }
         let periods = GlobalSearchActionLogic.periods(context)
         if !periods.isEmpty {
             filters.append(MuesliAction(id: "period", title: GlobalSearchActionLogic.periodTitle, symbol: "calendar",
@@ -789,11 +785,13 @@ private struct GlobalSearchField: NSViewRepresentable {
     // A stored property, read when the parent builds this value, so a zoom change rebuilds it and
     // reaches updateNSView. Reading the zoom only inside updateNSView would not be tracked.
     var zoom: CGFloat = MuesliTheme.zoom.factor
+    /// Raycast's search field: the query at the list's 14 point size.
+    static let fontSize: CGFloat = 14
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeNSView(context: Context) -> NSTextField {
         let field = NSTextField()
         field.isBordered = false; field.drawsBackground = false
-        field.font = AppFonts.regular(22 * zoom)
+        field.font = AppFonts.regular(GlobalSearchField.fontSize * zoom)
         context.coordinator.appliedZoom = zoom
         field.placeholderString = "Search all history…"
         field.setAccessibilityLabel("Search all history")
@@ -814,7 +812,7 @@ private struct GlobalSearchField: NSViewRepresentable {
             }
         }
         if context.coordinator.appliedZoom != zoom {
-            field.font = AppFonts.regular(22 * zoom)
+            field.font = AppFonts.regular(GlobalSearchField.fontSize * zoom)
             context.coordinator.appliedZoom = zoom
         }
         field.textColor = NSColor(MuesliTheme.textPrimary)

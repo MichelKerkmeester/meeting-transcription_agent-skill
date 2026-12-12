@@ -255,29 +255,33 @@ extension EnvironmentValues {
 }
 
 // MARK: - 5. BAND
-/// The Today band. Cards are clickable and keyboard reachable: the band is the first section of
-/// the list selection, so the owner passes the selected card and handles activation.
+/// The Today band, the full-width header of the Meetings list. Cards are clickable and keyboard
+/// reachable: the band is the first section of the list selection, so the owner passes the
+/// selected card and handles activation.
 struct TodayOverviewBand: View {
     let overview: TodayOverview
     let now: Date
     let selection: TodayCardID?
     let isRecordingActive: Bool
+    /// How many cards share one row at most: as many as fit the band, never more than the day has.
+    var columns: Int = TodayOverviewBand.maximumColumns
     let primaryLabel: (TodayCard) -> String?
     let onSelect: (TodayCardID) -> Void
     let onActivate: (TodayCardID) -> Void
     let onStop: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: rem(10)) {
+        VStack(alignment: .leading, spacing: 0) {
             header
+                .padding(.bottom, rem(8))
             if overview.isEmpty {
                 HStack(spacing: rem(6)) {
                     Text(overview.emptyLine)
-                        .font(MuesliTheme.callout())
+                        .font(MuesliTheme.font(size: 12))
                         .foregroundStyle(MuesliTheme.textSecondary)
                     if let next = overview.nextLine {
                         Text("· \(next)")
-                            .font(MuesliTheme.callout())
+                            .font(MuesliTheme.font(size: 12))
                             .foregroundStyle(MuesliTheme.textTertiary)
                             .lineLimit(1)
                     }
@@ -286,47 +290,58 @@ struct TodayOverviewBand: View {
             } else {
                 cardStrip
                 TodayDayLine(overview: overview)
-                    .frame(height: rem(22))
+                    .padding(.top, rem(10))
+                    .padding(.bottom, rem(2))
             }
         }
-        .padding(.horizontal, rem(10))
-        .padding(.top, rem(12))
-        .padding(.bottom, rem(4))
+        .padding(.horizontal, rem(16))
+        .padding(.vertical, rem(12))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Today")
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: rem(8)) {
+        HStack(alignment: .firstTextBaseline, spacing: rem(10)) {
             Text("Today")
-                .font(MuesliTheme.headline())
+                .font(MuesliTheme.font(size: 14, weight: .semibold))
                 .foregroundStyle(MuesliTheme.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Text(overview.day.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                .font(MuesliTheme.callout())
-                .foregroundStyle(MuesliTheme.textSecondary)
-            Spacer(minLength: rem(8))
+                .font(MuesliTheme.font(size: 12))
+                .foregroundStyle(MuesliTheme.textTertiary)
             if !overview.isEmpty {
                 Text(overview.countLine)
-                    .font(MuesliTheme.callout())
-                    .foregroundStyle(MuesliTheme.textSecondary)
+                    .font(MuesliTheme.font(size: 12))
+                    .foregroundStyle(MuesliTheme.textTertiary)
                     .lineLimit(1)
                 if let next = overview.nextLine {
                     Text("· \(next)")
-                        .font(MuesliTheme.callout())
+                        .font(MuesliTheme.font(size: 12))
                         .foregroundStyle(MuesliTheme.textTertiary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                 }
             }
+            Spacer(minLength: rem(8))
+            if !overview.isEmpty {
+                HStack(spacing: rem(6)) {
+                    MuesliShortcutHint(shortcut: MeetingsBottomEdge.todayShortcut)
+                    Text("jump to today")
+                        .font(MuesliTheme.font(size: 12))
+                        .foregroundStyle(MuesliTheme.textTertiary)
+                        .lineLimit(1)
+                }
+                .fixedSize()
+            }
         }
     }
 
-    /// The cards wrap onto as many rows as the day needs, so a busy day never runs off the edge
-    /// and every card stays in view for the keyboard.
+    /// One row of up to five cards, then another row of five, so a busy day never runs off the
+    /// edge and every card stays in view for the keyboard.
     private var cardStrip: some View {
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: rem(TodayOverviewBand.cardMinimumWidth)), spacing: rem(8), alignment: .top)],
+            columns: Array(repeating: GridItem(.flexible(), spacing: rem(8), alignment: .top),
+                           count: max(1, min(columns, Self.maximumColumns, max(overview.cards.count, Self.minimumColumns)))),
             alignment: .leading,
             spacing: rem(8)
         ) {
@@ -334,6 +349,7 @@ struct TodayOverviewBand: View {
                 TodayCardView(
                     card: card,
                     now: now,
+                    isNext: card.id == nextCardID,
                     isSelected: selection == card.id,
                     isRecordingActive: isRecordingActive,
                     primaryLabel: primaryLabel(card),
@@ -346,14 +362,31 @@ struct TodayOverviewBand: View {
         }
     }
 
-    static let cardMinimumWidth: CGFloat = 176
+    static let maximumColumns = 8
+    static let cardMinimumWidth: CGFloat = 132
+    /// A quiet day keeps cards at a fifth of the band, so one meeting does not stretch edge to edge.
+    static let minimumColumns = 5
+
+    /// The first meeting still to come, which takes the brighter edge.
+    private var nextCardID: TodayCardID? {
+        overview.cards.first { $0.kind == .upcoming }?.id
+    }
+
+    /// The cards a row holds at a band width: as many as keep each card readable. The owner
+    /// passes no more than the day has, so a day of five fills one row edge to edge.
+    static func columns(forWidth width: CGFloat) -> Int {
+        let inner = width - 2 * 16
+        let fit = Int(((inner + 8) / (cardMinimumWidth + 8)).rounded(.down))
+        return max(1, min(maximumColumns, fit))
+    }
 }
 
-/// One meeting of the day: recorded ones slightly muted, the live one edged in coral with its
-/// Stop control, and upcoming ones with their primary action.
+/// One meeting of the day: a time line, the title and a footer with its state. Recorded ones are
+/// muted, the live one is edged in coral with Stop, and upcoming ones name their Return action.
 private struct TodayCardView: View {
     let card: TodayCard
     let now: Date
+    var isNext = false
     let isSelected: Bool
     let isRecordingActive: Bool
     let primaryLabel: String?
@@ -366,42 +399,44 @@ private struct TodayCardView: View {
     private var isRecorded: Bool { if case .recorded = card.kind { return true }; return false }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: rem(6)) {
-            HStack(spacing: rem(6)) {
-                Text(timeText)
-                    .font(MuesliTheme.font(size: 12, weight: .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(isLive ? MuesliTheme.destructiveText : MuesliTheme.textSecondary)
-                    .lineLimit(1)
-                Spacer(minLength: rem(4))
-                MuesliBadge(text: badgeText, tone: tone)
-            }
+        VStack(alignment: .leading, spacing: rem(3)) {
+            Text(timeText)
+                .font(MuesliTheme.font(size: 12))
+                .monospacedDigit()
+                .foregroundStyle(isLive ? MuesliTheme.destructiveText : MuesliTheme.textTertiary)
+                .lineLimit(1)
             Text(card.title)
-                .font(MuesliTheme.font(size: 13, weight: .medium))
-                .foregroundStyle(isRecorded ? MuesliTheme.textSecondary : MuesliTheme.textPrimary)
+                .font(MuesliTheme.font(size: 12, weight: .medium))
+                .foregroundStyle(MuesliTheme.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
             footer
+                .padding(.top, rem(2))
         }
-        .padding(rem(10))
-        .frame(maxWidth: .infinity, minHeight: rem(86), alignment: .topLeading)
+        .padding(.horizontal, rem(10))
+        .padding(.vertical, rem(8))
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .background {
             ZStack {
-                RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium).fill(MuesliTheme.backgroundRaised)
-                MuesliSelectionPlate(isSelected: isSelected, isHovering: isHovering)
+                RoundedRectangle(cornerRadius: rem(10)).fill(Color.white.opacity(0.05))
+                RoundedRectangle(cornerRadius: rem(10)).fill(fill).padding(.top, MuesliControlDepth.lipHeight)
+                if isHovering && !isSelected {
+                    RoundedRectangle(cornerRadius: rem(10)).fill(MuesliTheme.backgroundHover)
+                }
             }
         }
         .overlay {
-            RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
+            RoundedRectangle(cornerRadius: rem(10))
                 .strokeBorder(borderColor, lineWidth: 1)
                 .allowsHitTesting(false)
         }
-        .contentShape(RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
+        .opacity(isRecorded && !isSelected ? 0.75 : 1)
+        .contentShape(RoundedRectangle(cornerRadius: rem(10)))
         .onTapGesture(count: 2, perform: onActivate)
         .simultaneousGesture(TapGesture().onEnded { onSelect() })
         .onHover { isHovering = $0 }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(card.title), \(timeText), \(badgeText)")
+        .accessibilityLabel("\(card.title), \(accessibilityTime), \(card.statusLabel)")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction(.default, onActivate)
     }
@@ -410,121 +445,114 @@ private struct TodayCardView: View {
     private var footer: some View {
         switch card.kind {
         case .live:
-            HStack(spacing: rem(6)) {
-                Button(action: onStop) {
-                    HStack(spacing: rem(4)) {
-                        Image(systemName: "stop.fill").font(.system(size: rem(9), weight: .semibold))
-                        Text("Stop").font(MuesliTheme.font(size: 12, weight: .semibold))
-                    }
-                    .padding(.horizontal, rem(8))
-                    .frame(minHeight: rem(22))
-                }
-                .buttonStyle(.muesli(.recording))
-                .disabled(!isRecordingActive)
-                .accessibilityLabel("Stop recording")
-                MuesliShortcutHint(shortcut: MeetingsBottomEdge.stopShortcut)
+            // A narrow card keeps the key cap and drops the word, so nothing wraps.
+            ViewThatFits(in: .horizontal) {
+                liveFooter(showsStopLabel: true)
+                liveFooter(showsStopLabel: false)
             }
         case .upcoming:
             HStack(spacing: rem(6)) {
                 Text(primaryLabel ?? "Add to meetings")
-                    .font(MuesliTheme.font(size: 12, weight: .medium))
-                    .foregroundStyle(MuesliTheme.textPrimary)
+                    .font(MuesliTheme.font(size: 11))
+                    .foregroundStyle(MuesliTheme.textTertiary)
                     .lineLimit(1)
-                if isSelected { MuesliShortcutHint(shortcut: .returnKey) }
+                    .truncationMode(.tail)
+                MuesliShortcutHint(shortcut: .returnKey)
             }
-        case .recorded:
-            Text(durationText)
-                .font(MuesliTheme.caption())
-                .monospacedDigit()
-                .foregroundStyle(MuesliTheme.textTertiary)
-                .lineLimit(1)
-        }
-    }
-
-    /// An upcoming card counts down in its tag, so the time line keeps only the range.
-    private var badgeText: String {
-        guard card.kind == .upcoming else { return card.statusLabel }
-        return MeetingBrowserLogic.timeUntilLabel(start: card.start, end: card.end, now: now) ?? card.statusLabel
-    }
-
-    private var tone: MuesliBadgeTone {
-        switch card.kind {
-        case .live: return .destructive
-        case .upcoming: return .neutral
         case .recorded(let status):
-            switch status {
-            case .completed: return .success
-            case .processing: return .warning
-            case .recording, .failed: return .destructive
-            case .noteOnly: return .neutral
-            }
+            MuesliBadge(text: card.statusLabel, tone: status == .processing ? .warning : (status == .failed ? .destructive : .neutral),
+                        neutralInk: MuesliTheme.textSecondary)
         }
+    }
+
+    private func liveFooter(showsStopLabel: Bool) -> some View {
+        HStack(spacing: rem(6)) {
+            MuesliBadge(text: "● Recording", tone: .destructive)
+                .fixedSize()
+            Button(action: onStop) {
+                HStack(spacing: rem(4)) {
+                    if showsStopLabel {
+                        Text("Stop")
+                            .font(MuesliTheme.font(size: 11))
+                            .foregroundStyle(MuesliTheme.textTertiary)
+                            .fixedSize()
+                    }
+                    MuesliShortcutHint(shortcut: MeetingsBottomEdge.stopShortcut)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!isRecordingActive)
+            .help("Stop recording")
+            .accessibilityLabel("Stop recording")
+        }
+    }
+
+    private var fill: Color {
+        if isLive { return MuesliTheme.recording.opacity(0.08) }
+        return isSelected ? MuesliTheme.backgroundHover : MuesliTheme.backgroundBase
     }
 
     private var borderColor: Color {
-        if isLive { return MuesliTheme.recording }
-        return isSelected ? MuesliTheme.textSecondary : MuesliTheme.surfaceBorder
+        if isLive { return MuesliTheme.recording.opacity(0.45) }
+        if isSelected { return MuesliTheme.textTertiary }
+        return isNext ? MuesliTheme.borderStrong : MuesliTheme.listBorder
     }
 
     private var timeText: String {
         let start = card.start.formatted(date: .omitted, time: .shortened)
         switch card.kind {
         case .upcoming:
-            return "\(start)–\(card.end.formatted(date: .omitted, time: .shortened))"
+            return "\(start) to \(card.end.formatted(date: .omitted, time: .shortened))"
         case .live:
-            return start
+            let minutes = max(0, Int(now.timeIntervalSince(card.start) / 60))
+            return "\(start) · live \(minutes)m"
         case .recorded:
-            return start
+            guard let duration = MeetingsListFormatting.shortDuration(card.end.timeIntervalSince(card.start)) else { return start }
+            return "\(start) · \(duration)"
         }
     }
 
-    private var durationText: String {
-        MeetingsListFormatting.duration(card.end.timeIntervalSince(card.start)) ?? "No recording"
+    /// The countdown the card no longer draws stays in what VoiceOver reads.
+    private var accessibilityTime: String {
+        guard card.kind == .upcoming,
+              let until = MeetingBrowserLogic.timeUntilLabel(start: card.start, end: card.end, now: now) else { return timeText }
+        return "\(timeText), \(until)"
     }
 }
 
 /// The thin line under the cards: one mark per meeting across the drawn hours and the current
-/// time as a coral tick, with the first and last hour at its ends.
+/// time as a coral tick.
 private struct TodayDayLine: View {
     let overview: TodayOverview
 
     var body: some View {
-        VStack(spacing: rem(3)) {
-            GeometryReader { proxy in
-                let width = proxy.size.width
-                ZStack(alignment: .leading) {
-                    Capsule().fill(MuesliTheme.surfaceBorder).frame(height: rem(2))
-                    ForEach(Array(overview.spans.enumerated()), id: \.offset) { _, span in
-                        Capsule()
-                            .fill(spanColor(span.kind))
-                            .frame(width: max(rem(4), (span.end - span.start) * width), height: rem(4))
-                            .offset(x: span.start * width)
-                    }
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            ZStack(alignment: .leading) {
+                Capsule().fill(MuesliTheme.listHairline).frame(height: rem(4))
+                ForEach(Array(overview.spans.enumerated()), id: \.offset) { _, span in
                     Capsule()
-                        .fill(MuesliTheme.recording)
-                        .frame(width: rem(2), height: rem(10))
-                        .offset(x: min(max(0, overview.nowFraction * width - rem(1)), width - rem(2)))
+                        .fill(spanColor(span.kind))
+                        .frame(width: max(rem(4), (span.end - span.start) * width), height: rem(4))
+                        .offset(x: span.start * width)
                 }
-                .frame(height: rem(10))
+                Capsule()
+                    .fill(MuesliTheme.recording)
+                    .frame(width: rem(2), height: rem(10))
+                    .offset(x: min(max(0, overview.nowFraction * width - rem(1)), width - rem(2)))
             }
             .frame(height: rem(10))
-            HStack {
-                Text(overview.windowStart.formatted(date: .omitted, time: .shortened))
-                Spacer()
-                Text(overview.windowEnd.formatted(date: .omitted, time: .shortened))
-            }
-            .font(MuesliTheme.metadata())
-            .monospacedDigit()
-            .foregroundStyle(MuesliTheme.textTertiary)
         }
+        .frame(height: rem(10))
         .accessibilityHidden(true)
     }
 
     private func spanColor(_ kind: TodayCard.Kind) -> Color {
         switch kind {
         case .live: return MuesliTheme.recording
-        case .upcoming: return MuesliTheme.accent.opacity(MuesliTheme.opacityStrong)
-        case .recorded: return MuesliTheme.textTertiary
+        case .upcoming: return MuesliTheme.borderStrong
+        case .recorded: return MuesliTheme.onAccent
         }
     }
 }
@@ -538,5 +566,14 @@ enum MeetingsListFormatting {
         if minutes < 60 { return "\(max(1, minutes)) min" }
         let remainder = minutes % 60
         return remainder == 0 ? "\(minutes / 60) h" : "\(minutes / 60) h \(remainder) min"
+    }
+
+    /// "25m" or "1h 5m", the compact length a list accessory and a Today card show.
+    static func shortDuration(_ seconds: Double) -> String? {
+        let minutes = Int((seconds / 60).rounded())
+        guard seconds >= 30 else { return nil }
+        if minutes < 60 { return "\(max(1, minutes))m" }
+        let remainder = minutes % 60
+        return remainder == 0 ? "\(minutes / 60)h" : "\(minutes / 60)h \(remainder)m"
     }
 }

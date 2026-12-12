@@ -9,9 +9,18 @@ struct MeetingNotesView: View {
     var highlightedRange: NSRange? = nil
     var footer: AnyView? = nil
     var onToggleCheckbox: ((Int) -> Void)? = nil
-    /// On a meeting page the notes start at the page's left edge, under the title, and keep the
-    /// reading measure. Elsewhere, such as inside a bordered box, they keep an inset and center.
+    /// On a meeting page the notes run the page's full width from its left edge, as a Raycast
+    /// document does: 14 point semibold headings and 13 point body text in the secondary ink.
+    /// Elsewhere, such as inside a bordered box, they keep an inset, the reading measure and the
+    /// reading type, and center.
     var alignsToPageEdge = false
+
+    private var headingOneFont: Font { alignsToPageEdge ? MuesliTheme.font(size: 16, weight: .semibold) : MuesliTheme.title1() }
+    private var headingTwoFont: Font { alignsToPageEdge ? MuesliTheme.font(size: 14, weight: .semibold) : MuesliTheme.title3() }
+    private var headingThreeFont: Font { alignsToPageEdge ? MuesliTheme.font(size: 13, weight: .semibold) : MuesliTheme.headline() }
+    private var bodyFont: Font { alignsToPageEdge ? MuesliTheme.font(size: 13) : MuesliTheme.reading() }
+    private var bodyInk: Color { alignsToPageEdge ? MuesliTheme.textSecondary : MuesliTheme.textPrimary }
+    private var bodyLineSpacing: CGFloat { alignsToPageEdge ? rem(3) : rem(5) }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -25,7 +34,7 @@ struct MeetingNotesView: View {
                 }
                 if let footer { footer.padding(.top, MuesliTheme.spacing24) }
             }
-            .frame(maxWidth: MuesliTheme.readingWidth, alignment: .leading)
+            .frame(maxWidth: alignsToPageEdge ? .infinity : MuesliTheme.readingWidth, alignment: .leading)
             .padding(.horizontal, alignsToPageEdge ? 0 : MuesliTheme.spacing24)
             .padding(.vertical, MuesliTheme.spacing16)
             .frame(maxWidth: .infinity, alignment: alignsToPageEdge ? .leading : .center)
@@ -50,19 +59,19 @@ struct MeetingNotesView: View {
                 .frame(height: MuesliTheme.spacing8)
         } else if line.hasPrefix("# ") {
             Text(String(line.dropFirst(2)))
-                .font(MuesliTheme.title1())
+                .font(headingOneFont)
                 .foregroundStyle(MuesliTheme.textPrimary)
                 .padding(.top, MuesliTheme.spacing8)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else if line.hasPrefix("## ") {
             Text(String(line.dropFirst(3)))
-                .font(MuesliTheme.title3())
+                .font(headingTwoFont)
                 .foregroundStyle(MuesliTheme.textPrimary)
-                .padding(.top, MuesliTheme.spacing12)
+                .padding(.top, alignsToPageEdge ? rem(10) : MuesliTheme.spacing12)
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else if line.hasPrefix("### ") {
             Text(String(line.dropFirst(4)))
-                .font(MuesliTheme.headline())
+                .font(headingThreeFont)
                 .foregroundStyle(MuesliTheme.textPrimary)
                 .padding(.top, MuesliTheme.spacing4)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -75,22 +84,22 @@ struct MeetingNotesView: View {
         } else if let numbered = Self.numberedListContent(from: line) {
             HStack(alignment: .firstTextBaseline, spacing: MuesliTheme.spacing8) {
                 Text(numbered.marker)
-                    .font(MuesliTheme.reading())
+                    .font(bodyFont)
                     .foregroundStyle(MuesliTheme.textSecondary)
                     .frame(width: rem(22), alignment: .trailing)
                 Text(Self.inline(numbered.text))
-                    .font(MuesliTheme.reading())
-                    .foregroundStyle(MuesliTheme.textPrimary)
-                    .lineSpacing(rem(5))
+                    .font(bodyFont)
+                    .foregroundStyle(bodyInk)
+                    .lineSpacing(bodyLineSpacing)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .padding(.leading, CGFloat(indentLevel) * MuesliTheme.spacing20)
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             Text(Self.inline(line))
-                .font(MuesliTheme.reading())
-                .foregroundStyle(MuesliTheme.textPrimary)
-                .lineSpacing(rem(5))
+                .font(bodyFont)
+                .foregroundStyle(bodyInk)
+                .lineSpacing(bodyLineSpacing)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -136,9 +145,9 @@ struct MeetingNotesView: View {
                     .frame(width: rem(14), alignment: .center)
             }
             Text(Self.inline(text))
-                .font(MuesliTheme.reading())
-                .foregroundStyle(MuesliTheme.textPrimary)
-                .lineSpacing(rem(5))
+                .font(bodyFont)
+                .foregroundStyle(bodyInk)
+                .lineSpacing(bodyLineSpacing)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.leading, CGFloat(indentLevel) * MuesliTheme.spacing20)

@@ -33,14 +33,14 @@ Preconditions:
 
 1. Open TextEdit and click in a new document so it is the frontmost app.
 2. Press your dictation shortcut and say `The Velmoor lanterns use Kestrelite frames.` then stop the dictation.
-3. Open Muesli, click **Dictations** in the sidebar and find the new row under **TODAY**.
+3. Open Muesli, click **Dictations** in the sidebar and find the new row under **Today**.
 4. Run `muesli-cli dictations list --limit 1` and note the `id` of the only row.
 5. Run `muesli-cli dictations get <id>` with the `id` from step 4.
 6. Run `muesli-cli dictations get 0`.
 
 ### Expected Signals
 
-- Step 3: a new row holding the sentence sits at the top of the **TODAY** group.
+- Step 3: a new row holding the sentence sits at the top of the **Today** group.
 - Step 5: exit status 0 and `data.rawText` holds the words you spoke.
 - Step 6: exit status 3 and `error.code` reads `not_found`.
 

@@ -57,7 +57,8 @@ struct ActivityRowTests {
         let row = ActivityFixture.row(ActivityFixture.dictation(text: "Send the\nreview   notes"))
         #expect(row.time == "9:53")
         #expect(row.title == "Send the review notes")
-        #expect(row.accessories == [.text("Slack"), .tag("Dictation", .neutral)])
+        #expect(row.accessories == [.tag("Slack", .neutral), .tag("Dictation", .neutral)])
+        #expect(row.icon == .symbol("mic"))
         #expect(row.primary == .copy("Copy"))
         #expect(row.text == "Send the\nreview   notes")
         #expect(row.hasDetails)
@@ -65,7 +66,9 @@ struct ActivityRowTests {
 
     @Test("The Dictations list names only the kinds that are not plain dictations")
     func dictationsHidePlainKind() {
-        #expect(ActivityFixture.row(ActivityFixture.dictation(), showsKind: false).accessories == [.text("Slack")])
+        let plain = ActivityFixture.row(ActivityFixture.dictation(), showsKind: false)
+        #expect(plain.accessories == [.tag("Slack", .neutral)])
+        #expect(plain.icon == nil)
         let voiceNote = ActivityFixture.row(ActivityFixture.dictation(source: "voice_note", app: nil), showsKind: false)
         #expect(voiceNote.accessories == [.tag("Voice note", .neutral)])
     }
@@ -75,7 +78,7 @@ struct ActivityRowTests {
         #expect(!ActivityFixture.row(ActivityFixture.meeting()).hasDetails)
         let run = ActivityFixture.row(ActivityFixture.dictation(source: "cua", trace: ActivityFixture.trace))
         #expect(run.hasDetails)
-        #expect(run.accessories == [.text("Done"), .text("Slack"), .tag("CUA", .neutral)])
+        #expect(run.accessories == [.text("Done"), .tag("Slack", .neutral), .tag("CUA", .neutral)])
         #expect(run.icon == .symbol("cursorarrow.click"))
     }
 
@@ -84,7 +87,7 @@ struct ActivityRowTests {
         let row = ActivityFixture.row(ActivityFixture.meeting(status: .processing))
         #expect(row.primary == .open("Open meeting"))
         #expect(row.text == nil)
-        #expect(row.accessories == [.tag("Processing", .warning), .text("25 min"), .tag("Meeting", .neutral)])
+        #expect(row.accessories == [.tag("Processing", .warning), .text("25m"), .tag("Meeting", .neutral)])
         let live = ActivityFixture.row(ActivityFixture.meeting(status: .recording, minutes: 0))
         #expect(live.accessories == [.tag("Recording", .destructive), .tag("Meeting", .neutral)])
     }
@@ -110,7 +113,7 @@ struct ActivityRowTests {
             ActivityFixture.dictation(3, at: "2025-10-09T11:00:00Z"),
         ]
         let groups = ActivityListLogic.dayGroups(entries, now: now, calendar: calendar)
-        #expect(groups.map(\.header) == ["TODAY", "YESTERDAY"])
+        #expect(groups.map(\.header) == ["Today", "Yesterday"])
         #expect(groups.first?.entries.map(\.id) == ["dictation:3", "dictation:2"])
         let order = groups.flatMap { $0.entries.map(\.id) }
         #expect(ActivityListLogic.effectiveSelection("dictation:2", order: order) == "dictation:2")
@@ -244,7 +247,8 @@ struct ActivityHeaderTests {
     @Test("The stat tiles become one line of figures, each opening its Insights section")
     func statsLine() {
         let stats = ActivityStatsLogic.stats(dictation: dictation, meetings: meetings, showsMeetings: true)
-        #expect(stats.map(\.text) == ["6 day streak", "18.2k words", "142 WPM", "41 meetings"])
+        #expect(stats.map(\.text) == ["6 day streak", "18.2k words dictated", "142 avg WPM", "41 meetings"])
+        #expect(stats.map(\.value) == ["6", "18.2k", "142", "41"])
         #expect(stats.map(\.section) == [.streak, .words, .pace, .meetings])
         #expect(ActivityStatsLogic.stats(dictation: dictation, meetings: meetings, showsMeetings: false).count == 3)
     }
@@ -255,7 +259,7 @@ struct ActivityHeaderTests {
                                  currentStreakDays: 0, longestStreakDays: 0)
         let stats = ActivityStatsLogic.stats(dictation: one, meetings: MeetingStats(totalWords: 0, totalMeetings: 1, averageWPM: 0),
                                              showsMeetings: true)
-        #expect(stats.map(\.text) == ["0 day streak", "1 word", "0 WPM", "1 meeting"])
+        #expect(stats.map(\.text) == ["0 day streak", "1 word dictated", "0 avg WPM", "1 meeting"])
     }
 
     @Test("Timeline carries the formatting notice; Dictations carries it first, then the sync notice")

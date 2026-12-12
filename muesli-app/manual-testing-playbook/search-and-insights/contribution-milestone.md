@@ -46,7 +46,7 @@ Preconditions:
 - Step 2: the **words** figure shows a number below 1,000 and the **meetings** figure a number below 25.
 - Step 3: the line under the large number reads **Words dictated · all time**.
 - Step 5: no alert appears over the dashboard.
-- Step 6: the dictation sits under **TODAY** in the feed with the words you spoke.
+- Step 6: the dictation sits under **Today** in the feed with the words you spoke.
 - Step 7: the number is larger than the one you read in step 3.
 
 ### Evidence

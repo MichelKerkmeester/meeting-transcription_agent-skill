@@ -37,7 +37,7 @@ Preconditions:
 4. Open the muesli menu in the menu bar and choose **Start Meeting Recording**.
 5. Read part A and part B of the fixture script aloud at a normal pace.
 6. Click **Stop** and wait until the meeting finishes processing.
-7. Open **All Meetings** in the sidebar, open the meeting you just recorded and click **Transcript** next to **Notes**.
+7. Click **Meetings** in the sidebar, open the meeting you just recorded and click **Transcript** next to **Notes**.
 8. Read the lines that cover the lantern sentences and the question about the path.
 
 ### Expected Signals
@@ -69,7 +69,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example no meeting transcription model is downloaded.
-- Undo: Open **All Meetings**, open the meeting you recorded, press Command-K, choose **Delete meeting…** and confirm **Delete**. Then open **Dictionary** and delete both rows with the trash button whose help text reads **Delete word**.
+- Undo: Click **Meetings** in the sidebar, open the meeting you recorded, press Command-K, choose **Delete meeting…** and confirm **Delete**. Then open **Dictionary** and delete both rows with the trash button whose help text reads **Delete word**.
 
 ---
 

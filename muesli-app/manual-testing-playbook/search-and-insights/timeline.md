@@ -43,7 +43,7 @@ Preconditions:
 ### Expected Signals
 
 - Step 1: no page title; the search field tops the page and the gray line under it reads a **day streak**, **words**, **WPM** and **meetings** figure. The rows are one line each under upper-case day headers, and the bottom bar names the highlighted row's action with a Return key cap.
-- Step 2: the header is **TODAY** or **YESTERDAY** or a date. The meeting row beneath it shows its start time on the left, the fixture meeting title, its length and a gray **Meeting** tag.
+- Step 2: the header is **Today** or **Yesterday** or a date. The meeting row beneath it shows its start time on the left, the fixture meeting title, its length and a gray **Meeting** tag.
 - Step 3: the list narrows to the rows whose text holds `Kestrelite` and the dictation row drops out.
 - Step 4: only meeting rows remain and the menu shows **Meetings**.
 - Step 5: the bottom bar reads **Open meeting**, Return opens the fixture meeting page and the crumb returns to the timeline.

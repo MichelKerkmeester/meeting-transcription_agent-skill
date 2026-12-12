@@ -44,7 +44,7 @@ Preconditions:
 
 - Step 5: the sheet lists one document named `Lantern Orchard check-in` with `Lantern Orchard` under it. A button reading **Import 1 meetings** appears at the bottom.
 - Step 6: the sheet reports **Your meetings have been imported.** and the only button left reads **Done**.
-- Step 7: the sidebar shows a **Granola** folder and the **All Meetings** list holds the new row.
+- Step 7: the sidebar shows a **Granola** folder and the **Meetings** list holds the new row.
 - Step 9: the sheet reports **These meetings are already in muesli.**
 
 ### Evidence
@@ -60,7 +60,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 1. Check that the first CSV line holds the eight column names and that the second line holds eight values.
 2. Check that the date value ends in `Z`, because a date without a time zone fails the file.
-3. Open the **All Meetings** list and check that the imported row carries the **Imported from Granola** badge, because a hand-made meeting carries none.
+3. Open the **Meetings** list and check that the imported row carries the **Imported from Granola** badge, because a hand-made meeting carries none.
 
 ---
 

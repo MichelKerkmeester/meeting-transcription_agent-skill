@@ -37,7 +37,7 @@ Preconditions:
 3. Click **Dictionary** in the sidebar, click **Add new**, type `vel more` into the **Word** field, type `Velmoor` into the **Replace with** field and click the button whose help text reads **Add word**.
 4. Open the muesli menu in the menu bar and choose **Start Meeting Recording**.
 5. Read part A and part B of the fixture script aloud at a normal pace, then click **Stop** and wait until the meeting finishes processing.
-6. Open **All Meetings** in the sidebar, open the meeting you just recorded and click **Transcript** next to **Notes**.
+6. Click **Meetings** in the sidebar, open the meeting you just recorded and click **Transcript** next to **Notes**.
 7. Read the lines that mention the product.
 
 ### Expected Signals

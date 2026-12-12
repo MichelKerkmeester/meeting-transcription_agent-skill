@@ -46,7 +46,7 @@ Preconditions:
 - Step 3: the switch moves to the on position and the note beneath states that the setting stops anonymous usage and error analytics from being sent to TelemetryDeck and applies immediately on this Mac.
 - Step 4: the timeline opens with its four figures in one gray line under the search field, above the day-grouped list.
 - Step 5: the Insights header reads **INSIGHTS** and the line under the large number reads **Words dictated · all time** with a whole number.
-- Step 6: the new dictation appears under **TODAY** in the feed.
+- Step 6: the new dictation appears under **Today** in the feed.
 - Step 7: the same line shows a larger number that has risen by about the words you spoke.
 
 ### Evidence
@@ -61,7 +61,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 ### Failure Triage
 
 1. Return to **About** and check the switch again, because the setting is stored on this Mac and survives a page change.
-2. Check the dictation appears under **TODAY** in **Timeline**, because a dictation that was not saved adds no words.
+2. Check the dictation appears under **Today** in **Timeline**, because a dictation that was not saved adds no words.
 3. Click the refresh button in the Insights header, because the screen keeps its old snapshot until it reloads.
 
 ---

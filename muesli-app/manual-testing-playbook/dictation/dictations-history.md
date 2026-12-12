@@ -27,7 +27,7 @@ Preconditions:
 
 - Feature ID: MUE-015
 - Feature Name: Dictations history
-- Scenario Objective: One fixture take shows under **TODAY**, opens in full with Command-Y, copies on Return and leaves the list after **Delete dictation…**.
+- Scenario Objective: One fixture take shows under **Today**, opens in full with Command-Y, copies on Return and leaves the list after **Delete dictation…**.
 - Exact Prompt: `I want to find an earlier dictation in the list and read it again or remove it.`
 
 ### Exact Command Sequence
@@ -43,7 +43,7 @@ Preconditions:
 ### Expected Signals
 
 - Step 2: the words you read appear in TextEdit.
-- Step 3: the search field is at the top with a gray line of figures under it, and a **TODAY** header sits above a one-line row with the time on the left, the start of what you read and **TextEdit** on the right. The row is highlighted and the bottom bar reads **Copy** with a Return key cap.
+- Step 3: the search field is at the top with a gray line of figures under it, and a **Today** header sits above a one-line row with the time on the left, the start of what you read and **TextEdit** on the right. The row is highlighted and the bottom bar reads **Copy** with a Return key cap.
 - Step 4: the whole text shows under the row.
 - Step 5: the bottom bar reads **Copied** for about three seconds.
 - Step 6: the panel lists **Copy**, **Paste to front app** with Command-Return, **Hide details** with Command-Y and **Delete dictation…** in coral with Control-X, and an alert titled **Delete Dictation** appears with the text **Are you sure you want to delete this dictation? This cannot be undone.**
@@ -55,8 +55,8 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the take shows under **TODAY**, Command-Y shows it in full, Return shows **Copied** and **Delete** removes the row.
-- FAIL when no row appears under **TODAY**, Command-Y shows nothing more, **Copied** never shows or the row stays after **Delete**.
+- PASS when the take shows under **Today**, Command-Y shows it in full, Return shows **Copied** and **Delete** removes the row.
+- FAIL when no row appears under **Today**, Command-Y shows nothing more, **Copied** never shows or the row stays after **Delete**.
 
 ### Failure Triage
 

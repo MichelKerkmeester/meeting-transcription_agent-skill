@@ -28,7 +28,7 @@ Preconditions:
 
 - Feature ID: MUE-018
 - Feature Name: Voice notes
-- Scenario Objective: The button records a note, reads **Stop Voice Note** while it runs and leaves one transcript row under **TODAY**.
+- Scenario Objective: The button records a note, reads **Stop Voice Note** while it runs and leaves one transcript row under **Today**.
 - Exact Prompt: `I want to say a quick note out loud and have muesli keep the words for me.`
 
 ### Exact Command Sequence
@@ -43,7 +43,7 @@ Preconditions:
 
 - Step 2: the button changes to **Stop Voice Note**.
 - Step 3: the button keeps reading **Stop Voice Note** while you speak.
-- Step 4: the button returns to **Record Voice Note** and a new row appears under **TODAY** with the words you read.
+- Step 4: the button returns to **Record Voice Note** and a new row appears under **Today** with the words you read.
 - Step 5: exit status 0 and `data` holds one row with a `wordCount` above zero.
 
 ### Evidence
@@ -52,7 +52,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when the note's transcript shows under **TODAY** and the command reports a saved row with words.
+- PASS when the note's transcript shows under **Today** and the command reports a saved row with words.
 - FAIL when no row appears after **Stop Voice Note** or the button never returns to **Record Voice Note**.
 
 ### Failure Triage

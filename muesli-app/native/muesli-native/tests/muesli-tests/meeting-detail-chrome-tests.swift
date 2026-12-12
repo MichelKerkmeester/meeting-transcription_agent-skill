@@ -402,7 +402,7 @@ struct MeetingsListGapTests {
         let saved = DetailFixture.meeting(1, start: start, savedRecordingPath: "/tmp/synthetic.wav")
         let accessories = MeetingsListLogic.accessories(for: saved, folderName: nil,
                                                         locale: Locale(identifier: "en_GB"), timeZone: TimeZone(identifier: "UTC")!)
-        #expect(accessories == [.symbol("speaker.wave.2", label: "Saved recording"), .text("10:00"), .text("30 min")])
+        #expect(accessories == [.symbol("speaker.wave.2", label: "Saved recording"), .text("10:00"), .text("30m")])
         let blank = DetailFixture.meeting(2, start: start, savedRecordingPath: "  ")
         #expect(!MeetingsListLogic.hasSavedRecording(blank))
     }

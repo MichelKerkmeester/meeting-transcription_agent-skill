@@ -177,6 +177,13 @@ enum MuesliTheme {
     /// The edge of a field or checkbox, which must read at 3:1 on page and card surfaces. `surfaceBorder` is for dividers and cards.
     static let borderStrongAlpha: CGFloat = 0.36
     static let borderStrong = Color.white.opacity(borderStrongAlpha)
+    /// Raycast's list hairline (Graphite): the rule under a search bar, between columns and
+    /// above the action bar of a keyboard list screen.
+    static let listHairlineHex = surfacePrimaryHex
+    static let listHairline = Color(hex: listHairlineHex)
+    /// Raycast's Slate: the edge of a key cap, a tag chip, a scope chip and a list card.
+    static let listBorderHex = 0x2F3031
+    static let listBorder = Color(hex: listBorderHex)
 
     // MARK: - 3. TEXT HIERARCHY
 

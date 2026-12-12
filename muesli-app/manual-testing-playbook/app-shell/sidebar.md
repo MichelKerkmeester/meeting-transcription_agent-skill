@@ -29,10 +29,10 @@ Preconditions:
 
 ### Exact Command Sequence
 
-1. Note the top of the sidebar, the name **muesli** and the **Search** row with its **⌘** **F** key caps.
+1. Note the top of the sidebar, the name **muesli** and the **Search** row with its **⌘F** key cap.
 2. Click **Dictations**.
 3. Click **Meetings**.
-4. Click the chevron button at the right of the **Meetings** row. Its help text reads **Collapse meeting folders**.
+4. Hold the pointer over the **Meetings** row and click the chevron button that shows at its right. Its help text reads **Collapse meeting folders**.
 5. Click the same button again. Its help text now reads **Expand meeting folders**.
 6. Click the sidebar toggle at the top right of the sidebar. Its help text reads **Collapse sidebar**.
 7. Click the same toggle again. Its help text now reads **Expand sidebar**.
@@ -47,11 +47,11 @@ Preconditions:
 
 ### Expected Signals
 
-- Step 1: small gray headers group the rows: **LIBRARY** over **Meetings**, **People**, **Chat** and **Dictionary**, **CAPTURE** over **Timeline**, **Time Turner**, **Dictations** and **Vidshots**, and **APP** over **Models**, **Shortcuts**, **Settings** and **About** at the bottom. **Dictations** shows a gray count, and the **New** tags are gray, not blue.
+- Step 1: there is no greeting under **muesli**. Small gray headers in sentence case group the 28 point rows: **Library** over **Meetings**, **People** and **Dictionary**, **Capture** over **Timeline**, **Time Turner**, **Dictations** and **Vidshots**, and **App** right after them over **Chat**, **Models**, **Shortcuts**, **Settings** and **About**. **Meetings**, **Dictations** and **Dictionary** show gray counts, and the **New** tags are gray, not blue.
 - Step 2: the Dictations screen fills the right side and the row stays highlighted.
-- Step 3: the Meetings screen shows and the indented row **All Meetings** carries a count.
+- Step 3: the Meetings screen shows the whole library, the **Meetings** row is highlighted with its count, and the folders sit indented under it.
 - Step 4: the indented rows fold away and the chevron points right.
-- Step 5: the rows come back with **All Meetings** again.
+- Step 5: the folder rows come back.
 - Step 6: the sidebar narrows to a rail of icons where **muesli** and **Search** are gone.
 - Step 7: the full sidebar returns with the same row still highlighted.
 - Step 8: a search panel opens over the window with a field that reads **Search all history…**.

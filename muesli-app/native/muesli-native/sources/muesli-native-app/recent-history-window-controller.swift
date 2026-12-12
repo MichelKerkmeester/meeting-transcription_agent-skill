@@ -202,12 +202,12 @@ final class RecentHistoryWindowController: NSObject, NSWindowDelegate {
             width: DashboardWindowLayout.minimumContentWidth,
             height: DashboardWindowLayout.minimumContentHeight
         )
-        // Opaque titlebar: with .fullSizeContentView a transparent titlebar
-        // renders the system chrome material over the detail column, and that
-        // material follows the OS theme rather than the app's (dark strip with
-        // OS dark + app light). An opaque titlebar resolves against the
-        // window's own appearance and background color, which we control.
-        window.titlebarAppearsTransparent = false
+        // A see-through titlebar over a full-size content view: the sidebar and detail columns
+        // draw their own backgrounds up to the top edge, so the window has no gray title strip,
+        // only the traffic lights over the sidebar, as Raycast's window has. The window is
+        // dark-only, so nothing under the titlebar follows a light OS theme.
+        window.titlebarAppearsTransparent = true
+        window.titlebarSeparatorStyle = .none
         window.titleVisibility = .hidden
         window.backgroundColor = MuesliTheme.backgroundDeepNSColor
         applyAppearance(to: window)

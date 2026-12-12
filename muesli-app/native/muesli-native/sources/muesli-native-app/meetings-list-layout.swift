@@ -34,15 +34,22 @@ enum MeetingsListLogic {
         return cards + groups.flatMap { $0.meetings.map { MeetingsListItemID.meeting($0.id) } }
     }
 
-    /// The selection the screen draws: the stored one while it is still listed, else the first item.
+    /// The selection the screen draws: the stored one while it is still listed, else the first
+    /// meeting row, as Raycast selects the first row of its list; the first Today card only when
+    /// there is no row.
     static func effectiveSelection(_ stored: MeetingsListItemID?, order: [MeetingsListItemID]) -> MeetingsListItemID? {
         if let stored, order.contains(stored) { return stored }
-        return order.first
+        return order.first { if case .meeting = $0 { return true }; return false } ?? order.first
+    }
+
+    /// Where Command-T jumps: the first card of the Today band, or nil when the band is not shown.
+    static func firstTodayItem(in order: [MeetingsListItemID]) -> MeetingsListItemID? {
+        order.first { if case .today = $0 { return true }; return false }
     }
 
     /// The detail pane needs room beside a readable list, so a narrow window hides it.
     static let detailPaneMinimumWidth: CGFloat = 820
-    static let detailPaneWidth: CGFloat = 320
+    static let detailPaneWidth: CGFloat = 330
 
     static func showsDetailPane(width: CGFloat) -> Bool {
         width >= rem(detailPaneMinimumWidth)
@@ -76,7 +83,7 @@ enum MeetingsListLogic {
             style.timeZone = timeZone
             accessories.append(.text(start.formatted(style)))
         }
-        if meeting.source != .granolaImport, let duration = MeetingsListFormatting.duration(meeting.durationSeconds) {
+        if meeting.source != .granolaImport, let duration = MeetingsListFormatting.shortDuration(meeting.durationSeconds) {
             accessories.append(.text(duration))
         }
         return accessories
@@ -181,10 +188,12 @@ enum MeetingsBottomEdge {
     static let deleteShortcut = MuesliShortcut("x", .control)
     /// Stop belongs to the Meeting menu; the list shows its key and leaves it to the menu.
     static let stopShortcut = MuesliShortcut(".", .command)
+    /// Selects the first card of the Today band.
+    static let todayShortcut = MuesliShortcut("t", .command)
 
     /// Every key the Meetings list answers itself. None may belong to a menu item.
     static let listShortcuts: [MuesliShortcut] = [
-        askShortcut, actionsShortcut, newMeetingShortcut, renameShortcut, moveShortcut, deleteShortcut,
+        askShortcut, actionsShortcut, newMeetingShortcut, renameShortcut, moveShortcut, deleteShortcut, todayShortcut,
     ]
 
     /// `documentOpen` is true while the window shows a meeting page, from the Meetings list,
@@ -211,6 +220,9 @@ struct MeetingsActionBarContent: Equatable {
     var title: String
     var detail: String?
     var toast: String?
+    /// A second action the bar names before the primary one, such as Move with its shortcut.
+    var secondaryLabel: String? = nil
+    var secondaryShortcut: MuesliShortcut? = nil
     var primaryLabel: String?
 }
 
@@ -227,6 +239,8 @@ final class MeetingsListChrome {
     var primaryRequest = 0
     /// Bumped by the bar; the list opens or closes its action panel.
     var actionsRequest = 0
+    /// Bumped by the bar; the screen runs the second action the bar names.
+    var secondaryRequest = 0
     /// Bumped when the composer opens, so it takes the caret.
     var chatFocusRequest = 0
 
@@ -272,7 +286,7 @@ struct MeetingsDetailPane: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: rem(14)) {
+            VStack(alignment: .leading, spacing: 0) {
                 if let meeting {
                     meetingDetail(meeting)
                 } else if let event {
@@ -283,7 +297,8 @@ struct MeetingsDetailPane: View {
                         .foregroundStyle(MuesliTheme.textTertiary)
                 }
             }
-            .padding(rem(16))
+            .padding(.horizontal, rem(18))
+            .padding(.vertical, rem(16))
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(MuesliTheme.backgroundBase)
@@ -300,21 +315,20 @@ struct MeetingsDetailPane: View {
 
     @ViewBuilder
     private func meetingDetail(_ meeting: MeetingRecord) -> some View {
-        Text(meeting.title)
-            .font(MuesliTheme.title3())
-            .foregroundStyle(MuesliTheme.textPrimary)
-            .fixedSize(horizontal: false, vertical: true)
-        VStack(alignment: .leading, spacing: rem(8)) {
-            field("Status", meeting.status.displayLabel)
+        heading(meeting.title, status: meeting.status.displayLabel)
+        keyGrid {
             field("Date", Self.dateLine(meeting))
             field("People", people.isEmpty ? "None added" : people.joined(separator: ", "))
-            field("Folder", meeting.folderID.flatMap { MeetingsListLogic.folderPath($0, folders: folders) } ?? "Unfiled")
+            field("Folder", meeting.folderID.flatMap { MeetingsListLogic.folderPath($0, folders: folders) } ?? "None")
             if let template = meeting.selectedTemplateName, !template.isEmpty {
                 field("Template", template)
             }
         }
-        Rectangle().fill(MuesliTheme.surfaceBorder).frame(height: 1)
         let summary = Self.summary(meeting)
+        Text(Self.summaryTitle(meeting))
+            .font(MuesliTheme.font(size: 13, weight: .medium))
+            .foregroundStyle(MuesliTheme.textPrimary)
+            .padding(.bottom, rem(4))
         Text(summary.isEmpty ? "No notes yet." : summary)
             .font(MuesliTheme.callout())
             .foregroundStyle(summary.isEmpty ? MuesliTheme.textTertiary : MuesliTheme.textSecondary)
@@ -324,12 +338,8 @@ struct MeetingsDetailPane: View {
 
     @ViewBuilder
     private func eventDetail(_ event: UnifiedCalendarEvent) -> some View {
-        Text(event.title)
-            .font(MuesliTheme.title3())
-            .foregroundStyle(MuesliTheme.textPrimary)
-            .fixedSize(horizontal: false, vertical: true)
-        VStack(alignment: .leading, spacing: rem(8)) {
-            field("Status", "Coming up")
+        heading(event.title, status: "Coming up")
+        keyGrid {
             field("Time", "\(event.startDate.formatted(date: .abbreviated, time: .shortened)) to \(event.endDate.formatted(date: .omitted, time: .shortened))")
             field("People", event.attendees.isEmpty ? "None listed" : event.attendees.map(\.displayName).joined(separator: ", "))
             if let host = event.meetingURL?.host() {
@@ -338,17 +348,49 @@ struct MeetingsDetailPane: View {
         }
     }
 
-    private func field(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: rem(8)) {
-            Text(label)
-                .font(MuesliTheme.caption())
-                .foregroundStyle(MuesliTheme.textTertiary)
-                .frame(width: rem(64), alignment: .leading)
-            Text(value)
-                .font(MuesliTheme.callout())
+    private func heading(_ title: String, status: String) -> some View {
+        VStack(alignment: .leading, spacing: rem(4)) {
+            Text(title)
+                .font(MuesliTheme.font(size: 15, weight: .semibold))
                 .foregroundStyle(MuesliTheme.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
+            Text(status)
+                .font(MuesliTheme.callout())
+                .foregroundStyle(MuesliTheme.textSecondary)
         }
+    }
+
+    /// The facts between two hairlines, as Raycast's metadata list draws them.
+    private func keyGrid<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: rem(6)) {
+            content()
+        }
+        .padding(.vertical, rem(12))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .top) { Rectangle().fill(MuesliTheme.listHairline).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(MuesliTheme.listHairline).frame(height: 1) }
+        .padding(.vertical, rem(12))
+    }
+
+    private func field(_ label: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: rem(10)) {
+            Text(label)
+                .font(MuesliTheme.font(size: 12))
+                .foregroundStyle(MuesliTheme.textTertiary)
+                .frame(width: rem(80), alignment: .leading)
+            Text(value)
+                .font(MuesliTheme.font(size: 12))
+                .foregroundStyle(MuesliTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// What the text under the facts is: the notes, the agenda typed before the meeting, or the transcript.
+    static func summaryTitle(_ meeting: MeetingRecord) -> String {
+        if !meeting.formattedNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Notes" }
+        if !meeting.manualNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Agenda" }
+        return "Transcript"
     }
 
     private static func dateLine(_ meeting: MeetingRecord) -> String {

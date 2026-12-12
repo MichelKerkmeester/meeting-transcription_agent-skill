@@ -10,6 +10,8 @@ import UniformTypeIdentifiers
 /// Local presentation only: stable IDs survive renamed labels and new destinations.
 enum SidebarOrder {
     static let preferenceKey = "dashboard.sidebar.order.v1"
+    /// The saved order. Chat keeps its place here so saved orders stay valid, and draws in the
+    /// App section, which the saved order does not arrange.
     static let defaults: [DashboardTab] = [
         .timeline, .timeTurner, .dictations, .vidshots, .meetings, .people, .meetingChat, .dictionary
     ]
@@ -43,8 +45,8 @@ enum SidebarOrder {
         return encode(order)
     }
 
-    /// The fixed rows at the foot of the column, under the App header.
-    static let footer: [DashboardTab] = [.models, .shortcuts, .settings, .about]
+    /// The fixed rows of the App section, after Capture.
+    static let footer: [DashboardTab] = [.meetingChat, .models, .shortcuts, .settings, .about]
 
     /// The saved destinations under their section headers, each section in the saved order.
     static func sections(from saved: String) -> [(section: SidebarSection, tabs: [DashboardTab])] {
@@ -76,6 +78,11 @@ enum SidebarOrder {
 }
 
 // MARK: - 2a. SIDEBAR SECTIONS
+/// The numbers of the sidebar column: Raycast's 28 point rows.
+enum SidebarMetrics {
+    static let rowHeight: CGFloat = 28
+}
+
 /// The groups of the sidebar, each under a small gray header: what the library holds, what muesli
 /// captures as it runs, and the app itself.
 enum SidebarSection: String, CaseIterable {
@@ -91,9 +98,9 @@ enum SidebarSection: String, CaseIterable {
 
     static func of(_ tab: DashboardTab) -> SidebarSection {
         switch tab {
-        case .meetings, .people, .meetingChat, .dictionary: return .library
+        case .meetings, .people, .dictionary: return .library
         case .timeline, .timeTurner, .dictations, .vidshots, .insights: return .capture
-        case .models, .shortcuts, .settings, .about: return .app
+        case .meetingChat, .models, .shortcuts, .settings, .about: return .app
         }
     }
 }
@@ -134,10 +141,12 @@ enum SidebarRowAccessory: Equatable {
     case shortcut(MuesliShortcut)
 
     /// The View menu key while the pointer is over the row, else the count of a row that has
-    /// one: Dictations counts its dictations. Meetings and its folders keep their own counts.
-    static func accessory(for tab: DashboardTab, isHovered: Bool, dictationCount: Int) -> SidebarRowAccessory {
+    /// one: Dictations counts its dictations and Dictionary its words. Meetings and its folders
+    /// keep their own counts.
+    static func accessory(for tab: DashboardTab, isHovered: Bool, dictationCount: Int, dictionaryCount: Int = 0) -> SidebarRowAccessory {
         if isHovered, let shortcut = SidebarShortcuts.shortcut(for: tab) { return .shortcut(shortcut) }
         if tab == .dictations, dictationCount > 0 { return .count(dictationCount) }
+        if tab == .dictionary, dictionaryCount > 0 { return .count(dictionaryCount) }
         return .none
     }
 }
@@ -160,7 +169,7 @@ struct SidebarDragSourceModifier: ViewModifier {
     let label: String
 
     func body(content: Content) -> some View {
-        if SidebarOrder.defaults.contains(tab) {
+        if SidebarOrder.defaults.contains(tab), SidebarSection.of(tab) != .app {
             content
             .onDrag {
                 SidebarDragSession.tab = tab
@@ -376,7 +385,7 @@ struct OptionalSidebarReorderModifier: ViewModifier {
     @Binding var savedOrder: String
 
     func body(content: Content) -> some View {
-        if SidebarOrder.defaults.contains(tab) {
+        if SidebarOrder.defaults.contains(tab), SidebarSection.of(tab) != .app {
             content.modifier(SidebarReorderModifier(tab: tab, label: label, savedOrder: $savedOrder))
         } else {
             content

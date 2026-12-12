@@ -513,6 +513,10 @@ extension View {
 /// The two inks of a field. They are named so a test can hold them apart: a plain native field
 /// draws its own title in the value's color and weight, so an empty field would read as filled.
 enum MuesliFieldStyle {
+    /// How much chrome a field draws. A list screen's search bar and the action panel's filter
+    /// are bare, as Raycast draws them: no fill and no edge, the bar's hairline is the boundary.
+    enum Chrome { case boxed, bare }
+
     /// Typed text.
     static var valueColor: Color { MuesliTheme.textPrimary }
     /// The prompt an empty field shows: dimmer than typed text, and still legible as a label.
@@ -534,12 +538,13 @@ extension View {
         leadingSymbol: String? = nil,
         trailingAligned: Bool = false,
         font: Font = MuesliTheme.body(),
-        accessibilityLabel: String? = nil
+        accessibilityLabel: String? = nil,
+        chrome: MuesliFieldStyle.Chrome = .boxed
     ) -> some View {
-        HStack(spacing: MuesliTheme.spacing4) {
+        HStack(spacing: chrome == .bare ? rem(10) : MuesliTheme.spacing4) {
             if let leadingSymbol {
                 Image(systemName: leadingSymbol)
-                    .font(.system(size: rem(12)))
+                    .font(.system(size: rem(chrome == .bare ? 14 : 12), weight: chrome == .bare ? .medium : .regular))
                     .foregroundStyle(MuesliTheme.textTertiary)
                     .accessibilityHidden(true)
             }
@@ -561,16 +566,19 @@ extension View {
             }
         }
         .font(font)
-        .padding(.horizontal, MuesliTheme.spacing8)
+        .padding(.horizontal, chrome == .bare ? 0 : MuesliTheme.spacing8)
         .frame(minHeight: rem(28))
-        .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
+        .background(chrome == .bare ? Color.clear : MuesliTheme.backgroundRaised,
+                    in: RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium))
         .overlay {
-            RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
-                .strokeBorder(
-                    isFocused ? MuesliTheme.accentText : (isInvalid ? MuesliTheme.destructiveText : MuesliTheme.borderStrong),
-                    lineWidth: isFocused ? rem(2) : 1
-                )
-                .allowsHitTesting(false)
+            if chrome == .boxed {
+                RoundedRectangle(cornerRadius: MuesliTheme.cornerMedium)
+                    .strokeBorder(
+                        isFocused ? MuesliTheme.accentText : (isInvalid ? MuesliTheme.destructiveText : MuesliTheme.borderStrong),
+                        lineWidth: isFocused ? rem(2) : 1
+                    )
+                    .allowsHitTesting(false)
+            }
         }
     }
 }
@@ -593,6 +601,8 @@ struct MuesliBadge: View {
     var monospaced = false
     /// A leading glyph, for a badge whose source is read at a glance rather than word by word.
     var symbol: String? = nil
+    /// The ink of a neutral badge. A list row's tags take the secondary ink, as Raycast's do.
+    var neutralInk: Color = MuesliTheme.textPrimary
 
     var body: some View {
         HStack(spacing: rem(3)) {
@@ -623,7 +633,7 @@ struct MuesliBadge: View {
         case .success: return MuesliTheme.successText
         case .warning: return MuesliTheme.warningText
         case .destructive: return MuesliTheme.destructiveText
-        case .neutral: return MuesliTheme.textPrimary
+        case .neutral: return neutralInk
         }
     }
 

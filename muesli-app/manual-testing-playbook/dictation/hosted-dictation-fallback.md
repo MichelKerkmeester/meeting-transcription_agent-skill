@@ -46,7 +46,7 @@ Preconditions:
 - Step 2: the model row is titled **Fallback model** and its description reads **Used automatically if OpenRouter transcription fails.**
 - Step 4: no text is typed into TextEdit while you speak.
 - Step 5: the words you read appear in TextEdit within a few seconds and no **Dictation failed. Your recording is saved.** alert shows.
-- Step 7: a new row sits under **TODAY** with the words you read.
+- Step 7: a new row sits under **Today** with the words you read.
 
 ### Evidence
 

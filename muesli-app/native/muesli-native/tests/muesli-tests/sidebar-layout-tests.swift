@@ -9,13 +9,14 @@ import Testing
 // MARK: - 1. SECTIONS
 @Suite("Sidebar sections")
 struct SidebarSectionTests {
-    @Test("Every destination sits under Library or Capture once, the footer under App")
+    @Test("Every destination sits under Library or Capture once, Chat and the footer under App")
     func grouping() {
         let sections = SidebarOrder.sections(from: "")
         #expect(sections.map(\.section) == [.library, .capture])
-        #expect(sections[0].tabs == [.meetings, .people, .meetingChat, .dictionary])
+        #expect(sections[0].tabs == [.meetings, .people, .dictionary])
         #expect(sections[1].tabs == [.timeline, .timeTurner, .dictations, .vidshots])
-        #expect(Set(SidebarOrder.displayOrder(from: "")) == Set(SidebarOrder.defaults))
+        #expect(SidebarOrder.footer == [.meetingChat, .models, .shortcuts, .settings, .about])
+        #expect(Set(SidebarOrder.displayOrder(from: "")) == Set(SidebarOrder.defaults).subtracting([.meetingChat]))
         #expect(SidebarOrder.footer.allSatisfy { SidebarSection.of($0) == .app })
         #expect(SidebarSection.allCases.map(\.title) == ["Library", "Capture", "App"])
     }
@@ -34,9 +35,9 @@ struct SidebarSectionTests {
         #expect(!SidebarOrder.acceptsDrop(of: .dictionary, onto: .timeline))
         #expect(SidebarOrder.acceptsDrop(of: nil, onto: .timeline))
         let up = SidebarOrder.neighbors(of: .dictionary, in: "").above
-        #expect(up == .meetingChat)
-        let moved = SidebarOrder.moving(.dictionary, to: .meetingChat, in: "")
-        #expect(SidebarOrder.sections(from: moved)[0].tabs == [.meetings, .people, .dictionary, .meetingChat])
+        #expect(up == .people)
+        let moved = SidebarOrder.moving(.dictionary, to: .people, in: "")
+        #expect(SidebarOrder.sections(from: moved)[0].tabs == [.meetings, .dictionary, .people])
         #expect(SidebarOrder.sections(from: moved)[1].tabs == SidebarOrder.sections(from: "")[1].tabs)
     }
 
@@ -45,7 +46,7 @@ struct SidebarSectionTests {
         let first = SidebarOrder.neighbors(of: .timeline, in: "")
         #expect(first.above == nil && first.below == .timeTurner)
         let last = SidebarOrder.neighbors(of: .dictionary, in: "")
-        #expect(last.above == .meetingChat && last.below == nil)
+        #expect(last.above == .people && last.below == nil)
         let footer = SidebarOrder.neighbors(of: .settings, in: "")
         #expect(footer.above == nil && footer.below == nil)
     }
@@ -86,6 +87,18 @@ struct SidebarShortcutTests {
         #expect(SidebarShortcuts.help(for: .timeline, label: "Timeline") == "Timeline (⌘3)")
     }
 
+    @Test("A saved order from before Chat moved to App drops Chat from the saved sections")
+    func savedOrderWithChat() {
+        let sections = SidebarOrder.sections(from: "timeline,meetingChat,meetings")
+        #expect(!sections.flatMap(\.tabs).contains(.meetingChat))
+        #expect(sections[0].tabs.first == .meetings)
+    }
+
+    @Test("Rows are Raycast's 28 points")
+    func rowHeight() {
+        #expect(SidebarMetrics.rowHeight == 28)
+    }
+
     @Test("Hover shows the key in place of the count; Dictations counts its dictations")
     func accessories() {
         #expect(SidebarRowAccessory.accessory(for: .dictations, isHovered: false, dictationCount: 312) == .count(312))
@@ -94,5 +107,7 @@ struct SidebarShortcutTests {
         #expect(SidebarRowAccessory.accessory(for: .dictations, isHovered: false, dictationCount: 0) == .none)
         #expect(SidebarRowAccessory.accessory(for: .about, isHovered: true, dictationCount: 5) == .none)
         #expect(SidebarRowAccessory.accessory(for: .timeline, isHovered: false, dictationCount: 5) == .none)
+        #expect(SidebarRowAccessory.accessory(for: .dictionary, isHovered: false, dictationCount: 0, dictionaryCount: 35) == .count(35))
+        #expect(SidebarRowAccessory.accessory(for: .dictionary, isHovered: false, dictationCount: 0, dictionaryCount: 0) == .none)
     }
 }

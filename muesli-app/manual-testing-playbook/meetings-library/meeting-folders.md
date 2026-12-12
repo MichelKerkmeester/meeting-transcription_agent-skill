@@ -34,7 +34,7 @@ Preconditions:
 2. Click the **New Meeting Folder** button in the Meetings sidebar row.
 3. Click the sidebar field that shows `New Folder`, type `Lantern Orchard` to replace it and press Return.
 4. Read the page under the sidebar.
-5. Click **All Meetings** in the sidebar.
+5. Click **Meetings** in the sidebar.
 6. Click the `Lantern Orchard check-in` row, press Command-K and choose **Move to folder…**, then choose `Lantern Orchard`.
 7. Click the `Lantern Orchard` row in the sidebar.
 8. Right-click the `Lantern Orchard` row, choose **Delete** and confirm with **Delete**.
@@ -45,7 +45,7 @@ Preconditions:
 - Step 4: the scope menu at the right of the search field reads `Lantern Orchard` and the page shows **No meetings in this folder**.
 - Step 6: the meeting row keeps its place in the list and gains the folder name `Lantern Orchard` after its title.
 - Step 7: the count beside the folder row reads `1` and the page lists the `Lantern Orchard check-in` row.
-- Step 8: an alert asks about the folder and the folder then leaves the sidebar. The meeting is still listed under **All Meetings** with no folder name on its row.
+- Step 8: an alert asks about the folder and the folder then leaves the sidebar. The meeting is still listed under **Meetings** with no folder name on its row.
 
 ### Evidence
 
@@ -59,7 +59,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 ### Failure Triage
 
 1. Look for a second `New Folder` row in the sidebar, since each click on **New Meeting Folder** creates another folder.
-2. Click **All Meetings**, or pick **All meetings** in the scope menu, and read the folder name on the meeting row, since a row hides its folder while its own folder is the scope you are on.
+2. Click **Meetings** in the sidebar, or pick **All meetings** in the scope menu, and read the folder name on the meeting row, since a row hides its folder while its own folder is the scope you are on.
 3. Reopen the folder row after a moment, since the sidebar count follows the meeting list.
 
 ---
@@ -68,7 +68,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 - Run: do the numbered steps of the Exact Command Sequence once in order. Then judge them by the Pass/Fail Criteria.
 - Skip: record `SKIP` when a precondition is missing and name that blocker, for example the fixture recording is missing from the library.
-- Undo: Nothing to undo when every step finishes, because the last step deletes the folder. If a step stops earlier, right-click the `Lantern Orchard` row in the sidebar, choose **Delete** and confirm with **Delete**, then check the meeting is back under **All Meetings**.
+- Undo: Nothing to undo when every step finishes, because the last step deletes the folder. If a step stops earlier, right-click the `Lantern Orchard` row in the sidebar, choose **Delete** and confirm with **Delete**, then check the meeting is back under **Meetings**.
 
 ---
 

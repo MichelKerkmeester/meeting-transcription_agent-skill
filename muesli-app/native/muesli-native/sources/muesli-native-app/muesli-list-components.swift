@@ -112,8 +112,8 @@ struct MuesliShortcut: Hashable, Sendable {
 }
 
 // MARK: - 3. KEY CAP
-/// The Raycast key cap: a Graphite fill, a white glyph, a 4 point radius and the inset top
-/// highlight that the secondary buttons carry.
+/// The Raycast key cap: one cap per shortcut, its glyphs set together ("⌘⇧M"), a Graphite fill,
+/// a hairline edge, a 4 point radius and the inset top highlight the secondary buttons carry.
 struct MuesliKeyCap: View {
     let glyph: String
 
@@ -122,8 +122,8 @@ struct MuesliKeyCap: View {
             .font(MuesliTheme.font(size: 11, weight: .medium))
             .foregroundStyle(MuesliTheme.textPrimary)
             .lineLimit(1)
-            .padding(.horizontal, rem(4))
-            .frame(minWidth: rem(18), minHeight: rem(18))
+            .padding(.horizontal, rem(5))
+            .frame(minWidth: rem(18), minHeight: rem(17))
             .background {
                 ZStack {
                     RoundedRectangle(cornerRadius: rem(4))
@@ -133,26 +133,34 @@ struct MuesliKeyCap: View {
                         .padding(.top, MuesliControlDepth.lipHeight)
                 }
             }
+            .overlay {
+                RoundedRectangle(cornerRadius: rem(4))
+                    .strokeBorder(MuesliTheme.listBorder, lineWidth: 1)
+            }
             .fixedSize()
     }
 }
 
-/// A row of key caps for one shortcut, read to VoiceOver as the shortcut's text.
+/// One key cap for one shortcut, read to VoiceOver as the shortcut's text.
 struct MuesliShortcutHint: View {
     let shortcut: MuesliShortcut
 
     var body: some View {
-        HStack(spacing: rem(2)) {
-            ForEach(Array(shortcut.glyphs.enumerated()), id: \.offset) { _, glyph in
-                MuesliKeyCap(glyph: glyph)
-            }
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(shortcut.label)
+        MuesliKeyCap(glyph: shortcut.label)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(shortcut.label)
     }
 }
 
 // MARK: - 4. LIST ROW
+/// The numbers of a Raycast list: one 36 point line per item, a 13 point title and a 56 point
+/// time column.
+enum MuesliListMetrics {
+    static let rowHeight: CGFloat = 36
+    static let titleSize: CGFloat = 13
+    static let leadingTextWidth: CGFloat = 56
+}
+
 enum MuesliListIcon: Hashable {
     case symbol(String)
     case avatar(String)
@@ -215,17 +223,17 @@ struct MuesliListRow: View {
         HStack(spacing: rem(10)) {
             if let leadingText {
                 Text(leadingText)
-                    .font(MuesliTheme.callout())
+                    .font(MuesliTheme.font(size: 12))
                     .monospacedDigit()
                     .foregroundStyle(MuesliTheme.textTertiary)
                     .lineLimit(1)
-                    .frame(width: rem(64), alignment: .leading)
+                    .frame(width: rem(MuesliListMetrics.leadingTextWidth), alignment: .leading)
             }
             if let icon {
                 iconView(icon)
             }
             Text(title)
-                .font(MuesliTheme.font(size: 14, weight: .medium))
+                .font(MuesliTheme.font(size: MuesliListMetrics.titleSize, weight: .medium))
                 .foregroundStyle(MuesliTheme.textPrimary)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -246,8 +254,8 @@ struct MuesliListRow: View {
             .layoutPriority(1)
         }
         .padding(.horizontal, rem(10))
-        .frame(maxWidth: .infinity, minHeight: rem(38), alignment: .leading)
-        .background(MuesliSelectionPlate(isSelected: isSelected, isHovering: isHovering))
+        .frame(maxWidth: .infinity, minHeight: rem(MuesliListMetrics.rowHeight), alignment: .leading)
+        .background(MuesliSelectionPlate(isSelected: isSelected, isHovering: isHovering, radius: rem(7)))
         .contentShape(Rectangle())
         .onTapGesture(count: 2, perform: onActivate)
         .simultaneousGesture(TapGesture().onEnded { onSelect() })
@@ -269,9 +277,9 @@ struct MuesliListRow: View {
         switch icon {
         case .symbol(let name):
             Image(systemName: name)
-                .font(.system(size: rem(13), weight: .medium))
+                .font(.system(size: rem(12), weight: .medium))
                 .foregroundStyle(MuesliTheme.textSecondary)
-                .frame(width: rem(16), height: rem(16))
+                .frame(width: rem(15), height: rem(15))
                 .accessibilityHidden(true)
         case .avatar(let name):
             Text(Self.initials(name))
@@ -287,14 +295,15 @@ struct MuesliListRow: View {
     private func accessoryView(_ accessory: MuesliListAccessory) -> some View {
         switch accessory {
         case .tag(let text, let tone):
-            MuesliBadge(text: text, tone: tone)
+            MuesliBadge(text: text, tone: tone, neutralInk: MuesliTheme.textSecondary)
         case .folder(let name):
-            MuesliBadge(text: name, tone: .neutral, symbol: "folder")
+            MuesliBadge(text: name, tone: .neutral, neutralInk: MuesliTheme.textSecondary)
+                .accessibilityLabel("Folder \(name)")
         case .text(let text):
             Text(text)
-                .font(MuesliTheme.callout())
+                .font(MuesliTheme.metadata())
                 .monospacedDigit()
-                .foregroundStyle(MuesliTheme.textSecondary)
+                .foregroundStyle(MuesliTheme.textTertiary)
                 .lineLimit(1)
         case .symbol(let name, let label):
             Image(systemName: name)
@@ -319,87 +328,159 @@ struct MuesliListSectionHeader: View {
 
     var body: some View {
         Text(title)
-            .font(MuesliTheme.sectionHeading())
+            .font(MuesliTheme.metadata())
             .foregroundStyle(MuesliTheme.textTertiary)
             .padding(.leading, rem(10))
-            .padding(.top, MuesliTheme.spacing16)
-            .padding(.bottom, MuesliTheme.spacing4)
+            .padding(.top, rem(10))
+            .padding(.bottom, rem(3))
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
+// MARK: - 4b. SEARCH BAR
+/// The label of a scope menu in a search bar: Raycast's dropdown accessory, "All meetings ▾".
+struct MuesliScopeChipLabel: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(MuesliTheme.font(size: 12))
+            .foregroundStyle(MuesliTheme.textSecondary)
+            .lineLimit(1)
+    }
+}
+
+extension View {
+    /// The top of a list screen: one 48 point line with the search field and its accessories, and
+    /// a Graphite hairline under it.
+    func muesliListSearchBar() -> some View {
+        self
+            .padding(.horizontal, rem(16))
+            .frame(height: rem(48))
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .bottom) {
+                Rectangle().fill(MuesliTheme.listHairline).frame(height: 1).allowsHitTesting(false)
+            }
+    }
+
+    /// A menu drawn as the small scope chip on the right of a search bar: a raised fill, a Slate
+    /// edge, a 6 point radius and a small down chevron. A borderless menu draws only its label,
+    /// so the chip is drawn around it.
+    func muesliScopeChip() -> some View {
+        self
+            .menuStyle(.borderlessButton)
+            .menuIndicator(.hidden)
+            .fixedSize()
+            .padding(.leading, rem(8))
+            .padding(.trailing, rem(20))
+            .frame(minHeight: rem(22))
+            .overlay(alignment: .trailing) {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: rem(8), weight: .bold))
+                    .foregroundStyle(MuesliTheme.textSecondary)
+                    .padding(.trailing, rem(8))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: rem(6)))
+            .overlay {
+                RoundedRectangle(cornerRadius: rem(6))
+                    .strokeBorder(MuesliTheme.listBorder, lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+    }
+}
+
 // MARK: - 5. ACTION BAR
-/// The bottom edge of a list screen: the screen name, a count or a toast on the left; the
-/// selected item's primary action with its return key, Ask and Actions on the right.
+/// The bottom edge of a list screen: a count or a toast on the left, as Raycast draws it; on the
+/// right an optional second action, the selected item's primary action with its return key,
+/// Ask and Actions. `title` names the screen to VoiceOver; `detail`, when given, is the visible
+/// label in its place, such as "9 meetings".
 struct MuesliActionBar: View {
     let title: String
     var detail: String? = nil
     var toast: String? = nil
-    /// A standing invitation with its own buttons, shown after the title while no toast shows.
+    /// A standing invitation with its own buttons, shown in place of the label while no toast shows.
     var notice: AnyView? = nil
+    var secondaryLabel: String? = nil
+    var secondaryShortcut: MuesliShortcut? = nil
+    var onSecondary: () -> Void = {}
     var primaryLabel: String? = nil
     var onPrimary: () -> Void = {}
     var onAsk: (() -> Void)? = nil
     var onActions: () -> Void
+    /// A panel of its own names Escape last, "Close esc", as Raycast's window does.
+    var onClose: (() -> Void)? = nil
 
-    static let height: CGFloat = 37
+    static let height: CGFloat = 38
 
     var body: some View {
-        HStack(spacing: rem(8)) {
-            Text(title)
-                .font(MuesliTheme.font(size: 13, weight: .medium))
-                .foregroundStyle(MuesliTheme.textPrimary)
-                .lineLimit(1)
+        HStack(spacing: rem(10)) {
             if toast == nil, let notice {
                 notice
                     .layoutPriority(-1)
-            } else if let note = toast ?? detail {
-                Text(note)
-                    .font(MuesliTheme.callout())
-                    .foregroundStyle(toast == nil ? MuesliTheme.textTertiary : MuesliTheme.textSecondary)
+            } else if let toast {
+                Text(toast)
+                    .font(MuesliTheme.font(size: 12))
+                    .foregroundStyle(MuesliTheme.textSecondary)
                     .lineLimit(1)
                     .truncationMode(.tail)
-                    .accessibilityAddTraits(toast == nil ? [] : .updatesFrequently)
+                    .accessibilityAddTraits(.updatesFrequently)
+            } else {
+                Text(detail ?? title)
+                    .font(MuesliTheme.font(size: 12, weight: .medium))
+                    .foregroundStyle(MuesliTheme.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .accessibilityLabel(detail.map { "\(title), \($0)" } ?? title)
             }
             Spacer(minLength: rem(8))
+            if let secondaryLabel, let secondaryShortcut {
+                barButton(secondaryLabel, shortcut: secondaryShortcut, ink: MuesliTheme.textTertiary, action: onSecondary)
+                barDivider
+            }
             if let primaryLabel {
-                barButton(primaryLabel, shortcut: .returnKey, action: onPrimary)
+                barButton(primaryLabel, shortcut: .returnKey, ink: MuesliTheme.textPrimary, action: onPrimary)
                 barDivider
             }
             if let onAsk {
-                barButton("Ask", shortcut: MuesliShortcut("j", .command), action: onAsk)
+                barButton("Ask", shortcut: MuesliShortcut("j", .command), ink: MuesliTheme.textTertiary, action: onAsk)
                 barDivider
             }
-            barButton("Actions", shortcut: MuesliShortcut("k", .command), action: onActions)
+            barButton("Actions", shortcut: MuesliShortcut("k", .command), ink: MuesliTheme.textTertiary, action: onActions)
+            if let onClose {
+                barDivider
+                barButton("Close", shortcut: .escape, ink: MuesliTheme.textTertiary, action: onClose)
+            }
         }
-        .padding(.leading, rem(16))
-        .padding(.trailing, rem(8))
+        .padding(.leading, rem(12))
+        .padding(.trailing, rem(6))
         .frame(height: rem(Self.height))
         .frame(maxWidth: .infinity)
         .background(MuesliTheme.backgroundRaised)
         .overlay(alignment: .top) {
-            Rectangle().fill(MuesliTheme.surfaceBorder).frame(height: 1).allowsHitTesting(false)
+            Rectangle().fill(MuesliTheme.listHairline).frame(height: 1).allowsHitTesting(false)
         }
     }
 
     private var barDivider: some View {
         Rectangle()
-            .fill(MuesliTheme.surfaceBorder)
-            .frame(width: 1, height: rem(14))
+            .fill(MuesliTheme.listBorder)
+            .frame(width: 1, height: rem(16))
             .accessibilityHidden(true)
     }
 
-    private func barButton(_ label: String, shortcut: MuesliShortcut, action: @escaping () -> Void) -> some View {
+    private func barButton(_ label: String, shortcut: MuesliShortcut, ink: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: rem(6)) {
                 Text(label)
-                    .font(MuesliTheme.font(size: 13, weight: .medium))
-                    .foregroundStyle(MuesliTheme.textPrimary)
+                    .font(MuesliTheme.font(size: 12))
+                    .foregroundStyle(ink)
                     .lineLimit(1)
                 MuesliShortcutHint(shortcut: shortcut)
             }
-            .padding(.horizontal, rem(6))
+            .padding(.horizontal, rem(4))
             .frame(minHeight: rem(28))
             .contentShape(Rectangle())
         }
@@ -559,33 +640,30 @@ struct MuesliActionPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let pageTitle {
-                Text(pageTitle)
-                    .font(MuesliTheme.font(size: 13, weight: .semibold))
-                    .foregroundStyle(MuesliTheme.textPrimary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, rem(14))
-                    .padding(.top, rem(10))
-                    .padding(.bottom, rem(2))
-            }
+            TextField("", text: $query)
+                .textFieldStyle(.plain)
+                .focused($queryFocused)
+                .muesliField(pageTitle.map { "\($0)…" } ?? "Search actions…", value: query,
+                             isFocused: queryFocused, font: MuesliTheme.font(size: 13),
+                             accessibilityLabel: "Search for actions", chrome: .bare)
+                .padding(.horizontal, rem(10))
+                .frame(height: rem(34))
+                .accessibilityIdentifier("actionPanel.query")
+            Rectangle().fill(MuesliTheme.listHairline).frame(height: 1)
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: rem(1)) {
+                    VStack(alignment: .leading, spacing: 0) {
                         if sections.isEmpty {
                             Text("No matching actions")
                                 .font(MuesliTheme.callout())
                                 .foregroundStyle(MuesliTheme.textTertiary)
                                 .padding(rem(10))
                         }
-                        ForEach(sections) { section in
-                            if let title = section.title {
-                                Text(title)
-                                    .font(MuesliTheme.sectionHeading())
-                                    .foregroundStyle(MuesliTheme.textTertiary)
-                                    .padding(.horizontal, rem(8))
-                                    .padding(.top, rem(8))
-                                    .padding(.bottom, rem(2))
-                                    .accessibilityAddTraits(.isHeader)
+                        ForEach(Array(sections.enumerated()), id: \.element.id) { index, section in
+                            if index > 0 {
+                                Rectangle().fill(MuesliTheme.listHairline).frame(height: 1)
+                                    .padding(.vertical, rem(4))
+                                    .accessibilityHidden(true)
                             }
                             ForEach(section.actions) { action in
                                 row(action).id(action.id)
@@ -601,25 +679,19 @@ struct MuesliActionPanel: View {
                     proxy.scrollTo(id)
                 }
             }
-            Rectangle().fill(MuesliTheme.surfaceBorder).frame(height: 1)
-            TextField("", text: $query)
-                .textFieldStyle(.plain)
-                .focused($queryFocused)
-                .muesliField("Search for actions…", value: query, isFocused: queryFocused,
-                             leadingSymbol: "magnifyingglass", accessibilityLabel: "Search for actions")
-                .padding(rem(8))
-                .accessibilityIdentifier("actionPanel.query")
         }
-        .frame(width: rem(340))
-        .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: MuesliTheme.cornerLarge))
+        .frame(width: rem(330))
+        .background(MuesliTheme.backgroundRaised, in: RoundedRectangle(cornerRadius: rem(12)))
         .overlay {
-            RoundedRectangle(cornerRadius: MuesliTheme.cornerLarge)
-                .strokeBorder(MuesliTheme.borderStrong, lineWidth: 1)
+            RoundedRectangle(cornerRadius: rem(12))
+                .strokeBorder(MuesliTheme.listBorder, lineWidth: 1)
                 .allowsHitTesting(false)
         }
+        .clipShape(RoundedRectangle(cornerRadius: rem(12)))
+        .shadow(color: .black.opacity(0.8), radius: rem(25), y: rem(18))
         .onAppear { queryFocused = true }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Actions")
+        .accessibilityLabel(pageTitle ?? "Actions")
     }
 
     private func row(_ action: MuesliAction) -> some View {
@@ -633,15 +705,19 @@ struct MuesliActionPanel: View {
             HStack(spacing: rem(10)) {
                 Image(systemName: action.symbol)
                     .font(.system(size: rem(12), weight: .medium))
-                    .foregroundStyle(ink)
-                    .frame(width: rem(16))
+                    .foregroundStyle(!action.isEnabled ? MuesliTheme.textTertiary
+                                     : (action.role == .destructive ? MuesliTheme.destructiveText : MuesliTheme.textSecondary))
+                    .frame(width: rem(15))
                     .accessibilityHidden(true)
                 Text(action.title)
                     .font(MuesliTheme.font(size: 13, weight: .medium))
                     .foregroundStyle(ink)
                     .lineLimit(1)
                 Spacer(minLength: rem(8))
-                if let shortcut = action.shortcut {
+                // Return runs the highlighted row, so it shows the return key, as Raycast does.
+                if selected {
+                    MuesliShortcutHint(shortcut: .returnKey)
+                } else if let shortcut = action.shortcut {
                     MuesliShortcutHint(shortcut: shortcut)
                 } else if action.children != nil {
                     Image(systemName: "chevron.right")
@@ -650,9 +726,9 @@ struct MuesliActionPanel: View {
                         .accessibilityHidden(true)
                 }
             }
-            .padding(.horizontal, rem(8))
+            .padding(.horizontal, rem(10))
             .frame(maxWidth: .infinity, minHeight: rem(32), alignment: .leading)
-            .background(MuesliSelectionPlate(isSelected: selected))
+            .background(MuesliSelectionPlate(isSelected: selected, radius: rem(7)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

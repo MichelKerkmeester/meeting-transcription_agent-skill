@@ -118,9 +118,27 @@ enum GlobalSearchRowLogic {
     /// The bar's left side: how many rows the list holds and whether there are more.
     static func countLine(count: Int, showsPeopleList: Bool, hasPerson: Bool, hasMore: Bool) -> String {
         if hasPerson && hasMore { return "\(count) meetings · more available" }
-        if !showsPeopleList && !hasPerson && count == 100 { return "Top 100 matches · narrow your search for more" }
+        if !showsPeopleList && !hasPerson && count == 100 { return "Top 100 results · narrow your search for more" }
         if showsPeopleList { return count == 1 ? "1 person" : "\(count) people" }
-        return count == 1 ? "1 match" : "\(count) matches"
+        return count == 1 ? "1 result" : "\(count) results"
+    }
+
+    /// The results with each kind kept together, the kinds in the order their best result came
+    /// back and each kind's results in their own order, so the list reads in kind sections and the
+    /// arrow keys walk it as drawn.
+    static func groupedByKind(_ results: [GlobalSearchResult]) -> [GlobalSearchResult] {
+        sections(results).flatMap(\.results)
+    }
+
+    /// One section per kind, in the order the kind first appears.
+    static func sections(_ results: [GlobalSearchResult]) -> [(kind: GlobalSearchKind, results: [GlobalSearchResult])] {
+        var order: [GlobalSearchKind] = []
+        var byKind: [GlobalSearchKind: [GlobalSearchResult]] = [:]
+        for result in results {
+            if byKind[result.kind] == nil { order.append(result.kind) }
+            byKind[result.kind, default: []].append(result)
+        }
+        return order.map { ($0, byKind[$0] ?? []) }
     }
 }
 
@@ -155,6 +173,7 @@ struct GlobalSearchActionContext: Equatable {
 enum GlobalSearchActionLogic {
     static let scopeTitle = "Search in…"
     static let periodTitle = "Date range…"
+    static let appFilterTitle = "Filter by app…"
 
     /// The first section: what Return does, then the ways back. A preview offers its copy first.
     static func primary(_ context: GlobalSearchActionContext) -> [GlobalSearchActionItem] {

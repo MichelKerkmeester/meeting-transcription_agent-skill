@@ -85,15 +85,29 @@ struct GlobalSearchRowTests {
         #expect(!row.accessories.contains { if case .text(let text) = $0 { return text.isEmpty } else { return false } })
     }
 
-    @Test("The bar counts matches, people and the top 100 cap")
+    @Test("The bar counts results, people and the top 100 cap")
     func countLine() {
-        #expect(GlobalSearchRowLogic.countLine(count: 1, showsPeopleList: false, hasPerson: false, hasMore: false) == "1 match")
-        #expect(GlobalSearchRowLogic.countLine(count: 7, showsPeopleList: false, hasPerson: false, hasMore: false) == "7 matches")
+        #expect(GlobalSearchRowLogic.countLine(count: 1, showsPeopleList: false, hasPerson: false, hasMore: false) == "1 result")
+        #expect(GlobalSearchRowLogic.countLine(count: 7, showsPeopleList: false, hasPerson: false, hasMore: false) == "7 results")
         #expect(GlobalSearchRowLogic.countLine(count: 3, showsPeopleList: true, hasPerson: false, hasMore: false) == "3 people")
         #expect(GlobalSearchRowLogic.countLine(count: 100, showsPeopleList: false, hasPerson: false, hasMore: false)
-            == "Top 100 matches · narrow your search for more")
+            == "Top 100 results · narrow your search for more")
         #expect(GlobalSearchRowLogic.countLine(count: 100, showsPeopleList: false, hasPerson: true, hasMore: true)
             == "100 meetings · more available")
+    }
+
+    @Test("Results group by kind in the order each kind first came back, keeping their order inside")
+    func groupedByKind() {
+        let results = [
+            SearchFixture.result(.meeting, title: "M1"),
+            SearchFixture.result(.dictation, title: "D1"),
+            SearchFixture.result(.meeting, title: "M2"),
+            SearchFixture.result(.recap, title: "R1"),
+            SearchFixture.result(.dictation, title: "D2"),
+        ]
+        #expect(GlobalSearchRowLogic.groupedByKind(results).map(\.title) == ["M1", "M2", "D1", "D2", "R1"])
+        #expect(GlobalSearchRowLogic.sections(results).map(\.kind) == [.meeting, .dictation, .recap])
+        #expect(GlobalSearchRowLogic.sections([]).isEmpty)
     }
 }
 

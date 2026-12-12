@@ -38,7 +38,7 @@ Preconditions:
 5. Read part A and part B of the fixture script aloud at a normal pace.
 6. Find the caption for the lantern sentence and read it.
 7. Click **Stop** and wait until the meeting finishes processing.
-8. Open **All Meetings** in the sidebar, open the meeting you just recorded and click **Transcript** next to **Notes**.
+8. Click **Meetings** in the sidebar, open the meeting you just recorded and click **Transcript** next to **Notes**.
 
 ### Expected Signals
 

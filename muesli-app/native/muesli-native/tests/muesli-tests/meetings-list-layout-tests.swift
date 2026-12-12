@@ -92,9 +92,12 @@ struct MuesliListSelectionTests {
         )
         let order = MeetingsListLogic.order(today: today, groups: groups)
         #expect(order == [.today(.meeting(1)), .today(.event("e1")), .meeting(1), .meeting(2)])
-        #expect(MeetingsListLogic.effectiveSelection(nil, order: order) == .today(.meeting(1)))
+        #expect(MeetingsListLogic.effectiveSelection(nil, order: order) == .meeting(1))
         #expect(MeetingsListLogic.effectiveSelection(.meeting(2), order: order) == .meeting(2))
-        #expect(MeetingsListLogic.effectiveSelection(.meeting(99), order: order) == .today(.meeting(1)))
+        #expect(MeetingsListLogic.effectiveSelection(.meeting(99), order: order) == .meeting(1))
+        #expect(MeetingsListLogic.effectiveSelection(nil, order: [.today(.event("e1"))]) == .today(.event("e1")))
+        #expect(MeetingsListLogic.firstTodayItem(in: order) == .today(.meeting(1)))
+        #expect(MeetingsListLogic.firstTodayItem(in: [.meeting(1)]) == nil)
     }
 }
 
@@ -145,6 +148,7 @@ struct MuesliKeyRoutingTests {
             #expect(!shortcut.isOwned(by: menu), "\(shortcut.label) belongs to a menu item")
         }
         #expect(MeetingsBottomEdge.stopShortcut.isOwned(by: menu))
+        #expect(MeetingsBottomEdge.listShortcuts.contains(MeetingsBottomEdge.todayShortcut))
         #expect(MuesliShortcut("z", [.command, .shift]).isOwned(by: menu))
         #expect(!MuesliShortcut("z", [.command, .option]).isOwned(by: menu))
     }
@@ -320,6 +324,18 @@ struct TodayOverviewTests {
         #expect(MeetingsListFormatting.duration(65 * 60) == "1 h 5 min")
         #expect(MeetingsListFormatting.duration(120 * 60) == "2 h")
         #expect(MeetingsListFormatting.duration(0) == nil)
+        #expect(MeetingsListFormatting.shortDuration(25 * 60) == "25m")
+        #expect(MeetingsListFormatting.shortDuration(65 * 60) == "1h 5m")
+        #expect(MeetingsListFormatting.shortDuration(120 * 60) == "2h")
+        #expect(MeetingsListFormatting.shortDuration(0) == nil)
+    }
+
+    @Test("The Today band fits as many cards a row as stay readable, so a normal day is one row")
+    func bandColumns() {
+        #expect(TodayOverviewBand.columns(forWidth: 985) == 6)
+        #expect(TodayOverviewBand.columns(forWidth: 3000) == TodayOverviewBand.maximumColumns)
+        #expect(TodayOverviewBand.columns(forWidth: 600) == 4)
+        #expect(TodayOverviewBand.columns(forWidth: 200) == 1)
     }
 }
 
@@ -372,7 +388,7 @@ struct MeetingsBottomEdgeTests {
         let recording = ListFixture.meeting(1, "Standup", start: start, minutes: 25, status: .recording)
         let accessories = MeetingsListLogic.accessories(for: recording, folderName: "Clients",
                                                         locale: Locale(identifier: "en_GB"), timeZone: utc)
-        #expect(accessories == [.tag("Recording", .destructive), .folder("Clients"), .text("10:00"), .text("25 min")])
+        #expect(accessories == [.tag("Recording", .destructive), .folder("Clients"), .text("10:00"), .text("25m")])
         let processing = ListFixture.meeting(2, "Budget", start: start, minutes: 0, status: .processing)
         #expect(MeetingsListLogic.accessories(for: processing, folderName: nil, locale: Locale(identifier: "en_GB"), timeZone: utc)
                 == [.tag("Processing", .warning), .text("10:00")])
