@@ -29,28 +29,30 @@ Preconditions:
 
 ### Exact Command Sequence
 
-1. Note the top of the sidebar, the name **muesli** and the **Search…** button with **⌘F**.
+1. Note the top of the sidebar, the name **muesli** and the **Search** row with its **⌘** **F** key caps.
 2. Click **Dictations**.
 3. Click **Meetings**.
 4. Click the chevron button at the right of the **Meetings** row. Its help text reads **Collapse meeting folders**.
 5. Click the same button again. Its help text now reads **Expand meeting folders**.
 6. Click the sidebar toggle at the top right of the sidebar. Its help text reads **Collapse sidebar**.
 7. Click the same toggle again. Its help text now reads **Expand sidebar**.
-8. Click **Search…**.
+8. Click **Search**.
 9. Close the search panel with Escape and start a meeting recording from the menu bar icon.
 10. Read the **Meetings** row.
 11. Click the sidebar toggle to collapse the sidebar and read the **Meetings** icon.
 12. Click the **Dictations** icon in the rail, then click the **Meetings** icon.
 13. Click **Stop** in the meeting header.
+14. Expand the sidebar again and hold the pointer over **Timeline**, then over **Dictations**.
+15. Press Command-6.
 
 ### Expected Signals
 
-- Step 1: the rows below read **Timeline**, **Time Turner**, **Dictations**, **Vidshots**, **Meetings**, **People**, **Chat** and **Dictionary**, with **Models**, **Shortcuts**, **Settings** and **About** at the bottom.
+- Step 1: small gray headers group the rows: **LIBRARY** over **Meetings**, **People**, **Chat** and **Dictionary**, **CAPTURE** over **Timeline**, **Time Turner**, **Dictations** and **Vidshots**, and **APP** over **Models**, **Shortcuts**, **Settings** and **About** at the bottom. **Dictations** shows a gray count, and the **New** tags are gray, not blue.
 - Step 2: the Dictations screen fills the right side and the row stays highlighted.
 - Step 3: the Meetings screen shows and the indented row **All Meetings** carries a count.
 - Step 4: the indented rows fold away and the chevron points right.
 - Step 5: the rows come back with **All Meetings** again.
-- Step 6: the sidebar narrows to a rail of icons where **muesli** and **Search…** are gone.
+- Step 6: the sidebar narrows to a rail of icons where **muesli** and **Search** are gone.
 - Step 7: the full sidebar returns with the same row still highlighted.
 - Step 8: a search panel opens over the window with a field that reads **Search all history…**.
 - Step 9: the meeting page opens with the recording running.
@@ -58,6 +60,8 @@ Preconditions:
 - Step 11: the rail shows the dot at the top right of the **Meetings** icon and no time.
 - Step 12: the live meeting page comes back instead of the meeting list.
 - Step 13: the dot leaves the row and the rail.
+- Step 14: **Timeline** shows **⌘** **3** key caps on its right, and **Dictations** shows **⌘** **1** in place of its count.
+- Step 15: the **People** page opens and its row is highlighted.
 
 ### Evidence
 

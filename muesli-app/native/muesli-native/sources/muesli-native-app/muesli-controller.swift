@@ -6396,6 +6396,32 @@ public final class MuesliController: NSObject {
         presentHistoryWindow(tab: tab)
     }
 
+    /// Opens a destination from its View menu key the way its sidebar row does: the Timeline and
+    /// Chat land on their home, Time Turner and Vidshots drop a search and a selection.
+    func openSidebarDestination(_ tab: DashboardTab) {
+        guard ensureOnboardingBeforeDashboard() else { return }
+        if let feature = NewFeature.sidebar(tab) {
+            NewFeatureDiscovery.shared.markUsed(feature)
+        }
+        switch tab {
+        case .timeline:
+            showTimelineHome()
+        case .meetingChat:
+            showMeetingChatIndex()
+        case .timeTurner:
+            appState.searchQuery = ""
+            appState.selectedTab = .timeTurner
+        case .vidshots:
+            appState.searchQuery = ""
+            appState.selectedVidshotID = nil
+            appState.selectedTab = .vidshots
+        default:
+            appState.selectedTab = tab
+        }
+        syncAppState()
+        presentHistoryWindow()
+    }
+
     private func presentHistoryWindow(
         tab: DashboardTab,
         presentation: DashboardWindowPresentation = .restored

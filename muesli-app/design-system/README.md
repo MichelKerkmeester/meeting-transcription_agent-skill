@@ -451,10 +451,23 @@ Audited against `origin/main` at `e1b52117ffb1ab6980f7266b72d9cb9e706a5afb`. Sou
 
 Corrected the missing Chat destination, Meetings symbols (`person.wave.2` expanded, `person.2` collapsed), preparing size/timing, waveform count/geometry/smoothing, waiting animation, and explicit meeting controls. Section 05 now distinguishes Classic, Minimal and Notch behavior. Browser emoji remain illustrative placeholders, not actual SF Symbols. This source audit does not certify pixel fidelity or all other component specifications; native visual and interaction checks still apply.
 
+### Sidebar density
+
+The sidebar stays, in the Raycast list density: rows are 32pt, 2pt apart, under
+11pt gray capital headers. Library holds Meetings, People, Chat and Dictionary;
+Capture holds Timeline, Time Turner, Dictations and Vidshots; App sits over the
+fixed footer. A Search row with its ⌘F key cap tops the column. Counts are gray
+caption accessories on the right (Dictations, All Meetings, folders). The row under
+the pointer swaps its count for the key cap of its View menu item, ⌘1 to ⌘9, and its
+tooltip names the key; the View menu is built from the same list, so a hint always
+works. The collapsed rail keeps the section order with the keys in its tooltips.
+
 ### Reorderable sidebar
 
-Only the top six navigation destinations can be reordered in expanded and icon-only
-layouts. Models, Shortcuts, Settings and About stay fixed at the bottom. Drag a row
+The eight navigation destinations can be reordered in expanded and icon-only
+layouts, each within its own section: a drag shows no insertion line over a row of
+the other section, and Move up / Move down step within the section. Models,
+Shortcuts, Settings and About stay fixed at the bottom. Drag a row
 to the upper or lower half of another row; an accent-colored insertion line marks
 the exact boundary before or after it. Meetings moves with its entire folder tree,
 and the line stays outside that group. Folder drags remain a separate interaction.
@@ -535,9 +548,15 @@ current settings is the default action. Increasing limits needs no confirmation.
 Sidebar Search and the app's ⌘F command open a single search panel above the
 current dashboard. Keep the underlying page and chat draft mounted. Use a native
 text field for composition, paste, dictation and undo; Up/Down selects a result,
-Return opens it and Escape closes the panel. Type chips, date range and app
-filters narrow the same shared search service. Rows show their content class,
-source app, timestamp and excerpt. A bounded result list explicitly labels its
+Return opens it and Escape closes the panel. A scope menu on the right of the
+field, styled like the Meetings scope menu with its chevron, picks All, one content
+class or People; it replaces the chip row, so nothing wraps or scrolls sideways.
+Date range and app filters narrow the same shared search service. Rows are one line
+in the shared list row: the class icon, the title, the excerpt with tinted matches,
+then source app, a Text only tag and the timestamp as gray accessories. A click
+selects and a double click opens. The 37pt action bar ends the panel with the count,
+the Return action and Actions ⌘K; the action panel offers Open, the person and
+paging actions and Search in / Date range pages. A bounded result list explicitly labels its
 100-match cap. Screen-history results whose media expired remain readable as text.
 Opening re-resolves the source: meetings and chats use their existing destinations,
 screen history and recaps use Time Turner, and short writing records have a
@@ -610,10 +629,10 @@ text locally. Keep this disclosure at the shared 12pt helper-text size.
 
 ### New-feature discovery badges
 
-Use one compact, static `New` capsule beside a major feature entry or setting,
-not every new control. Use Inter 11 semibold, white text, 5pt horizontal
-and 1pt vertical padding. The fill is the neutral accent, deepened only as
-needed for 4.5:1 white-text contrast, a `#737373` gray. It has no shadow,
+Use one compact, static `New` tag beside a major feature entry or setting,
+not every new control. It is the neutral `MuesliBadge`: 11pt medium primary text
+on the Graphite surface fill, 6pt horizontal and 2pt vertical padding, in the
+small rounded tag. It never takes the accent blue. It has no shadow,
 animation or hit target; the parent control retains its normal click behavior.
 Badges disappear independently after feature interaction and stay dismissed across
 relaunches. Scrolling, rendering and the guided tour do not dismiss them. The

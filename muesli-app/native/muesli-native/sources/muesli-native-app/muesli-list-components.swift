@@ -200,6 +200,8 @@ struct MuesliListRow: View {
     let icon: MuesliListIcon?
     let title: String
     var subtitle: String? = nil
+    /// Words of a search to tint in the subtitle, so a reader sees why a row came back.
+    var subtitleHighlights: [String] = []
     /// A gray accessory before the icon in tabular figures, such as the time of a timeline row.
     var leadingText: String? = nil
     var accessories: [MuesliListAccessory] = []
@@ -228,7 +230,7 @@ struct MuesliListRow: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
             if let subtitle, !subtitle.isEmpty {
-                Text(subtitle)
+                subtitleText(subtitle)
                     .font(MuesliTheme.callout())
                     .foregroundStyle(MuesliTheme.textSecondary)
                     .lineLimit(1)
@@ -254,6 +256,12 @@ struct MuesliListRow: View {
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction(.default, onActivate)
         .accessibilityHint(accessibilityHint)
+    }
+
+    private func subtitleText(_ subtitle: String) -> Text {
+        guard !subtitleHighlights.isEmpty else { return Text(subtitle) }
+        return Text(SearchExcerptHighlight.attributed(subtitle, terms: subtitleHighlights,
+                                                      background: MuesliTheme.surfaceSelected))
     }
 
     @ViewBuilder

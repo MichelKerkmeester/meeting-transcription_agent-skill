@@ -34,7 +34,7 @@ Preconditions:
 ### Exact Command Sequence
 
 1. Open Muesli and click **Meetings**. Note the title of the newest row, the fixture recording.
-2. Click **Search…** in the sidebar and type `budget`.
+2. Click **Search** in the sidebar and type `budget`.
 3. Wait until the results show a meeting with the title noted in step 1.
 4. Open Terminal and run `muesli-cli meetings search budget`.
 5. Run `muesli-cli meetings search "budget south path"`.

@@ -44,10 +44,10 @@ Command-K opens the action panel above the bar. It lists the selected item's act
 | `native/muesli-native/sources/muesli-native-app/muesli-list-keyboard.swift` | Shared | line 43: MuesliKeyRouting decides which key presses a list takes |
 | `native/muesli-native/sources/muesli-native-app/muesli-list-keyboard.swift` | Shared | line 95: MuesliKeyMonitor watches key presses in its own window |
 | `native/muesli-native/sources/muesli-native-app/muesli-list-components.swift` | Shared | line 13: MuesliShortcut models a shortcut and checks the menu bar for it |
-| `native/muesli-native/sources/muesli-native-app/muesli-list-components.swift` | Shared | line 327: MuesliActionBar draws the bottom edge |
-| `native/muesli-native/sources/muesli-native-app/muesli-list-components.swift` | Shared | line 428: MuesliActionPanelLogic filters the actions and matches their shortcuts |
-| `native/muesli-native/sources/muesli-native-app/muesli-list-components.swift` | Shared | line 544: MuesliActionPanel draws the action list and its filter field |
-| `native/muesli-native/sources/muesli-native-app/muesli-list-components.swift` | Shared | line 466: MuesliActionPanelState keeps the open panel's pages, filter and selection for each screen |
+| `native/muesli-native/sources/muesli-native-app/muesli-list-components.swift` | Shared | line 335: MuesliActionBar draws the bottom edge |
+| `native/muesli-native/sources/muesli-native-app/muesli-list-components.swift` | Shared | line 436: MuesliActionPanelLogic filters the actions and matches their shortcuts |
+| `native/muesli-native/sources/muesli-native-app/muesli-list-components.swift` | Shared | line 552: MuesliActionPanel draws the action list and its filter field |
+| `native/muesli-native/sources/muesli-native-app/muesli-list-components.swift` | Shared | line 474: MuesliActionPanelState keeps the open panel's pages, filter and selection for each screen |
 | `native/muesli-native/sources/muesli-native-app/meetings-list-layout.swift` | Handler | line 157: MeetingsBottomEdge decides which control owns the bottom edge and names the list shortcuts |
 | `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 862: actionSections builds the actions of the selected item and the screen |
 | `native/muesli-native/sources/muesli-native-app/meetings-view.swift` | Handler | line 1091: handleKey routes the list keys, the panel keys and the shortcuts |

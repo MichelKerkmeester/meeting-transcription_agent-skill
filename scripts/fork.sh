@@ -315,6 +315,11 @@ readonly TEST_FILTERS=(
   ActivityActionTests
   ActivityKeyTests
   ActivityHeaderTests
+  GlobalSearchScopeTests
+  GlobalSearchRowTests
+  GlobalSearchActionTests
+  SidebarSectionTests
+  SidebarShortcutTests
 )
 
 run_tests() {

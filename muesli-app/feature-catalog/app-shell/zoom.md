@@ -62,7 +62,7 @@ A sheet or popover the main window opens is capped by `sheetContentSize` at 90 p
 
 | File | Layer | Role |
 |---|---|---|
-| `native/muesli-native/sources/muesli-native-app/app-delegate.swift` | Handler | line 381: addZoomItems adds Zoom In with its unshifted alternate, Zoom Out, Actual Size and the level item to the View menu |
+| `native/muesli-native/sources/muesli-native-app/app-delegate.swift` | Handler | line 393: addZoomItems adds Zoom In with its unshifted alternate, Zoom Out, Actual Size and the level item to the View menu |
 | `native/muesli-native/sources/muesli-native-app/app-delegate.swift` | Handler | line 167: validateMenuItem disables the zoom commands at the ends of the ladder and Actual Size at 100 percent |
 | `native/muesli-native/sources/muesli-native-app/muesli-zoom.swift` | Shared | line 11: MuesliZoomStep holds the ladder of steps and the factor of each |
 | `native/muesli-native/sources/muesli-native-app/muesli-zoom.swift` | Shared | line 31: MuesliZoom keeps the current step, stores it under dashboard.zoom.v1 and posts the change |
@@ -73,7 +73,7 @@ A sheet or popover the main window opens is capped by `sheetContentSize` at 90 p
 | `native/muesli-native/sources/muesli-native-app/feedback-capture-window-controller.swift` | Handler | line 17: initialContentSize opens the Vidshot captures window at its zoomed design size |
 | `native/muesli-native/sources/muesli-native-app/granola-import-view.swift` | Handler | line 152: guideLayout widens the Granola guide with the level and scrolls it when the sheet is narrower |
 | `native/muesli-native/sources/muesli-native-app/time-turner-focus-presenter.swift` | Handler | line 131: reflow resizes an open focus viewer after a zoom without rebuilding it |
-| `native/muesli-native/sources/muesli-native-app/sidebar-view.swift` | Handler | line 330: pinnedFooterMinimumHeight is the column height below which the sidebar scrolls as one |
+| `native/muesli-native/sources/muesli-native-app/sidebar-view.swift` | Handler | line 335: pinnedFooterMinimumHeight is the column height below which the sidebar scrolls as one |
 | `native/ai-elements-swift/sources/ai-elements-swift/ai-elements-theme.swift` | Shared | line 18: metric maps a design size of the message bubble to the host's zoomed size |
 | `native/muesli-native/sources/muesli-native-app/muesli-theme.swift` | Shared | line 14: MuesliMetrics scales the type, spacing and corner tokens by the zoom factor |
 | `native/muesli-native/sources/muesli-native-app/muesli-theme.swift` | Shared | line 48: controlSize steps a native control through the control sizes |

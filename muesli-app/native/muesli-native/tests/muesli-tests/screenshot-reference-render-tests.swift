@@ -759,8 +759,16 @@ enum ScreenCatalog {
                     isWaitingForDevice: true
                 ))
             },
-            sheet("46-panel-global-search", "Global search panel, nothing typed", width: 680, size: NSSize(width: 680, height: 420)) { fixture in
+            // The panel is a fixed 780 by 580 sheet at 100 percent, so its shots are drawn at that size.
+            sheet("46-panel-global-search", "Global search panel, nothing typed", width: 780, size: NSSize(width: 780, height: 580)) { fixture in
                 AnyView(GlobalSearchPanel(controller: fixture.controller, appState: fixture.appState))
+            },
+            sheet("46b-panel-global-search-results", "Global search panel, one-line results for a typed word", width: 780, size: NSSize(width: 780, height: 580)) { fixture in
+                AnyView(GlobalSearchPanel(controller: fixture.controller, appState: fixture.appState, initialText: "review"))
+            },
+            sheet("46c-panel-global-search-actions", "Global search panel, results with the action panel open", width: 780, size: NSSize(width: 780, height: 580)) { fixture in
+                AnyView(GlobalSearchPanel(controller: fixture.controller, appState: fixture.appState, initialText: "review")
+                    .environment(\.meetingsListOpenPanel, .actions))
             },
             sheet("47-sheet-speaker-backfill", "Review older meetings sheet, one meeting to review", width: 0) { fixture in
                 AnyView(SpeakerBackfillReviewView(controller: fixture.controller).padding(20))

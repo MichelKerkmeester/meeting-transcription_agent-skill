@@ -54,12 +54,8 @@ struct NewFeatureBadge: View {
 
     var body: some View {
         if NewFeatureDiscovery.shared.isNew(feature) {
-            Text("New")
-                .font(MuesliTheme.font(size: 11, weight: .semibold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, rem(5))
-                .padding(.vertical, rem(1))
-                .background(MuesliTheme.accentPalette.badgeFill, in: Capsule())
+            // The Raycast tag: metadata text on the neutral gray fill, never the accent blue.
+            MuesliBadge(text: "New", tone: .neutral)
                 .fixedSize()
                 .allowsHitTesting(false)
                 .accessibilityLabel("New feature")

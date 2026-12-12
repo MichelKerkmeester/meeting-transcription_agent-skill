@@ -206,6 +206,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         controller?.openHistoryWindow(tab: .meetings)
     }
 
+    @objc func showSidebarDestination(_ sender: Any?) {
+        guard let raw = (sender as? NSMenuItem)?.representedObject as? String,
+              let tab = DashboardTab(rawValue: raw) else { return }
+        controller?.openSidebarDestination(tab)
+    }
+
     static func meetingCommandsEnabled(isMeetingRecording: Bool) -> Bool {
         // Command-period belongs to modal cancellation while an alert is open.
         isMeetingRecording && NSApp.modalWindow == nil
@@ -310,20 +316,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
 
         let viewMenuItem = NSMenuItem(title: "View", action: nil, keyEquivalent: "")
         let viewMenu = NSMenu(title: "View")
-        let dictationsItem = NSMenuItem(
-            title: "Dictations",
-            action: #selector(AppDelegate.showDictations(_:)),
-            keyEquivalent: "1"
-        )
-        dictationsItem.target = self
-        viewMenu.addItem(dictationsItem)
-        let meetingsItem = NSMenuItem(
-            title: "Meetings",
-            action: #selector(AppDelegate.showMeetings(_:)),
-            keyEquivalent: "2"
-        )
-        meetingsItem.target = self
-        viewMenu.addItem(meetingsItem)
+        addDestinationItems(to: viewMenu)
         addZoomItems(to: viewMenu)
         viewMenuItem.submenu = viewMenu
         mainMenu.addItem(viewMenuItem)
@@ -375,6 +368,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation, 
         windowMenuItem.submenu = windowMenu
         mainMenu.addItem(windowMenuItem)
         return (mainMenu, windowMenu)
+    }
+
+    /// One item per sidebar destination with the key its sidebar row shows on hover. Dictations
+    /// and Meetings keep their own commands; the rest open their destination as the row does.
+    private func addDestinationItems(to viewMenu: NSMenu) {
+        for (tab, shortcut) in SidebarShortcuts.destinations {
+            guard case .character(let key) = shortcut.key else { continue }
+            let action: Selector
+            switch tab {
+            case .dictations: action = #selector(AppDelegate.showDictations(_:))
+            case .meetings: action = #selector(AppDelegate.showMeetings(_:))
+            default: action = #selector(AppDelegate.showSidebarDestination(_:))
+            }
+            let item = NSMenuItem(title: tab.sidebarLabel, action: action, keyEquivalent: key)
+            item.keyEquivalentModifierMask = [.command]
+            item.representedObject = tab.rawValue
+            item.target = self
+            viewMenu.addItem(item)
+        }
     }
 
     /// Browser zoom commands. None is titled "Zoom", which stays the Window menu's resize command.

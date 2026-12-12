@@ -38,6 +38,7 @@ Preconditions:
 6. Note where **Dictations** sits in the list.
 7. Right-click **Dictations**.
 8. Choose **Move down**.
+9. Right-click **Timeline**, the first row under **CAPTURE**.
 
 ### Expected Signals
 
@@ -47,6 +48,7 @@ Preconditions:
 - Step 5: the dashboard window opens by itself.
 - Step 6: **Dictations** still sits above **Time Turner**.
 - Step 8: **Dictations** returns to the place it had before step 2.
+- Step 9: **Move up** is greyed, because a row moves only within its own section and **Timeline** heads **CAPTURE**.
 
 ### Evidence
 

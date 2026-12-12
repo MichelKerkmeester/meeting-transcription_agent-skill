@@ -130,6 +130,7 @@ Files group by feature area. The areas include dictation capture and storage, me
 | `gemma-audio-end-to-end-tests.swift` | Gemma audio end to end. |
 | `gemma-meeting-chat-tests.swift` | Gemma meeting chat with a native probe. |
 | `gemma-native-audio-tests.swift` | Gemma native audio. |
+| `global-search-layout-tests.swift` | The global search panel: the scope menu order and its request, the one-line rows, the count line, the panel actions, the keys and that no panel key belongs to a menu item. |
 | `global-search-presentation-tests.swift` | Global search presentation. |
 | `global-search-tests.swift` | Global search. |
 | `global-search-worker-tests.swift` | Global search worker. |
@@ -250,6 +251,7 @@ Files group by feature area. The areas include dictation capture and storage, me
 | `settings-permission-refresh-reason-tests.swift` | Settings permission refresh reasons. |
 | `shortcut-feature-enablement-policy-tests.swift` | Shortcut feature enablement policy. |
 | `shutdown-deadline-tests.swift` | Shutdown deadlines with stuck work. |
+| `sidebar-layout-tests.swift` | The sidebar sections and their saved order, drops and moves within a section, the View menu keys behind every hint and the count or key a row shows. |
 | `speaker-attribution-tests.swift` | Speaker attribution. |
 | `standard-menu-shortcut-tests.swift` | Standard menu shortcuts with a meeting action probe. |
 | `streaming-vad-controller-tests.swift` | Streaming VAD boundaries and event scripts. |

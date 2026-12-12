@@ -109,7 +109,9 @@ A picture marked moving in the table never drew the same pixels twice in a row, 
 | 43-sheet-speaker-assignment | Name a speaker sheet, three people to pick from | 300x300 | - | [dark](./dark/43-sheet-speaker-assignment.png) |
 | 44-sheet-granola-import | Granola import sheet, the export guide | 620x360 | - | [dark](./dark/44-sheet-granola-import.png) |
 | 45-sheet-iphone-pairing | iPhone pairing sheet with an invented code, waiting for the device | 430x357 | - | [dark](./dark/45-sheet-iphone-pairing.png) |
-| 46-panel-global-search | Global search panel, nothing typed | 680x420 | - | [dark](./dark/46-panel-global-search.png) |
+| 46-panel-global-search | Global search panel, nothing typed: the scope menu right of the field and the action bar | 780x580 | - | [dark](./dark/46-panel-global-search.png) |
+| 46b-panel-global-search-results | Global search panel, one-line results for a typed word with kind icons and tinted matches | 780x580 | - | [dark](./dark/46b-panel-global-search-results.png) |
+| 46c-panel-global-search-actions | Global search panel, results with the action panel open | 780x580 | - | [dark](./dark/46c-panel-global-search-actions.png) |
 | 47-sheet-speaker-backfill | Review older meetings sheet, one meeting to review | 711x162 | - | [dark](./dark/47-sheet-speaker-backfill.png) |
 | 48-notch-quill-listening | Notch instruction preview from Settings, Quill listening | 732x560 | - | [dark](./dark/48-notch-quill-listening.png) |
 | 49-notch-live-instruction | Notch, a spoken instruction in progress | 420x130 | - | [dark](./dark/49-notch-live-instruction.png) |

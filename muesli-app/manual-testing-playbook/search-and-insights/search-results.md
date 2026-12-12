@@ -31,19 +31,19 @@ Preconditions:
 
 ### Exact Command Sequence
 
-1. Open Muesli and click **Search…** in the sidebar.
+1. Open Muesli and click **Search** in the sidebar.
 2. Type `Kestrelite` into the field whose placeholder reads **Search all history…**.
-3. Click the **Dictations** chip and read the first row, then select it.
+3. Choose **Dictations** in the scope menu right of the field and read the first row, then double-click it.
 4. Click **Copy text** in the preview and paste into TextEdit.
-5. Click **Back to results**, click the **Meetings** chip and select the fixture meeting row.
+5. Click **Back to results**, choose **Meetings** in the scope menu and double-click the fixture meeting row.
 6. Read the page that opens.
 
 ### Expected Signals
 
-- Step 2: the list holds at least one row whose third line names **Dictations** and at least one that names **Meetings**.
-- Step 3: after the chip click the list holds dictation rows only, and the first row shows the time of the dictation with one or two lines of its text.
+- Step 2: the list holds at least one row with the waveform icon of a dictation and at least one with the two-person icon of a meeting.
+- Step 3: the scope menu reads **Dictations**, the list holds dictation rows only, and the first row is one line with the text, the app and the date and time of the dictation.
 - Step 4: the preview shows the dictated text with **Copy text**, and the paste into TextEdit shows the same text.
-- Step 5: after the chip click the list holds meeting rows only.
+- Step 5: the scope menu reads **Meetings** and the list holds meeting rows only.
 - Step 6: the meeting page opens with the transcript of the fixture script on it.
 
 ### Evidence
@@ -53,11 +53,11 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 ### Pass/Fail Criteria
 
 - PASS when the dictation copy carries the dictated text and selecting the meeting row opens that meeting page.
-- FAIL when the **Dictations** or **Meetings** chip leaves rows of the other kind in the list, the copied text is empty or belongs to another dictation or the meeting row opens no meeting page.
+- FAIL when the **Dictations** or **Meetings** scope leaves rows of the other kind in the list, the copied text is empty or belongs to another dictation or the meeting row opens no meeting page.
 
 ### Failure Triage
 
-1. Click **All** and check that both the dictation row and the meeting row are there, so the query itself works.
+1. Choose **All** in the scope menu and check that both the dictation row and the meeting row are there, so the query itself works.
 2. Check the meeting shows **Completed** in **Meetings**, because a meeting still processing has no transcript to match.
 3. Type the word in lower case, because the panel matches without regard to case and a mismatch points at the stored text.
 

@@ -69,7 +69,7 @@ muesli-native-app/
 +-- runtime-paths.swift             # Bundle and dev asset paths
 +-- app-fonts.swift                 # Bundled font registration
 +-- dashboard-root-view.swift       # Window root and tab switching
-+-- sidebar-view.swift              # Sidebar rows and folders
++-- sidebar-view.swift              # Sidebar sections, rows and folders
 +-- settings-view.swift             # Settings panes
 +-- meeting-session.swift           # Meeting chunk collection and result
 +-- transcription-runtime.swift     # Speech results and coordinator
@@ -102,6 +102,8 @@ The tree shows the main entries. The folder holds more files than it lists.
 | `muesli-list-components.swift` | The keyboard list pieces every list screen shares: `MuesliShortcut`, `MuesliKeyCap`, `MuesliListRow`, `MuesliActionBar` and `MuesliActionPanel`. |
 | `activity-list-layout.swift` | The pure rules of the Timeline and Dictations lists: their shortcuts, one row per activity, the Return action, the panel actions, the key routing, the gray stats line, the bar notice and the paste to the front app. |
 | `activity-list-components.swift` | What the Timeline and Dictations lists share in views: `ActivityListModel` with its key handling, `ActivityRowView`, the details under a row and the action panel overlay. |
+| `global-search-layout.swift` | The pure rules of the global search panel: `GlobalSearchScope` for the scope menu, one-line rows, the count line, the action panel items and the key routing. |
+| `sidebar-order.swift` | `SidebarOrder` with the saved order, `SidebarSection` with the Library, Capture and App headers, `SidebarShortcuts` with the View menu keys the rows show and the drag and drop reorder modifiers. |
 | `muesli-list-keyboard.swift` | `MuesliListSelection`, `MuesliKeyRouting` and `MuesliKeyMonitor`: moving a list selection, keeping it through a refresh and taking only the keys no menu item owns. |
 | `settings-view.swift` | Defines `SettingsView` and the controls for each `SettingsPane`. |
 | `meeting-session.swift` | Defines `MeetingChunkCollector`, `MeetingSessionResult` and `MeetingSession`. |

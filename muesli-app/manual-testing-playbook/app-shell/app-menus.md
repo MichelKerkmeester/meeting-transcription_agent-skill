@@ -33,21 +33,23 @@ Preconditions:
 1. Open the dashboard window and note which page the sidebar highlights.
 2. Open the **View** menu and choose **Dictations**.
 3. Open the **View** menu and choose **Meetings**.
-4. Press Command-F.
-5. Press Escape to close the search sheet.
-6. Open the **Meeting** menu and look at **Stop Recording** and **Discard Recording…**.
-7. Open the **Window** menu and look at **Minimize**, **Zoom**, **Close Window** and **Bring All to Front**.
-8. Open the application menu and choose **Settings…**.
+4. Open the **View** menu, read the destination items, then press Command-6.
+5. Press Command-F.
+6. Press Escape to close the search sheet.
+7. Open the **Meeting** menu and look at **Stop Recording** and **Discard Recording…**.
+8. Open the **Window** menu and look at **Minimize**, **Zoom**, **Close Window** and **Bring All to Front**.
+9. Open the application menu and choose **Settings…**.
 
 ### Expected Signals
 
 - Step 2: the dashboard comes forward and the sidebar highlights **Dictations**.
 - Step 3: the sidebar highlights **Meetings**.
-- Step 4: a search sheet appears over the dashboard with a field that shows **Search all history…**.
-- Step 5: the sheet closes and the dashboard returns to its page.
-- Step 6: **Stop Recording** and **Discard Recording…** are greyed out and cannot be chosen.
-- Step 7: all four window items appear in that menu.
-- Step 8: the dashboard comes forward and the sidebar highlights **Settings**.
+- Step 4: the menu lists **Dictations** ⌘1, **Meetings** ⌘2, **Timeline** ⌘3, **Time Turner** ⌘4, **Vidshots** ⌘5, **People** ⌘6, **Chat** ⌘7, **Dictionary** ⌘8 and **Models** ⌘9, and Command-6 makes the sidebar highlight **People**.
+- Step 5: a search sheet appears over the dashboard with a field that shows **Search all history…**.
+- Step 6: the sheet closes and the dashboard returns to its page.
+- Step 7: **Stop Recording** and **Discard Recording…** are greyed out and cannot be chosen.
+- Step 8: all four window items appear in that menu.
+- Step 9: the dashboard comes forward and the sidebar highlights **Settings**.
 
 ### Evidence
 
@@ -55,7 +57,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 ### Pass/Fail Criteria
 
-- PASS when **Dictations** and **Meetings** select those sidebar pages, Command-F shows the search field, and both meeting commands stay greyed while no meeting records.
+- PASS when **Dictations** and **Meetings** select those sidebar pages, Command-6 selects **People**, Command-F shows the search field, and both meeting commands stay greyed while no meeting records.
 - FAIL when a **View** command leaves the sidebar on an unchanged page, the search field never appears, or **Stop Recording** can be chosen while no meeting records.
 
 ### Failure Triage

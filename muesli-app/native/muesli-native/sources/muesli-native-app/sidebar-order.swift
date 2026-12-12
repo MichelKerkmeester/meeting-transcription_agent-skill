@@ -43,6 +43,110 @@ enum SidebarOrder {
         return encode(order)
     }
 
+    /// The fixed rows at the foot of the column, under the App header.
+    static let footer: [DashboardTab] = [.models, .shortcuts, .settings, .about]
+
+    /// The saved destinations under their section headers, each section in the saved order.
+    static func sections(from saved: String) -> [(section: SidebarSection, tabs: [DashboardTab])] {
+        let order = tabs(from: saved)
+        return SidebarSection.allCases.filter { $0 != .app }.map { section in
+            (section, order.filter { SidebarSection.of($0) == section })
+        }
+    }
+
+    /// Every saved destination in display order: section by section.
+    static func displayOrder(from saved: String) -> [DashboardTab] {
+        sections(from: saved).flatMap(\.tabs)
+    }
+
+    /// Whether a row takes a dragged destination: only one of its own section, so a drag never
+    /// moves a row under another header. While the dragged one is unknown the drop is offered.
+    static func acceptsDrop(of dragged: DashboardTab?, onto target: DashboardTab) -> Bool {
+        guard let dragged else { return true }
+        return SidebarSection.of(dragged) == SidebarSection.of(target)
+    }
+
+    /// The rows just above and below a destination within its section, for Move up and Move down.
+    /// Moving to one of them with `moving` keeps the row inside its section.
+    static func neighbors(of tab: DashboardTab, in saved: String) -> (above: DashboardTab?, below: DashboardTab?) {
+        guard let rows = sections(from: saved).first(where: { $0.tabs.contains(tab) })?.tabs,
+              let index = rows.firstIndex(of: tab) else { return (nil, nil) }
+        return (index > 0 ? rows[index - 1] : nil, index + 1 < rows.count ? rows[index + 1] : nil)
+    }
+}
+
+// MARK: - 2a. SIDEBAR SECTIONS
+/// The groups of the sidebar, each under a small gray header: what the library holds, what muesli
+/// captures as it runs, and the app itself.
+enum SidebarSection: String, CaseIterable {
+    case library, capture, app
+
+    var title: String {
+        switch self {
+        case .library: return "Library"
+        case .capture: return "Capture"
+        case .app: return "App"
+        }
+    }
+
+    static func of(_ tab: DashboardTab) -> SidebarSection {
+        switch tab {
+        case .meetings, .people, .meetingChat, .dictionary: return .library
+        case .timeline, .timeTurner, .dictations, .vidshots, .insights: return .capture
+        case .models, .shortcuts, .settings, .about: return .app
+        }
+    }
+}
+
+// MARK: - 2b. SIDEBAR SHORTCUTS
+/// The keys of the View menu that open each destination, which the sidebar shows as hints on
+/// hover. Command-1 and Command-2 keep Dictations and Meetings; the rest follow the default order.
+enum SidebarShortcuts {
+    static let search = MuesliShortcut("f", .command)
+
+    static let destinations: [(tab: DashboardTab, shortcut: MuesliShortcut)] = [
+        (.dictations, MuesliShortcut("1", .command)),
+        (.meetings, MuesliShortcut("2", .command)),
+        (.timeline, MuesliShortcut("3", .command)),
+        (.timeTurner, MuesliShortcut("4", .command)),
+        (.vidshots, MuesliShortcut("5", .command)),
+        (.people, MuesliShortcut("6", .command)),
+        (.meetingChat, MuesliShortcut("7", .command)),
+        (.dictionary, MuesliShortcut("8", .command)),
+        (.models, MuesliShortcut("9", .command)),
+    ]
+
+    static func shortcut(for tab: DashboardTab) -> MuesliShortcut? {
+        destinations.first { $0.tab == tab }?.shortcut
+    }
+
+    /// A row's tooltip: its name and, when it has one, its key.
+    static func help(for tab: DashboardTab, label: String) -> String {
+        guard let shortcut = shortcut(for: tab) else { return label }
+        return "\(label) (\(shortcut.label))"
+    }
+}
+
+/// What a destination row shows on its right, beside any New badge.
+enum SidebarRowAccessory: Equatable {
+    case none
+    case count(Int)
+    case shortcut(MuesliShortcut)
+
+    /// The View menu key while the pointer is over the row, else the count of a row that has
+    /// one: Dictations counts its dictations. Meetings and its folders keep their own counts.
+    static func accessory(for tab: DashboardTab, isHovered: Bool, dictationCount: Int) -> SidebarRowAccessory {
+        if isHovered, let shortcut = SidebarShortcuts.shortcut(for: tab) { return .shortcut(shortcut) }
+        if tab == .dictations, dictationCount > 0 { return .count(dictationCount) }
+        return .none
+    }
+}
+
+/// The destination a sidebar drag carries, read by the rows it passes so a row of another
+/// section shows no drop marker.
+@MainActor
+enum SidebarDragSession {
+    static var tab: DashboardTab?
 }
 
 // MARK: - 3. SIDEBAR TAB TYPE
@@ -59,6 +163,7 @@ struct SidebarDragSourceModifier: ViewModifier {
         if SidebarOrder.defaults.contains(tab) {
             content
             .onDrag {
+                SidebarDragSession.tab = tab
                 let provider = NSItemProvider()
                 provider.registerDataRepresentation(forTypeIdentifier: sidebarTabType.identifier, visibility: .ownProcess) { completion in
                     completion(Data(tab.rawValue.utf8), nil)
@@ -87,26 +192,28 @@ struct SidebarReorderModifier: ViewModifier {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var acceptsDrop = true
 
-    private var order: [DashboardTab] { SidebarOrder.tabs(from: savedOrder) }
-    private var index: Int { order.firstIndex(of: tab) ?? 0 }
+    /// Moves stay inside the row's section, so the neighbours are those of its section.
+    private var neighbors: (above: DashboardTab?, below: DashboardTab?) {
+        SidebarOrder.neighbors(of: tab, in: savedOrder)
+    }
 
     func body(content: Content) -> some View {
         content
             .modifier(SidebarDropModifier(tab: tab, savedOrder: $savedOrder, enabled: acceptsDrop))
             .contextMenu {
-                Button("Move up") { move(tab, to: order[index - 1]) }
-                    .disabled(index == 0)
-                Button("Move down") { move(tab, to: order[index + 1]) }
-                    .disabled(index == order.count - 1)
+                Button("Move up") { if let above = neighbors.above { move(tab, to: above) } }
+                    .disabled(neighbors.above == nil)
+                Button("Move down") { if let below = neighbors.below { move(tab, to: below) } }
+                    .disabled(neighbors.below == nil)
                 Divider()
                 Button("Reset sidebar order") { savedOrder = "" }
             }
-            .accessibilityHint("Drag to reorder, or use the Move up and Move down actions.")
+            .accessibilityHint("Drag to reorder within its section, or use the Move up and Move down actions.")
             .accessibilityAction(named: "Move up") {
-                if index > 0 { move(tab, to: order[index - 1]) }
+                if let above = neighbors.above { move(tab, to: above) }
             }
             .accessibilityAction(named: "Move down") {
-                if index + 1 < order.count { move(tab, to: order[index + 1]) }
+                if let below = neighbors.below { move(tab, to: below) }
             }
     }
 
@@ -139,7 +246,7 @@ struct SidebarDropModifier: ViewModifier {
                 }
             }
             .onDrop(of: [sidebarTabType], delegate: SidebarTabDropDelegate(
-                rowHeight: rowHeight, insertionAfter: $insertionAfter,
+                target: tab, rowHeight: rowHeight, insertionAfter: $insertionAfter,
                 commit: { source, after in
                     withAnimation(MuesliMotion.animation(MuesliMotion.navigation, reduceMotion: reduceMotion)) {
                         savedOrder = SidebarOrder.inserting(source, relativeTo: tab, after: after, in: savedOrder)
@@ -181,12 +288,15 @@ struct SidebarDropModifier: ViewModifier {
 
 // MARK: - 7. SIDEBAR TAB DROP DELEGATE
 private struct SidebarTabDropDelegate: DropDelegate {
+    let target: DashboardTab
     let rowHeight: CGFloat
     @Binding var insertionAfter: Bool?
     let commit: (DashboardTab, Bool) -> Void
 
     func validateDrop(info: DropInfo) -> Bool {
-        info.hasItemsConforming(to: [sidebarTabType])
+        guard info.hasItemsConforming(to: [sidebarTabType]) else { return false }
+        let dragged = MainActor.assumeIsolated { SidebarDragSession.tab }
+        return SidebarOrder.acceptsDrop(of: dragged, onto: target)
     }
 
     func dropEntered(info: DropInfo) {
@@ -200,7 +310,7 @@ private struct SidebarTabDropDelegate: DropDelegate {
 
     private func updateMarker(info: DropInfo) {
         // A late destination update must not resurrect the marker after release.
-        insertionAfter = NSEvent.pressedMouseButtons & 1 != 0
+        insertionAfter = NSEvent.pressedMouseButtons & 1 != 0 && validateDrop(info: info)
             ? info.location.y >= rowHeight / 2 : nil
     }
 
@@ -210,9 +320,10 @@ private struct SidebarTabDropDelegate: DropDelegate {
         let after = info.location.y >= rowHeight / 2
         insertionAfter = nil
         guard let provider = info.itemProviders(for: [sidebarTabType]).first else { return false }
-        provider.loadDataRepresentation(forTypeIdentifier: sidebarTabType.identifier) { data, _ in
+        provider.loadDataRepresentation(forTypeIdentifier: sidebarTabType.identifier) { [target] data, _ in
             guard let data, let id = String(data: data, encoding: .utf8),
-                  let source = DashboardTab(rawValue: id), SidebarOrder.defaults.contains(source) else { return }
+                  let source = DashboardTab(rawValue: id), SidebarOrder.defaults.contains(source),
+                  SidebarOrder.acceptsDrop(of: source, onto: target) else { return }
             Task { @MainActor in commit(source, after) }
         }
         return true

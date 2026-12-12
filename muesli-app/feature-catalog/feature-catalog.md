@@ -2568,7 +2568,7 @@ The global search panel searches dictations, meetings, commands, Quill, Cotypist
 
 #### Current Reality
 
-Upstream feature that the fork feature `global-search-terms-and-cli-search` changed. It starts at `GlobalSearchPanel` in `global-search-panel.swift`.
+Upstream feature that the fork features `global-search-terms-and-cli-search` and `raycast-layout-search-sidebar` changed. It starts at `GlobalSearchPanel` in `global-search-panel.swift`, and the scope menu, rows and actions start at `GlobalSearchScope` in `global-search-layout.swift`.
 
 #### Source Files
 
@@ -3988,7 +3988,7 @@ The sidebar lists the app screens and the meeting folders and changes the screen
 
 #### Current Reality
 
-Upstream feature that the fork feature `people-page` changed. It starts at `SidebarView` in `sidebar-view.swift`.
+Upstream feature that the fork features `people-page` and `raycast-layout-search-sidebar` changed. It starts at `SidebarView` in `sidebar-view.swift`, and the sections, keys and row accessories start at `SidebarSection` in `sidebar-order.swift`.
 
 #### Source Files
 
@@ -4004,7 +4004,7 @@ A person drags sidebar rows or uses a context menu to change the order of the sc
 
 #### Current Reality
 
-Upstream feature. It starts at `SidebarOrder` in `sidebar-order.swift`.
+Upstream feature that the fork feature `raycast-layout-search-sidebar` changed: a row moves within its sidebar section. It starts at `SidebarOrder` in `sidebar-order.swift`.
 
 #### Source Files
 
@@ -4052,7 +4052,7 @@ The app builds the macOS menu bar with the application menu and the Edit, View, 
 
 #### Current Reality
 
-Upstream feature. It starts at `standardMenus` in `app-delegate.swift`.
+Upstream feature that the fork feature `raycast-layout-search-sidebar` changed: the View menu opens nine destinations with Command-1 to Command-9. It starts at `standardMenus` in `app-delegate.swift`.
 
 #### Source Files
 
@@ -4481,3 +4481,7 @@ The entries below are the fork's. Each line names the fork feature, the entry an
 | `raycast-layout-meeting-detail` | [Meeting detail view](meetings-library/meeting-detail.md) | fork-changed |
 | `raycast-layout-timeline-dictations` | [Timeline](search-and-insights/timeline.md) | fork-changed |
 | `raycast-layout-timeline-dictations` | [Dictations history](dictation/dictations-history.md) | fork-changed |
+| `raycast-layout-search-sidebar` | [Global search panel](search-and-insights/global-search.md) | fork-changed |
+| `raycast-layout-search-sidebar` | [Sidebar navigation](app-shell/sidebar.md) | fork-changed |
+| `raycast-layout-search-sidebar` | [Reorder sidebar items](app-shell/sidebar-order.md) | fork-changed |
+| `raycast-layout-search-sidebar` | [Application menus](app-shell/app-menus.md) | fork-changed |

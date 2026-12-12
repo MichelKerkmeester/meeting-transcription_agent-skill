@@ -4195,7 +4195,7 @@ Prompt: `I want to move between the main pages from the menu bar and find the se
 
 Needs: none
 
-Desired user-visible outcome: **Dictations** and **Meetings** select those sidebar pages, Command-F shows the search field, and both meeting commands stay greyed while no meeting records.
+Desired user-visible outcome: **Dictations** and **Meetings** select those sidebar pages, Command-6 selects **People**, Command-F shows the search field, and both meeting commands stay greyed while no meeting records.
 
 #### Test Execution
 > **Feature File:** [MUE-211](app-shell/app-menus.md)

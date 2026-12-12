@@ -27,7 +27,7 @@ Choosing a person shows the name, the email address when the person has one, and
 
 The same view lists "Possible duplicates" pairs with a "Review" button. A merge asks "Merge these people?" and keeps the name the user picks. A "Merged people" disclosure lists the earlier merges with an "Undo" button. The merge moves the voice prints and the speaker names of the person it removes onto the person it keeps, so the name in a transcript follows the merge. The undo moves them back, except a row that was removed after the merge. A name that was cleared, rejected, withdrawn by the matcher, removed by an undo of a review or deleted with its meeting is not given back to the person it came from.
 
-Each person row starts with a `PeopleMonogram`, a round badge that shows the initials of the name, so a long list has a shape to scan by. A search, a meeting load or a merge that fails writes a `PeopleErrorLine` under the list, a line with a warning triangle and the reason, so the failure never rests on color alone. The global search panel draws the person rows of its "People" chip with the same badge.
+Each person row starts with a `PeopleMonogram`, a round badge that shows the initials of the name, so a long list has a shape to scan by. A search, a meeting load or a merge that fails writes a `PeopleErrorLine` under the list, a line with a warning triangle and the reason, so the failure never rests on color alone. The global search panel draws the person rows of its "People" scope as one-line rows with the initials of the name.
 
 ---
 

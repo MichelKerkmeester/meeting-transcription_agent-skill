@@ -31,27 +31,27 @@ Preconditions:
 
 ### Exact Command Sequence
 
-1. Open Muesli and click **Search…** in the sidebar.
+1. Open Muesli and click **Search** in the sidebar.
 2. Type `Kestrelite south` into the field whose placeholder reads **Search all history…**.
 3. Read the meeting row in the list.
 4. Select the query text and replace it with `"Kestrelite south"`, typing both quote marks.
 5. Select the query text and replace it with `Kestrelite`.
 6. Close the panel with Escape.
 7. Run `muesli-cli meetings search "Kestrelite south" --limit 5`.
-8. Click **Search…** in the sidebar again and type `Kestrelite`.
-9. Click the meeting row.
+8. Click **Search** in the sidebar again and type `Kestrelite`.
+9. Press Command-K, read the panel, then press Escape and Return.
 10. Read the meeting page.
 
 ### Expected Signals
 
-- Step 1: a sheet opens over the dashboard with a row of chips that begins with **All** and the search field holds the keyboard focus.
-- Step 2: after a moment one row appears and its third line names **Meetings**.
-- Step 3: the row shows the fixture meeting title with a two-line excerpt that holds `Kestrelite`.
+- Step 1: a sheet opens over the dashboard with a scope menu that reads **All** right of the search field, the search field holds the keyboard focus, and the bottom bar reads **Search** with **Actions** and its **⌘** **K** key caps.
+- Step 2: after a moment one row appears, selected, with the two-person meeting icon on its left.
+- Step 3: the row is one line: the fixture meeting title, then an excerpt that holds `Kestrelite`, and the date in gray on the right.
 - Step 4: the list is replaced by **No matches. Try another word or filter.**
 - Step 5: the fixture meeting row is back.
 - Step 7: exit status 0 and the `data` array holds one row with a non-empty `excerpt`.
 - Step 8: the excerpt of the meeting row tints each matching word with a background fill while the rest of the line stays plain.
-- Step 9: the sheet closes and the meeting page opens.
+- Step 9: the action panel lists **Open** with the return key cap, then **Search in…** and **Date range…**; Escape closes it and Return closes the sheet and opens the meeting page.
 - Step 10: the notes line that holds the word is highlighted, or the **Transcript** segment is selected with the find bar filled with `Kestrelite`.
 
 ### Evidence
@@ -67,7 +67,7 @@ The verdict and one line of reason. Copy no transcript, note text, name or key.
 
 1. Wait two seconds and look again, because the panel waits 200 milliseconds before it searches.
 2. Search `Kestrelite` alone and check that the fixture meeting appears, so the index holds the transcript.
-3. Open the panel again with **⌘F** and repeat the quoted query in an empty field, so no old filter narrows it.
+3. Open the panel again with **⌘F**, check the scope menu reads **All** and repeat the quoted query in an empty field, so no old filter narrows it.
 
 ---
 
